@@ -2,6 +2,10 @@ package com.josemanuel.monera.ui.navigation
 
 sealed class Ruta(val path: String) {
 
+    object IniciarSesionScreen : Ruta("iniciar_sesion")
+
+    object RegistroScreen : Ruta("registro")
+
     object InicioScreen : Ruta("inicio")
 
     object BuscarCriptoScreen : Ruta("buscar")

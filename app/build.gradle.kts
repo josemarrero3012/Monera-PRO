@@ -4,6 +4,9 @@ plugins {
 
     //Plugin KSP para las anotaciones de Room
     id("com.google.devtools.ksp")
+
+    //Firebase (necesita app/google-services.json)
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -42,6 +45,11 @@ android {
 }
 
 dependencies {
+    // Firebase Authentication para el inicio de sesión y el registro con correo y contraseña
+    // (BoM 34.x: la 35 está compilada con Kotlin 2.4 y el proyecto usa Kotlin 2.2)
+    implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
+    implementation("com.google.firebase:firebase-auth")
+
     //Núcleo del cliente HTTP Retrofit
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
 
