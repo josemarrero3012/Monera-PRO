@@ -41,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.R
+import com.josemanuel.monera.ui.components.Avatar
+import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.Posicion
@@ -58,6 +60,8 @@ import java.util.Locale
 fun InicioScreen(
     operaciones: List<OperacionEntity>,
     estadoMercado: MercadoUiState,
+    avatar: Avatar,
+    iniciales: String,
     onPerfilClick: () -> Unit,
     onBuscarClick: () -> Unit,
     onNuevaOperacionClick: () -> Unit,
@@ -74,7 +78,7 @@ fun InicioScreen(
             contentPadding = PaddingValues(bottom = 112.dp)
         ) {
             item {
-                CabeceraInicio(onPerfilClick = onPerfilClick)
+                CabeceraInicio(avatar = avatar, iniciales = iniciales, onPerfilClick = onPerfilClick)
             }
 
             // 1. Dinero en tiempo real
@@ -129,7 +133,7 @@ fun InicioScreen(
 }
 
 @Composable
-private fun CabeceraInicio(onPerfilClick: () -> Unit) {
+private fun CabeceraInicio(avatar: Avatar, iniciales: String, onPerfilClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -141,21 +145,20 @@ private fun CabeceraInicio(onPerfilClick: () -> Unit) {
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.weight(1f)
         )
-        IconoPerfil(onClick = onPerfilClick)
+        IconoPerfil(avatar = avatar, iniciales = iniciales, onClick = onPerfilClick)
     }
 }
 
 /** Icono de perfil de la esquina superior derecha: abre el perfil y, desde ahí, los ajustes. */
 @Composable
-fun IconoPerfil(onClick: () -> Unit) {
-    Image(
-        painter = painterResource(id = R.drawable.avatar),
-        contentDescription = "Perfil y ajustes",
-        contentScale = ContentScale.Crop,
+fun IconoPerfil(avatar: Avatar, iniciales: String, onClick: () -> Unit) {
+    CirculoAvatar(
+        avatar = avatar,
+        iniciales = iniciales,
+        tamano = 44.dp,
         modifier = Modifier
-            .size(44.dp)
             .clip(CircleShape)
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = "Perfil y ajustes", onClick = onClick)
     )
 }
 

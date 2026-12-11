@@ -49,6 +49,11 @@ dependencies {
     // (BoM 34.x: la 35 está compilada con Kotlin 2.4 y el proyecto usa Kotlin 2.2)
     implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
     implementation("com.google.firebase:firebase-auth")
+    // Cloud Firestore para el perfil (nombre, usuario, avatar, preferencias y la foto)
+    implementation("com.google.firebase:firebase-firestore")
+
+    // Lee la orientación de las fotos de la cámara para que el avatar no salga girado
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
 
     //Núcleo del cliente HTTP Retrofit
     implementation("com.squareup.retrofit2:retrofit:2.9.0")

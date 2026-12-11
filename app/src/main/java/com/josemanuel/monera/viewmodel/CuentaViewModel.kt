@@ -37,20 +37,18 @@ class CuentaViewModel(private val repositorio: CuentaRepository) : ViewModel() {
     }
 
     fun registrar(
-        nombre: String,
         email: String,
         contrasena: String,
         repetirContrasena: String,
         onCorrecto: () -> Unit
     ) {
         val error = when {
-            nombre.isBlank() -> "Escribe tu nombre"
             !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> "El correo no es válido"
             contrasena.length < LONGITUD_MINIMA -> "La contraseña debe tener al menos $LONGITUD_MINIMA caracteres"
             contrasena != repetirContrasena -> "Las contraseñas no coinciden"
             else -> null
         }
-        ejecutar(error, onCorrecto) { repositorio.registrar(nombre, email, contrasena) }
+        ejecutar(error, onCorrecto) { repositorio.registrar(email, contrasena) }
     }
 
     fun cerrarSesion() = repositorio.cerrarSesion()

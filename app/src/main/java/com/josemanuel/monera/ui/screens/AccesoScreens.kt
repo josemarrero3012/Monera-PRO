@@ -102,11 +102,10 @@ fun IniciarSesionScreen(
 @Composable
 fun RegistroScreen(
     estado: CuentaUiState,
-    onRegistrar: (nombre: String, email: String, contrasena: String, repetir: String) -> Unit,
+    onRegistrar: (email: String, contrasena: String, repetir: String) -> Unit,
     onIrAInicioSesion: () -> Unit,
     onCambioCampo: () -> Unit
 ) {
-    var nombre by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var contrasena by rememberSaveable { mutableStateOf("") }
     var repetir by rememberSaveable { mutableStateOf("") }
@@ -115,7 +114,7 @@ fun RegistroScreen(
     val enviar = {
         foco.clearFocus()
         teclado?.hide()
-        onRegistrar(nombre, email, contrasena, repetir)
+        onRegistrar(email, contrasena, repetir)
     }
 
     PlantillaAcceso(
@@ -129,14 +128,6 @@ fun RegistroScreen(
         onCambio = onIrAInicioSesion
     ) {
         val siguiente = { foco.moveFocus(FocusDirection.Down); Unit }
-        CampoAcceso(
-            valor = nombre,
-            onCambio = { nombre = it; onCambioCampo() },
-            etiqueta = "Nombre",
-            tipoTeclado = KeyboardType.Text,
-            mayusculas = true,
-            onSiguiente = siguiente
-        )
         CampoAcceso(
             valor = email,
             onCambio = { email = it; onCambioCampo() },

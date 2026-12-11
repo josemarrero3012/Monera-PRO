@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -42,12 +43,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.R
+import com.josemanuel.monera.data.EstadoPerfil
 import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.ui.components.CirculoAvatar
+import com.josemanuel.monera.ui.components.avatar
+import com.josemanuel.monera.ui.components.iniciales
+import com.josemanuel.monera.viewmodel.Experiencia
 import com.josemanuel.monera.ui.theme.coloresMonera
 
 @Composable
 fun PerfilScreen(
-    nombreUsuario: String = "",
+    estadoPerfil: EstadoPerfil = EstadoPerfil.Cargando,
+    onEditarPerfil: () -> Unit = {},
     operaciones: List<OperacionEntity> = emptyList(),
     onOperacionesClick: () -> Unit = {},
     onAjustesClick: () -> Unit = {},
@@ -71,40 +78,50 @@ fun PerfilScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        val perfil = (estadoPerfil as? EstadoPerfil.Listo)?.perfil
+        val experiencia = Experiencia.desdeId(perfil?.experiencia)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = painterResource(id = R.drawable.avatar),
-                contentDescription = "Avatar del usuario",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(84.dp)
-                    .clip(CircleShape)
-                    .border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
+            CirculoAvatar(
+                avatar = estadoPerfil.avatar(),
+                iniciales = estadoPerfil.iniciales(),
+                tamano = 84.dp,
+                modifier = Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 Text(
-                    text = nombreUsuario,
+                    text = perfil?.nombreCompleto.orEmpty(),
                     style = MaterialTheme.typography.titleLarge
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ) {
+                if (perfil != null) {
                     Text(
-                        text = "Principiante en cripto",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        text = "@${perfil.usuario}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+                if (experiencia != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ) {
+                        Text(
+                            text = "${experiencia.etiqueta} en cripto",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
         }
 
         // Accesos desde el perfil: historial de operaciones y ajustes de la app
         Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+            OpcionPerfil(icono = Icons.Default.Edit, texto = "Editar perfil", onClick = onEditarPerfil)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
             OpcionPerfil(icono = Icons.AutoMirrored.Filled.List, texto = "Mis operaciones", onClick = onOperacionesClick)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
             OpcionPerfil(icono = Icons.Default.Settings, texto = "Ajustes", onClick = onAjustesClick)

@@ -1,0 +1,200 @@
+package com.josemanuel.monera.data
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.google.android.gms.tasks.Task
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.Blob
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.ListenerRegistration
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/**
+ * Perfil público del usuario, guardado en Firestore en usuarios/{uid}.
+ * [avatar] es el id de un avatar de Monera, [AVATAR_FOTO] si subió una foto, o null para usar sus iniciales.
+ * Moneda, experiencia y objetivo son opcionales (null si se omitió el paso 3).
+ */
+data class Perfil(
+    val nombre: String,
+    val apellidos: String,
+    val usuario: String,
+    val avatar: String? = null,
+    val moneda: String? = null,
+    val experiencia: String? = null,
+    val objetivo: String? = null
+) {
+    val nombreCompleto: String get() = "$nombre $apellidos".trim()
+    val iniciales: String
+        get() = listOf(nombre, apellidos).mapNotNull { it.trim().firstOrNull()?.uppercaseChar() }.joinToString("")
+
+    companion object {
+        const val AVATAR_FOTO = "foto"
+    }
+}
+
+/** En qué punto está el perfil del usuario con la sesión abierta. */
+sealed interface EstadoPerfil {
+    /** Sin sesión, o esperando la primera respuesta de Firestore. */
+    data object Cargando : EstadoPerfil
+    /** La cuenta existe pero aún no ha creado su perfil: hay que mostrarle el formulario. */
+    data object SinPerfil : EstadoPerfil
+    data class Listo(val perfil: Perfil, val foto: Bitmap? = null) : EstadoPerfil
+}
+
+/** Qué cambiar de la foto al guardar el perfil. */
+sealed interface CambioFoto {
+    data object SinCambios : CambioFoto
+    data object Borrar : CambioFoto
+    class Nueva(val jpeg: ByteArray) : CambioFoto
+}
+
+/**
+ * Perfiles en Cloud Firestore:
+ * - usuarios/{uid}: nombre, apellidos, usuario, avatar y preferencias.
+ * - nombresUsuario/{usuario}: { uid } reserva cada nombre de usuario para que sea único.
+ * - fotosPerfil/{uid}: la foto ya recortada y comprimida (unos 30 KB), aparte para no cargarla con el perfil.
+ * Así la misma cuenta servirá tal cual para la web, el escritorio e iOS.
+ */
+class PerfilRepository(
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+) {
+    private val _estado = MutableStateFlow<EstadoPerfil>(EstadoPerfil.Cargando)
+    val estado: StateFlow<EstadoPerfil> = _estado.asStateFlow()
+
+    private var uidEscuchado: String? = null
+    private var escuchaPerfil: ListenerRegistration? = null
+    private var escuchaFoto: ListenerRegistration? = null
+    private var fotoActual: Bitmap? = null
+
+    init {
+        auth.addAuthStateListener { escuchar(it.currentUser?.uid) }
+    }
+
+    private fun escuchar(uid: String?) {
+        if (uid == uidEscuchado) return
+        uidEscuchado = uid
+        escuchaPerfil?.remove()
+        escuchaFoto?.remove()
+        fotoActual = null
+        _estado.value = EstadoPerfil.Cargando
+        if (uid == null) return
+
+        escuchaPerfil = db.collection(USUARIOS).document(uid).addSnapshotListener { doc, error ->
+            if (error != null || doc == null) return@addSnapshotListener
+            val perfil = doc.aPerfil()
+            _estado.value = when {
+                perfil != null -> EstadoPerfil.Listo(perfil, fotoActual)
+                // Sin conexión la caché puede decir que no existe: solo se cree al servidor
+                doc.metadata.isFromCache -> return@addSnapshotListener
+                else -> EstadoPerfil.SinPerfil
+            }
+        }
+        escuchaFoto = db.collection(FOTOS).document(uid).addSnapshotListener { doc, error ->
+            if (error != null || doc == null) return@addSnapshotListener
+            val bytes = doc.getBlob("jpeg")?.toBytes()
+            fotoActual = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            _estado.update { if (it is EstadoPerfil.Listo) it.copy(foto = fotoActual) else it }
+        }
+    }
+
+    /** true si el nombre de usuario está libre o ya es de esta cuenta. */
+    suspend fun usuarioDisponible(usuario: String): Boolean {
+        val doc = db.collection(NOMBRES).document(usuario).get().esperar()
+        return !doc.exists() || doc.getString("uid") == auth.currentUser?.uid
+    }
+
+    /** Guarda el perfil y reserva el nombre de usuario (liberando el anterior si lo cambia). */
+    suspend fun guardar(perfil: Perfil, foto: CambioFoto): ResultadoCuenta {
+        val uid = auth.currentUser?.uid ?: return ResultadoCuenta.Error("Tu sesión ha caducado. Vuelve a entrar")
+        return try {
+            when (foto) {
+                is CambioFoto.Nueva -> db.collection(FOTOS).document(uid).set(
+                    mapOf("jpeg" to Blob.fromBytes(foto.jpeg), "actualizado" to FieldValue.serverTimestamp())
+                ).esperar()
+                CambioFoto.Borrar -> db.collection(FOTOS).document(uid).delete().esperar()
+                CambioFoto.SinCambios -> Unit
+            }
+
+            val refPerfil = db.collection(USUARIOS).document(uid)
+            val refNombre = db.collection(NOMBRES).document(perfil.usuario)
+            db.runTransaction { tx ->
+                val nombre = tx.get(refNombre)
+                if (nombre.exists() && nombre.getString("uid") != uid) throw UsuarioCogido()
+                val anterior = tx.get(refPerfil).getString("usuario")
+                if (anterior != null && anterior != perfil.usuario) {
+                    tx.delete(db.collection(NOMBRES).document(anterior))
+                }
+                if (!nombre.exists()) tx.set(refNombre, mapOf("uid" to uid))
+                tx.set(refPerfil, perfil.aMapa())
+                null
+            }.esperar()
+            ResultadoCuenta.Correcto
+        } catch (e: Exception) {
+            ResultadoCuenta.Error(traducirError(e))
+        }
+    }
+
+    private fun traducirError(e: Exception): String {
+        val causa = generateSequence<Throwable>(e) { it.cause }
+        return when {
+            causa.any { it is UsuarioCogido } -> "Ese nombre de usuario ya está cogido"
+            causa.any { it is FirebaseNetworkException } ||
+                (e is FirebaseFirestoreException && e.code == FirebaseFirestoreException.Code.UNAVAILABLE) ->
+                "No hay conexión a internet. Inténtalo de nuevo"
+            else -> "No se ha podido guardar tu perfil. Inténtalo de nuevo"
+        }
+    }
+
+    private class UsuarioCogido : Exception()
+
+    private fun DocumentSnapshot.aPerfil(): Perfil? {
+        if (!exists()) return null
+        return Perfil(
+            nombre = getString("nombre").orEmpty(),
+            apellidos = getString("apellidos").orEmpty(),
+            usuario = getString("usuario") ?: return null,
+            avatar = getString("avatar"),
+            moneda = getString("moneda"),
+            experiencia = getString("experiencia"),
+            objetivo = getString("objetivo")
+        )
+    }
+
+    private fun Perfil.aMapa(): Map<String, Any?> = mapOf(
+        "nombre" to nombre,
+        "apellidos" to apellidos,
+        "usuario" to usuario,
+        "avatar" to avatar,
+        "moneda" to moneda,
+        "experiencia" to experiencia,
+        "objetivo" to objetivo,
+        "actualizado" to FieldValue.serverTimestamp()
+    )
+
+    private companion object {
+        const val USUARIOS = "usuarios"
+        const val NOMBRES = "nombresUsuario"
+        const val FOTOS = "fotosPerfil"
+    }
+}
+
+/** Espera a que termine una tarea de Firebase sin bloquear el hilo principal. */
+internal suspend fun <T> Task<T>.esperar(): T = suspendCancellableCoroutine { cont ->
+    addOnCompleteListener { tarea ->
+        val error = tarea.exception
+        if (error != null) cont.resumeWithException(error)
+        else if (tarea.isCanceled) cont.cancel()
+        else cont.resume(tarea.result)
+    }
+}

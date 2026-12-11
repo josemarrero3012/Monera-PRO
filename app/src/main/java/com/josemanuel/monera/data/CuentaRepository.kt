@@ -1,6 +1,5 @@
 package com.josemanuel.monera.data
 
-import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
@@ -9,13 +8,9 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.UserProfileChangeRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /** Datos del usuario con la sesión abierta. */
 data class Usuario(val nombre: String, val email: String)
@@ -43,15 +38,10 @@ class CuentaRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance
 
     fun haySesion(): Boolean = auth.currentUser != null
 
-    suspend fun registrar(nombre: String, email: String, contrasena: String): ResultadoCuenta =
+    /** Crea la cuenta. El nombre, el usuario y el avatar se piden después, en el formulario de perfil. */
+    suspend fun registrar(email: String, contrasena: String): ResultadoCuenta =
         ejecutar {
-            val usuario = auth.createUserWithEmailAndPassword(email.trim(), contrasena).esperar().user
-                ?: return@ejecutar ResultadoCuenta.Error(ERROR_GENERICO)
-            usuario.updateProfile(
-                UserProfileChangeRequest.Builder().setDisplayName(nombre.trim()).build()
-            ).esperar()
-            // El cambio de nombre no avisa al listener, así que se actualiza a mano
-            _usuarioActual.value = usuario.aUsuario()
+            auth.createUserWithEmailAndPassword(email.trim(), contrasena).esperar()
             ResultadoCuenta.Correcto
         }
 
@@ -86,15 +76,5 @@ class CuentaRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance
 
     private companion object {
         const val ERROR_GENERICO = "No se ha podido completar. Inténtalo de nuevo"
-    }
-}
-
-/** Espera a que termine una tarea de Firebase sin bloquear el hilo principal. */
-private suspend fun <T> Task<T>.esperar(): T = suspendCancellableCoroutine { cont ->
-    addOnCompleteListener { tarea ->
-        val error = tarea.exception
-        if (error != null) cont.resumeWithException(error)
-        else if (tarea.isCanceled) cont.cancel()
-        else cont.resume(tarea.result)
     }
 }
