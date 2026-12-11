@@ -2,6 +2,7 @@ package com.josemanuel.monera.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -164,7 +165,7 @@ fun RegistroScreen(
 }
 
 /** Mismo color que el fondo del icono de la app (ic_launcher_background). */
-private val FondoIcono = Color(0xFF110E0C)
+private val FondoIcono = Color.White
 
 /** Estructura común de las dos pantallas: logo, títulos, campos, error, botón negro y enlace naranja. */
 @Composable
@@ -187,16 +188,17 @@ private fun PlantillaAcceso(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(modifier = Modifier.height(24.dp))
-        // Logo de la app: la capa delantera del icono sobre su fondo oscuro, recortado en círculo
+        // Logo de la app: la capa delantera del icono sobre su fondo blanco, recortado en círculo
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(88.dp)
                 .clip(CircleShape)
                 .background(FondoIcono)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
         ) {
             Image(
-                painter = painterResource(id = R.mipmap.ic_launcher_foreground),
+                painter = painterResource(id = R.drawable.ic_launcher_foreground),
                 contentDescription = "Logo de Monera",
                 modifier = Modifier.requiredSize(132.dp)
             )
