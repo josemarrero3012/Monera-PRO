@@ -96,7 +96,9 @@ data class ColoresMonera(
     val compra: Color,
     val venta: Color,
     val fondoCompra: Color,
-    val fondoVenta: Color
+    val fondoVenta: Color,
+    val botonNaranja: Color,
+    val sobreBotonNaranja: Color
 )
 
 private val ColoresMoneraOscuro = ColoresMonera(
@@ -105,7 +107,9 @@ private val ColoresMoneraOscuro = ColoresMonera(
     compra = ColorCompra,
     venta = ColorVenta,
     fondoCompra = FondoCompra,
-    fondoVenta = FondoVenta
+    fondoVenta = FondoVenta,
+    botonNaranja = NaranjaPrimarioOscuro,
+    sobreBotonNaranja = SobreNaranjaPrimarioOscuro
 )
 
 private val ColoresMoneraClaro = ColoresMonera(
@@ -114,7 +118,9 @@ private val ColoresMoneraClaro = ColoresMonera(
     compra = ColorCompraClaro,
     venta = ColorVentaClaro,
     fondoCompra = FondoCompraClaro,
-    fondoVenta = FondoVentaClaro
+    fondoVenta = FondoVentaClaro,
+    botonNaranja = NaranjaBotonClaro,
+    sobreBotonNaranja = SobreNaranjaBotonClaro
 )
 
 val LocalColoresMonera = staticCompositionLocalOf { ColoresMoneraClaro }

@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.sinFecha
 import com.josemanuel.monera.viewmodel.DetalleOperacionViewModel
 import com.josemanuel.monera.viewmodel.DetalleUiState
 
@@ -121,9 +122,9 @@ fun DetalleOperacionScreen(
                         title = { Text("¿Eliminar operación?") },
                         text = {
                             Text(
-                                "Se borrará la ${if (op.esVenta) "venta" else "compra"} de " +
-                                    "${formatearUnidades(op.totalUnidades)} ${buscarCripto(op.nombreCriptomoneda)?.simbolo ?: ""} " +
-                                    "del ${formatearFecha(op.fecha)}. No se puede deshacer."
+                                "Se borrará ${if (op.esSaldoInicial) "el saldo inicial" else if (op.esVenta) "la venta" else "la compra"} de " +
+                                    "${formatearUnidades(op.totalUnidades)} ${buscarCripto(op.nombreCriptomoneda)?.simbolo ?: ""}" +
+                                    "${if (op.sinFecha()) "" else " del ${formatearFecha(op.fecha)}"}. No se puede deshacer."
                             )
                         },
                         confirmButton = {
@@ -169,11 +170,23 @@ fun CabeceraDetalle(operacion: OperacionEntity) {
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
-        EtiquetaTipo(esVenta = operacion.esVenta)
+        EtiquetaTipo(esVenta = operacion.esVenta, esSaldoInicial = operacion.esSaldoInicial)
         Spacer(modifier = Modifier.height(10.dp))
-        Text(text = formatearEuros(operacion.importeEuros), style = MaterialTheme.typography.displaySmall)
+        // En el saldo inicial lo principal son las unidades; debajo, su coste
         Text(
-            text = "$signoUnidades${formatearUnidades(operacion.totalUnidades)} $simbolo",
+            text = if (operacion.esSaldoInicial) {
+                "${formatearUnidades(operacion.totalUnidades)} $simbolo"
+            } else {
+                formatearEuros(operacion.importeEuros)
+            },
+            style = MaterialTheme.typography.displaySmall
+        )
+        Text(
+            text = if (operacion.esSaldoInicial) {
+                "Coste: ${formatearEuros(operacion.importeEuros)}"
+            } else {
+                "$signoUnidades${formatearUnidades(operacion.totalUnidades)} $simbolo"
+            },
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -190,11 +203,18 @@ fun TarjetaDetalle(operacion: OperacionEntity) {
         shape = RoundedCornerShape(20.dp)
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-            FilaDato("Precio por unidad", formatearEuros(operacion.precioUnidad))
+            FilaDato(
+                etiqueta = when {
+                    !operacion.esSaldoInicial -> "Precio por unidad"
+                    operacion.precioMedioConocido -> "Precio medio"
+                    else -> "Precio al registrarlo"
+                },
+                valor = formatearEuros(operacion.precioUnidad)
+            )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             FilaDato("Unidades", "${formatearUnidades(operacion.totalUnidades)} $simbolo")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            FilaDato("Fecha", formatearFecha(operacion.fecha))
+            FilaDato("Fecha", if (operacion.sinFecha()) "Sin fecha" else formatearFecha(operacion.fecha))
         }
     }
 }

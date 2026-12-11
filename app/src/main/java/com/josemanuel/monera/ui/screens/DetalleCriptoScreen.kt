@@ -1,6 +1,13 @@
 package com.josemanuel.monera.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -147,20 +154,40 @@ fun DetalleCriptoScreen(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        // Botón fijo en la parte inferior
+        // Botón fijo en la parte inferior, con el color de la criptomoneda
+        val (fondoBoton, textoBoton) = coloresBotonCripto(cripto.color)
         Button(
             onClick = onOperar,
             shape = RoundedCornerShape(20.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface
-            ),
+            colors = ButtonDefaults.buttonColors(containerColor = fondoBoton, contentColor = textoBoton),
+            contentPadding = PaddingValues(horizontal = 28.dp),
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .height(60.dp)
+                .align(Alignment.CenterHorizontally)
+                .padding(vertical = 16.dp)
+                .height(56.dp)
         ) {
-            Text(text = "Operar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Agregar operación", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/**
+ * Fondo y texto del botón con el color de la cripto. Las criptos de color casi negro (XRP, Stellar…)
+ * usan el color del texto para que el botón se vea también en modo oscuro.
+ */
+@Composable
+private fun coloresBotonCripto(color: Color): Pair<Color, Color> {
+    val luminancia = color.luminance()
+    return when {
+        luminancia < 0.01f -> MaterialTheme.colorScheme.onSurface to MaterialTheme.colorScheme.surface
+        else -> {
+            // Texto blanco u oscuro, el que contraste más con el color de la cripto
+            val oscuro = Color(0xFF111418)
+            val contrasteBlanco = 1.05f / (luminancia + 0.05f)
+            val contrasteOscuro = (luminancia + 0.05f) / (oscuro.luminance() + 0.05f)
+            color to if (contrasteBlanco >= contrasteOscuro) Color.White else oscuro
         }
     }
 }

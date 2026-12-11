@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.sinFecha
 import com.josemanuel.monera.ui.theme.MoneraTheme
 import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.viewmodel.OperacionViewModel
@@ -78,12 +79,12 @@ fun PantallaPrincipal(
     } else {
         val filtradas = when (filtro) {
             FiltroOperaciones.TODAS -> operaciones
-            FiltroOperaciones.COMPRAS -> operaciones.filter { !it.esVenta }
+            FiltroOperaciones.COMPRAS -> operaciones.filter { !it.esVenta && !it.esSaldoInicial }
             FiltroOperaciones.VENTAS -> operaciones.filter { it.esVenta }
         }
         val porMes = filtradas
             .sortedByDescending { it.fecha }
-            .groupBy { formatearMes(it.fecha) }
+            .groupBy { if (it.sinFecha()) "Sin fecha" else formatearMes(it.fecha) }
 
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -274,7 +275,7 @@ fun FiltrosOperaciones(
         FiltroOperaciones.entries.forEach { opcion ->
             val numero = when (opcion) {
                 FiltroOperaciones.TODAS -> null
-                FiltroOperaciones.COMPRAS -> operaciones.count { !it.esVenta }
+                FiltroOperaciones.COMPRAS -> operaciones.count { !it.esVenta && !it.esSaldoInicial }
                 FiltroOperaciones.VENTAS -> operaciones.count { it.esVenta }
             }
             val seleccionado = filtro == opcion
@@ -375,6 +376,7 @@ fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}) {
     val signoEuros = if (operacion.esVenta) "+" else "−"
     val signoUnidades = if (operacion.esVenta) "−" else "+"
     val colorImporte = if (operacion.esVenta) coloresMonera.ganancia else coloresMonera.perdida
+    val unidadesTexto = "$signoUnidades${formatearUnidades(operacion.totalUnidades)} $simbolo"
 
     Card(
         onClick = onClick,
@@ -411,10 +413,10 @@ fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}) {
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    EtiquetaTipo(esVenta = operacion.esVenta)
+                    EtiquetaTipo(esVenta = operacion.esVenta, esSaldoInicial = operacion.esSaldoInicial)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = formatearFechaCorta(operacion.fecha),
+                        text = if (operacion.sinFecha()) "Sin fecha" else formatearFechaCorta(operacion.fecha),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -422,15 +424,16 @@ fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}) {
             }
 
             Column(horizontalAlignment = Alignment.End) {
+                // El saldo inicial no mueve dinero: se muestran las unidades y su precio medio
                 Text(
-                    text = signoEuros + formatearEuros(operacion.importeEuros),
+                    text = if (operacion.esSaldoInicial) unidadesTexto else signoEuros + formatearEuros(operacion.importeEuros),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = colorImporte
+                    color = if (operacion.esSaldoInicial) MaterialTheme.colorScheme.onSurface else colorImporte
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "$signoUnidades${formatearUnidades(operacion.totalUnidades)} $simbolo",
+                    text = if (operacion.esSaldoInicial) textoPrecioSaldo(operacion) else unidadesTexto,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -440,19 +443,38 @@ fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}) {
 }
 
 @Composable
-fun EtiquetaTipo(esVenta: Boolean) {
+fun EtiquetaTipo(esVenta: Boolean, esSaldoInicial: Boolean = false) {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = if (esVenta) coloresMonera.fondoVenta else coloresMonera.fondoCompra,
-        contentColor = if (esVenta) coloresMonera.venta else coloresMonera.compra
+        color = when {
+            esSaldoInicial -> MaterialTheme.colorScheme.primaryContainer
+            esVenta -> coloresMonera.fondoVenta
+            else -> coloresMonera.fondoCompra
+        },
+        contentColor = when {
+            esSaldoInicial -> MaterialTheme.colorScheme.onPrimaryContainer
+            esVenta -> coloresMonera.venta
+            else -> coloresMonera.compra
+        }
     ) {
         Text(
-            text = if (esVenta) "Venta" else "Compra",
+            text = when {
+                esSaldoInicial -> "Saldo inicial"
+                esVenta -> "Venta"
+                else -> "Compra"
+            },
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }
+}
+
+/** Precio medio de un saldo inicial, o el de mercado que se tomó al registrarlo si el usuario no lo indicó. */
+fun textoPrecioSaldo(operacion: OperacionEntity): String = when {
+    operacion.precioUnidad <= 0.0 -> "sin precio medio"
+    operacion.precioMedioConocido -> "media ${formatearEuros(operacion.precioUnidad)}"
+    else -> "a ${formatearEuros(operacion.precioUnidad)} al registrar"
 }
 
 fun buscarCripto(nombreGuardado: String): Criptomoneda? =
