@@ -2,6 +2,7 @@ package com.josemanuel.monera.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.josemanuel.monera.data.FECHA_DESCONOCIDA
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.OperacionRepository
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +31,27 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
                 totalUnidades = calculoTotalUnidades
             )
             repositorio.insertar(nuevaOperacion)
+        }
+    }
+
+    /**
+     * Guarda un saldo inicial: unidades que el usuario ya tenía. Si no indica el precio medio,
+     * se toma el precio de mercado de este momento como coste de referencia.
+     */
+    fun insertarSaldoInicial(nombreCriptomoneda: String, unidades: Double, precioMedio: Double?, precioMercado: Double?, fecha: Long?) {
+        viewModelScope.launch {
+            val precio = precioMedio ?: precioMercado ?: 0.0
+            val saldo = OperacionEntity(
+                nombreCriptomoneda = nombreCriptomoneda,
+                importeEuros = unidades * precio,
+                precioUnidad = precio,
+                fecha = fecha ?: FECHA_DESCONOCIDA,
+                esVenta = false,
+                totalUnidades = unidades,
+                esSaldoInicial = true,
+                precioMedioConocido = precioMedio != null
+            )
+            repositorio.insertar(saldo)
         }
     }
 

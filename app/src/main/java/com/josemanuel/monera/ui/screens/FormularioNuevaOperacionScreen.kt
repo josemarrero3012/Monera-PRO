@@ -68,6 +68,13 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 
+/** Tipos de operación que se pueden registrar en el formulario. */
+enum class TipoOperacion(val etiqueta: String) {
+    COMPRA("Comprar"),
+    VENTA("Vender"),
+    SALDO_INICIAL("Saldo inicial")
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormularioNuevaOperacion(
@@ -79,13 +86,18 @@ fun FormularioNuevaOperacion(
     onMensaje: (String) -> Unit = {}
 ) {
     var criptoSeleccionada by rememberSaveable { mutableStateOf(criptoInicial ?: Criptomoneda.entries.first()) }
-    var esVenta by rememberSaveable { mutableStateOf(false) }
+    var tipo by rememberSaveable { mutableStateOf(TipoOperacion.COMPRA) }
     var importeEuros by rememberSaveable { mutableStateOf("") }
     var precioUnidad by rememberSaveable { mutableStateOf("") }
     var precioEditado by rememberSaveable { mutableStateOf(false) }
+    // Campos del saldo inicial: unidades que ya se tienen y precio medio (opcional)
+    var cantidadSaldo by rememberSaveable { mutableStateOf("") }
+    var precioMedio by rememberSaveable { mutableStateOf("") }
     var fecha by rememberSaveable { mutableStateOf<Long?>(null) }
     var mostrarCalendario by rememberSaveable { mutableStateOf(false) }
 
+    val esVenta = tipo == TipoOperacion.VENTA
+    val esSaldo = tipo == TipoOperacion.SALDO_INICIAL
     val precioMercado = monedas.find { it.id == criptoSeleccionada.idCoinGecko }?.precioActual
 
     // Rellena el precio con el de mercado mientras el usuario no lo haya cambiado a mano
@@ -95,9 +107,15 @@ fun FormularioNuevaOperacion(
         }
     }
 
-    val importeNumero = importeEuros.replace(',', '.').toDoubleOrNull()
-    val precioNumero = precioUnidad.replace(',', '.').toDoubleOrNull()
-    val formularioValido = importeEuros.isNotBlank() && precioUnidad.isNotBlank()
+    val importeNumero = leerNumero(importeEuros)
+    val precioNumero = leerNumero(precioUnidad)
+    val cantidadSaldoNumero = leerNumero(cantidadSaldo)
+    val precioMedioNumero = leerNumero(precioMedio)
+    val formularioValido = if (esSaldo) {
+        cantidadSaldoNumero != null && cantidadSaldoNumero > 0
+    } else {
+        importeEuros.isNotBlank() && precioUnidad.isNotBlank()
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         BarraSuperior(titulo = "Nueva operación", onVolver = onVolver)
@@ -109,7 +127,7 @@ fun FormularioNuevaOperacion(
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            SelectorTipo(esVenta = esVenta, onCambio = { esVenta = it })
+            SelectorTipo(tipo = tipo, onCambio = { tipo = it })
 
             SelectorCripto(
                 seleccionada = criptoSeleccionada,
@@ -117,7 +135,7 @@ fun FormularioNuevaOperacion(
                 onSeleccion = { criptoSeleccionada = it }
             )
 
-            // Importe grande y centrado
+            // Importe (o cantidad, en el saldo inicial) grande y centrado
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
@@ -125,33 +143,64 @@ fun FormularioNuevaOperacion(
                     .padding(vertical = 12.dp)
             ) {
                 Text(
-                    text = if (esVenta) "¿Cuánto vendes?" else "¿Cuánto inviertes?",
+                    text = when (tipo) {
+                        TipoOperacion.COMPRA -> "¿Cuánto inviertes?"
+                        TipoOperacion.VENTA -> "¿Cuánto vendes?"
+                        TipoOperacion.SALDO_INICIAL -> "¿Cuántos ${criptoSeleccionada.simbolo} tienes ya?"
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                CampoImporte(valor = importeEuros, onValorChange = { importeEuros = it })
-                Spacer(modifier = Modifier.height(8.dp))
-                val unidades = if (importeNumero != null && precioNumero != null && precioNumero > 0) {
-                    importeNumero / precioNumero
-                } else {
-                    0.0
-                }
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (esVenta) coloresMonera.fondoVenta else coloresMonera.fondoCompra,
-                    contentColor = if (esVenta) coloresMonera.venta else coloresMonera.compra
-                ) {
-                    Text(
-                        text = "${if (esVenta) "Vendes" else "Recibes"} ${formatearUnidades(unidades)} ${criptoSeleccionada.simbolo}",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                if (esSaldo) {
+                    CampoImporte(
+                        valor = cantidadSaldo,
+                        onValorChange = { cantidadSaldo = it },
+                        sufijo = criptoSeleccionada.simbolo
                     )
+                } else {
+                    CampoImporte(valor = importeEuros, onValorChange = { importeEuros = it })
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                if (esSaldo) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ) {
+                        Text(
+                            text = when {
+                                cantidadSaldoNumero == null -> "Escribe cuántos tienes"
+                                precioMercado == null -> "Precio de hoy no disponible"
+                                else -> "≈ ${formatearEuros(cantidadSaldoNumero * precioMercado)} al precio de hoy"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                } else {
+                    val unidades = if (importeNumero != null && precioNumero != null && precioNumero > 0) {
+                        importeNumero / precioNumero
+                    } else {
+                        0.0
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (esVenta) coloresMonera.fondoVenta else coloresMonera.fondoCompra,
+                        contentColor = if (esVenta) coloresMonera.venta else coloresMonera.compra
+                    ) {
+                        Text(
+                            text = "${if (esVenta) "Vendes" else "Recibes"} ${formatearUnidades(unidades)} ${criptoSeleccionada.simbolo}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
                 }
             }
 
-            // Precio por unidad y fecha
+            // Precio por unidad (o precio medio) y fecha
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -162,16 +211,30 @@ fun FormularioNuevaOperacion(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(vertical = 16.dp)
                     ) {
-                        Text(
-                            text = "Precio por unidad",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
-                        )
+                        ) {
+                            Text(
+                                text = if (esSaldo) "Precio medio" else "Precio por unidad",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                            if (esSaldo) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                EtiquetaOpcional()
+                            }
+                        }
+                        val valorPrecio = if (esSaldo) precioMedio else precioUnidad
                         BasicTextField(
-                            value = precioUnidad,
+                            value = valorPrecio,
                             onValueChange = {
-                                precioUnidad = it
-                                precioEditado = true
+                                if (esSaldo) {
+                                    precioMedio = it
+                                } else {
+                                    precioUnidad = it
+                                    precioEditado = true
+                                }
                             },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -184,13 +247,16 @@ fun FormularioNuevaOperacion(
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             decorationBox = { campo ->
                                 Box(contentAlignment = Alignment.CenterEnd) {
-                                    if (precioUnidad.isEmpty()) {
-                                        Text("0,00", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (valorPrecio.isEmpty()) {
+                                        Text(
+                                            text = if (esSaldo) "Sin indicar" else "0,00",
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
                                     campo()
                                 }
                             },
-                            modifier = Modifier.widthIn(min = 60.dp, max = 160.dp)
+                            modifier = Modifier.widthIn(min = 60.dp, max = 120.dp)
                         )
                         Text(text = " €", fontWeight = FontWeight.SemiBold)
                     }
@@ -202,13 +268,18 @@ fun FormularioNuevaOperacion(
                             .clickable { mostrarCalendario = true }
                             .padding(vertical = 16.dp)
                     ) {
-                        Text(
-                            text = "Fecha",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
-                        )
+                        ) {
+                            Text(text = "Fecha", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (esSaldo) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                EtiquetaOpcional()
+                            }
+                        }
                         Text(
-                            text = fecha?.let { formatearFecha(it) } ?: "Hoy",
+                            text = fecha?.let { formatearFecha(it) } ?: if (esSaldo) "Sin fecha" else "Hoy",
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -221,20 +292,50 @@ fun FormularioNuevaOperacion(
                     }
                 }
             }
+
+            if (esSaldo) {
+                Text(
+                    text = if (precioMedioNumero == null) {
+                        "¿No recuerdas a qué precio compraste? Déjalo vacío: tomaremos el de hoy" +
+                            (precioMercado?.let { " (${formatearPrecio(it)})" } ?: "") +
+                            " como punto de partida y tus ganancias contarán desde hoy. " +
+                            "Este saldo no resta dinero de ningún sitio."
+                    } else {
+                        "Coste total: ${formatearEuros((cantidadSaldoNumero ?: 0.0) * precioMedioNumero)}. " +
+                            "Tus ganancias y pérdidas se calcularán a partir de este precio medio. " +
+                            "Este saldo no resta dinero de ningún sitio."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
         }
 
         Button(
             onClick = {
-                val importe = importeEuros.replace(',', '.').toDoubleOrNull()
-                val precio = precioUnidad.replace(',', '.').toDoubleOrNull()
-
-                if (importe == null || precio == null || precio <= 0.0) {
+                if (esSaldo) {
+                    val unidades = cantidadSaldoNumero
+                    if (unidades == null || unidades <= 0.0 || (precioMedio.isNotBlank() && (precioMedioNumero == null || precioMedioNumero <= 0.0))) {
+                        onMensaje("Revisa la cantidad y el precio medio")
+                    } else {
+                        viewModel.insertarSaldoInicial(
+                            nombreCriptomoneda = criptoSeleccionada.name,
+                            unidades = unidades,
+                            precioMedio = precioMedioNumero,
+                            precioMercado = precioMercado,
+                            fecha = fecha
+                        )
+                        onMensaje("Saldo inicial guardado")
+                        onGuardada()
+                    }
+                } else if (importeNumero == null || precioNumero == null || precioNumero <= 0.0) {
                     onMensaje("Revisa el importe y el precio")
                 } else {
                     viewModel.insertarOperacion(
                         nombreCriptomoneda = criptoSeleccionada.name,
-                        importeEuros = importe,
-                        precioUnidad = precio,
+                        importeEuros = importeNumero,
+                        precioUnidad = precioNumero,
                         fecha = fecha ?: System.currentTimeMillis(),
                         esVenta = esVenta
                     )
@@ -245,8 +346,8 @@ fun FormularioNuevaOperacion(
             enabled = formularioValido,
             shape = RoundedCornerShape(20.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface
+                containerColor = coloresMonera.botonNaranja,
+                contentColor = coloresMonera.sobreBotonNaranja
             ),
             modifier = Modifier
                 .fillMaxWidth()
@@ -254,7 +355,11 @@ fun FormularioNuevaOperacion(
                 .height(60.dp)
         ) {
             Text(
-                text = "${if (esVenta) "Vender" else "Comprar"} ${criptoSeleccionada.simbolo}",
+                text = when (tipo) {
+                    TipoOperacion.COMPRA -> "Comprar ${criptoSeleccionada.simbolo}"
+                    TipoOperacion.VENTA -> "Vender ${criptoSeleccionada.simbolo}"
+                    TipoOperacion.SALDO_INICIAL -> "Añadir saldo inicial"
+                },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -274,7 +379,15 @@ fun FormularioNuevaOperacion(
                 }) { Text("Aceptar") }
             },
             dismissButton = {
-                TextButton(onClick = { mostrarCalendario = false }) { Text("Cancelar") }
+                // En el saldo inicial la fecha es opcional: se puede quitar
+                if (esSaldo && fecha != null) {
+                    TextButton(onClick = {
+                        fecha = null
+                        mostrarCalendario = false
+                    }) { Text("Sin fecha") }
+                } else {
+                    TextButton(onClick = { mostrarCalendario = false }) { Text("Cancelar") }
+                }
             }
         ) {
             DatePicker(state = estadoCalendario)
@@ -282,9 +395,28 @@ fun FormularioNuevaOperacion(
     }
 }
 
-/** Interruptor Comprar / Vender. */
+/** Etiqueta pequeña que marca un campo como opcional. */
 @Composable
-private fun SelectorTipo(esVenta: Boolean, onCambio: (Boolean) -> Unit) {
+private fun EtiquetaOpcional() {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    ) {
+        Text(
+            text = "Opcional",
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            softWrap = false,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+        )
+    }
+}
+
+/** Interruptor Comprar / Vender / Saldo inicial. El tipo elegido se marca con el naranja de la app. */
+@Composable
+private fun SelectorTipo(tipo: TipoOperacion, onCambio: (TipoOperacion) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -293,8 +425,8 @@ private fun SelectorTipo(esVenta: Boolean, onCambio: (Boolean) -> Unit) {
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(4.dp)
     ) {
-        listOf(false to "Comprar", true to "Vender").forEach { (venta, texto) ->
-            val seleccionado = esVenta == venta
+        TipoOperacion.entries.forEach { opcion ->
+            val seleccionado = tipo == opcion
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -302,12 +434,13 @@ private fun SelectorTipo(esVenta: Boolean, onCambio: (Boolean) -> Unit) {
                     .fillMaxSize()
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (seleccionado) MaterialTheme.colorScheme.surface else Color.Transparent)
-                    .clickable { onCambio(venta) }
+                    .clickable { onCambio(opcion) }
             ) {
                 Text(
-                    text = texto,
+                    text = opcion.etiqueta,
                     fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Medium,
-                    color = if (seleccionado) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (seleccionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
                 )
             }
         }
@@ -374,9 +507,9 @@ private fun SelectorCripto(
     }
 }
 
-/** Importe en euros en tamaño grande. */
+/** Importe en euros (o, con sufijo, una cantidad de cripto) en tamaño grande. */
 @Composable
-private fun CampoImporte(valor: String, onValorChange: (String) -> Unit) {
+private fun CampoImporte(valor: String, onValorChange: (String) -> Unit, sufijo: String? = null) {
     val estilo = TextStyle(
         fontSize = 52.sp,
         lineHeight = 58.sp,
@@ -406,12 +539,19 @@ private fun CampoImporte(valor: String, onValorChange: (String) -> Unit) {
                 .width(IntrinsicSize.Min)
                 .widthIn(max = 260.dp)
         )
-        Text(
-            text = " €",
-            style = estilo.copy(
-                color = if (valor.isEmpty()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface
+        if (sufijo == null) {
+            Text(
+                text = " €",
+                style = estilo.copy(
+                    color = if (valor.isEmpty()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface
+                )
             )
-        )
+        } else {
+            Text(
+                text = " $sufijo",
+                style = estilo.copy(fontSize = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            )
+        }
     }
 }
 
@@ -429,6 +569,20 @@ private fun fechaLocalDesdeCalendario(utc: Long): Long? {
     val esHoy = local.get(Calendar.YEAR) == hoy.get(Calendar.YEAR) &&
         local.get(Calendar.DAY_OF_YEAR) == hoy.get(Calendar.DAY_OF_YEAR)
     return if (esHoy) null else local.timeInMillis
+}
+
+/** Lee un número escrito por el usuario: admite coma decimal y puntos de miles ("2.000,5"). */
+private fun leerNumero(texto: String): Double? {
+    val limpio = texto.trim().replace(" ", "")
+    if (limpio.isEmpty()) return null
+    val normalizado = if (limpio.contains(',')) {
+        limpio.replace(".", "").replace(',', '.')
+    } else if (limpio.count { it == '.' } > 1 || Regex("""^\d{1,3}(\.\d{3})+$""").matches(limpio)) {
+        limpio.replace(".", "")
+    } else {
+        limpio
+    }
+    return normalizado.toDoubleOrNull()
 }
 
 /** Número con coma decimal y sin separador de miles, para poder editarlo. */

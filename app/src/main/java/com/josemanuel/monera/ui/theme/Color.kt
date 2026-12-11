@@ -91,3 +91,7 @@ val ColorCompraClaro = Color(0xFF2563EB)
 val ColorVentaClaro = Color(0xFF0F8F72)
 val FondoCompraClaro = Color(0xFFE3ECFF)
 val FondoVentaClaro = Color(0xFFDDF5EE)
+
+// Naranja de los botones principales (Buscar, Nueva operación y guardar en el formulario)
+val NaranjaBotonClaro = Color(0xFFE46F0A)
+val SobreNaranjaBotonClaro = Color(0xFFFFFFFF)

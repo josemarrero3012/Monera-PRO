@@ -36,7 +36,7 @@ fun calcularPosiciones(
             if (unidades <= UNIDADES_MINIMAS) return@mapNotNull null
             val cripto = Criptomoneda.desdeNombreGuardado(nombre)
             val precioMercado = monedas.find { it.id == cripto?.idCoinGecko }?.precioActual
-            val precio = precioMercado ?: ops.maxBy { it.fecha }.precioUnidad
+            val precio = precioMercado ?: ops.filter { it.precioUnidad > 0 }.maxByOrNull { it.fecha }?.precioUnidad ?: 0.0
             Posicion(cripto = cripto, nombreGuardado = nombre, unidades = unidades, precio = precio)
         }
         .sortedByDescending { it.valor }
@@ -78,7 +78,7 @@ fun calcularEvolucionPatrimonio(
                     val posicion = (instante - inicioSerie).toDouble() / SIETE_DIAS_MS
                     serie[(posicion * (serie.size - 1)).roundToInt().coerceIn(0, serie.size - 1)]
                 }
-                else -> ops.maxBy { it.fecha }.precioUnidad
+                else -> ops.filter { it.precioUnidad > 0 }.maxByOrNull { it.fecha }?.precioUnidad ?: 0.0
             }
             unidades * precio
         }

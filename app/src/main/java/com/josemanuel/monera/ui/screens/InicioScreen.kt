@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.R
+import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.data.Criptomoneda
@@ -324,8 +325,8 @@ private fun BotonFlotante(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        color = coloresMonera.botonNaranja,
+        contentColor = coloresMonera.sobreBotonNaranja,
         shadowElevation = 6.dp,
         modifier = modifier.height(60.dp)
     ) {
