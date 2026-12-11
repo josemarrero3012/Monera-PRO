@@ -19,6 +19,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,10 +36,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.josemanuel.monera.data.Criptomoneda
+import com.josemanuel.monera.data.EstadoPerfil
+import com.josemanuel.monera.ui.components.avatar
+import com.josemanuel.monera.ui.components.iniciales
 import com.josemanuel.monera.ui.components.BarraSuperior
 import com.josemanuel.monera.ui.navigation.Ruta
 import com.josemanuel.monera.ui.screens.AjustesScreen
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
+import com.josemanuel.monera.ui.screens.CrearPerfilScreen
 import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
 import com.josemanuel.monera.ui.screens.DetalleOperacionScreen
 import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
@@ -48,6 +53,8 @@ import com.josemanuel.monera.ui.screens.PantallaPrincipal
 import com.josemanuel.monera.ui.screens.PerfilScreen
 import com.josemanuel.monera.ui.screens.RegistroScreen
 import com.josemanuel.monera.ui.theme.MoneraTheme
+import com.josemanuel.monera.viewmodel.CrearPerfilViewModel
+import com.josemanuel.monera.viewmodel.CrearPerfilViewModelFactory
 import com.josemanuel.monera.viewmodel.CuentaViewModel
 import com.josemanuel.monera.viewmodel.CuentaViewModelFactory
 import com.josemanuel.monera.viewmodel.DetalleOperacionViewModel
@@ -113,6 +120,7 @@ fun MoneraApp(
     val cuentaViewModel: CuentaViewModel = viewModel(factory = CuentaViewModelFactory(app.cuentas))
     val estadoCuenta by cuentaViewModel.uiState.collectAsStateWithLifecycle()
     val usuarioActual by cuentaViewModel.usuarioActual.collectAsStateWithLifecycle()
+    val estadoPerfil by app.perfiles.estado.collectAsStateWithLifecycle()
     val destinoInicial = remember {
         if (cuentaViewModel.haySesion()) Ruta.InicioScreen.path else Ruta.IniciarSesionScreen.path
     }
@@ -123,6 +131,18 @@ fun MoneraApp(
         scope.launch { snackbarHostState.showSnackbar(texto) }
     }
     val volver: () -> Unit = { navController.popBackStack() }
+
+    // Una cuenta sin perfil (recién creada, o de antes de existir el formulario) va directa a crearlo
+    LaunchedEffect(estadoPerfil, usuarioActual) {
+        val rutaActual = navController.currentDestination?.route
+        if (usuarioActual != null && estadoPerfil == EstadoPerfil.SinPerfil &&
+            rutaActual != null && rutaActual != Ruta.CrearPerfilScreen.path
+        ) {
+            navController.navigate(Ruta.CrearPerfilScreen.path) {
+                popUpTo(navController.graph.id) { inclusive = true }
+            }
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -166,9 +186,11 @@ fun MoneraApp(
                 composable(Ruta.RegistroScreen.path) {
                     RegistroScreen(
                         estado = estadoCuenta,
-                        onRegistrar = { nombre, email, contrasena, repetir ->
-                            cuentaViewModel.registrar(nombre, email, contrasena, repetir) {
-                                navController.irAInicioBorrandoHistorial()
+                        onRegistrar = { email, contrasena, repetir ->
+                            cuentaViewModel.registrar(email, contrasena, repetir) {
+                                navController.navigate(Ruta.CrearPerfilScreen.path) {
+                                    popUpTo(navController.graph.id) { inclusive = true }
+                                }
                             }
                         },
                         onIrAInicioSesion = {
@@ -181,8 +203,32 @@ fun MoneraApp(
                     )
                 }
 
+                composable(Ruta.CrearPerfilScreen.path) {
+                    val perfilViewModel: CrearPerfilViewModel =
+                        viewModel(factory = CrearPerfilViewModelFactory(app, app.perfiles, null, null))
+                    CrearPerfilScreen(
+                        viewModel = perfilViewModel,
+                        onGuardado = { navController.irAInicioBorrandoHistorial() },
+                        onSalir = null
+                    )
+                }
+
+                composable(Ruta.EditarPerfilScreen.path) {
+                    val listo = estadoPerfil as? EstadoPerfil.Listo
+                    val perfilViewModel: CrearPerfilViewModel = viewModel(
+                        factory = CrearPerfilViewModelFactory(app, app.perfiles, listo?.perfil, listo?.foto)
+                    )
+                    CrearPerfilScreen(
+                        viewModel = perfilViewModel,
+                        onGuardado = volver,
+                        onSalir = volver
+                    )
+                }
+
                 composable(Ruta.InicioScreen.path) {
                     InicioScreen(
+                        avatar = estadoPerfil.avatar(),
+                        iniciales = estadoPerfil.iniciales(),
                         operaciones = listaOperaciones,
                         estadoMercado = estadoMercado,
                         onPerfilClick = { navController.navigate(Ruta.PerfilScreen.path) },
@@ -253,7 +299,8 @@ fun MoneraApp(
                     Column {
                         BarraSuperior(titulo = "Mi perfil", onVolver = volver)
                         PerfilScreen(
-                            nombreUsuario = usuarioActual?.nombre.orEmpty(),
+                            estadoPerfil = estadoPerfil,
+                            onEditarPerfil = { navController.navigate(Ruta.EditarPerfilScreen.path) },
                             operaciones = listaOperaciones,
                             onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.path) },
                             onAjustesClick = { navController.navigate(Ruta.AjustesScreen.path) },

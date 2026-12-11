@@ -1,0 +1,603 @@
+package com.josemanuel.monera.ui.screens
+
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import com.josemanuel.monera.R
+import com.josemanuel.monera.ui.components.Avatar
+import com.josemanuel.monera.ui.components.AvatarMonera
+import com.josemanuel.monera.ui.components.CirculoAvatar
+import com.josemanuel.monera.viewmodel.CrearPerfilUiState
+import com.josemanuel.monera.viewmodel.CrearPerfilViewModel
+import com.josemanuel.monera.viewmodel.EstadoUsuario
+import com.josemanuel.monera.viewmodel.Experiencia
+import com.josemanuel.monera.viewmodel.Moneda
+import com.josemanuel.monera.viewmodel.Objetivo
+import java.io.File
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+/**
+ * Formulario de perfil en tres pasos: 1) nombre, apellidos y usuario, 2) avatar, 3) preferencias opcionales.
+ * Se muestra justo después de crear la cuenta y, en modo edición, desde Perfil.
+ */
+@Composable
+fun CrearPerfilScreen(
+    viewModel: CrearPerfilViewModel,
+    onGuardado: () -> Unit,
+    onSalir: (() -> Unit)?
+) {
+    val estado by viewModel.uiState.collectAsStateWithLifecycle()
+
+    BackHandler(enabled = estado.paso > 1) { viewModel.irAPaso(estado.paso - 1) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp)
+            .padding(top = 8.dp, bottom = 24.dp)
+    ) {
+        CabeceraPasos(
+            paso = estado.paso,
+            onVolver = when {
+                estado.paso > 1 -> ({ viewModel.irAPaso(estado.paso - 1) })
+                else -> onSalir
+            }
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+        ) {
+            when (estado.paso) {
+                1 -> PasoNombre(estado, viewModel)
+                2 -> PasoAvatar(estado, viewModel)
+                else -> PasoPreferencias(estado, viewModel)
+            }
+        }
+
+        if (estado.error != null) {
+            Text(
+                text = estado.error.orEmpty(),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+        }
+
+        val ultimoPaso = estado.paso == 3
+        BotonPrincipal(
+            texto = when {
+                !ultimoPaso -> "Continuar"
+                estado.esEdicion -> "Guardar cambios"
+                else -> "Terminar"
+            },
+            cargando = estado.guardando,
+            onClick = {
+                if (ultimoPaso) viewModel.guardar(onGuardado = onGuardado)
+                else viewModel.irAPaso(estado.paso + 1)
+            }
+        )
+        if (ultimoPaso && !estado.esEdicion) {
+            TextButton(
+                onClick = { viewModel.guardar(omitirPreferencias = true, onGuardado = onGuardado) },
+                enabled = !estado.guardando,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                Text(
+                    text = "Omitir por ahora",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CabeceraPasos(paso: Int, onVolver: (() -> Unit)?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+    ) {
+        if (onVolver != null) {
+            IconButton(onClick = onVolver, modifier = Modifier.padding(end = 4.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            repeat(3) { i ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(
+                            if (i < paso) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outlineVariant
+                        )
+                )
+            }
+        }
+        Text(
+            text = "$paso de 3",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 12.dp)
+        )
+    }
+}
+
+@Composable
+private fun Titulo(titulo: String, subtitulo: String, etiqueta: String? = null) {
+    Spacer(modifier = Modifier.height(20.dp))
+    if (etiqueta != null) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ) {
+            Text(
+                text = etiqueta,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+    Text(text = titulo, style = MaterialTheme.typography.headlineMedium)
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+        text = subtitulo,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+// ---------- Paso 1: quién eres ----------
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColumnScope.PasoNombre(estado: CrearPerfilUiState, viewModel: CrearPerfilViewModel) {
+    val foco = LocalFocusManager.current
+    Titulo(
+        titulo = "¿Cómo te llamas?",
+        subtitulo = "Tu nombre aparece en tu perfil. El usuario es único y sirve para que otros te encuentren."
+    )
+    Spacer(modifier = Modifier.height(28.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        CampoPerfil(
+            valor = estado.nombre,
+            onCambio = viewModel::cambiarNombre,
+            etiqueta = "Nombre",
+            mayusculas = true,
+            onSiguiente = { foco.moveFocus(FocusDirection.Down) }
+        )
+        CampoPerfil(
+            valor = estado.apellidos,
+            onCambio = viewModel::cambiarApellidos,
+            etiqueta = "Apellidos",
+            mayusculas = true,
+            onSiguiente = { foco.moveFocus(FocusDirection.Down) }
+        )
+
+        val (colorEstado, mensaje) = when (val u = estado.estadoUsuario) {
+            EstadoUsuario.Vacio -> null to "Solo letras, números y guion bajo"
+            is EstadoUsuario.Invalido -> MaterialTheme.colorScheme.error to u.mensaje
+            EstadoUsuario.Comprobando -> null to "Comprobando…"
+            EstadoUsuario.Disponible -> colorDisponible() to "Disponible"
+            is EstadoUsuario.Cogido -> MaterialTheme.colorScheme.error to
+                if (u.sugerencias.isEmpty()) "@${estado.usuario} ya está cogido"
+                else "@${estado.usuario} ya está cogido. Prueba con uno de estos:"
+            EstadoUsuario.SinConexion -> MaterialTheme.colorScheme.error to "No se ha podido comprobar. Revisa tu conexión"
+        }
+        OutlinedTextField(
+            value = estado.usuario,
+            onValueChange = viewModel::cambiarUsuario,
+            label = { Text("Nombre de usuario") },
+            prefix = { Text("@") },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            isError = colorEstado == MaterialTheme.colorScheme.error,
+            supportingText = { Text(mensaje, color = colorEstado ?: MaterialTheme.colorScheme.onSurfaceVariant) },
+            trailingIcon = {
+                when (estado.estadoUsuario) {
+                    EstadoUsuario.Comprobando -> CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                    EstadoUsuario.Disponible -> Icon(Icons.Default.Check, contentDescription = null, tint = colorDisponible())
+                    is EstadoUsuario.Cogido, is EstadoUsuario.Invalido ->
+                        Icon(Icons.Default.Close, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    else -> Unit
+                }
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Ascii,
+                autoCorrectEnabled = false,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(onDone = { foco.clearFocus() }),
+            colors = coloresCampo(borde = colorEstado),
+            modifier = Modifier.fillMaxWidth()
+        )
+        val sugerencias = (estado.estadoUsuario as? EstadoUsuario.Cogido)?.sugerencias.orEmpty()
+        if (sugerencias.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                sugerencias.forEach { sugerencia ->
+                    OutlinedButton(
+                        onClick = { viewModel.cambiarUsuario(sugerencia) },
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+                    ) { Text("@$sugerencia") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun colorDisponible(): Color = com.josemanuel.monera.ui.theme.coloresMonera.ganancia
+
+@Composable
+private fun CampoPerfil(
+    valor: String,
+    onCambio: (String) -> Unit,
+    etiqueta: String,
+    mayusculas: Boolean,
+    onSiguiente: () -> Unit
+) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = onCambio,
+        label = { Text(etiqueta) },
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        keyboardOptions = KeyboardOptions(
+            capitalization = if (mayusculas) KeyboardCapitalization.Words else KeyboardCapitalization.None,
+            imeAction = ImeAction.Next
+        ),
+        keyboardActions = KeyboardActions(onNext = { onSiguiente() }),
+        colors = coloresCampo(borde = null),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+private fun coloresCampo(borde: Color?) = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = borde ?: MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = borde ?: MaterialTheme.colorScheme.outline,
+    focusedLabelColor = borde ?: MaterialTheme.colorScheme.primary,
+    cursorColor = MaterialTheme.colorScheme.primary
+)
+
+// ---------- Paso 2: avatar ----------
+
+@Composable
+private fun ColumnScope.PasoAvatar(estado: CrearPerfilUiState, viewModel: CrearPerfilViewModel) {
+    val context = LocalContext.current
+    var uriCamara by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.usarFoto(uri)
+    }
+    val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { hecha ->
+        val uri = uriCamara
+        if (hecha && uri != null) viewModel.usarFoto(uri)
+    }
+
+    Titulo(titulo = "Elige tu avatar", subtitulo = "Usa una foto tuya o uno de los avatares de Monera.")
+    Spacer(modifier = Modifier.height(24.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(contentAlignment = Alignment.Center) {
+            CirculoAvatar(
+                avatar = estado.avatar,
+                iniciales = estado.iniciales,
+                tamano = 104.dp,
+                modifier = Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
+            )
+            if (estado.procesandoFoto) CircularProgressIndicator(modifier = Modifier.size(40.dp))
+        }
+        Spacer(modifier = Modifier.width(18.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+            BotonFoto(
+                texto = "Hacer una foto",
+                icono = R.drawable.ic_camara,
+                onClick = {
+                    val uri = crearArchivoFoto(context)
+                    uriCamara = uri
+                    camara.launch(uri)
+                }
+            )
+            BotonFoto(
+                texto = "Subir de la galería",
+                icono = R.drawable.ic_galeria,
+                onClick = {
+                    galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+            )
+        }
+    }
+
+    Spacer(modifier = Modifier.height(28.dp))
+    Text("Avatares de Monera", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    Spacer(modifier = Modifier.height(12.dp))
+
+    val opciones: List<AvatarMonera?> = listOf<AvatarMonera?>(null) + AvatarMonera.entries
+    opciones.chunked(4).forEach { fila ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 14.dp)
+        ) {
+            fila.forEach { opcion ->
+                val avatar = opcion?.let { Avatar.Predefinido(it) } ?: Avatar.Iniciales
+                val elegido = estado.avatar == avatar
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .aspectRatio(1f)
+                        .clip(CircleShape)
+                        .then(
+                            if (elegido) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                            else Modifier
+                        )
+                        .semantics {
+                            contentDescription = opcion?.etiqueta ?: "Iniciales"
+                            selected = elegido
+                        }
+                        .clickable(role = Role.RadioButton) { viewModel.elegirAvatar(opcion) }
+                        .padding(if (elegido) 6.dp else 0.dp)
+                ) {
+                    CirculoAvatar(avatar = avatar, iniciales = estado.iniciales, tamano = 72.dp, modifier = Modifier.fillMaxSize())
+                }
+            }
+            repeat(4 - fila.size) { Spacer(modifier = Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun BotonFoto(texto: String, icono: Int, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+    ) {
+        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(texto, modifier = Modifier.weight(1f))
+    }
+}
+
+/** Archivo temporal donde la app de cámara deja la foto. */
+private fun crearArchivoFoto(context: Context): Uri {
+    val carpeta = File(context.cacheDir, "fotos").apply { mkdirs() }
+    val archivo = File(carpeta, "avatar_camara.jpg")
+    return FileProvider.getUriForFile(context, "${context.packageName}.archivos", archivo)
+}
+
+// ---------- Paso 3: preferencias (opcional) ----------
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColumnScope.PasoPreferencias(estado: CrearPerfilUiState, viewModel: CrearPerfilViewModel) {
+    Titulo(
+        etiqueta = "Opcional",
+        titulo = "Cuéntanos un poco más",
+        subtitulo = "Con esto la IA de Monera adapta sus explicaciones a ti."
+    )
+
+    Subtitulo("Moneda principal")
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(4.dp)
+    ) {
+        Moneda.entries.forEach { moneda ->
+            val elegida = estado.moneda == moneda
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (elegida) MaterialTheme.colorScheme.background else Color.Transparent)
+                    .semantics { selected = elegida }
+                    .clickable(role = Role.RadioButton) { viewModel.elegirMoneda(moneda) }
+            ) {
+                Text(
+                    text = moneda.etiqueta,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (elegida) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+
+    Subtitulo("Experiencia invirtiendo")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Experiencia.entries.forEachIndexed { i, nivel ->
+            val elegido = estado.experiencia == nivel
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(88.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (elegido) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                    .border(
+                        if (elegido) 2.dp else 1.dp,
+                        if (elegido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        RoundedCornerShape(16.dp)
+                    )
+                    .semantics { selected = elegido }
+                    .clickable(role = Role.RadioButton) { viewModel.elegirExperiencia(nivel) }
+            ) {
+                Barras(nivel = i, color = MaterialTheme.colorScheme.primary, apagado = MaterialTheme.colorScheme.outlineVariant)
+                Text(nivel.etiqueta, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+
+    Subtitulo("¿Para qué usarás Monera?")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Objetivo.entries.forEach { objetivo ->
+            val elegido = estado.objetivo == objetivo
+            val fondo = if (elegido) MaterialTheme.colorScheme.inverseSurface else Color.Transparent
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(fondo)
+                    .border(1.dp, if (elegido) fondo else MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
+                    .semantics { selected = elegido }
+                    .clickable(role = Role.RadioButton) { viewModel.elegirObjetivo(objetivo) }
+                    .padding(horizontal = 16.dp)
+            ) {
+                Text(
+                    text = objetivo.etiqueta,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (elegido) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+}
+
+@Composable
+private fun Subtitulo(texto: String) {
+    Spacer(modifier = Modifier.height(22.dp))
+    Text(texto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    Spacer(modifier = Modifier.height(8.dp))
+}
+
+/** Tres barras de altura creciente; se encienden tantas como el nivel. */
+@Composable
+private fun Barras(nivel: Int, color: Color, apagado: Color) {
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
+        listOf(7, 12, 18).forEachIndexed { i, alto ->
+            Box(
+                modifier = Modifier
+                    .width(6.dp)
+                    .height(alto.dp)
+                    .clip(RoundedCornerShape(1.5.dp))
+                    .background(if (i <= nivel) color else apagado)
+            )
+        }
+    }
+}
+
+// ---------- Botón negro común ----------
+
+@Composable
+private fun BotonPrincipal(texto: String, cargando: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = !cargando,
+        shape = RoundedCornerShape(20.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(60.dp)
+    ) {
+        if (cargando) {
+            CircularProgressIndicator(
+                color = MaterialTheme.colorScheme.inverseOnSurface,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(22.dp)
+            )
+        } else {
+            Text(text = texto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+    }
+}

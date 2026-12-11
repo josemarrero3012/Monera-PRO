@@ -6,6 +6,12 @@ sealed class Ruta(val path: String) {
 
     object RegistroScreen : Ruta("registro")
 
+    /** Formulario de perfil en tres pasos, justo después de crear la cuenta. */
+    object CrearPerfilScreen : Ruta("crear_perfil")
+
+    /** El mismo formulario, relleno, para cambiar el perfil desde Perfil. */
+    object EditarPerfilScreen : Ruta("editar_perfil")
+
     object InicioScreen : Ruta("inicio")
 
     object BuscarCriptoScreen : Ruta("buscar")

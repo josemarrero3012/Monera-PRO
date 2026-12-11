@@ -4,6 +4,7 @@ import android.app.Application
 import com.josemanuel.monera.data.CuentaRepository
 import com.josemanuel.monera.data.MoneraDatabase
 import com.josemanuel.monera.data.OperacionRepository
+import com.josemanuel.monera.data.PerfilRepository
 import com.josemanuel.monera.data.PreferenciasRepository
 import com.josemanuel.monera.data.remote.ApiClient
 import com.josemanuel.monera.data.remote.MercadoRepository
@@ -27,5 +28,9 @@ class MoneraApplication : Application() {
 
     val cuentas: CuentaRepository by lazy {
         CuentaRepository()
+    }
+
+    val perfiles: PerfilRepository by lazy {
+        PerfilRepository()
     }
 }
