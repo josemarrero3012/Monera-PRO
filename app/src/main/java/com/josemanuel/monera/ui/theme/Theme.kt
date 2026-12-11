@@ -7,6 +7,11 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
@@ -45,10 +50,10 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = NaranjaPrimario,
+    primary = NaranjaPrimarioClaro,
     onPrimary = SobreNaranjaPrimario,
-    primaryContainer = NaranjaContenedor,
-    onPrimaryContainer = SobreNaranjaContenedor,
+    primaryContainer = NaranjaContenedorClaro,
+    onPrimaryContainer = SobreNaranjaContenedorClaro,
     secondary = MarronSecundario,
     onSecondary = SobreMarronSecundario,
     secondaryContainer = MarronContenedor,
@@ -68,12 +73,60 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = SuperficieVarianteClaro,
     onSurfaceVariant = TextoSobreSuperficieVarianteClaro,
     outline = BordeClaro,
-    outlineVariant = BordeVarianteClaro
+    outlineVariant = BordeVarianteClaro,
+    surfaceContainerLowest = FondoClaro,
+    surfaceContainerLow = SuperficieBajaClaro,
+    surfaceContainer = SuperficieClaro,
+    surfaceContainerHigh = SuperficieAltaClaro,
+    surfaceContainerHighest = SuperficieMasAltaClaro,
+    surfaceTint = Color.Transparent,
+    inverseSurface = TextoSobreFondoClaro,
+    inverseOnSurface = FondoClaro,
+    inversePrimary = NaranjaPrimarioOscuro
 )
+
+/**
+ * Colores propios de Monera que no existen en Material 3 (ganancia/pérdida y compra/venta).
+ * Cambian según el modo claro u oscuro para mantener el contraste.
+ */
+@Immutable
+data class ColoresMonera(
+    val ganancia: Color,
+    val perdida: Color,
+    val compra: Color,
+    val venta: Color,
+    val fondoCompra: Color,
+    val fondoVenta: Color
+)
+
+private val ColoresMoneraOscuro = ColoresMonera(
+    ganancia = VerdeGanancia,
+    perdida = RojoPerdida,
+    compra = ColorCompra,
+    venta = ColorVenta,
+    fondoCompra = FondoCompra,
+    fondoVenta = FondoVenta
+)
+
+private val ColoresMoneraClaro = ColoresMonera(
+    ganancia = VerdeGananciaClaro,
+    perdida = RojoPerdidaClaro,
+    compra = ColorCompraClaro,
+    venta = ColorVentaClaro,
+    fondoCompra = FondoCompraClaro,
+    fondoVenta = FondoVentaClaro
+)
+
+val LocalColoresMonera = staticCompositionLocalOf { ColoresMoneraClaro }
+
+val coloresMonera: ColoresMonera
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalColoresMonera.current
 
 @Composable
 fun MoneraTheme(
-    darkTheme: Boolean = true,
+    darkTheme: Boolean = false,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -87,9 +140,13 @@ fun MoneraTheme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(
+        LocalColoresMonera provides if (darkTheme) ColoresMoneraOscuro else ColoresMoneraClaro
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }

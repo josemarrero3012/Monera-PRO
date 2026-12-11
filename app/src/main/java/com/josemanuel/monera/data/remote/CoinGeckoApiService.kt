@@ -9,7 +9,8 @@ import retrofit2.http.Query
 interface CoinGeckoApiService {
     @GET("coins/markets?vs_currency=eur")
     suspend fun obtenerMonedas(
-        @Query("ids") ids: String = Criptomoneda.idsCoinGecko
+        @Query("ids") ids: String = Criptomoneda.idsCoinGecko,
+        @Query("sparkline") sparkline: Boolean = true
     ): List<MonedaMercadoDto>
 }
 

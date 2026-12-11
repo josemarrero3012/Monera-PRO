@@ -1,0 +1,86 @@
+package com.josemanuel.monera.data
+
+import com.josemanuel.monera.data.remote.MonedaMercado
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** Posición actual del usuario en una criptomoneda, calculada a partir de sus operaciones. */
+data class Posicion(
+    val cripto: Criptomoneda?,
+    val nombreGuardado: String,
+    val unidades: Double,
+    val precio: Double
+) {
+    val valor: Double get() = unidades * precio
+}
+
+private const val UNIDADES_MINIMAS = 1e-12
+const val SIETE_DIAS_MS = 7L * 24 * 60 * 60 * 1000
+
+private fun unidadesNetas(operaciones: List<OperacionEntity>): Double =
+    operaciones.sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades }
+
+/**
+ * Agrupa las operaciones por criptomoneda y calcula las unidades que el usuario conserva.
+ * El valor se calcula con el precio de mercado; si aún no ha llegado, con el precio de la última operación.
+ */
+fun calcularPosiciones(
+    operaciones: List<OperacionEntity>,
+    monedas: List<MonedaMercado>
+): List<Posicion> =
+    operaciones
+        .groupBy { it.nombreCriptomoneda.uppercase() }
+        .mapNotNull { (nombre, ops) ->
+            val unidades = unidadesNetas(ops)
+            if (unidades <= UNIDADES_MINIMAS) return@mapNotNull null
+            val cripto = Criptomoneda.desdeNombreGuardado(nombre)
+            val precioMercado = monedas.find { it.id == cripto?.idCoinGecko }?.precioActual
+            val precio = precioMercado ?: ops.maxBy { it.fecha }.precioUnidad
+            Posicion(cripto = cripto, nombreGuardado = nombre, unidades = unidades, precio = precio)
+        }
+        .sortedByDescending { it.valor }
+
+/** Inicio del periodo de la gráfica: hace 7 días o, si es posterior, la fecha de la primera operación. */
+fun inicioEvolucion(operaciones: List<OperacionEntity>, ahora: Long = System.currentTimeMillis()): Long =
+    max(ahora - SIETE_DIAS_MS, operaciones.minOfOrNull { it.fecha } ?: ahora)
+
+/**
+ * Evolución del patrimonio en los últimos 7 días (o desde la primera operación si es más reciente).
+ * Para cada instante usa las unidades que el usuario tenía en ese momento y el precio horario de CoinGecko.
+ */
+fun calcularEvolucionPatrimonio(
+    operaciones: List<OperacionEntity>,
+    monedas: List<MonedaMercado>,
+    ahora: Long = System.currentTimeMillis(),
+    puntos: Int = 120
+): List<Double> {
+    if (operaciones.isEmpty()) return emptyList()
+    val inicioSerie = ahora - SIETE_DIAS_MS
+    val inicio = min(inicioEvolucion(operaciones, ahora), ahora)
+    val porCripto = operaciones.groupBy { it.nombreCriptomoneda.uppercase() }
+
+    return (0 until puntos).map { i ->
+        val fraccion = i / (puntos - 1).toDouble()
+        val instante = inicio + ((ahora - inicio) * fraccion).toLong()
+
+        porCripto.values.sumOf { ops ->
+            val unidades = max(0.0, unidadesNetas(ops.filter { it.fecha <= instante }))
+            if (unidades <= UNIDADES_MINIMAS) return@sumOf 0.0
+
+            val cripto = Criptomoneda.desdeNombreGuardado(ops.first().nombreCriptomoneda)
+            val moneda = monedas.find { it.id == cripto?.idCoinGecko }
+            val serie = moneda?.evolucion7d.orEmpty()
+            val precio = when {
+                i == puntos - 1 && moneda != null -> moneda.precioActual
+                serie.isNotEmpty() -> {
+                    // La serie de CoinGecko cubre los últimos 7 días: se busca el punto más cercano al instante
+                    val posicion = (instante - inicioSerie).toDouble() / SIETE_DIAS_MS
+                    serie[(posicion * (serie.size - 1)).roundToInt().coerceIn(0, serie.size - 1)]
+                }
+                else -> ops.maxBy { it.fecha }.precioUnidad
+            }
+            unidades * precio
+        }
+    }
+}

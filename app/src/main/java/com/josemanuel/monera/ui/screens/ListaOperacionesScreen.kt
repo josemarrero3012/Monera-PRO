@@ -47,13 +47,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.OperacionEntity
-import com.josemanuel.monera.ui.theme.ColorCompra
-import com.josemanuel.monera.ui.theme.ColorVenta
-import com.josemanuel.monera.ui.theme.FondoCompra
-import com.josemanuel.monera.ui.theme.FondoVenta
 import com.josemanuel.monera.ui.theme.MoneraTheme
-import com.josemanuel.monera.ui.theme.RojoPerdida
-import com.josemanuel.monera.ui.theme.VerdeGanancia
+import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.viewmodel.OperacionViewModel
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -176,7 +171,7 @@ fun TarjetaResumen(operaciones: List<OperacionEntity>) {
                 DatoResumen(
                     titulo = "Recuperado (ventas)",
                     valor = formatearEuros(totalRecuperado),
-                    colorValor = ColorVenta,
+                    colorValor = coloresMonera.venta,
                     modifier = Modifier.weight(1f)
                 )
                 DatoResumen(
@@ -379,7 +374,7 @@ fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}) {
 
     val signoEuros = if (operacion.esVenta) "+" else "−"
     val signoUnidades = if (operacion.esVenta) "−" else "+"
-    val colorImporte = if (operacion.esVenta) VerdeGanancia else RojoPerdida
+    val colorImporte = if (operacion.esVenta) coloresMonera.ganancia else coloresMonera.perdida
 
     Card(
         onClick = onClick,
@@ -448,8 +443,8 @@ fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}) {
 fun EtiquetaTipo(esVenta: Boolean) {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = if (esVenta) FondoVenta else FondoCompra,
-        contentColor = if (esVenta) ColorVenta else ColorCompra
+        color = if (esVenta) coloresMonera.fondoVenta else coloresMonera.fondoCompra,
+        contentColor = if (esVenta) coloresMonera.venta else coloresMonera.compra
     ) {
         Text(
             text = if (esVenta) "Venta" else "Compra",
@@ -461,10 +456,7 @@ fun EtiquetaTipo(esVenta: Boolean) {
 }
 
 fun buscarCripto(nombreGuardado: String): Criptomoneda? =
-    Criptomoneda.entries.find {
-        it.name.equals(nombreGuardado, ignoreCase = true) ||
-            it.nombre.equals(nombreGuardado, ignoreCase = true)
-    }
+    Criptomoneda.desdeNombreGuardado(nombreGuardado)
 
 fun formatearEuros(importe: Double): String =
     String.format(Locale.forLanguageTag("es-ES"), "%,.2f €", importe)

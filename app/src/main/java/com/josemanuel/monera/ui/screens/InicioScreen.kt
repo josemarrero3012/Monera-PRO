@@ -1,0 +1,348 @@
+package com.josemanuel.monera.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.josemanuel.monera.R
+import com.josemanuel.monera.data.Criptomoneda
+import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.Posicion
+import com.josemanuel.monera.data.SIETE_DIAS_MS
+import com.josemanuel.monera.data.calcularEvolucionPatrimonio
+import com.josemanuel.monera.data.calcularPosiciones
+import com.josemanuel.monera.data.inicioEvolucion
+import com.josemanuel.monera.ui.components.GraficaLinea
+import com.josemanuel.monera.viewmodel.MercadoUiState
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun InicioScreen(
+    operaciones: List<OperacionEntity>,
+    estadoMercado: MercadoUiState,
+    onPerfilClick: () -> Unit,
+    onBuscarClick: () -> Unit,
+    onNuevaOperacionClick: () -> Unit,
+    onCriptoClick: (Criptomoneda) -> Unit
+) {
+    val monedas = (estadoMercado as? MercadoUiState.Exito)?.monedas.orEmpty()
+    val posiciones = remember(operaciones, monedas) { calcularPosiciones(operaciones, monedas) }
+    val evolucion = remember(operaciones, monedas) { calcularEvolucionPatrimonio(operaciones, monedas) }
+    val patrimonio = posiciones.sumOf { it.valor }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 112.dp)
+        ) {
+            item {
+                CabeceraInicio(onPerfilClick = onPerfilClick)
+            }
+
+            // 1. Dinero en tiempo real
+            item {
+                BloquePatrimonio(patrimonio = patrimonio, estadoMercado = estadoMercado)
+            }
+
+            // 2. Gráfica de evolución del patrimonio
+            item {
+                BloqueGrafica(
+                    evolucion = evolucion,
+                    desdePrimeraOperacion = operaciones.isNotEmpty() &&
+                        System.currentTimeMillis() - inicioEvolucion(operaciones) < SIETE_DIAS_MS
+                )
+            }
+
+            // 3. Inversiones cripto
+            item {
+                Text(
+                    text = "Inversiones cripto",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 4.dp)
+                )
+            }
+
+            if (posiciones.isEmpty()) {
+                item {
+                    Text(
+                        text = "Aún no tienes criptomonedas. Registra tu primera compra con «Nueva operación».",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
+                    )
+                }
+            } else {
+                items(posiciones, key = { it.nombreGuardado }) { posicion ->
+                    FilaPosicion(
+                        posicion = posicion,
+                        onClick = { posicion.cripto?.let(onCriptoClick) }
+                    )
+                }
+            }
+        }
+
+        BotonesFlotantes(
+            onBuscarClick = onBuscarClick,
+            onNuevaOperacionClick = onNuevaOperacionClick,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+    }
+}
+
+@Composable
+private fun CabeceraInicio(onPerfilClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 20.dp, top = 12.dp, bottom = 8.dp)
+    ) {
+        Text(
+            text = "Cartera",
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.weight(1f)
+        )
+        IconoPerfil(onClick = onPerfilClick)
+    }
+}
+
+/** Icono de perfil de la esquina superior derecha: abre el perfil y, desde ahí, los ajustes. */
+@Composable
+fun IconoPerfil(onClick: () -> Unit) {
+    Image(
+        painter = painterResource(id = R.drawable.avatar),
+        contentDescription = "Perfil y ajustes",
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+    )
+}
+
+@Composable
+private fun BloquePatrimonio(patrimonio: Double, estadoMercado: MercadoUiState) {
+    val estado = when (estadoMercado) {
+        is MercadoUiState.Exito -> "Actualizado a las ${formatearHora(estadoMercado.actualizado)}"
+        is MercadoUiState.Cargando -> "Actualizando precios…"
+        is MercadoUiState.Error -> "${estadoMercado.mensaje} · valor según tus operaciones"
+    }
+
+    Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
+        Text(
+            text = "Patrimonio total",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = formatearEuros(patrimonio),
+            style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 46.sp)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (estadoMercado is MercadoUiState.Exito) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Text(
+                text = estado,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun BloqueGrafica(evolucion: List<Double>, desdePrimeraOperacion: Boolean) {
+    Column(modifier = Modifier.padding(top = 16.dp)) {
+        if (evolucion.size >= 2 && evolucion.any { it > 0 }) {
+            GraficaLinea(
+                valores = evolucion,
+                color = MaterialTheme.colorScheme.primary,
+                relleno = true,
+                grosorLinea = 2.5.dp,
+                rangoMinimoRelativo = 0.01,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+            )
+        } else {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .padding(horizontal = 24.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+            ) {
+                Text(
+                    text = "Aquí verás la evolución de tu patrimonio",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Text(
+            text = if (desdePrimeraOperacion) "Desde tu primera operación" else "Últimos 7 días",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 24.dp, top = 10.dp)
+        )
+    }
+}
+
+@Composable
+private fun FilaPosicion(posicion: Posicion, onClick: () -> Unit) {
+    val cripto = posicion.cripto
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = cripto != null, onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 12.dp)
+    ) {
+        if (cripto != null) {
+            LogoCripto(cripto = cripto, tamano = 40.dp)
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(Color.Gray, CircleShape)
+            )
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 14.dp)
+        ) {
+            Text(
+                text = cripto?.nombre ?: posicion.nombreGuardado,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${formatearUnidades(posicion.unidades)} ${cripto?.simbolo.orEmpty()}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            text = formatearEuros(posicion.valor),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun BotonesFlotantes(
+    onBuscarClick: () -> Unit,
+    onNuevaOperacionClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val fondo = MaterialTheme.colorScheme.background
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(fondo.copy(alpha = 0f), fondo, fondo)))
+            .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 16.dp)
+    ) {
+        BotonFlotante(
+            texto = "Buscar",
+            icono = Icons.Default.Search,
+            onClick = onBuscarClick,
+            modifier = Modifier.weight(1f)
+        )
+        BotonFlotante(
+            texto = "Nueva operación",
+            icono = Icons.Default.Add,
+            onClick = onNuevaOperacionClick,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun BotonFlotante(
+    texto: String,
+    icono: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        shadowElevation = 6.dp,
+        modifier = modifier.height(60.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.padding(horizontal = 18.dp)
+        ) {
+            Text(
+                text = texto,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(imageVector = icono, contentDescription = null, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+fun formatearHora(instante: Long): String =
+    SimpleDateFormat("HH:mm", Locale.forLanguageTag("es-ES")).format(Date(instante))
