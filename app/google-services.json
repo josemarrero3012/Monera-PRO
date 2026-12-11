@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "430915523349",
+    "project_id": "monera-pro-ac77c",
+    "storage_bucket": "monera-pro-ac77c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:430915523349:android:f1d073af61eb12596f0f1c",
+        "android_client_info": {
+          "package_name": "com.josemanuel.monera"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCpGwXAIt_HvwxvM1pij7rH-dI3yCrgB8c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

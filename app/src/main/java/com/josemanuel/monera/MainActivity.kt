@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -41,10 +42,14 @@ import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
 import com.josemanuel.monera.ui.screens.DetalleOperacionScreen
 import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
+import com.josemanuel.monera.ui.screens.IniciarSesionScreen
 import com.josemanuel.monera.ui.screens.InicioScreen
 import com.josemanuel.monera.ui.screens.PantallaPrincipal
 import com.josemanuel.monera.ui.screens.PerfilScreen
+import com.josemanuel.monera.ui.screens.RegistroScreen
 import com.josemanuel.monera.ui.theme.MoneraTheme
+import com.josemanuel.monera.viewmodel.CuentaViewModel
+import com.josemanuel.monera.viewmodel.CuentaViewModelFactory
 import com.josemanuel.monera.viewmodel.DetalleOperacionViewModel
 import com.josemanuel.monera.viewmodel.DetalleOperacionViewModelFactory
 import com.josemanuel.monera.viewmodel.MercadoUiState
@@ -104,6 +109,14 @@ fun MoneraApp(
 
     val listaOperaciones by viewModel.listaOperaciones.collectAsStateWithLifecycle()
 
+    // Cuenta del usuario: sin sesión abierta la app empieza en la pantalla de inicio de sesión
+    val cuentaViewModel: CuentaViewModel = viewModel(factory = CuentaViewModelFactory(app.cuentas))
+    val estadoCuenta by cuentaViewModel.uiState.collectAsStateWithLifecycle()
+    val usuarioActual by cuentaViewModel.usuarioActual.collectAsStateWithLifecycle()
+    val destinoInicial = remember {
+        if (cuentaViewModel.haySesion()) Ruta.InicioScreen.path else Ruta.IniciarSesionScreen.path
+    }
+
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val mostrarMensaje: (String) -> Unit = { texto ->
@@ -125,11 +138,48 @@ fun MoneraApp(
         ) {
             NavHost(
                 navController = navController,
-                startDestination = Ruta.InicioScreen.path,
+                startDestination = destinoInicial,
                 modifier = Modifier
                     .widthIn(max = 600.dp)
                     .fillMaxWidth()
             ) {
+
+                composable(Ruta.IniciarSesionScreen.path) {
+                    IniciarSesionScreen(
+                        estado = estadoCuenta,
+                        onIniciarSesion = { email, contrasena ->
+                            cuentaViewModel.iniciarSesion(email, contrasena) {
+                                navController.irAInicioBorrandoHistorial()
+                            }
+                        },
+                        onIrARegistro = {
+                            cuentaViewModel.limpiarError()
+                            navController.navigate(Ruta.RegistroScreen.path) {
+                                popUpTo(Ruta.IniciarSesionScreen.path)
+                                launchSingleTop = true
+                            }
+                        },
+                        onCambioCampo = cuentaViewModel::limpiarError
+                    )
+                }
+
+                composable(Ruta.RegistroScreen.path) {
+                    RegistroScreen(
+                        estado = estadoCuenta,
+                        onRegistrar = { nombre, email, contrasena, repetir ->
+                            cuentaViewModel.registrar(nombre, email, contrasena, repetir) {
+                                navController.irAInicioBorrandoHistorial()
+                            }
+                        },
+                        onIrAInicioSesion = {
+                            cuentaViewModel.limpiarError()
+                            if (!navController.popBackStack(Ruta.IniciarSesionScreen.path, inclusive = false)) {
+                                navController.navigate(Ruta.IniciarSesionScreen.path)
+                            }
+                        },
+                        onCambioCampo = cuentaViewModel::limpiarError
+                    )
+                }
 
                 composable(Ruta.InicioScreen.path) {
                     InicioScreen(
@@ -203,9 +253,16 @@ fun MoneraApp(
                     Column {
                         BarraSuperior(titulo = "Mi perfil", onVolver = volver)
                         PerfilScreen(
+                            nombreUsuario = usuarioActual?.nombre.orEmpty(),
                             operaciones = listaOperaciones,
                             onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.path) },
-                            onAjustesClick = { navController.navigate(Ruta.AjustesScreen.path) }
+                            onAjustesClick = { navController.navigate(Ruta.AjustesScreen.path) },
+                            onCerrarSesion = {
+                                cuentaViewModel.cerrarSesion()
+                                navController.navigate(Ruta.IniciarSesionScreen.path) {
+                                    popUpTo(navController.graph.id) { inclusive = true }
+                                }
+                            }
                         )
                     }
                 }
@@ -253,5 +310,12 @@ fun MoneraApp(
                 }
             }
         }
+    }
+}
+
+/** Abre la pantalla principal y borra el historial, para que "atrás" no vuelva al inicio de sesión. */
+private fun NavHostController.irAInicioBorrandoHistorial() {
+    navigate(Ruta.InicioScreen.path) {
+        popUpTo(graph.id) { inclusive = true }
     }
 }

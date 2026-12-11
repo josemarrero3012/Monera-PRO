@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
@@ -46,9 +47,11 @@ import com.josemanuel.monera.ui.theme.coloresMonera
 
 @Composable
 fun PerfilScreen(
+    nombreUsuario: String = "",
     operaciones: List<OperacionEntity> = emptyList(),
     onOperacionesClick: () -> Unit = {},
     onAjustesClick: () -> Unit = {},
+    onCerrarSesion: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val numeroOperaciones = operaciones.size
@@ -81,7 +84,7 @@ fun PerfilScreen(
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 Text(
-                    text = "José Manuel",
+                    text = nombreUsuario,
                     style = MaterialTheme.typography.titleLarge
                 )
                 Spacer(modifier = Modifier.height(6.dp))
@@ -105,6 +108,8 @@ fun PerfilScreen(
             OpcionPerfil(icono = Icons.AutoMirrored.Filled.List, texto = "Mis operaciones", onClick = onOperacionesClick)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
             OpcionPerfil(icono = Icons.Default.Settings, texto = "Ajustes", onClick = onAjustesClick)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
+            OpcionPerfil(icono = Icons.AutoMirrored.Filled.ExitToApp, texto = "Cerrar sesión", onClick = onCerrarSesion)
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

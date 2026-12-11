@@ -1,6 +1,7 @@
 package com.josemanuel.monera
 
 import android.app.Application
+import com.josemanuel.monera.data.CuentaRepository
 import com.josemanuel.monera.data.MoneraDatabase
 import com.josemanuel.monera.data.OperacionRepository
 import com.josemanuel.monera.data.PreferenciasRepository
@@ -22,5 +23,9 @@ class MoneraApplication : Application() {
 
     val preferencias: PreferenciasRepository by lazy {
         PreferenciasRepository(this)
+    }
+
+    val cuentas: CuentaRepository by lazy {
+        CuentaRepository()
     }
 }

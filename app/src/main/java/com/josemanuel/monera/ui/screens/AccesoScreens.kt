@@ -1,0 +1,314 @@
+package com.josemanuel.monera.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.josemanuel.monera.R
+import com.josemanuel.monera.viewmodel.CuentaUiState
+
+@Composable
+fun IniciarSesionScreen(
+    estado: CuentaUiState,
+    onIniciarSesion: (email: String, contrasena: String) -> Unit,
+    onIrARegistro: () -> Unit,
+    onCambioCampo: () -> Unit
+) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var contrasena by rememberSaveable { mutableStateOf("") }
+    val foco = LocalFocusManager.current
+    val teclado = LocalSoftwareKeyboardController.current
+    val enviar = {
+        foco.clearFocus()
+        teclado?.hide()
+        onIniciarSesion(email, contrasena)
+    }
+
+    PlantillaAcceso(
+        titulo = "Bienvenido a Monera",
+        subtitulo = "Inicia sesión para ver tu cartera",
+        estado = estado,
+        textoBoton = "Iniciar sesión",
+        onBoton = enviar,
+        textoCambio = "¿No tienes cuenta?",
+        accionCambio = "Regístrate",
+        onCambio = onIrARegistro
+    ) {
+        CampoAcceso(
+            valor = email,
+            onCambio = { email = it; onCambioCampo() },
+            etiqueta = "Correo electrónico",
+            tipoTeclado = KeyboardType.Email,
+            onSiguiente = { foco.moveFocus(FocusDirection.Down) }
+        )
+        CampoAcceso(
+            valor = contrasena,
+            onCambio = { contrasena = it; onCambioCampo() },
+            etiqueta = "Contraseña",
+            tipoTeclado = KeyboardType.Password,
+            esContrasena = true,
+            esUltimo = true,
+            onSiguiente = enviar
+        )
+    }
+}
+
+@Composable
+fun RegistroScreen(
+    estado: CuentaUiState,
+    onRegistrar: (nombre: String, email: String, contrasena: String, repetir: String) -> Unit,
+    onIrAInicioSesion: () -> Unit,
+    onCambioCampo: () -> Unit
+) {
+    var nombre by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var contrasena by rememberSaveable { mutableStateOf("") }
+    var repetir by rememberSaveable { mutableStateOf("") }
+    val foco = LocalFocusManager.current
+    val teclado = LocalSoftwareKeyboardController.current
+    val enviar = {
+        foco.clearFocus()
+        teclado?.hide()
+        onRegistrar(nombre, email, contrasena, repetir)
+    }
+
+    PlantillaAcceso(
+        titulo = "Crea tu cuenta",
+        subtitulo = "Empieza a llevar tu diario de criptomonedas",
+        estado = estado,
+        textoBoton = "Crear cuenta",
+        onBoton = enviar,
+        textoCambio = "¿Ya tienes cuenta?",
+        accionCambio = "Inicia sesión",
+        onCambio = onIrAInicioSesion
+    ) {
+        val siguiente = { foco.moveFocus(FocusDirection.Down); Unit }
+        CampoAcceso(
+            valor = nombre,
+            onCambio = { nombre = it; onCambioCampo() },
+            etiqueta = "Nombre",
+            tipoTeclado = KeyboardType.Text,
+            mayusculas = true,
+            onSiguiente = siguiente
+        )
+        CampoAcceso(
+            valor = email,
+            onCambio = { email = it; onCambioCampo() },
+            etiqueta = "Correo electrónico",
+            tipoTeclado = KeyboardType.Email,
+            onSiguiente = siguiente
+        )
+        CampoAcceso(
+            valor = contrasena,
+            onCambio = { contrasena = it; onCambioCampo() },
+            etiqueta = "Contraseña (mínimo 6 caracteres)",
+            tipoTeclado = KeyboardType.Password,
+            esContrasena = true,
+            onSiguiente = siguiente
+        )
+        CampoAcceso(
+            valor = repetir,
+            onCambio = { repetir = it; onCambioCampo() },
+            etiqueta = "Repite la contraseña",
+            tipoTeclado = KeyboardType.Password,
+            esContrasena = true,
+            esUltimo = true,
+            onSiguiente = enviar
+        )
+    }
+}
+
+/** Mismo color que el fondo del icono de la app (ic_launcher_background). */
+private val FondoIcono = Color(0xFF110E0C)
+
+/** Estructura común de las dos pantallas: logo, títulos, campos, error, botón negro y enlace naranja. */
+@Composable
+private fun PlantillaAcceso(
+    titulo: String,
+    subtitulo: String,
+    estado: CuentaUiState,
+    textoBoton: String,
+    onBoton: () -> Unit,
+    textoCambio: String,
+    accionCambio: String,
+    onCambio: () -> Unit,
+    campos: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.height(24.dp))
+        // Logo de la app: la capa delantera del icono sobre su fondo oscuro, recortado en círculo
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(88.dp)
+                .clip(CircleShape)
+                .background(FondoIcono)
+        ) {
+            Image(
+                painter = painterResource(id = R.mipmap.ic_launcher_foreground),
+                contentDescription = "Logo de Monera",
+                modifier = Modifier.requiredSize(132.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = subtitulo,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = campos
+        )
+
+        if (estado.error != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = estado.error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(
+            onClick = onBoton,
+            enabled = !estado.cargando,
+            shape = RoundedCornerShape(20.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.inverseSurface,
+                contentColor = MaterialTheme.colorScheme.inverseOnSurface
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp)
+        ) {
+            if (estado.cargando) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(22.dp)
+                )
+            } else {
+                Text(
+                    text = textoBoton,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = textoCambio,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(onClick = onCambio, enabled = !estado.cargando) {
+                Text(
+                    text = accionCambio,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CampoAcceso(
+    valor: String,
+    onCambio: (String) -> Unit,
+    etiqueta: String,
+    tipoTeclado: KeyboardType,
+    onSiguiente: () -> Unit,
+    esContrasena: Boolean = false,
+    esUltimo: Boolean = false,
+    mayusculas: Boolean = false
+) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = onCambio,
+        label = { Text(etiqueta) },
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        visualTransformation = if (esContrasena) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = tipoTeclado,
+            capitalization = if (mayusculas) KeyboardCapitalization.Words else KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            imeAction = if (esUltimo) ImeAction.Done else ImeAction.Next
+        ),
+        keyboardActions = KeyboardActions(onAny = { onSiguiente() }),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            focusedLabelColor = MaterialTheme.colorScheme.primary,
+            cursorColor = MaterialTheme.colorScheme.primary
+        ),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
