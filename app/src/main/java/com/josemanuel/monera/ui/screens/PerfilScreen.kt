@@ -2,6 +2,7 @@ package com.josemanuel.monera.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,8 +17,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,17 +35,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.R
 import com.josemanuel.monera.data.OperacionEntity
-import com.josemanuel.monera.ui.theme.ColorVenta
+import com.josemanuel.monera.ui.theme.coloresMonera
 
 @Composable
 fun PerfilScreen(
     operaciones: List<OperacionEntity> = emptyList(),
+    onOperacionesClick: () -> Unit = {},
+    onAjustesClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val numeroOperaciones = operaciones.size
@@ -90,13 +100,20 @@ fun PerfilScreen(
             }
         }
 
+        // Accesos desde el perfil: historial de operaciones y ajustes de la app
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+            OpcionPerfil(icono = Icons.AutoMirrored.Filled.List, texto = "Mis operaciones", onClick = onOperacionesClick)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
+            OpcionPerfil(icono = Icons.Default.Settings, texto = "Ajustes", onClick = onAjustesClick)
+        }
+
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TarjetaEstadistica(numeroOperaciones.toString(), "Operaciones", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
             TarjetaEstadistica(numeroCriptomonedas.toString(), "Criptomonedas", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TarjetaEstadistica(formatearEuros(totalInvertido), "Invertido", MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
-            TarjetaEstadistica(formatearEuros(totalRecuperado), "Recuperado", ColorVenta, Modifier.weight(1f))
+            TarjetaEstadistica(formatearEuros(totalRecuperado), "Recuperado", coloresMonera.venta, Modifier.weight(1f))
         }
 
         if (totalInvertido > 0) {
@@ -124,6 +141,26 @@ fun PerfilScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+fun OpcionPerfil(icono: ImageVector, texto: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 16.dp)
+    ) {
+        Icon(imageVector = icono, contentDescription = null)
+        Spacer(modifier = Modifier.width(16.dp))
+        Text(text = texto, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

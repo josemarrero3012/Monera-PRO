@@ -3,6 +3,7 @@ package com.josemanuel.monera
 import android.app.Application
 import com.josemanuel.monera.data.MoneraDatabase
 import com.josemanuel.monera.data.OperacionRepository
+import com.josemanuel.monera.data.PreferenciasRepository
 import com.josemanuel.monera.data.remote.ApiClient
 import com.josemanuel.monera.data.remote.MercadoRepository
 
@@ -17,5 +18,9 @@ class MoneraApplication : Application() {
 
     val mercadoRepositorio: MercadoRepository by lazy {
         MercadoRepository(ApiClient.apiService)
+    }
+
+    val preferencias: PreferenciasRepository by lazy {
+        PreferenciasRepository(this)
     }
 }

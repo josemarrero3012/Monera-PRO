@@ -22,12 +22,22 @@ val SobreRojoError = Color(0xFFFFFFFF)
 val RojoErrorContenedor = Color(0xFFFFDAD6)
 val SobreRojoErrorContenedor = Color(0xFF410002)
 
-val FondoClaro = Color(0xFFFFF8F4)
-val TextoSobreFondoClaro = Color(0xFF201B16)
-val SuperficieVarianteClaro = Color(0xFFF2DFD1)
-val TextoSobreSuperficieVarianteClaro = Color(0xFF51453A)
-val BordeClaro = Color(0xFF837468)
-val BordeVarianteClaro = Color(0xFFD5C3B5)
+// Modo claro: fondo blanco limpio, grises neutros y el naranja de Monera como acento
+val NaranjaPrimarioClaro = Color(0xFFB85F00)
+val NaranjaContenedorClaro = Color(0xFFFFEBD6)
+val SobreNaranjaContenedorClaro = Color(0xFF3A1D00)
+
+val FondoClaro = Color(0xFFFFFFFF)
+val TextoSobreFondoClaro = Color(0xFF111418)
+val SuperficieVarianteClaro = Color(0xFFF2F3F5)
+val TextoSobreSuperficieVarianteClaro = Color(0xFF6B7280)
+val BordeClaro = Color(0xFFC5CAD1)
+val BordeVarianteClaro = Color(0xFFE6E8EC)
+
+val SuperficieBajaClaro = Color(0xFFFAFAFB)
+val SuperficieClaro = Color(0xFFF5F6F8)
+val SuperficieAltaClaro = Color(0xFFF0F2F4)
+val SuperficieMasAltaClaro = Color(0xFFEBEEF1)
 
 val NaranjaPrimarioOscuro = Color(0xFFFF9A3D)
 val SobreNaranjaPrimarioOscuro = Color(0xFF2A1300)
@@ -65,6 +75,7 @@ val ChipCompra = Color(0xFFD6E3FF)
 val ChipVenta = Color(0xFFC2EDE3)
 val TextoChip = Color(0xFF1B1B1F)
 
+// Colores de ganancia/pérdida y compra/venta en modo oscuro
 val VerdeGanancia = Color(0xFF5BD68A)
 val RojoPerdida = Color(0xFFFF8A80)
 
@@ -72,3 +83,11 @@ val ColorCompra = Color(0xFF8DB6FF)
 val ColorVenta = Color(0xFF4FD1B2)
 val FondoCompra = Color(0xFF1B2740)
 val FondoVenta = Color(0xFF0F3029)
+
+// Colores de ganancia/pérdida y compra/venta en modo claro (más saturados para contrastar sobre blanco)
+val VerdeGananciaClaro = Color(0xFF16A34A)
+val RojoPerdidaClaro = Color(0xFFDC2626)
+val ColorCompraClaro = Color(0xFF2563EB)
+val ColorVentaClaro = Color(0xFF0F8F72)
+val FondoCompraClaro = Color(0xFFE3ECFF)
+val FondoVentaClaro = Color(0xFFDDF5EE)

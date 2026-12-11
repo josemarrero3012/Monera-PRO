@@ -41,5 +41,11 @@ enum class Criptomoneda(
         val idsCoinGecko: String = entries.joinToString(",") { it.idCoinGecko }
 
         fun desdeIdCoinGecko(id: String): Criptomoneda? = entries.find { it.idCoinGecko == id }
+
+        /** Busca la cripto a partir del nombre guardado en la base de datos (nombre del enum o nombre visible). */
+        fun desdeNombreGuardado(nombreGuardado: String): Criptomoneda? = entries.find {
+            it.name.equals(nombreGuardado, ignoreCase = true) ||
+                it.nombre.equals(nombreGuardado, ignoreCase = true)
+        }
     }
 }
