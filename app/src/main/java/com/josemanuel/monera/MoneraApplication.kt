@@ -2,7 +2,6 @@ package com.josemanuel.monera
 
 import android.app.Application
 import com.josemanuel.monera.data.CuentaRepository
-import com.josemanuel.monera.data.MoneraDatabase
 import com.josemanuel.monera.data.OperacionRepository
 import com.josemanuel.monera.data.PerfilRepository
 import com.josemanuel.monera.data.PreferenciasRepository
@@ -12,12 +11,9 @@ import com.josemanuel.monera.data.remote.ApiClient
 import com.josemanuel.monera.data.remote.MercadoRepository
 
 class MoneraApplication : Application() {
-    val database: MoneraDatabase by lazy {
-        MoneraDatabase.getDatabase(this)
-    }
-
+    /** Operaciones de la cuenta con la sesión abierta, guardadas en Firestore. */
     val repositorio: OperacionRepository by lazy {
-        OperacionRepository(database.operacionDao())
+        OperacionRepository()
     }
 
     val mercadoRepositorio: MercadoRepository by lazy {

@@ -1,12 +1,11 @@
 package com.josemanuel.monera.data
 
-import androidx.room.ColumnInfo
-import androidx.room.Entity
-import androidx.room.PrimaryKey
-
-@Entity(tableName="operaciones")
+/**
+ * Una compra, una venta o un saldo inicial del usuario.
+ * Se guarda en Cloud Firestore en usuarios/{uid}/operaciones/{id}, así que pertenece a la cuenta
+ * y no al móvil: aparece en cualquier dispositivo donde se inicie sesión.
+ */
 data class OperacionEntity(
-    @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
     val nombreCriptomoneda: String,
     val importeEuros: Double,
@@ -19,10 +18,8 @@ data class OperacionEntity(
      * No es una compra: suma unidades a la cartera sin restar dinero de ningún sitio.
      * En este caso precioUnidad es el precio medio de compra e importeEuros el coste total.
      */
-    @ColumnInfo(defaultValue = "0")
     val esSaldoInicial: Boolean = false,
     /** false si el usuario no indicó el precio medio y se guardó el de mercado al registrar el saldo. */
-    @ColumnInfo(defaultValue = "1")
     val precioMedioConocido: Boolean = true
 )
 

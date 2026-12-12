@@ -19,6 +19,9 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
             initialValue = emptyList()
         )
 
+    /** true cuando ya se conocen las operaciones de la cuenta, no solo la lista vacía del arranque. */
+    val operacionesCargadas: StateFlow<Boolean> = repositorio.cargadas
+
     fun insertarOperacion(nombreCriptomoneda: String, importeEuros: Double, precioUnidad: Double, fecha: Long, esVenta: Boolean) {
         viewModelScope.launch {
             val calculoTotalUnidades = importeEuros / precioUnidad

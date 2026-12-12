@@ -123,6 +123,7 @@ fun MoneraApp(
     val monedas = (estadoMercado as? MercadoUiState.Exito)?.monedas.orEmpty()
 
     val listaOperaciones by viewModel.listaOperaciones.collectAsStateWithLifecycle()
+    val operacionesCargadas by viewModel.operacionesCargadas.collectAsStateWithLifecycle()
 
     // Cuenta del usuario: sin sesión abierta la app empieza en la pantalla de inicio de sesión
     val cuentaViewModel: CuentaViewModel = viewModel(factory = CuentaViewModelFactory(app.cuentas))
@@ -142,9 +143,10 @@ fun MoneraApp(
     val posiciones = remember(listaOperaciones, monedas) { calcularPosiciones(listaOperaciones, monedas) }
     val estadisticas = remember(listaOperaciones, posiciones) { calcularEstadisticas(listaOperaciones, posiciones) }
     val perfilListo = estadoPerfil is EstadoPerfil.Listo
-    LaunchedEffect(estadisticas, configAmigos, configCargada, perfilListo, monedas.isNotEmpty()) {
-        // Sin precios de mercado los porcentajes serían de coste, no de valor: se espera a tenerlos
-        if (perfilListo && configCargada && (monedas.isNotEmpty() || listaOperaciones.isEmpty())) {
+    LaunchedEffect(estadisticas, configAmigos, configCargada, perfilListo, operacionesCargadas, monedas.isNotEmpty()) {
+        // Sin precios de mercado los porcentajes serían de coste, no de valor: se espera a tenerlos.
+        // Tampoco se publica hasta tener las operaciones de la cuenta, para no subir una cartera vacía al arrancar
+        if (perfilListo && configCargada && operacionesCargadas && (monedas.isNotEmpty() || listaOperaciones.isEmpty())) {
             amigosRepo.publicar(estadisticas)
         }
     }

@@ -2,9 +2,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 
-    //Plugin KSP para las anotaciones de Room
-    id("com.google.devtools.ksp")
-
     //Firebase (necesita app/google-services.json)
     id("com.google.gms.google-services")
 }
@@ -68,12 +65,6 @@ dependencies {
     implementation(libs.androidx.compose.foundation.layout)
 
     implementation(libs.androidx.material3)
-    // Componentes del ORM Room (Versión 2.8.5)
-    val roomVersion = "2.8.5"
-    implementation("androidx.room:room-runtime:$roomVersion")
-    implementation("androidx.room:room-ktx:$roomVersion")
-    ksp("androidx.room:room-compiler:$roomVersion")
-
     // Lifecycle y ViewModel para Compose
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
