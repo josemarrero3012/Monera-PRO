@@ -2,6 +2,7 @@ package com.josemanuel.monera.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,7 +38,8 @@ import kotlin.math.abs
 fun BarraSuperior(
     titulo: String,
     onVolver: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    acciones: @Composable RowScope.() -> Unit = {}
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -56,8 +58,9 @@ fun BarraSuperior(
         Text(
             text = titulo,
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(start = 4.dp)
+            modifier = Modifier.padding(start = 4.dp).weight(1f)
         )
+        acciones()
     }
 }
 

@@ -40,6 +40,9 @@ import com.josemanuel.monera.ui.components.GraficaLinea
 import com.josemanuel.monera.ui.components.TextoVariacion
 import com.josemanuel.monera.ui.theme.coloresMonera
 import java.util.Locale
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.IconButton
 
 @Composable
 fun DetalleCriptoScreen(
@@ -47,7 +50,9 @@ fun DetalleCriptoScreen(
     moneda: MonedaMercado?,
     operaciones: List<OperacionEntity>,
     onVolver: () -> Unit,
-    onOperar: () -> Unit
+    onOperar: () -> Unit,
+    siguiendo: Boolean = false,
+    onSeguir: (() -> Unit)? = null
 ) {
     val posicion = remember(operaciones, moneda) {
         calcularPosiciones(
@@ -57,7 +62,18 @@ fun DetalleCriptoScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        BarraSuperior(titulo = "", onVolver = onVolver)
+        BarraSuperior(titulo = "", onVolver = onVolver) {
+            // Seguir la cripto la añade a tu watchlist (la ven tus amigos si lo permites en Privacidad)
+            if (onSeguir != null) {
+                IconButton(onClick = onSeguir, modifier = Modifier.padding(end = 8.dp)) {
+                    Icon(
+                        imageVector = if (siguiendo) Icons.Filled.Star else Icons.Outlined.Star,
+                        contentDescription = if (siguiendo) "Dejar de seguir" else "Seguir",
+                        tint = if (siguiendo) coloresMonera.botonNaranja else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
 
         Column(
             modifier = Modifier

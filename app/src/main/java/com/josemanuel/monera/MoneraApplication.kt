@@ -6,6 +6,8 @@ import com.josemanuel.monera.data.MoneraDatabase
 import com.josemanuel.monera.data.OperacionRepository
 import com.josemanuel.monera.data.PerfilRepository
 import com.josemanuel.monera.data.PreferenciasRepository
+import com.josemanuel.monera.data.amigos.AmigosRepository
+import com.josemanuel.monera.data.amigos.ResumenRepository
 import com.josemanuel.monera.data.remote.ApiClient
 import com.josemanuel.monera.data.remote.MercadoRepository
 
@@ -32,5 +34,13 @@ class MoneraApplication : Application() {
 
     val perfiles: PerfilRepository by lazy {
         PerfilRepository()
+    }
+
+    val amigos: AmigosRepository by lazy {
+        AmigosRepository()
+    }
+
+    val resumenes: ResumenRepository by lazy {
+        ResumenRepository(this)
     }
 }

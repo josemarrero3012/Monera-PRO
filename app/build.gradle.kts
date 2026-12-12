@@ -51,6 +51,8 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     // Cloud Firestore para el perfil (nombre, usuario, avatar, preferencias y la foto)
     implementation("com.google.firebase:firebase-firestore")
+    // Firebase AI Logic (Gemini) para escribir el resumen semanal
+    implementation("com.google.firebase:firebase-ai")
 
     // Lee la orientación de las fotos de la cámara para que el avatar no salga girado
     implementation("androidx.exifinterface:exifinterface:1.3.7")

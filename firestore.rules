@@ -28,5 +28,41 @@ service cloud.firestore {
         && nombre.matches('^[a-z0-9_]{3,20}$');
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
+
+    // ---- Amigos ----
+
+    // Solicitud de amistad pendiente: el id es {de}_{para}. La ven y la borran los dos; la crea quien la envía
+    match /solicitudes/{id} {
+      allow read, delete: if request.auth != null
+        && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.para is string
+        && request.resource.data.para != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.para
+        && !exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)/amigos/$(request.resource.data.para));
+    }
+
+    // Amistad: una copia en cada lado. Solo se crea si hay una solicitud pendiente entre los dos
+    // (la crea quien acepta, en los dos lados a la vez). Cualquiera de los dos puede romperla
+    match /usuarios/{uid}/amigos/{amigo} {
+      allow read: if request.auth != null && (request.auth.uid == uid || request.auth.uid == amigo);
+      allow create: if request.auth != null && (
+        (request.auth.uid == uid && exists(/databases/$(database)/documents/solicitudes/$(amigo + '_' + uid)))
+        || (request.auth.uid == amigo && exists(/databases/$(database)/documents/solicitudes/$(uid + '_' + amigo))));
+      allow delete: if request.auth != null && (request.auth.uid == uid || request.auth.uid == amigo);
+    }
+
+    // Tus ajustes de privacidad, tesis y watchlist: solo los lees y cambias tú
+    match /configAmigos/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Lo que compartes con tus amigos (solo porcentajes, nunca euros). Solo lo leen tus amigos
+    match /estadisticas/{uid} {
+      allow write: if request.auth != null && request.auth.uid == uid;
+      allow read: if request.auth != null && (request.auth.uid == uid
+        || exists(/databases/$(database)/documents/usuarios/$(uid)/amigos/$(request.auth.uid)));
+    }
   }
 }

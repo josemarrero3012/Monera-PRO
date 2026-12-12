@@ -35,4 +35,21 @@ sealed class Ruta(val path: String) {
     object DetalleScreen : Ruta("detalle/{operacionId}") {
         fun crearRuta(operacionId: Int) = "detalle/$operacionId"
     }
+
+    object AmigosScreen : Ruta("amigos?pestana={pestana}") {
+        fun crearRuta(novedades: Boolean = false) = if (novedades) "amigos?pestana=1" else "amigos"
+    }
+
+    object AmigoPerfilScreen : Ruta("amigo/{uid}") {
+        fun crearRuta(uid: String) = "amigo/$uid"
+    }
+
+    object PrivacidadScreen : Ruta("privacidad")
+
+    /** «¿Y si…?»: tu dinero repartido como un amigo. */
+    object YSiScreen : Ruta("ysi?amigo={amigo}") {
+        fun crearRuta(amigo: String? = null) = if (amigo == null) "ysi" else "ysi?amigo=$amigo"
+    }
+
+    object ResumenScreen : Ruta("resumen")
 }
