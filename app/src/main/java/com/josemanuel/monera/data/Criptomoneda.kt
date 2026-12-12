@@ -35,7 +35,23 @@ enum class Criptomoneda(
     BITCOIN_CASH("Bitcoin Cash", "BCH", Color(0xFF8DC351), "bitcoin-cash", R.drawable.cripto_bitcoin_cash),
     NEAR("NEAR Protocol", "NEAR", Color(0xFF00EC97), "near", R.drawable.cripto_near),
     UNISWAP("Uniswap", "UNI", Color(0xFFFF007A), "uniswap", R.drawable.cripto_uniswap),
-    AAVE("Aave", "AAVE", Color(0xFFB6509E), "aave", R.drawable.cripto_aave);
+    AAVE("Aave", "AAVE", Color(0xFFB6509E), "aave", R.drawable.cripto_aave),
+    ZCASH("Zcash", "ZEC", Color(0xFFF4B728), "zcash", R.drawable.cripto_zcash),
+    LEO("UNUS SED LEO", "LEO", Color(0xFF1B1B3A), "leo-token", R.drawable.cripto_leo),
+    DAI("Dai", "DAI", Color(0xFFF5AC37), "dai", R.drawable.cripto_dai),
+    ETHENA_USDE("Ethena USDe", "USDE", Color(0xFF111111), "ethena-usde", R.drawable.cripto_ethena_usde),
+    TONCOIN("Toncoin", "TON", Color(0xFF0098EA), "the-open-network", R.drawable.cripto_toncoin),
+    HEDERA("Hedera", "HBAR", Color(0xFF222222), "hedera-hashgraph", R.drawable.cripto_hedera),
+    INTERNET_COMPUTER("Internet Computer", "ICP", Color(0xFF29ABE2), "internet-computer", R.drawable.cripto_internet_computer),
+    COSMOS("Cosmos", "ATOM", Color(0xFF2E3148), "cosmos", R.drawable.cripto_cosmos),
+    APTOS("Aptos", "APT", Color(0xFF06F7F7), "aptos", R.drawable.cripto_aptos),
+    ARBITRUM("Arbitrum", "ARB", Color(0xFF28A0F0), "arbitrum", R.drawable.cripto_arbitrum),
+    OPTIMISM("Optimism", "OP", Color(0xFFFF0420), "optimism", R.drawable.cripto_optimism),
+    FILECOIN("Filecoin", "FIL", Color(0xFF0090FF), "filecoin", R.drawable.cripto_filecoin),
+    RENDER("Render", "RENDER", Color(0xFFCF1011), "render-token", R.drawable.cripto_render),
+    ALGORAND("Algorand", "ALGO", Color(0xFF000000), "algorand", R.drawable.cripto_algorand),
+    VECHAIN("VeChain", "VET", Color(0xFF15BDFF), "vechain", R.drawable.cripto_vechain),
+    CRONOS("Cronos", "CRO", Color(0xFF002D74), "crypto-com-chain", R.drawable.cripto_cronos);
 
     companion object {
         val idsCoinGecko: String = entries.joinToString(",") { it.idCoinGecko }

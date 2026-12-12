@@ -11,11 +11,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,14 +27,16 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +71,7 @@ import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.ui.components.BarraSuperior
 import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.viewmodel.OperacionViewModel
+import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -447,60 +455,185 @@ private fun SelectorTipo(tipo: TipoOperacion, onCambio: (TipoOperacion) -> Unit)
     }
 }
 
-/** Fila con la cripto elegida; al pulsarla se despliega la lista de criptomonedas. */
+/** Fila con la cripto elegida; al pulsarla sube una hoja inferior con buscador y la lista de criptomonedas. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectorCripto(
     seleccionada: Criptomoneda,
     precioMercado: Double?,
     onSeleccion: (Criptomoneda) -> Unit
 ) {
-    var menuAbierto by rememberSaveable { mutableStateOf(false) }
+    var hojaAbierta by rememberSaveable { mutableStateOf(false) }
 
-    Box {
-        Surface(
-            onClick = { menuAbierto = true },
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier.fillMaxWidth()
+    Surface(
+        onClick = { hojaAbierta = true },
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(16.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(16.dp)
+            LogoCripto(cripto = seleccionada, tamano = 44.dp)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 14.dp)
             ) {
-                LogoCripto(cripto = seleccionada, tamano = 44.dp)
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 14.dp)
-                ) {
+                Text(
+                    text = "${seleccionada.nombre} · ${seleccionada.simbolo}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = precioMercado?.let { "Precio actual: ${formatearPrecio(it)}" } ?: "Precio actual no disponible",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Cambiar criptomoneda")
+        }
+    }
+
+    if (hojaAbierta) {
+        val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val alcance = rememberCoroutineScope()
+        ModalBottomSheet(
+            onDismissRequest = { hojaAbierta = false },
+            sheetState = estadoHoja,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            HojaSeleccionCripto(
+                seleccionada = seleccionada,
+                onSeleccion = { cripto ->
+                    onSeleccion(cripto)
+                    alcance.launch { estadoHoja.hide() }.invokeOnCompletion { hojaAbierta = false }
+                }
+            )
+        }
+    }
+}
+
+/** Contenido de la hoja: título, buscador por nombre o símbolo y la lista filtrada. */
+@Composable
+private fun HojaSeleccionCripto(
+    seleccionada: Criptomoneda,
+    onSeleccion: (Criptomoneda) -> Unit
+) {
+    var busqueda by rememberSaveable { mutableStateOf("") }
+    val consulta = busqueda.trim()
+    val filtradas = Criptomoneda.entries.filter {
+        consulta.isEmpty() ||
+            it.nombre.contains(consulta, ignoreCase = true) ||
+            it.simbolo.contains(consulta, ignoreCase = true)
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "Elige criptomoneda",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)
+        )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(horizontal = 20.dp)
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(horizontal = 14.dp)
+        ) {
+            Icon(
+                Icons.Default.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 10.dp)
+            ) {
+                if (busqueda.isEmpty()) {
                     Text(
-                        text = "${seleccionada.nombre} · ${seleccionada.simbolo}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = precioMercado?.let { "Precio actual: ${formatearPrecio(it)}" } ?: "Precio actual no disponible",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = "Buscar por nombre o símbolo",
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Cambiar criptomoneda")
+                BasicTextField(
+                    value = busqueda,
+                    onValueChange = { busqueda = it },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
-        DropdownMenu(
-            expanded = menuAbierto,
-            onDismissRequest = { menuAbierto = false }
-        ) {
-            Criptomoneda.entries.forEach { cripto ->
-                DropdownMenuItem(
-                    leadingIcon = { LogoCripto(cripto) },
-                    text = { Text(cripto.nombre) },
-                    trailingIcon = { Text(cripto.simbolo, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    onClick = {
-                        onSeleccion(cripto)
-                        menuAbierto = false
-                    }
+        if (filtradas.isEmpty()) {
+            Text(
+                text = "No hay criptomonedas que coincidan con «$consulta»",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(24.dp)
+            )
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                items(filtradas, key = { it.name }) { cripto ->
+                    FilaCriptoHoja(
+                        cripto = cripto,
+                        elegida = cripto == seleccionada,
+                        onClick = { onSeleccion(cripto) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilaCriptoHoja(cripto: Criptomoneda, elegida: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (elegida) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        LogoCripto(cripto = cripto, tamano = 36.dp)
+        Text(
+            text = cripto.nombre,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (elegida) FontWeight.SemiBold else FontWeight.Medium,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 14.dp)
+        )
+        Text(
+            text = cripto.simbolo,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Box(modifier = Modifier.padding(start = 10.dp).size(20.dp)) {
+            if (elegida) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = "Seleccionada",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
