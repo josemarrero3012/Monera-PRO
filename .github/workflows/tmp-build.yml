@@ -50,20 +50,3 @@ jobs:
           profile: pixel_7
           disable-animations: true
           script: bash .github/workflows/shots.sh
-  logos:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          IDS=zcash,leo-token,dai,ethena-usde,the-open-network,hedera-hashgraph,internet-computer,cosmos,aptos,arbitrum,optimism,filecoin,render-token,algorand,vechain,crypto-com-chain
-          curl -s "https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&ids=$IDS" > m.json
-          python3 - <<'PY'
-          import json,urllib.request,base64,time
-          m=json.load(open('m.json'))
-          for c in m:
-              print('COIN',c['id'],c['symbol'],c['name'],c['market_cap_rank'],c['image'])
-              req=urllib.request.Request(c['image'].replace('/large/','/large/'),headers={'User-Agent':'Mozilla/5.0'})
-              try:
-                  d=urllib.request.urlopen(req).read(); print('LOGO',c['id'],c['image'].split('?')[0].rsplit('.',1)[-1],base64.b64encode(d).decode())
-              except Exception as e: print('ERR',c['id'],e)
-              time.sleep(1)
-          PY
