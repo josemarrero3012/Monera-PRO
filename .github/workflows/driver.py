@@ -58,5 +58,5 @@ def flujo(p, cripto=True):
     time.sleep(1.2); shot(p+'07_aviso')
 flujo('a_', cripto=False)
 time.sleep(6); avatar(); time.sleep(2); tap('Ajustes', espera=3); tap('Modo oscuro', espera=3); atras(); atras()
-flujo('b_', cripto=False)
+flujo('b_', cripto=True)
 tap('Nueva operación', espera=4); sh("adb shell input keyevent 111"); time.sleep(1); shot('b_08_form_vacio')
