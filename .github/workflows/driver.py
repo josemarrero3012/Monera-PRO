@@ -45,7 +45,7 @@ def flujo(p):
     tap('Cambiar criptomoneda', desc=True, espera=3); shot(p+'01_hoja')
     escribir(0, 'xrp'); time.sleep(2); shot(p+'02_xrp_teclado')
     sh("adb shell input keyevent 111"); time.sleep(2); shot(p+'03_xrp')
-    tap('Cambiar criptomoneda', desc=True, espera=1)
+    escribir(0, ''); sh("adb shell input keyevent 67 67 67 67"); time.sleep(1)
     escribir(0, 'shx'); sh("adb shell input keyevent 111"); time.sleep(2); shot(p+'04_shx')
     tap('Stronghold', espera=4); shot(p+'05_shx_elegida')
     atras(); atras()
