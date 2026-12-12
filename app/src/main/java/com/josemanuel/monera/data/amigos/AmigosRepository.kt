@@ -336,14 +336,17 @@ class AmigosRepository(
         )
     }
 
-    private fun Map<String, Any?>.aNovedad(): Novedad? = Novedad(
-        tipo = this["tipo"] as? String ?: return null,
+    private fun Map<String, Any?>.aNovedad(): Novedad? {
+        val tipo = this["tipo"] as? String ?: return null
+        return Novedad(
+        tipo = tipo,
         fecha = (this["fecha"] as? Number)?.toLong() ?: 0L,
         cripto = this["cripto"] as? String,
         texto = this["texto"] as? String,
         semanas = (this["semanas"] as? Number)?.toInt(),
         estilo = this["estilo"] as? String
-    )
+        )
+    }
 
     private fun Novedad.aMapa(): Map<String, Any?> = mapOf(
         "tipo" to tipo, "fecha" to fecha, "cripto" to cripto, "texto" to texto, "semanas" to semanas, "estilo" to estilo

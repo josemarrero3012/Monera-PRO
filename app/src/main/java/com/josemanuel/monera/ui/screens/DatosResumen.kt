@@ -73,6 +73,6 @@ fun datosSemana(
         rachaSemanas = estadisticas.rachaSemanas,
         hechosAmigos = hechos.take(8),
         experiencia = Experiencia.desdeId(perfil?.experiencia)?.etiqueta,
-        objetivo = com.josemanuel.monera.viewmodel.Objetivo.desdeId(perfil?.objetivo)?.etiqueta ?: perfil?.objetivo
+        objetivo = com.josemanuel.monera.viewmodel.Objetivo.entries.find { it.id == perfil?.objetivo }?.etiqueta ?: perfil?.objetivo
     )
 }

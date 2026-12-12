@@ -6,7 +6,7 @@ import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.generationConfig
 import com.google.gson.Gson
-import com.google.gson.JsonParser
+import org.json.JSONObject
 import com.google.gson.reflect.TypeToken
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -84,16 +84,17 @@ class ResumenRepository(context: Context) {
             }
         )
         val texto = modelo.generateContent(prompt(d)).text ?: return null
-        val json = JsonParser.parseString(texto.trim().removePrefix("```json").removeSuffix("```")).asJsonObject
-        val tuSemana = json.get("tuSemana")?.asString?.trim().orEmpty()
-        val pregunta = json.get("pregunta")?.asString?.trim().orEmpty()
+        val json = JSONObject(texto.trim().removePrefix("```json").removeSuffix("```").trim())
+        val tuSemana = json.optString("tuSemana").trim()
+        val pregunta = json.optString("pregunta").trim()
         if (tuSemana.isBlank() || pregunta.isBlank()) return null
         val validos = d.hechosAmigos.map { it.uid }.toSet()
-        val amigos = json.getAsJsonArray("amigos")?.mapNotNull { e ->
-            val o = e.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
-            val t = o.get("texto")?.asString?.trim().orEmpty()
-            if (t.isBlank()) null else LineaAmigo(o.get("uid")?.asString?.takeIf { it in validos }, t)
-        }.orEmpty().take(4)
+        val lista = json.optJSONArray("amigos")
+        val amigos = (0 until (lista?.length() ?: 0)).mapNotNull { i ->
+            val o = lista?.optJSONObject(i) ?: return@mapNotNull null
+            val t = o.optString("texto").trim()
+            if (t.isBlank()) null else LineaAmigo(o.optString("uid").takeIf { it in validos }, t)
+        }.take(4)
         return ResumenSemanal(semana, etiqueta, d.cambioPorcentaje, d.cambioEuros, tuSemana, amigos, pregunta, porIA = true)
     }
 
