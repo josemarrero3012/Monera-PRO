@@ -37,7 +37,7 @@ def avatar():
 sh("adb shell am start -n com.josemanuel.monera/.MainActivity"); time.sleep(10)
 tap('Correo electrónico', espera=1); sh("adb shell input text 'prueba@monera.test'"); time.sleep(1)
 tap('Contraseña', espera=1); sh("adb shell input text 'Monera123'"); time.sleep(1)
- sh("adb shell input keyevent 111"); time.sleep(1)
+sh("adb shell input keyevent 111"); time.sleep(1)
 tap('Iniciar sesión', espera=10)
 shot('00_inicio')
 def flujo(p):
