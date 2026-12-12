@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.Criptomoneda
+import com.josemanuel.monera.ui.components.Aviso
 import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.ui.components.BarraSuperior
 import com.josemanuel.monera.ui.theme.coloresMonera
@@ -91,7 +93,7 @@ fun FormularioNuevaOperacion(
     monedas: List<MonedaMercado>,
     onVolver: () -> Unit,
     onGuardada: () -> Unit,
-    onMensaje: (String) -> Unit = {}
+    onAviso: (Aviso) -> Unit = {}
 ) {
     var criptoSeleccionada by rememberSaveable { mutableStateOf(criptoInicial ?: Criptomoneda.entries.first()) }
     var tipo by rememberSaveable { mutableStateOf(TipoOperacion.COMPRA) }
@@ -325,7 +327,7 @@ fun FormularioNuevaOperacion(
                 if (esSaldo) {
                     val unidades = cantidadSaldoNumero
                     if (unidades == null || unidades <= 0.0 || (precioMedio.isNotBlank() && (precioMedioNumero == null || precioMedioNumero <= 0.0))) {
-                        onMensaje("Revisa la cantidad y el precio medio")
+                        onAviso(Aviso("No se ha podido guardar", "Revisa la cantidad y el precio medio", esError = true))
                     } else {
                         viewModel.insertarSaldoInicial(
                             nombreCriptomoneda = criptoSeleccionada.name,
@@ -334,11 +336,13 @@ fun FormularioNuevaOperacion(
                             precioMercado = precioMercado,
                             fecha = fecha
                         )
-                        onMensaje("Saldo inicial guardado")
+                        onAviso(
+                            Aviso("Saldo inicial guardado", "${formatearUnidades(unidades)} ${criptoSeleccionada.simbolo}")
+                        )
                         onGuardada()
                     }
                 } else if (importeNumero == null || precioNumero == null || precioNumero <= 0.0) {
-                    onMensaje("Revisa el importe y el precio")
+                    onAviso(Aviso("No se ha podido guardar", "Revisa el importe y el precio", esError = true))
                 } else {
                     viewModel.insertarOperacion(
                         nombreCriptomoneda = criptoSeleccionada.name,
@@ -347,7 +351,14 @@ fun FormularioNuevaOperacion(
                         fecha = fecha ?: System.currentTimeMillis(),
                         esVenta = esVenta
                     )
-                    onMensaje("Operación guardada")
+                    onAviso(
+                        Aviso(
+                            "Operación guardada",
+                            "${if (esVenta) "Venta" else "Compra"} de " +
+                                "${formatearUnidades(importeNumero / precioNumero)} ${criptoSeleccionada.simbolo} · " +
+                                formatearEuros(importeNumero)
+                        )
+                    )
                     onGuardada()
                 }
             },
@@ -530,7 +541,12 @@ private fun HojaSeleccionCripto(
             it.simbolo.contains(consulta, ignoreCase = true)
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    // Altura fija (máxima de la hoja): al filtrar, la hoja no se encoge y los resultados quedan arriba.
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .fillMaxHeight()
+    ) {
         Text(
             text = "Elige criptomoneda",
             style = MaterialTheme.typography.titleLarge,

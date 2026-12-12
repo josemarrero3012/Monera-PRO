@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,7 +36,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.EstadoPerfil
+import com.josemanuel.monera.ui.components.Aviso
+import com.josemanuel.monera.ui.components.AvisoHost
 import com.josemanuel.monera.ui.components.avatar
+import com.josemanuel.monera.ui.components.mostrarAviso
 import com.josemanuel.monera.ui.components.iniciales
 import com.josemanuel.monera.ui.components.BarraSuperior
 import com.josemanuel.monera.ui.navigation.Ruta
@@ -153,9 +155,10 @@ fun MoneraApp(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val mostrarMensaje: (String) -> Unit = { texto ->
-        scope.launch { snackbarHostState.showSnackbar(texto) }
+    val mostrarAviso: (Aviso) -> Unit = { aviso ->
+        scope.launch { snackbarHostState.mostrarAviso(aviso) }
     }
+    val mostrarError: (String) -> Unit = { texto -> mostrarAviso(Aviso(texto, esError = true)) }
     val volver: () -> Unit = { navController.popBackStack() }
 
     // Una cuenta sin perfil (recién creada, o de antes de existir el formulario) va directa a crearlo
@@ -171,8 +174,7 @@ fun MoneraApp(
     }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+        modifier = Modifier.fillMaxSize()
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -323,7 +325,7 @@ fun MoneraApp(
                         onGuardada = {
                             navController.popBackStack(Ruta.InicioScreen.path, inclusive = false)
                         },
-                        onMensaje = mostrarMensaje
+                        onAviso = mostrarAviso
                     )
                 }
 
@@ -366,7 +368,7 @@ fun MoneraApp(
                         onRechazar = amigosRepo::rechazar,
                         onAmigoClick = { uid -> navController.navigate(Ruta.AmigoPerfilScreen.crearRuta(uid)) },
                         onVolver = volver,
-                        onMensaje = mostrarMensaje
+                        onMensaje = mostrarError
                     )
                 }
 
@@ -383,7 +385,7 @@ fun MoneraApp(
                             scope.launch {
                                 runCatching { amigosRepo.eliminarAmigo(uid) }
                                     .onSuccess { volver() }
-                                    .onFailure { mostrarMensaje("No se ha podido eliminar. Revisa tu conexión") }
+                                    .onFailure { mostrarError("No se ha podido eliminar. Revisa tu conexión") }
                             }
                         }
                     )
@@ -477,6 +479,15 @@ fun MoneraApp(
                     }
                 }
             }
+
+            // Los avisos salen arriba para no tapar nunca los botones flotantes de abajo
+            AvisoHost(
+                estado = snackbarHostState,
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+            )
         }
     }
 }
