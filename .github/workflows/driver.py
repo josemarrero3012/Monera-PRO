@@ -15,9 +15,15 @@ def nodes():
     return out
 def tap_xy(x, y): sh(f"adb shell input tap {x} {y}"); time.sleep(2)
 def centro(n): return ((n['b'][0] + n['b'][2]) // 2, (n['b'][1] + n['b'][3]) // 2)
+def sin_anr(ns):
+    w = [n for n in ns if n['text'] == 'Wait']
+    if w: x, y = centro(w[0]); sh(f"adb shell input tap {x} {y}"); time.sleep(2); return True
+    return False
 def tap(t, i=0, desc=False, espera=2):
     for _ in range(5):
-        ns = [n for n in nodes() if (n['desc'] if desc else n['text']) == t]
+        ns = nodes()
+        if sin_anr(ns): ns = nodes()
+        ns = [n for n in ns if (n['desc'] if desc else n['text']) == t]
         if len(ns) > i:
             x, y = centro(ns[i]); sh(f"adb shell input tap {x} {y}"); time.sleep(espera); return True
         time.sleep(2)
@@ -26,6 +32,7 @@ def shot(nombre): time.sleep(1.5); sh(f"adb exec-out screencap -p > shots/{nombr
 def scroll(): sh("adb shell input swipe 540 1900 540 800 500"); time.sleep(2)
 def atras(): sh("adb shell input keyevent 4"); time.sleep(2)
 def avatar():
+    sin_anr(nodes())
     ns = [n for n in nodes() if n['click'] and n['b'][0] > 800 and n['b'][1] < 500]
     if ns: tap_xy(*centro(ns[0]))
     else: print('NO AVATAR')
@@ -36,7 +43,10 @@ def guardar():
 def amigos(p):
     tap('Amigos', espera=5); shot(p + 'amigos'); atras()
 
-sh("adb shell am start -n com.josemanuel.monera/.MainActivity"); time.sleep(10)
+time.sleep(40)
+sin_anr(nodes())
+sh("adb shell am start -n com.josemanuel.monera/.MainActivity"); time.sleep(12)
+sin_anr(nodes())
 tap('Correo electrónico', espera=1); sh("adb shell input text 'prueba@monera.test'"); time.sleep(1)
 tap('Contraseña', espera=1); sh("adb shell input text 'Monera123'"); time.sleep(1)
 sh("adb shell input keyevent 111"); time.sleep(1)
