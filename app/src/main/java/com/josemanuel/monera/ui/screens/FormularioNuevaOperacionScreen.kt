@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
@@ -530,7 +531,12 @@ private fun HojaSeleccionCripto(
             it.simbolo.contains(consulta, ignoreCase = true)
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    // Altura fija (máxima de la hoja): al filtrar, la hoja no se encoge y los resultados quedan arriba.
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .fillMaxHeight()
+    ) {
         Text(
             text = "Elige criptomoneda",
             style = MaterialTheme.typography.titleLarge,
