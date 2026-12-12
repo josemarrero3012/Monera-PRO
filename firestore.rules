@@ -29,6 +29,19 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 
+    // Operaciones (compras, ventas y saldos iniciales): solo las lee y cambia su dueño.
+    // Tus amigos nunca las ven; solo ven los porcentajes de estadisticas/{uid}
+    match /usuarios/{uid}/operaciones/{operacion} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.nombreCriptomoneda is string
+        && request.resource.data.importeEuros is number
+        && request.resource.data.precioUnidad is number
+        && request.resource.data.totalUnidades is number
+        && request.resource.data.fecha is int
+        && request.resource.data.esVenta is bool;
+    }
+
     // ---- Amigos ----
 
     // Solicitud de amistad pendiente: el id es {de}_{para}. La ven y la borran los dos; la crea quien la envía

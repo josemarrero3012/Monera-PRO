@@ -2,7 +2,7 @@
 
 Estoy desarrollando **Monera**, una aplicación Android de criptomonedas, para PGL. Sirve para registrar las compras y ventas de criptomonedas que hace el usuario, ver su resumen en el perfil y consultar los precios del mercado.
 
-Está hecha en Kotlin con Jetpack Compose y Material 3, siguiendo la arquitectura MVVM, con Room para guardar los datos en el dispositivo.
+Está hecha en Kotlin con Jetpack Compose y Material 3, siguiendo la arquitectura MVVM, con las operaciones guardadas en Cloud Firestore para que vayan con la cuenta del usuario.
 
 <p>
   <img src="capturas/despues/05_perfil_con_datos.png" alt="Perfil con el resumen de las criptomonedas" width="240">
@@ -24,7 +24,7 @@ Admite 25 criptomonedas, entre ellas Bitcoin, Ethereum, Solana, XRP, Cardano, Mo
 
 - **Kotlin** y **Jetpack Compose** con **Material 3**.
 - **MVVM:** ViewModels con `StateFlow` y sus Factory.
-- **Room** (con KSP) para guardar las operaciones en una base de datos local.
+- **Cloud Firestore** para guardar las operaciones de cada cuenta (usuarios/{uid}/operaciones), con copia local para usarlas sin conexión.
 - **Retrofit** y **Gson** para leer los precios de CoinGecko.
 - **Navigation Compose** para moverse entre pantallas con la barra inferior.
 
@@ -32,7 +32,7 @@ Admite 25 criptomonedas, entre ellas Bitcoin, Ethereum, Solana, XRP, Cardano, Mo
 
 ```text
 app/src/main/java/com/josemanuel/monera/
-  data/          Entidad, DAO, base de datos Room y repositorio de operaciones
+  data/          Modelo y repositorio de operaciones (Firestore)
   data/remote/   Servicio de CoinGecko y repositorio del mercado
   ui/navigation/ Rutas de la app
   ui/screens/    Perfil, Mercado, lista, formulario y detalle
