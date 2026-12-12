@@ -22,7 +22,17 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.josemanuel.monera.data.amigos.EstiloInversor
+import com.josemanuel.monera.ui.components.Etiqueta
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -59,6 +69,12 @@ fun PerfilScreen(
     onOperacionesClick: () -> Unit = {},
     onAjustesClick: () -> Unit = {},
     onCerrarSesion: () -> Unit = {},
+    estilo: EstiloInversor? = null,
+    solicitudesPendientes: Int = 0,
+    privacidadNueva: Boolean = false,
+    onAmigosClick: () -> Unit = {},
+    onPrivacidadClick: () -> Unit = {},
+    onResumenClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val numeroOperaciones = operaciones.size
@@ -100,8 +116,9 @@ fun PerfilScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                if (experiencia != null || estilo != null) Spacer(modifier = Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (experiencia != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.primaryContainer,
@@ -115,11 +132,43 @@ fun PerfilScreen(
                         )
                     }
                 }
+                if (estilo != null) {
+                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                        Text(
+                            text = "Estilo: ${estilo.etiqueta}",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                }
             }
         }
 
+        TarjetaResumenSemanal(onClick = onResumenClick)
+
         // Accesos desde el perfil: historial de operaciones y ajustes de la app
         Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+            OpcionPerfil(
+                icono = Icons.Default.Person,
+                texto = "Amigos",
+                onClick = onAmigosClick,
+                destacada = true,
+                extra = if (solicitudesPendientes > 0) { { Insignia(solicitudesPendientes) } } else null
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
+            OpcionPerfil(
+                icono = Icons.Default.Lock,
+                texto = "Privacidad entre amigos",
+                onClick = onPrivacidadClick,
+                destacada = true,
+                extra = if (privacidadNueva) { {
+                    Etiqueta("NUEVO", fondo = MaterialTheme.colorScheme.primaryContainer, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                } } else null
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
             OpcionPerfil(icono = Icons.Default.Edit, texto = "Editar perfil", onClick = onEditarPerfil)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
             OpcionPerfil(icono = Icons.AutoMirrored.Filled.List, texto = "Mis operaciones", onClick = onOperacionesClick)
@@ -167,7 +216,13 @@ fun PerfilScreen(
 }
 
 @Composable
-fun OpcionPerfil(icono: ImageVector, texto: String, onClick: () -> Unit) {
+fun OpcionPerfil(
+    icono: ImageVector,
+    texto: String,
+    onClick: () -> Unit,
+    destacada: Boolean = false,
+    extra: (@Composable () -> Unit)? = null
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -175,14 +230,71 @@ fun OpcionPerfil(icono: ImageVector, texto: String, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
-        Icon(imageVector = icono, contentDescription = null)
+        Icon(
+            imageVector = icono,
+            contentDescription = null,
+            tint = if (destacada) MaterialTheme.colorScheme.primary else LocalContentColor.current
+        )
         Spacer(modifier = Modifier.width(16.dp))
         Text(text = texto, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        if (extra != null) {
+            extra()
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+/** Número de solicitudes pendientes, en un círculo naranja. */
+@Composable
+private fun Insignia(numero: Int) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(coloresMonera.botonNaranja)
+            .semantics { contentDescription = if (numero == 1) "1 solicitud" else "$numero solicitudes" }
+    ) {
+        Text(
+            text = numero.toString(),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = coloresMonera.sobreBotonNaranja
+        )
+    }
+}
+
+/** Acceso al resumen semanal escrito por IA. */
+@Composable
+private fun TarjetaResumenSemanal(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(coloresMonera.botonNaranja)
+            ) {
+                Icon(Icons.Default.Star, contentDescription = null, tint = coloresMonera.sobreBotonNaranja)
+            }
+            Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text("Tu resumen semanal está listo", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("Tu cartera y la de tus amigos, en 1 minuto de lectura", style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+        }
     }
 }
 

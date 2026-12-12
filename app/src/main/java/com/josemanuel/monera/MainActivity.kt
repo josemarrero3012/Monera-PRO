@@ -42,6 +42,14 @@ import com.josemanuel.monera.ui.components.iniciales
 import com.josemanuel.monera.ui.components.BarraSuperior
 import com.josemanuel.monera.ui.navigation.Ruta
 import com.josemanuel.monera.ui.screens.AjustesScreen
+import com.josemanuel.monera.ui.screens.AmigoPerfilScreen
+import com.josemanuel.monera.ui.screens.AmigosScreen
+import com.josemanuel.monera.ui.screens.PrivacidadScreen
+import com.josemanuel.monera.ui.screens.ResumenScreen
+import com.josemanuel.monera.ui.screens.YSiScreen
+import com.josemanuel.monera.ui.screens.datosSemana
+import com.josemanuel.monera.data.calcularPosiciones
+import com.josemanuel.monera.data.amigos.calcularEstadisticas
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.CrearPerfilScreen
 import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
@@ -123,6 +131,22 @@ fun MoneraApp(
     val estadoPerfil by app.perfiles.estado.collectAsStateWithLifecycle()
     val destinoInicial = remember {
         if (cuentaViewModel.haySesion()) Ruta.InicioScreen.path else Ruta.IniciarSesionScreen.path
+    }
+
+    // Amigos: lo que compartes se recalcula y se publica cuando cambian tus operaciones, los precios o tus ajustes
+    val amigosRepo = app.amigos
+    val configAmigos by amigosRepo.config.collectAsStateWithLifecycle()
+    val configCargada by amigosRepo.configCargada.collectAsStateWithLifecycle()
+    val amigos by amigosRepo.amigos.collectAsStateWithLifecycle()
+    val solicitudesRecibidas by amigosRepo.recibidas.collectAsStateWithLifecycle()
+    val posiciones = remember(listaOperaciones, monedas) { calcularPosiciones(listaOperaciones, monedas) }
+    val estadisticas = remember(listaOperaciones, posiciones) { calcularEstadisticas(listaOperaciones, posiciones) }
+    val perfilListo = estadoPerfil is EstadoPerfil.Listo
+    LaunchedEffect(estadisticas, configAmigos, configCargada, perfilListo, monedas.isNotEmpty()) {
+        // Sin precios de mercado los porcentajes serían de coste, no de valor: se espera a tenerlos
+        if (perfilListo && configCargada && (monedas.isNotEmpty() || listaOperaciones.isEmpty())) {
+            amigosRepo.publicar(estadisticas)
+        }
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -268,7 +292,13 @@ fun MoneraApp(
                         onVolver = volver,
                         onOperar = {
                             navController.navigate(Ruta.FormularioNuevaOperacionScreen.crearRuta(cripto.name))
-                        }
+                        },
+                        siguiendo = cripto.name in configAmigos.watchlist,
+                        onSeguir = if (configCargada) { {
+                            amigosRepo.cambiarConfig { c ->
+                                c.copy(watchlist = if (cripto.name in c.watchlist) c.watchlist - cripto.name else c.watchlist + cripto.name)
+                            }
+                        } } else null
                     )
                 }
 
@@ -309,9 +339,98 @@ fun MoneraApp(
                                 navController.navigate(Ruta.IniciarSesionScreen.path) {
                                     popUpTo(navController.graph.id) { inclusive = true }
                                 }
-                            }
+                            },
+                            estilo = estadisticas.estilo,
+                            solicitudesPendientes = solicitudesRecibidas.size,
+                            privacidadNueva = configCargada && !configAmigos.privacidadVista,
+                            onAmigosClick = { navController.navigate(Ruta.AmigosScreen.crearRuta()) },
+                            onPrivacidadClick = { navController.navigate(Ruta.PrivacidadScreen.path) },
+                            onResumenClick = { navController.navigate(Ruta.ResumenScreen.path) }
                         )
                     }
+                }
+
+                composable(
+                    route = Ruta.AmigosScreen.path,
+                    arguments = listOf(navArgument("pestana") { type = NavType.IntType; defaultValue = 0 })
+                ) { backStackEntry ->
+                    AmigosScreen(
+                        amigos = amigos,
+                        recibidas = solicitudesRecibidas,
+                        pestanaInicial = backStackEntry.arguments?.getInt("pestana") ?: 0,
+                        onBuscar = amigosRepo::buscar,
+                        onEnviar = amigosRepo::enviarSolicitud,
+                        onAceptar = amigosRepo::aceptar,
+                        onRechazar = amigosRepo::rechazar,
+                        onAmigoClick = { uid -> navController.navigate(Ruta.AmigoPerfilScreen.crearRuta(uid)) },
+                        onVolver = volver,
+                        onMensaje = mostrarMensaje
+                    )
+                }
+
+                composable(
+                    route = Ruta.AmigoPerfilScreen.path,
+                    arguments = listOf(navArgument("uid") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val uid = backStackEntry.arguments?.getString("uid").orEmpty()
+                    AmigoPerfilScreen(
+                        amigo = amigos.find { it.uid == uid },
+                        onVolver = volver,
+                        onYSi = { navController.navigate(Ruta.YSiScreen.crearRuta(uid)) },
+                        onEliminar = {
+                            scope.launch {
+                                runCatching { amigosRepo.eliminarAmigo(uid) }
+                                    .onSuccess { volver() }
+                                    .onFailure { mostrarMensaje("No se ha podido eliminar. Revisa tu conexión") }
+                            }
+                        }
+                    )
+                }
+
+                composable(Ruta.PrivacidadScreen.path) {
+                    LaunchedEffect(configCargada) {
+                        if (configCargada && !configAmigos.privacidadVista) {
+                            amigosRepo.cambiarConfig { it.copy(privacidadVista = true) }
+                        }
+                    }
+                    PrivacidadScreen(
+                        config = configAmigos,
+                        estadisticas = estadisticas,
+                        onCambio = amigosRepo::cambiarConfig,
+                        onVolver = volver
+                    )
+                }
+
+                composable(
+                    route = Ruta.YSiScreen.path,
+                    arguments = listOf(navArgument("amigo") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    })
+                ) { backStackEntry ->
+                    YSiScreen(
+                        amigos = amigos,
+                        amigoInicial = backStackEntry.arguments?.getString("amigo"),
+                        operaciones = listaOperaciones,
+                        monedas = monedas,
+                        precioEnFecha = app.mercadoRepositorio::precioEnFecha,
+                        onVolver = volver
+                    )
+                }
+
+                composable(Ruta.ResumenScreen.path) {
+                    ResumenScreen(
+                        guardados = remember { app.resumenes.guardados() },
+                        amigos = amigos,
+                        generar = {
+                            app.resumenes.deEstaSemana(
+                                datosSemana(listaOperaciones, monedas, estadisticas, amigos, configAmigos, (estadoPerfil as? EstadoPerfil.Listo)?.perfil)
+                            )
+                        },
+                        onVerNovedades = { navController.navigate(Ruta.AmigosScreen.crearRuta(novedades = true)) },
+                        onVolver = volver
+                    )
                 }
 
                 composable(Ruta.AjustesScreen.path) {
