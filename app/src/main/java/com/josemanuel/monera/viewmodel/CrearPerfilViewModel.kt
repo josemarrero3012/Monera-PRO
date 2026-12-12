@@ -13,7 +13,10 @@ import com.josemanuel.monera.data.Perfil
 import com.josemanuel.monera.data.PerfilRepository
 import com.josemanuel.monera.data.ResultadoCuenta
 import com.josemanuel.monera.ui.components.Avatar
-import com.josemanuel.monera.ui.components.AvatarMonera
+import com.josemanuel.monera.ui.components.ColorAvatar
+import com.josemanuel.monera.ui.components.DibujoAvatar
+import com.josemanuel.monera.ui.components.FondoAvatar
+import com.josemanuel.monera.ui.components.aAvatar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -61,7 +64,11 @@ data class CrearPerfilUiState(
     val apellidos: String = "",
     val usuario: String = "",
     val estadoUsuario: EstadoUsuario = EstadoUsuario.Vacio,
-    val avatar: Avatar = Avatar.Iniciales,
+    val avatar: Avatar = Avatar.Dibujo(DibujoAvatar.ZORRO),
+    /** Dibujo, color y fondo marcados en el selector; se recuerdan aunque se elija una foto. */
+    val dibujo: DibujoAvatar = DibujoAvatar.ZORRO,
+    val colorAvatar: ColorAvatar = ColorAvatar.PREDETERMINADO,
+    val fondoAvatar: FondoAvatar = FondoAvatar.PREDETERMINADO,
     val procesandoFoto: Boolean = false,
     val moneda: Moneda? = null,
     val experiencia: Experiencia? = null,
@@ -89,16 +96,18 @@ class CrearPerfilViewModel(
 
     private val _uiState = MutableStateFlow(
         perfilInicial?.let { perfil ->
+            val avatar = perfil.aAvatar(fotoInicial)
+            val dibujo = avatar as? Avatar.Dibujo
             CrearPerfilUiState(
                 esEdicion = true,
                 nombre = perfil.nombre,
                 apellidos = perfil.apellidos,
                 usuario = perfil.usuario,
                 estadoUsuario = EstadoUsuario.Disponible,
-                avatar = when {
-                    perfil.avatar == Perfil.AVATAR_FOTO && fotoInicial != null -> Avatar.Foto(fotoInicial)
-                    else -> AvatarMonera.desdeId(perfil.avatar)?.let { Avatar.Predefinido(it) } ?: Avatar.Iniciales
-                },
+                avatar = avatar,
+                dibujo = dibujo?.dibujo ?: DibujoAvatar.ZORRO,
+                colorAvatar = dibujo?.color ?: ColorAvatar.PREDETERMINADO,
+                fondoAvatar = dibujo?.fondo ?: FondoAvatar.PREDETERMINADO,
                 moneda = Moneda.entries.find { it.id == perfil.moneda },
                 experiencia = Experiencia.desdeId(perfil.experiencia),
                 objetivo = Objetivo.entries.find { it.id == perfil.objetivo }
@@ -192,9 +201,18 @@ class CrearPerfilViewModel(
         _uiState.update { it.copy(paso = paso.coerceIn(1, 3), error = null) }
     }
 
-    fun elegirAvatar(avatar: AvatarMonera?) {
+    fun elegirDibujo(dibujo: DibujoAvatar) = usarDibujo { it.copy(dibujo = dibujo) }
+
+    fun elegirColorAvatar(color: ColorAvatar) = usarDibujo { it.copy(colorAvatar = color) }
+
+    fun elegirFondoAvatar(fondo: FondoAvatar) = usarDibujo { it.copy(fondoAvatar = fondo) }
+
+    /** Cambia el dibujo, el color o el fondo y pasa a usar el dibujo (aunque antes hubiera una foto). */
+    private fun usarDibujo(cambio: (CrearPerfilUiState) -> CrearPerfilUiState) {
         fotoNueva = null
-        _uiState.update { it.copy(avatar = avatar?.let { a -> Avatar.Predefinido(a) } ?: Avatar.Iniciales) }
+        _uiState.update { estado ->
+            cambio(estado).let { it.copy(avatar = Avatar.Dibujo(it.dibujo, it.colorAvatar, it.fondoAvatar)) }
+        }
     }
 
     /** Recorta y comprime la foto elegida en la galería o hecha con la cámara. */
@@ -232,8 +250,11 @@ class CrearPerfilViewModel(
             avatar = when (val avatar = estado.avatar) {
                 Avatar.Iniciales -> null
                 is Avatar.Predefinido -> avatar.avatar.id
+                is Avatar.Dibujo -> avatar.dibujo.id
                 is Avatar.Foto -> Perfil.AVATAR_FOTO
             },
+            avatarColor = (estado.avatar as? Avatar.Dibujo)?.color?.id,
+            avatarFondo = (estado.avatar as? Avatar.Dibujo)?.fondo?.id,
             moneda = estado.moneda?.id.takeUnless { omitirPreferencias },
             experiencia = estado.experiencia?.id.takeUnless { omitirPreferencias },
             objetivo = estado.objetivo?.id.takeUnless { omitirPreferencias }

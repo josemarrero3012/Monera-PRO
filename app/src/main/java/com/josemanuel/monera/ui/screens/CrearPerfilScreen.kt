@@ -74,7 +74,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.josemanuel.monera.R
 import com.josemanuel.monera.ui.components.Avatar
-import com.josemanuel.monera.ui.components.AvatarMonera
+import com.josemanuel.monera.ui.components.ColorAvatar
+import com.josemanuel.monera.ui.components.DibujoAvatar
+import com.josemanuel.monera.ui.components.FondoAvatar
 import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.viewmodel.CrearPerfilUiState
 import com.josemanuel.monera.viewmodel.CrearPerfilViewModel
@@ -359,94 +361,218 @@ private fun ColumnScope.PasoAvatar(estado: CrearPerfilUiState, viewModel: CrearP
         val uri = uriCamara
         if (hecha && uri != null) viewModel.usarFoto(uri)
     }
+    val esquema = MaterialTheme.colorScheme
 
-    Titulo(titulo = "Elige tu avatar", subtitulo = "Usa una foto tuya o uno de los avatares de Monera.")
-    Spacer(modifier = Modifier.height(24.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Titulo(titulo = "Elige tu avatar", subtitulo = "Escoge un dibujo y sus colores, o usa una foto tuya.")
+    Spacer(modifier = Modifier.height(20.dp))
+
+    // Vista previa: grande y en los tamaños pequeños de Inicio y Amigos
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(esquema.surfaceVariant)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    ) {
         Box(contentAlignment = Alignment.Center) {
             CirculoAvatar(
                 avatar = estado.avatar,
                 iniciales = estado.iniciales,
-                tamano = 104.dp,
-                modifier = Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                tamano = 96.dp,
+                modifier = Modifier
+                    .border(3.dp, esquema.primary, CircleShape)
+                    .padding(6.dp)
             )
             if (estado.procesandoFoto) CircularProgressIndicator(modifier = Modifier.size(40.dp))
         }
-        Spacer(modifier = Modifier.width(18.dp))
+        Spacer(modifier = Modifier.width(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-            BotonFoto(
-                texto = "Hacer una foto",
-                icono = R.drawable.ic_camara,
-                onClick = {
-                    val uri = crearArchivoFoto(context)
-                    uriCamara = uri
-                    camara.launch(uri)
-                }
+            Text(
+                text = descripcionAvatar(estado.avatar),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
             )
-            BotonFoto(
-                texto = "Subir de la galería",
-                icono = R.drawable.ic_galeria,
-                onClick = {
-                    galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(40.dp, 32.dp, 24.dp).forEach { tamano ->
+                    CirculoAvatar(avatar = estado.avatar, iniciales = estado.iniciales, tamano = tamano)
                 }
+            }
+            Text(
+                text = "Así se verá en Inicio y en Amigos",
+                style = MaterialTheme.typography.bodySmall,
+                color = esquema.onSurfaceVariant
             )
         }
     }
 
-    Spacer(modifier = Modifier.height(28.dp))
-    Text("Avatares de Monera", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(14.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        BotonFoto(
+            texto = "Hacer foto",
+            icono = R.drawable.ic_camara,
+            modifier = Modifier.weight(1f),
+            onClick = {
+                val uri = crearArchivoFoto(context)
+                uriCamara = uri
+                camara.launch(uri)
+            }
+        )
+        BotonFoto(
+            texto = "Galería",
+            icono = R.drawable.ic_galeria,
+            modifier = Modifier.weight(1f),
+            onClick = { galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        )
+    }
 
-    val opciones: List<AvatarMonera?> = listOf<AvatarMonera?>(null) + AvatarMonera.entries
-    opciones.chunked(4).forEach { fila ->
+    val usaDibujo = estado.avatar is Avatar.Dibujo
+
+    Subtitulo("Dibujo")
+    DibujoAvatar.entries.chunked(6).forEach { fila ->
         Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 14.dp)
+                .padding(bottom = 8.dp)
         ) {
-            fila.forEach { opcion ->
-                val avatar = opcion?.let { Avatar.Predefinido(it) } ?: Avatar.Iniciales
-                val elegido = estado.avatar == avatar
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .aspectRatio(1f)
-                        .clip(CircleShape)
-                        .then(
-                            if (elegido) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                            else Modifier
-                        )
-                        .semantics {
-                            contentDescription = opcion?.etiqueta ?: "Iniciales"
-                            selected = elegido
-                        }
-                        .clickable(role = Role.RadioButton) { viewModel.elegirAvatar(opcion) }
-                        .padding(if (elegido) 6.dp else 0.dp)
+            fila.forEach { dibujo ->
+                OpcionCircular(
+                    descripcion = dibujo.etiqueta,
+                    elegida = usaDibujo && estado.dibujo == dibujo,
+                    onClick = { viewModel.elegirDibujo(dibujo) },
+                    modifier = Modifier.weight(1f)
                 ) {
-                    CirculoAvatar(avatar = avatar, iniciales = estado.iniciales, tamano = 72.dp, modifier = Modifier.fillMaxSize())
+                    CirculoAvatar(
+                        avatar = Avatar.Dibujo(dibujo, estado.colorAvatar, estado.fondoAvatar),
+                        iniciales = "",
+                        tamano = 48.dp,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
-            repeat(4 - fila.size) { Spacer(modifier = Modifier.weight(1f)) }
         }
+    }
+
+    Subtitulo("Color")
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+        ColorAvatar.entries.forEach { color ->
+            Muestra(
+                etiqueta = color.etiqueta,
+                color = color.color,
+                elegida = usaDibujo && estado.colorAvatar == color,
+                onClick = { viewModel.elegirColorAvatar(color) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+
+    Subtitulo("Fondo")
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+        FondoAvatar.entries.forEach { fondo ->
+            Muestra(
+                etiqueta = fondo.etiqueta,
+                color = fondo.color,
+                elegida = usaDibujo && estado.fondoAvatar == fondo,
+                onClick = { viewModel.elegirFondoAvatar(fondo) },
+                modifier = Modifier.weight(1f),
+                borde = true
+            )
+        }
+    }
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+        text = "Claros a la izquierda, oscuros a la derecha. En los fondos claros el dibujo lleva un contorno oscuro.",
+        style = MaterialTheme.typography.bodySmall,
+        color = esquema.onSurfaceVariant
+    )
+}
+
+/** Texto bajo la vista previa: qué dibujo y qué colores, o si es una foto. */
+private fun descripcionAvatar(avatar: Avatar): String = when (avatar) {
+    is Avatar.Dibujo ->
+        "${avatar.dibujo.etiqueta} · ${avatar.color.etiqueta.lowercase()} sobre ${avatar.fondo.etiqueta.lowercase()}"
+    is Avatar.Foto -> "Tu foto"
+    is Avatar.Predefinido -> avatar.avatar.etiqueta
+    Avatar.Iniciales -> "Tus iniciales"
+}
+
+/** Círculo seleccionable con un anillo del color principal cuando está elegido. */
+@Composable
+private fun OpcionCircular(
+    descripcion: String,
+    elegida: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contenido: @Composable () -> Unit
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(CircleShape)
+            .then(if (elegida) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
+            .semantics {
+                contentDescription = descripcion
+                selected = elegida
+            }
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(4.dp)
+    ) {
+        contenido()
+    }
+}
+
+/** Muestra de color con su nombre debajo. */
+@Composable
+private fun Muestra(
+    etiqueta: String,
+    color: Color,
+    elegida: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    borde: Boolean = false
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .semantics(mergeDescendants = true) { selected = elegida }
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .then(if (elegida) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
+                .padding(4.dp)
+                .clip(CircleShape)
+                .background(color)
+                .then(if (borde) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape) else Modifier)
+        )
+        Text(
+            text = etiqueta,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
 @Composable
-private fun BotonFoto(texto: String, icono: Int, onClick: () -> Unit) {
+private fun BotonFoto(texto: String, icono: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
+        modifier = modifier.height(44.dp)
     ) {
-        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(20.dp))
-        Spacer(modifier = Modifier.width(10.dp))
-        Text(texto, modifier = Modifier.weight(1f))
+        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(texto, maxLines = 1)
     }
 }
 

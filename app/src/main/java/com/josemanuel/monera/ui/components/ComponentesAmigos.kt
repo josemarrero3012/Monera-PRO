@@ -40,10 +40,7 @@ import java.util.Locale
 /** Avatar de otra persona a partir de su perfil público. */
 @Composable
 fun AvatarDe(perfil: Perfil?, foto: Bitmap?, tamano: Dp, modifier: Modifier = Modifier) {
-    val avatar = when {
-        perfil?.avatar == Perfil.AVATAR_FOTO && foto != null -> Avatar.Foto(foto)
-        else -> AvatarMonera.desdeId(perfil?.avatar)?.let { Avatar.Predefinido(it) } ?: Avatar.Iniciales
-    }
+    val avatar = perfil?.aAvatar(foto) ?: Avatar.Iniciales
     CirculoAvatar(avatar = avatar, iniciales = perfil?.iniciales.orEmpty(), tamano = tamano, modifier = modifier)
 }
 
