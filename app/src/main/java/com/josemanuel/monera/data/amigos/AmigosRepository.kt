@@ -295,7 +295,9 @@ class AmigosRepository(
             nombre = getString("nombre").orEmpty(),
             apellidos = getString("apellidos").orEmpty(),
             usuario = getString("usuario") ?: return null,
-            avatar = getString("avatar")
+            avatar = getString("avatar"),
+            avatarColor = getString("avatarColor"),
+            avatarFondo = getString("avatarFondo")
         )
     }
 

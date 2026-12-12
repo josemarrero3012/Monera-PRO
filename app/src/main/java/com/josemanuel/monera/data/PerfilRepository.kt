@@ -22,6 +22,7 @@ import kotlin.coroutines.resumeWithException
 /**
  * Perfil público del usuario, guardado en Firestore en usuarios/{uid}.
  * [avatar] es el id de un avatar de Monera, [AVATAR_FOTO] si subió una foto, o null para usar sus iniciales.
+ * [avatarColor] y [avatarFondo] son el color del dibujo y el del círculo (null en perfiles anteriores: naranja sobre carbón).
  * Moneda, experiencia y objetivo son opcionales (null si se omitió el paso 3).
  */
 data class Perfil(
@@ -29,6 +30,8 @@ data class Perfil(
     val apellidos: String,
     val usuario: String,
     val avatar: String? = null,
+    val avatarColor: String? = null,
+    val avatarFondo: String? = null,
     val moneda: String? = null,
     val experiencia: String? = null,
     val objetivo: String? = null
@@ -165,6 +168,8 @@ class PerfilRepository(
             apellidos = getString("apellidos").orEmpty(),
             usuario = getString("usuario") ?: return null,
             avatar = getString("avatar"),
+            avatarColor = getString("avatarColor"),
+            avatarFondo = getString("avatarFondo"),
             moneda = getString("moneda"),
             experiencia = getString("experiencia"),
             objetivo = getString("objetivo")
@@ -176,6 +181,8 @@ class PerfilRepository(
         "apellidos" to apellidos,
         "usuario" to usuario,
         "avatar" to avatar,
+        "avatarColor" to avatarColor,
+        "avatarFondo" to avatarFondo,
         "moneda" to moneda,
         "experiencia" to experiencia,
         "objetivo" to objetivo,
