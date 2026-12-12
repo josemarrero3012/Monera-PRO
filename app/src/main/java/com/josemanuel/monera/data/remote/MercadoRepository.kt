@@ -19,7 +19,17 @@ class MercadoRepository(private val apiService: CoinGeckoApiService) {
             .format(Date(fecha))
         val clave = "$idCoinGecko@$dia"
         if (clave in historico) return historico[clave]
-        val precio = apiService.obtenerHistorico(idCoinGecko, dia).datosMercado?.precio?.get("eur")
+        // La API gratuita limita las llamadas por minuto: si falla, se reintenta con algo de espera
+        var precio: Double? = null
+        for (intento in 0 until 3) {
+            try {
+                precio = apiService.obtenerHistorico(idCoinGecko, dia).datosMercado?.precio?.get("eur")
+                break
+            } catch (e: Exception) {
+                if (intento == 2) throw e
+                kotlinx.coroutines.delay(2_000L * (intento + 1))
+            }
+        }
         historico[clave] = precio
         return precio
     }

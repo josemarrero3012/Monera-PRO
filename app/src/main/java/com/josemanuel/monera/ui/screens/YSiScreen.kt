@@ -133,14 +133,14 @@ fun YSiScreen(
                         )
                         else -> {
                             Text(
-                                "Si hace ${periodo.hace} hubieras repartido tus ${euros(r.base)} como ${amigo.nombreCorto} reparte su cartera, hoy tendrías",
+                                "Si hace ${periodo.hace} hubieras repartido ${if (r.sinCartera) "" else "tus "}${euros(r.base)} como ${amigo.nombreCorto} reparte su cartera, hoy tendrías",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Column {
                                 Text(euros(r.conAmigo), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
                                 Text(
-                                    if (r.diferencia >= 0) "${euros(r.diferencia)} más que con tu reparto" else "${euros(-r.diferencia)} menos que con tu reparto",
+                                    if (r.diferencia >= 0) "${euros(r.diferencia)} más que ${if (r.sinCartera) "sin invertirlos" else "con tu reparto"}" else "${euros(-r.diferencia)} menos que ${if (r.sinCartera) "sin invertirlos" else "con tu reparto"}",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = if (r.diferencia >= 0) coloresMonera.ganancia else coloresMonera.perdida
@@ -148,7 +148,7 @@ fun YSiScreen(
                             }
                             val maximo = maxOf(kotlin.math.abs(r.porcentajeAmigo), kotlin.math.abs(r.porcentajeTuyo), 1.0)
                             BarraComparacion("Con el reparto de ${amigo.nombreCorto}", r.porcentajeAmigo, maximo, coloresMonera.botonNaranja)
-                            BarraComparacion(if (r.repartoDeEntonces) "Con tu reparto de entonces" else "Con tu reparto de hoy", r.porcentajeTuyo, maximo, MaterialTheme.colorScheme.onSurfaceVariant)
+                            BarraComparacion(when { r.sinCartera -> "Sin invertirlos"; r.repartoDeEntonces -> "Con tu reparto de entonces"; else -> "Con tu reparto de hoy" }, r.porcentajeTuyo, maximo, MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

@@ -17,7 +17,9 @@ data class ResultadoSimulacion(
     val conAmigo: Double,
     val conTuReparto: Double,
     /** false si hace ese tiempo aún no tenías criptos y se compara con tu reparto de hoy. */
-    val repartoDeEntonces: Boolean
+    val repartoDeEntonces: Boolean,
+    /** true si no tienes criptos: se simulan 1.000 € y se comparan con no haberlos invertido. */
+    val sinCartera: Boolean = false
 ) {
     val porcentajeAmigo: Double get() = (conAmigo / base - 1) * 100
     val porcentajeTuyo: Double get() = (conTuReparto / base - 1) * 100
@@ -85,5 +87,6 @@ suspend fun simular(
         val ph = precioHoy(c) ?: return null
         conAmigo += base * p.porcentaje / sumaPct / pi * ph
     }
-    return ResultadoSimulacion(base, conAmigo, conTuReparto, repartoDeEntonces)
+    val sinCartera = !repartoDeEntonces && unidadesEn(operaciones, ahora).isEmpty()
+    return ResultadoSimulacion(base, conAmigo, conTuReparto, repartoDeEntonces, sinCartera)
 }
