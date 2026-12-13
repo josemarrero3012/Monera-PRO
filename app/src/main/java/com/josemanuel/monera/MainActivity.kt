@@ -70,6 +70,9 @@ import com.josemanuel.monera.data.amigos.calcularEstadisticas
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.CrearPerfilScreen
 import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
+import com.josemanuel.monera.ui.screens.calcularSemanaCartera
+import com.josemanuel.monera.ui.screens.inicioSemana
+import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.ui.screens.DetalleOperacionScreen
 import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
 import com.josemanuel.monera.ui.screens.IniciarSesionScreen
@@ -148,6 +151,7 @@ fun MoneraApp(
     val estadoMercado by mercadoViewModel.uiState.collectAsStateWithLifecycle()
     val monedas = (estadoMercado as? MercadoUiState.Exito)?.monedas.orEmpty()
     val historicos by mercadoViewModel.historicos.collectAsStateWithLifecycle()
+    val actualizadoMercado = (estadoMercado as? MercadoUiState.Exito)?.actualizado ?: System.currentTimeMillis()
     val verPeso by app.preferencias.verPeso.collectAsStateWithLifecycle()
 
     val listaOperaciones by viewModel.listaOperaciones.collectAsStateWithLifecycle()
@@ -354,7 +358,9 @@ fun MoneraApp(
                         onVolver = volver,
                         onStakingClick = { navController.navigate(Ruta.DetalleStakingScreen.crearRuta(it.id)) },
                         onNuevoStaking = { navController.navigate(Ruta.NuevoStakingScreen.path) },
-                        onContacto = { navController.navigate(Ruta.ContactoScreen.crearRuta(staking = true)) }
+                        onContacto = { navController.navigate(Ruta.ContactoScreen.crearRuta(staking = true)) },
+                        posicionesCartera = remember(listaOperaciones, stakings, monedas) { calcularPosiciones(listaOperaciones + ajustesCartera(stakings), monedas) },
+                        onCriptoClick = { navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(it.name)) }
                     )
                 }
 
@@ -457,7 +463,7 @@ fun MoneraApp(
                             }
                         } } else null,
                         stakings = stakings,
-                        actualizado = (estadoMercado as? MercadoUiState.Exito)?.actualizado ?: System.currentTimeMillis(),
+                        actualizado = actualizadoMercado,
                         historicos = historicos,
                         onCargarHistorico = { id, dias -> mercadoViewModel.cargarHistoricos(listOf(id), dias) },
                         onHistorial = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta(cripto.name)) }
@@ -598,12 +604,28 @@ fun MoneraApp(
                         guardados = remember { app.resumenes.guardados() },
                         amigos = amigos,
                         generar = {
+                            // La semana en curso (desde el lunes), con lo aportado separado del resultado
+                            val ahora = System.currentTimeMillis()
+                            val lunes = inicioSemana(semanaDe(ahora))
+                            val semana = calcularSemanaCartera(listaOperaciones, stakings, preciosEarn, monedas, actualizadoMercado, historicos, lunes, ahora)
                             app.resumenes.deEstaSemana(
-                                datosSemana(listaOperaciones, monedas, estadisticas, amigos, configAmigos, (estadoPerfil as? EstadoPerfil.Listo)?.perfil)
+                                datosSemana(
+                                    listaOperaciones, monedas, estadisticas, amigos, configAmigos, (estadoPerfil as? EstadoPerfil.Listo)?.perfil,
+                                    ahora = ahora, semana = semana, inicio = lunes
+                                )
                             )
                         },
                         onVerNovedades = { navController.navigate(Ruta.AmigosScreen.crearRuta(novedades = true)) },
-                        onVolver = volver
+                        onVolver = volver,
+                        operaciones = listaOperaciones,
+                        stakings = stakings,
+                        preciosEarn = preciosEarn,
+                        monedas = monedas,
+                        actualizado = actualizadoMercado,
+                        historicos = historicos,
+                        onCargarHistoricos = mercadoViewModel::cargarHistoricos,
+                        onHistorial = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
+                        onOperacionClick = { id -> navController.navigate(Ruta.DetalleScreen.crearRuta(id)) }
                     )
                 }
 

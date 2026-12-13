@@ -24,15 +24,25 @@ fun datosSemana(
     amigos: List<Amigo>,
     config: ConfigAmigos,
     perfil: Perfil?,
-    ahora: Long = System.currentTimeMillis()
+    ahora: Long = System.currentTimeMillis(),
+    /** La semana ya calculada (con Earn), que separa lo aportado del resultado; y desde cuándo cuenta. */
+    semana: SemanaCartera? = null,
+    inicio: Long = ahora - SIETE_DIAS_MS
 ): DatosSemana {
-    val evolucion = calcularEvolucionPatrimonio(operaciones, monedas, ahora).dropWhile { it <= 0.0 }
-    val inicial = evolucion.firstOrNull()
-    val final = evolucion.lastOrNull()
-    val cambioPct = if (inicial != null && final != null && inicial > 0) (final / inicial - 1) * 100 else null
-    val cambioEuros = if (inicial != null && final != null) final - inicial else null
+    // El cambio que se cuenta es el resultado de mercado: el dinero que añadiste no es una ganancia
+    val desglose = semana?.desglose
+    val (cambioPct, cambioEuros) = if (desglose != null) {
+        desglose.rentabilidad to desglose.resultado
+    } else {
+        val evolucion = calcularEvolucionPatrimonio(operaciones, monedas, ahora).dropWhile { it <= 0.0 }
+        val inicial = evolucion.firstOrNull()
+        val final = evolucion.lastOrNull()
+        val sinCompras = operaciones.none { it.fecha >= ahora - SIETE_DIAS_MS && it.importeEuros > 0 }
+        // Sin desglose solo se da el cambio si no hubo compras ni ventas (si no, mezclaría aportaciones)
+        if (sinCompras && inicial != null && final != null && inicial > 0) (final / inicial - 1) * 100 to final - inicial else null to null
+    }
 
-    val operacionesSemana = operaciones.filter { it.fecha >= ahora - SIETE_DIAS_MS }.map {
+    val operacionesSemana = operaciones.filter { it.fecha >= inicio }.map {
         val nombre = Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.nombre ?: it.nombreCriptomoneda
         when {
             it.esSaldoInicial -> "saldo inicial de $nombre"
@@ -73,6 +83,7 @@ fun datosSemana(
         rachaSemanas = estadisticas.rachaSemanas,
         hechosAmigos = hechos.take(8),
         experiencia = Experiencia.desdeId(perfil?.experiencia)?.etiqueta,
-        objetivo = com.josemanuel.monera.viewmodel.Objetivo.entries.find { it.id == perfil?.objetivo }?.etiqueta ?: perfil?.objetivo
+        objetivo = com.josemanuel.monera.viewmodel.Objetivo.entries.find { it.id == perfil?.objetivo }?.etiqueta ?: perfil?.objetivo,
+        aportacion = desglose?.aportacion
     )
 }

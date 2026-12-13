@@ -93,7 +93,8 @@ data class PuntoEvolucion(val instante: Long, val valor: Double)
  * Evolución del patrimonio entre [desde] y [hasta] en [puntos] instantes.
  * Para cada instante usa las unidades que el usuario tenía entonces y el precio que da [precioEn].
  * Si no hay precio de mercado para ese instante, usa el de su última operación (dato real del usuario).
- * El último punto usa el precio actual. [valorExtra] suma lo que no está en la cartera (Earn).
+ * El último punto usa el precio actual (salvo con [precioActualAlFinal] a false, para periodos pasados).
+ * [valorExtra] suma lo que no está en la cartera (Earn).
  */
 fun evolucionPatrimonio(
     operaciones: List<OperacionEntity>,
@@ -102,7 +103,8 @@ fun evolucionPatrimonio(
     desde: Long,
     hasta: Long,
     puntos: Int = 120,
-    valorExtra: (instante: Long, esUltimo: Boolean) -> Double = { _, _ -> 0.0 }
+    valorExtra: (instante: Long, esUltimo: Boolean) -> Double = { _, _ -> 0.0 },
+    precioActualAlFinal: Boolean = true
 ): List<PuntoEvolucion> {
     if (hasta <= desde || puntos < 2) return emptyList()
     val porCripto = operaciones.groupBy { it.nombreCriptomoneda.uppercase() }.values.map { ops ->
@@ -111,12 +113,13 @@ fun evolucionPatrimonio(
     }
     return (0 until puntos).map { i ->
         val esUltimo = i == puntos - 1
+        val actualAlFinal = esUltimo && precioActualAlFinal
         val instante = if (esUltimo) hasta else desde + ((hasta - desde) * (i / (puntos - 1.0))).toLong()
         val cartera = porCripto.sumOf { (cripto, moneda, ops) ->
             val unidades = max(0.0, ops.filter { it.fecha <= instante }.sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades })
             if (unidades <= 1e-12) return@sumOf 0.0
             val precio = when {
-                esUltimo && moneda != null -> moneda.precioActual
+                actualAlFinal && moneda != null -> moneda.precioActual
                 else -> cripto?.let { precioEn(it.idCoinGecko, instante) }
                     ?: ops.filter { it.precioUnidad > 0 && it.fecha <= instante }.maxByOrNull { it.fecha }?.precioUnidad
                     ?: ops.filter { it.precioUnidad > 0 }.minByOrNull { it.fecha }?.precioUnidad
@@ -125,7 +128,7 @@ fun evolucionPatrimonio(
             }
             unidades * precio
         }
-        PuntoEvolucion(instante, cartera + valorExtra(instante, esUltimo))
+        PuntoEvolucion(instante, cartera + valorExtra(instante, actualAlFinal))
     }
 }
 
