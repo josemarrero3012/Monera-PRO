@@ -45,27 +45,22 @@ tap('Correo electrónico', espera=1); sh("adb shell input text 'prueba@monera.te
 tap('Contraseña', espera=1); sh("adb shell input text 'Monera123'"); time.sleep(1)
 sh("adb shell input keyevent 111"); time.sleep(1)
 tap('Iniciar sesión', espera=14)
+def reiniciar():
+    sh("adb shell am force-stop com.josemanuel.monera"); time.sleep(2)
+    sh("adb shell am start -n com.josemanuel.monera/.MainActivity"); time.sleep(12); sin_anr()
 def recorrido(p):
     shot(p+'01_inicio')
     tap('Earn', espera=4); shot(p+'02_earn')
-    scroll(); shot(p+'03_earn_abajo')
     tap('lium · SN51', espera=3); shot(p+'04_detalle_lium'); atras()
-    tap('Solana', espera=3); shot(p+'05_detalle_sol')
-    tap('Marcar como retirado', espera=3); shot(p+'06_hoja_retirada'); atras(); atras()
+    tap('Solana', espera=3); tap('Marcar como retirado', espera=3); shot(p+'06_hoja_retirada'); atras(); atras()
+    tap('Pídeme que lo añada', contiene=True, espera=4)
+    if p == 'a_':
+        escribir(1, 'Prueba'); atras(); tap('Enviar mensaje', espera=6)
+    shot(p+'10_contacto'); atras()
     tap('Nuevo staking', espera=4); shot(p+'07_nuevo_normal')
-    tap('Subnet de Bittensor', espera=3); escribir(0, '27.3624'); sh("adb shell input keyevent 111"); time.sleep(2); shot(p+'08_nuevo_subnet')
-    tap('Cambiar subnet', desc=True, espera=4); shot(p+'09_hoja_subnets'); atras()
-    scroll(); tap('Pídela aquí', contiene=True, espera=3)
-    if p == 'a_':
-        escribir(1, 'Prueba'); sh("adb shell input keyevent 111"); time.sleep(1); tap('Enviar mensaje', espera=6)
-    shot(p+'10_contacto'); atras(); atras()
-    if p == 'a_':
-        tap('Nuevo staking', espera=4); escribir(0, '0.3'); sh("adb shell input keyevent 111"); time.sleep(1); shot(p+'11_normal_relleno')
-        tap('Guardar staking', espera=4); shot(p+'12_guardado')
-    atras()
-for _ in range(3):
-    if [n for n in nodes() if n['text'] == 'Cartera']: break
-    atras()
+    tap('Subnet de Bittensor', espera=3); shot(p+'08_nuevo_subnet')
+    tap('Cambiar subnet', desc=True, espera=4); shot(p+'09_hoja_subnets')
 recorrido('a_')
-avatar(); time.sleep(3); tap('Ajustes', espera=3); tap('Modo oscuro', espera=3); atras(); atras()
+reiniciar(); avatar(); time.sleep(3); tap('Ajustes', espera=3); tap('Modo oscuro', espera=3)
+reiniciar()
 recorrido('b_')
