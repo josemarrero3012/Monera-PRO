@@ -33,6 +33,7 @@ def foto(nombre):
     print(f'===FOTO {nombre} {len(b)}'); 
     for i in range(0,len(b),3000): print('B64:'+b[i:i+3000])
     print('===FIN', flush=True)
+adb('settings put global hide_error_dialogs 1'); adb('settings put secure anr_show_background 0')
 time.sleep(40); dump(); time.sleep(3); dump()
 print(sh('adb install -r app/build/outputs/apk/debug/app-debug.apk 2>&1'))
 adb('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); dump()
