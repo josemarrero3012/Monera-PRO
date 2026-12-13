@@ -52,4 +52,17 @@ sealed class Ruta(val path: String) {
     }
 
     object ResumenScreen : Ruta("resumen")
+
+    object EarnScreen : Ruta("earn")
+
+    object NuevoStakingScreen : Ruta("earn/nuevo")
+
+    object DetalleStakingScreen : Ruta("earn/staking/{id}") {
+        fun crearRuta(id: String) = "earn/staking/$id"
+    }
+
+    /** Contacto con el desarrollador; con staking=true se abre en «Añadir un staking». */
+    object ContactoScreen : Ruta("contacto?staking={staking}") {
+        fun crearRuta(staking: Boolean = false) = if (staking) "contacto?staking=true" else "contacto"
+    }
 }

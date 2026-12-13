@@ -7,6 +7,9 @@ import com.josemanuel.monera.data.PerfilRepository
 import com.josemanuel.monera.data.PreferenciasRepository
 import com.josemanuel.monera.data.amigos.AmigosRepository
 import com.josemanuel.monera.data.amigos.ResumenRepository
+import com.josemanuel.monera.data.contacto.ContactoRepository
+import com.josemanuel.monera.data.earn.StakingRepository
+import com.josemanuel.monera.data.earn.SubnetRepository
 import com.josemanuel.monera.data.remote.ApiClient
 import com.josemanuel.monera.data.remote.MercadoRepository
 
@@ -38,5 +41,20 @@ class MoneraApplication : Application() {
 
     val resumenes: ResumenRepository by lazy {
         ResumenRepository(this)
+    }
+
+    /** Posiciones en staking (Earn), guardadas en Firestore. */
+    val staking: StakingRepository by lazy {
+        StakingRepository()
+    }
+
+    /** Precios de los tokens alpha de las subnets de Bittensor. */
+    val subnets: SubnetRepository by lazy {
+        SubnetRepository(ApiClient.apiService)
+    }
+
+    /** Mensajes de contacto con el desarrollador. */
+    val contacto: ContactoRepository by lazy {
+        ContactoRepository()
     }
 }

@@ -42,6 +42,27 @@ service cloud.firestore {
         && request.resource.data.esVenta is bool;
     }
 
+    // Posiciones en staking (Earn): solo las lee y cambia su dueño
+    match /usuarios/{uid}/staking/{staking} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.tipo in ['NORMAL', 'SUBNET']
+        && request.resource.data.cantidad is number
+        && request.resource.data.fechaInicio is int;
+    }
+
+    // Mensajes de contacto con el desarrollador. Cada usuario crea y lee solo los suyos;
+    // la respuesta la escribe el desarrollador desde la consola de Firebase (campo «respuesta»)
+    match /contacto/{mensaje} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() > 0
+        && request.resource.data.texto.size() <= 2000
+        && !('respuesta' in request.resource.data);
+    }
+
     // ---- Amigos ----
 
     // Solicitud de amistad pendiente: el id es {de}_{para}. La ven y la borran los dos; la crea quien la envía

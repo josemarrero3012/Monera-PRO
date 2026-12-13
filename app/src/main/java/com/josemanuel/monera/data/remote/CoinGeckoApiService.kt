@@ -14,6 +14,12 @@ interface CoinGeckoApiService {
         @Query("sparkline") sparkline: Boolean = true
     ): List<MonedaMercadoDto>
 
+    /** Tokens alpha de las subnets de Bittensor (lium SN51, Chutes SN64…), con su precio en euros. */
+    @GET("coins/markets?vs_currency=eur&category=bittensor-subnets&per_page=250")
+    suspend fun obtenerSubnets(
+        @Query("sparkline") sparkline: Boolean = true
+    ): List<MonedaMercadoDto>
+
     /** Precio de una cripto en un día concreto (fecha en formato dd-MM-yyyy, como mucho hace un año). */
     @GET("coins/{id}/history")
     suspend fun obtenerHistorico(

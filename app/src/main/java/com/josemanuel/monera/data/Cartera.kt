@@ -41,30 +41,40 @@ fun calcularPosiciones(
         }
         .sortedByDescending { it.valor }
 
-/** Inicio del periodo de la gráfica: hace 7 días o, si es posterior, la fecha de la primera operación. */
-fun inicioEvolucion(operaciones: List<OperacionEntity>, ahora: Long = System.currentTimeMillis()): Long =
-    max(ahora - SIETE_DIAS_MS, operaciones.minOfOrNull { it.fecha } ?: ahora)
+/**
+ * Inicio del periodo de la gráfica: hace 7 días o, si es posterior, la fecha de la primera operación
+ * (o del primer staking, que llega en [fechasExtra]).
+ */
+fun inicioEvolucion(
+    operaciones: List<OperacionEntity>,
+    ahora: Long = System.currentTimeMillis(),
+    fechasExtra: List<Long> = emptyList()
+): Long = max(ahora - SIETE_DIAS_MS, (operaciones.map { it.fecha } + fechasExtra).minOrNull() ?: ahora)
 
 /**
  * Evolución del patrimonio en los últimos 7 días (o desde la primera operación si es más reciente).
  * Para cada instante usa las unidades que el usuario tenía en ese momento y el precio horario de CoinGecko.
+ * [valorExtra] suma lo que no está en la cartera (lo que hay en staking) en cada instante;
+ * su segundo parámetro indica si es el último punto, que usa el precio actual.
  */
 fun calcularEvolucionPatrimonio(
     operaciones: List<OperacionEntity>,
     monedas: List<MonedaMercado>,
     ahora: Long = System.currentTimeMillis(),
-    puntos: Int = 120
+    puntos: Int = 120,
+    fechasExtra: List<Long> = emptyList(),
+    valorExtra: (instante: Long, esUltimo: Boolean) -> Double = { _, _ -> 0.0 }
 ): List<Double> {
-    if (operaciones.isEmpty()) return emptyList()
+    if (operaciones.isEmpty() && fechasExtra.isEmpty()) return emptyList()
     val inicioSerie = ahora - SIETE_DIAS_MS
-    val inicio = min(inicioEvolucion(operaciones, ahora), ahora)
+    val inicio = min(inicioEvolucion(operaciones, ahora, fechasExtra), ahora)
     val porCripto = operaciones.groupBy { it.nombreCriptomoneda.uppercase() }
 
     return (0 until puntos).map { i ->
         val fraccion = i / (puntos - 1).toDouble()
         val instante = inicio + ((ahora - inicio) * fraccion).toLong()
 
-        porCripto.values.sumOf { ops ->
+        valorExtra(instante, i == puntos - 1) + porCripto.values.sumOf { ops ->
             val unidades = max(0.0, unidadesNetas(ops.filter { it.fecha <= instante }))
             if (unidades <= UNIDADES_MINIMAS) return@sumOf 0.0
 
