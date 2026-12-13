@@ -8,13 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -103,8 +102,10 @@ fun ElegirTemaScreen(
             Flecha(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Tema siguiente") { irA(pager.currentPage + 1) }
         }
 
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 4.dp)) {
-            MovilDeMuestra(tema)
+        BoxWithConstraints(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 4.dp)) {
+            // El móvil ocupa el alto disponible, sin pasar de 2/3 del ancho ni de un tamaño razonable
+            val alto = minOf(maxHeight, maxWidth * 0.68f / PROPORCION_MOVIL, 540.dp)
+            MovilDeMuestra(tema, Modifier.size(width = alto * PROPORCION_MOVIL, height = alto))
         }
 
         Row(
@@ -165,14 +166,13 @@ private fun TarjetaTema(tema: TemaMonera) {
 
 private val DatosMuestra = listOf(2410.0, 2455.0, 2398.0, 2480.0, 2460.0, 2510.0, 2488.0, 2560.0, 2540.0, 2600.0, 2585.0, 2639.91)
 
+private const val PROPORCION_MOVIL = 0.52f
+
 /** Un móvil con la cartera de ejemplo pintada en el tema, para ver cómo quedaría la app. */
 @Composable
-private fun MovilDeMuestra(tema: TemaMonera) {
+private fun MovilDeMuestra(tema: TemaMonera, modifier: Modifier) {
     Box(
-        modifier = Modifier
-            .widthIn(max = 236.dp)
-            .fillMaxWidth(0.62f)
-            .aspectRatio(0.54f, matchHeightConstraintsFirst = true)
+        modifier = modifier
             .clip(RoundedCornerShape(32.dp))
             .border(6.dp, Marco, RoundedCornerShape(32.dp))
             .background(tema.fondo)
