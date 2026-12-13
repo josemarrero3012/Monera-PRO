@@ -62,6 +62,8 @@ import com.josemanuel.monera.ui.components.colorCarril
 import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.components.privado
+import com.josemanuel.monera.ui.components.SeccionDesplegable
+import com.josemanuel.monera.ui.components.BotonIcono
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.MoneraTheme
 import com.josemanuel.monera.ui.theme.coloresMonera
@@ -109,7 +111,9 @@ fun ListaOperaciones(
     val margen = margenPantalla()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        CabeceraPantalla(titulo = "Mis operaciones", onVolver = onVolver)
+        CabeceraPantalla(titulo = "Mis operaciones", onVolver = onVolver) {
+            if (operaciones.isNotEmpty()) BotonIcono(IconosMonera.Filtros, "Filtrar por criptomoneda", { eligiendoCripto = true })
+        }
 
         if (operaciones.isEmpty()) {
             Box(modifier = Modifier.weight(1f)) {
@@ -147,7 +151,7 @@ fun ListaOperaciones(
                         seleccion = filtro.ordinal,
                         onSeleccion = { filtro = FiltroOperaciones.entries[it] }
                     )
-                    FiltroCripto(cripto = cripto, onAbrir = { eligiendoCripto = true }, onQuitar = { cripto = null })
+                    if (cripto != null) FiltroCripto(cripto = cripto, onAbrir = { eligiendoCripto = true }, onQuitar = { cripto = null })
                 }
             }
 
@@ -285,25 +289,9 @@ fun TarjetaResumen(operaciones: List<OperacionEntity>) {
             )
         }
         Text(text = privado(formatearEuros(netoInvertido)), style = EstilosMonera.cifra, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
-        Text(
-            text = "Lo que has puesto menos lo que has sacado, con comisiones",
-            style = EstilosMonera.sub,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 14.dp)) {
-            DatoResumen(
-                titulo = "Compras · ${compras.size}",
-                valor = privado(formatearEuros(totalCompras)),
-                colorValor = coloresMonera.compra,
-                modifier = Modifier.weight(1f)
-            )
-            DatoResumen(
-                titulo = "Ventas · ${ventas.size}",
-                valor = privado(formatearEuros(totalVentas)),
-                colorValor = coloresMonera.venta,
-                modifier = Modifier.weight(1f)
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            Text("Compras · ${privado(formatearEuros(totalCompras))}", style = EstilosMonera.sub, modifier = Modifier.weight(1f))
+            Text("Ventas · ${privado(formatearEuros(totalVentas))}", style = EstilosMonera.sub, modifier = Modifier.weight(1f))
         }
         if (saldos.isNotEmpty()) {
             Text(
@@ -315,8 +303,12 @@ fun TarjetaResumen(operaciones: List<OperacionEntity>) {
             )
         }
         if (totalCompras > 0) {
-            Spacer(modifier = Modifier.height(14.dp))
-            BarraReparto(operaciones = compras)
+            var abierta by rememberSaveable { mutableStateOf(false) }
+            SeccionDesplegable("Reparto de compras", abierta, { abierta = it }) {
+                Text("Importes con comisiones incluidas", style = EstilosMonera.sub)
+                Spacer(Modifier.height(8.dp))
+                BarraReparto(operaciones = compras)
+            }
         }
     }
 }

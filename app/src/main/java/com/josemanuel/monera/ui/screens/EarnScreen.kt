@@ -116,7 +116,7 @@ fun EarnScreen(
                     )
                     if (total > 0) {
                         Spacer(modifier = Modifier.height(14.dp))
-                        BarraDistribucion(activos, precios, total)
+                        RepartoPatrimonio(total, patrimonio)
                     }
                 }
             }
@@ -165,10 +165,14 @@ fun EarnScreen(
 
             // Por cripto: disponible en la cartera, en staking y el total, sin contar nada dos veces
             val grupos = agruparPorCripto(activos, precios, posicionesCartera)
-            if (grupos.isNotEmpty()) {
+            if (pestana == 0 && grupos.isNotEmpty()) {
                 item(key = "por_cripto") {
                     Column {
                         TituloBloque("Por cripto")
+                        if (activos.size > 1 && total > 0) {
+                            BarraDistribucion(activos, precios, total)
+                            Spacer(Modifier.height(12.dp))
+                        }
                         Panel {
                             grupos.forEachIndexed { i, grupo ->
                                 if (i > 0) Divisor()
@@ -224,6 +228,19 @@ fun EarnScreen(
 
 private fun formatearPorcentajeCorto(valor: Double): String =
     String.format(java.util.Locale.forLanguageTag("es-ES"), if (valor < 10) "%.1f %%" else "%.0f %%", valor)
+
+@Composable
+private fun RepartoPatrimonio(earn: Double, patrimonio: Double) {
+    if (patrimonio <= 0) return
+    val proporcion = (earn / patrimonio).toFloat().coerceIn(0f, 1f)
+    Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(colorCarril())) {
+        Box(Modifier.fillMaxWidth(proporcion).fillMaxHeight().background(MaterialTheme.colorScheme.secondary))
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("Earn", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.secondary)
+        Text("Disponible · ${privado(formatearEuros(patrimonio - earn))}", style = EstilosMonera.sub)
+    }
+}
 
 /** Barra con el peso de cada staking activo en el total, en el color de su cripto. */
 @Composable

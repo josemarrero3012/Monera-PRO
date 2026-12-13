@@ -69,6 +69,8 @@ import com.josemanuel.monera.ui.components.porcentajeConSigno
 import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.coloresMonera
+import com.josemanuel.monera.ui.theme.LocalTemaMonera
+import com.josemanuel.monera.ui.components.IndicadorActualizado
 import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.claveHistorico
 import java.util.Locale
@@ -94,7 +96,7 @@ fun DetalleCriptoScreen(
     onHistorial: (() -> Unit)? = null
 ) {
     val margen = margenPantalla()
-    var periodo by rememberSaveable { mutableStateOf(PeriodoGrafica.SEMANA) }
+    var periodo by rememberSaveable { mutableStateOf(PeriodoGrafica.DIA) }
     var estadisticasAbiertas by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(periodo) {
@@ -138,7 +140,7 @@ fun DetalleCriptoScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = margen)
         ) {
-            TarjetaPrecio(cripto, moneda, periodo, grafica, onPeriodo = { periodo = it })
+            TarjetaPrecio(cripto, moneda, periodo, grafica, actualizado, onPeriodo = { periodo = it })
 
             // Tu posición: solo si has operado con esta cripto
             if (propias.isNotEmpty() || unidadesEnEarn > 0) {
@@ -219,9 +221,11 @@ private fun graficaPrecio(
         else -> return GraficaPrecio(emptyList(), null, cargando = estado !is EstadoHistorico.Error, error = estado is EstadoHistorico.Error)
     }
     val desde = actualizado - periodo.dias * DIA_MS
-    val puntos = serie.puntos.filter { it.first >= desde }.map { PuntoGrafica(it.first, it.second) }.toMutableList()
-    // El último punto es el precio actual, para que la gráfica y la cifra coincidan
-    if (puntos.isNotEmpty() && puntos.last().instante < actualizado) puntos += PuntoGrafica(actualizado, moneda.precioActual)
+    // La serie horaria ya asigna la hora de actualización a su última muestra.
+    // Reserva ese instante para la cotización real, incluso si la muestra es anterior.
+    val puntos = serie.puntos.filter { it.first in desde until actualizado }
+        .map { PuntoGrafica(it.first, it.second) }.toMutableList()
+    if (puntos.isNotEmpty()) puntos += PuntoGrafica(actualizado, moneda.precioActual)
     val cambio = when {
         periodo == PeriodoGrafica.DIA -> moneda.porcentajeCambio24h
         puntos.size >= 2 && puntos.first().valor > 0 -> (puntos.last().valor / puntos.first().valor - 1) * 100
@@ -236,14 +240,19 @@ private fun TarjetaPrecio(
     moneda: MonedaMercado?,
     periodo: PeriodoGrafica,
     grafica: GraficaPrecio,
+    actualizado: Long,
     onPeriodo: (PeriodoGrafica) -> Unit
 ) {
     TarjetaDestacada {
-        Text(
-            text = "Precio · ${cripto.simbolo}",
-            style = EstilosMonera.antetitulo,
-            color = MaterialTheme.colorScheme.primary
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Precio de ${cripto.simbolo}",
+                style = EstilosMonera.antetitulo,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f)
+            )
+            if (moneda != null) IndicadorActualizado(formatearHora(actualizado))
+        }
         Text(
             text = moneda?.let { formatearPrecio(it.precioActual) } ?: "—",
             style = EstilosMonera.cifra,
@@ -257,15 +266,10 @@ private fun TarjetaPrecio(
                 // Cambio en euros de una unidad durante el periodo
                 val euros = moneda.precioActual - moneda.precioActual / (1 + pct / 100)
                 TextoCambio(euros = euros, porcentaje = pct)
-                Text(
-                    "  ${textoPeriodo(periodo)}",
-                    style = EstilosMonera.sub,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
 
-        val color = if ((grafica.cambioPorcentaje ?: 0.0) < 0) coloresMonera.perdida else coloresMonera.ganancia
+        val color = LocalTemaMonera.current?.principal?.acento ?: MaterialTheme.colorScheme.primary
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -296,12 +300,6 @@ private fun TarjetaPrecio(
     }
 }
 
-private fun textoPeriodo(periodo: PeriodoGrafica) = when (periodo) {
-    PeriodoGrafica.DIA -> "últimas 24 h"
-    PeriodoGrafica.SEMANA -> "últimos 7 días"
-    PeriodoGrafica.MES -> "último mes"
-    PeriodoGrafica.ANO -> "último año"
-}
 
 /**
  * Unidades, valor, coste medio y ganancia latente (la de lo que aún tienes) y, si vendiste,
@@ -331,7 +329,7 @@ private fun PanelPosicion(
         }
         coste.costeMedio?.let {
             Divisor()
-            FilaPar("Coste medio", formatearPrecio(it))
+            FilaPar("Coste medio", privado(formatearPrecio(it)))
         }
         val latente = precio?.let { coste.gananciaLatente(it) }
         if (latente != null) {

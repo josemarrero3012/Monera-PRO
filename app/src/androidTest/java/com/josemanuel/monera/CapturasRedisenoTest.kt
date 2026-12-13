@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.josemanuel.monera.data.Criptomoneda
@@ -25,6 +27,7 @@ import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.TipoStaking
+import com.josemanuel.monera.data.earn.ajustesCartera
 import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.ColorAvatar
@@ -149,6 +152,18 @@ class CapturasRedisenoTest {
         BuscarCriptoScreen(MercadoUiState.Error("No se han podido cargar los precios. Revisa tu conexión"), {}, {}, {})
     }
 
+    @Test fun siguiendoDesdePerfil() {
+        regla.setContent {
+            MoneraTheme {
+                BuscarCriptoScreen(mercado, {}, {}, {}, siguiendo = listOf("BITCOIN"), mostrarSiguiendo = true)
+            }
+        }
+        regla.onNodeWithText("Bitcoin").assertExists()
+        regla.onNodeWithText("Ethereum").assertDoesNotExist()
+        regla.onNodeWithText("Todas").performClick()
+        regla.onNodeWithText("Ethereum").assertExists()
+    }
+
     @Test fun formulario() = capturar("4_nueva_operacion") {
         com.josemanuel.monera.ui.screens.FormularioNuevaOperacion(
             viewModel = com.josemanuel.monera.viewmodel.OperacionViewModel(com.josemanuel.monera.data.OperacionRepository()),
@@ -160,7 +175,10 @@ class CapturasRedisenoTest {
     @Test fun operacionesVacio() = capturar("5_operaciones_vacio") { ListaOperaciones(emptyList(), {}, {}, onVolver = {}) }
 
     @Test fun earn() = capturar("6_earn") {
-        EarnScreen(stakings, PreciosEarn(monedas), {}, {}, {}, {}, posicionesCartera = com.josemanuel.monera.data.calcularPosiciones(operaciones, monedas))
+        EarnScreen(
+            stakings, PreciosEarn(monedas), {}, {}, {}, {},
+            posicionesCartera = com.josemanuel.monera.data.calcularPosiciones(operaciones + ajustesCartera(stakings), monedas)
+        )
     }
 
     @Test fun resumen() = capturar("7_resumen") {

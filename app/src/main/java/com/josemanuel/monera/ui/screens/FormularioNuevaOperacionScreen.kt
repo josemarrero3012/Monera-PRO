@@ -283,6 +283,7 @@ fun FormularioNuevaOperacion(
 
             // Importe (o cantidad, en el saldo inicial) grande
             Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(Medidas.radioPanel))
@@ -345,6 +346,7 @@ fun FormularioNuevaOperacion(
                         enUnidades -> "≈ ${formatearEuros(importeNumero ?: 0.0)}"
                         else -> "${if (esVenta) "Vendes" else "Recibes"} ${formatearUnidades(unidadesOperacion ?: 0.0)} ${criptoSeleccionada.simbolo}"
                     },
+                    textAlign = TextAlign.Center,
                     style = EstilosMonera.sub.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
@@ -674,6 +676,7 @@ private fun CampoImporte(valor: String, onValorChange: (String) -> Unit, sufijo:
             },
             // El ancho se ajusta al número escrito para que el símbolo quede pegado a él
             modifier = Modifier
+                .weight(1f, fill = false)
                 .width(IntrinsicSize.Min)
                 .widthIn(min = 24.dp, max = 240.dp)
         )

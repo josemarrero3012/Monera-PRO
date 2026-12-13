@@ -259,7 +259,7 @@ private fun BotonSemana(icono: androidx.compose.ui.graphics.vector.ImageVector, 
 }
 
 /**
- * Tarjeta de la semana: patrimonio al terminar, el resultado (en verde o rojo) y su rentabilidad,
+ * Tarjeta de la semana: variación del patrimonio, resultado y rentabilidad,
  * una barra que separa lo aportado del resultado y el patrimonio al empezar y al terminar.
  */
 @Composable
@@ -280,16 +280,20 @@ private fun TarjetaSemana(semana: SemanaCartera, enCurso: Boolean) {
                 modifier = Modifier.padding(vertical = 12.dp)
             )
             else -> {
-                Text(privado(formatearEuros(d.final)), style = EstilosMonera.cifra, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
-                TextoCambio(euros = d.resultado, porcentaje = d.rentabilidad, ocultarEuros = ocultos)
-                Text(
-                    if (abs(d.aportacion) >= 0.005) "Resultado de mercado · aparte de lo que aportaste" else "Resultado de mercado",
-                    style = EstilosMonera.sub,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text(privado(eurosConSigno(d.variacion)), style = EstilosMonera.cifra, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Variación del patrimonio", style = EstilosMonera.sub)
+                    if (d.inicial > 0) TextoCambio(euros = null, porcentaje = d.variacion / d.inicial * 100)
+                }
 
                 Spacer(modifier = Modifier.height(14.dp))
                 BarraComposicion(aportacion = d.aportacion, resultado = d.resultado)
+                if (d.rentabilidad != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Rentabilidad", style = EstilosMonera.sub)
+                        TextoCambio(euros = null, porcentaje = d.rentabilidad, ocultarEuros = ocultos)
+                    }
+                }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
                     DatoResumen("Al empezar", privado(formatearEuros(d.inicial)), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
@@ -322,7 +326,7 @@ private fun BarraComposicion(aportacion: Double, resultado: Double) {
         }
         Spacer(modifier = Modifier.height(8.dp))
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Leyenda(colorAportacion, if (aportacion >= 0) "Aportaste ${privado(formatearEuros(a))}" else "Retiraste ${privado(formatearEuros(a))}")
         Leyenda(colorResultado, "Resultado ${privado(eurosConSigno(resultado))}")
     }

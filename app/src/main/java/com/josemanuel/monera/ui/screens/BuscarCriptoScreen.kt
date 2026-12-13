@@ -68,10 +68,11 @@ fun BuscarCriptoScreen(
     onCriptoClick: (Criptomoneda) -> Unit,
     siguiendo: Collection<String> = emptyList(),
     enCartera: Collection<String> = emptyList(),
-    onSeguir: ((Criptomoneda) -> Unit)? = null
+    onSeguir: ((Criptomoneda) -> Unit)? = null,
+    mostrarSiguiendo: Boolean = false
 ) {
     var busqueda by rememberSaveable { mutableStateOf("") }
-    var filtro by rememberSaveable { mutableIntStateOf(0) }
+    var filtro by rememberSaveable { mutableIntStateOf(if (mostrarSiguiendo) 1 else 0) }
     val margen = margenPantalla()
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -192,7 +193,7 @@ private fun CampoBusqueda(
     TextField(
         value = texto,
         onValueChange = onTextoChange,
-        placeholder = { Text("Buscar por nombre o símbolo") },
+        placeholder = { Text("Nombre o símbolo") },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = {
             if (texto.isNotEmpty()) {
@@ -231,8 +232,6 @@ private fun FilaMoneda(
         valor = formatearPrecio(moneda.precioActual),
         detalle = porcentajeConSigno(moneda.porcentajeCambio24h),
         colorDetalle = colorCambio(moneda.porcentajeCambio24h),
-        minigrafica = moneda.evolucion7d,
-        colorGrafica = colorCambio(moneda.porcentajeCambio24h),
         anchoValor = 92.dp,
         onClick = onClick,
         final = onSeguir?.let { seguir ->

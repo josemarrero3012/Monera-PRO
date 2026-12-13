@@ -423,7 +423,10 @@ fun MoneraApp(
                     )
                 }
 
-                composable(Ruta.BuscarCriptoScreen.path) {
+                composable(
+                    route = Ruta.BuscarCriptoScreen.path + "?siguiendo={siguiendo}",
+                    arguments = listOf(navArgument("siguiendo") { type = NavType.BoolType; defaultValue = false })
+                ) { entrada ->
                     BuscarCriptoScreen(
                         estado = estadoMercado,
                         onReintentar = mercadoViewModel::cargarMonedas,
@@ -432,6 +435,7 @@ fun MoneraApp(
                             navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(cripto.name))
                         },
                         siguiendo = configAmigos.watchlist,
+                        mostrarSiguiendo = entrada.arguments?.getBoolean("siguiendo") == true,
                         enCartera = posiciones.filter { it.unidades > 0 }.mapNotNull { it.cripto?.name },
                         onSeguir = if (configCargada) { { cripto ->
                             amigosRepo.cambiarConfig { c ->
@@ -535,6 +539,8 @@ fun MoneraApp(
                         },
                         stakingsActivos = stakings.count { it.activo },
                         siguiendo = configAmigos.watchlist.size,
+                        onEarnClick = { navController.navigate(Ruta.EarnScreen.path) },
+                        onSiguiendoClick = { navController.navigate(Ruta.BuscarCriptoScreen.path + "?siguiendo=true") },
                         numeroAmigos = amigos.size,
                         nombreTema = if (modoOscuro) "Oscuro" else temaActual.nombre,
                         onTemaClick = { navController.navigate(Ruta.ElegirTemaScreen.crearRuta()) },

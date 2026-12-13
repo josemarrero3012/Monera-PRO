@@ -81,6 +81,7 @@ import com.josemanuel.monera.ui.components.HojaInferior
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.MosaicoIcono
 import com.josemanuel.monera.ui.components.Panel
+import com.josemanuel.monera.ui.components.SeccionDesplegable
 import com.josemanuel.monera.ui.components.TarjetaDestacada
 import com.josemanuel.monera.ui.components.TituloBloque
 import com.josemanuel.monera.ui.components.avatar
@@ -122,7 +123,9 @@ fun PerfilScreen(
     nombreTema: String? = null,
     onTemaClick: (() -> Unit)? = null,
     modoOscuro: Boolean = false,
-    onModoOscuroChange: ((Boolean) -> Unit)? = null
+    onModoOscuroChange: ((Boolean) -> Unit)? = null,
+    onEarnClick: () -> Unit = {},
+    onSiguiendoClick: () -> Unit = {}
 ) {
     val numeroOperaciones = operaciones.size
 
@@ -131,8 +134,10 @@ fun PerfilScreen(
         .distinct()
         .size
 
-    val totalInvertido = operaciones.filter { !it.esVenta }.sumOf { it.importeEuros }
-    val totalRecuperado = operaciones.filter { it.esVenta }.sumOf { it.importeEuros }
+    val compras = operaciones.filter { !it.esVenta && !it.esSaldoInicial }
+    val totalInvertido = compras.sumOf { it.importeNeto }
+    val totalRecuperado = operaciones.filter { it.esVenta }.sumOf { it.importeNeto }
+    var verEstadisticas by rememberSaveable { mutableStateOf(false) }
     var editandoAvatar by rememberSaveable { mutableStateOf(false) }
     val margen = margenPantalla()
 
@@ -156,7 +161,7 @@ fun PerfilScreen(
                     CirculoAvatar(
                         avatar = estadoPerfil.avatar(),
                         iniciales = estadoPerfil.iniciales(),
-                        tamano = 96.dp,
+                        tamano = 84.dp,
                         modifier = Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
                     )
                     if (onCambiarAvatar != null && perfil != null) {
@@ -194,24 +199,22 @@ fun PerfilScreen(
 
             TarjetaResumenPerfil(onClick = onResumenClick)
 
-            // Mi actividad
-            TituloBloque("Mi actividad", arriba = 6.dp, accion = {
-                com.josemanuel.monera.ui.components.EnlaceAccion("Operaciones", onOperacionesClick)
-            })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TarjetaEstadistica(numeroOperaciones.toString(), "Operaciones", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                TarjetaEstadistica(numeroCriptomonedas.toString(), "Criptos", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                TarjetaEstadistica(stakingsActivos.toString(), "En Earn", MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
-            }
+            TituloBloque("Mi actividad", arriba = 0.dp)
             Panel {
-                FilaPar("Invertido", privado(formatearEuros(totalInvertido)))
+                FilaOpcion(IconosMonera.Historial, "Mis operaciones", onOperacionesClick, nota = numeroOperaciones.toString())
                 Divisor()
-                FilaPar("Recuperado con ventas", privado(formatearEuros(totalRecuperado)), colorValor = coloresMonera.venta)
+                FilaOpcion(IconosMonera.Brote, "Earn", onEarnClick, nota = if (stakingsActivos == 1) "1 activa" else "$stakingsActivos activas")
                 Divisor()
-                FilaPar("Criptos que sigues", siguiendo.toString())
-            }
-            if (totalInvertido > 0) {
-                MisCriptomonedas(operaciones = operaciones, totalInvertido = totalInvertido)
+                FilaOpcion(IconosMonera.Estrella, "Siguiendo", onSiguiendoClick, nota = siguiendo.toString())
+                if (numeroOperaciones > 0) {
+                    Divisor()
+                    SeccionDesplegable("Estadísticas", verEstadisticas, { verEstadisticas = it }) {
+                        FilaPar("Criptomonedas", numeroCriptomonedas.toString())
+                        FilaPar("Invertido", privado(formatearEuros(totalInvertido)))
+                        FilaPar("Recuperado con ventas", privado(formatearEuros(totalRecuperado)), colorValor = coloresMonera.venta)
+                        if (totalInvertido > 0) MisCriptomonedas(compras, totalInvertido)
+                    }
+                }
             }
 
             // Preferencias
@@ -387,7 +390,7 @@ private fun TarjetaResumenPerfil(onClick: () -> Unit) {
             MosaicoIcono(IconosMonera.Calendario, fondo = coloresMonera.botonNaranja, tinte = coloresMonera.sobreBotonNaranja)
             Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text("Tu resumen semanal", style = EstilosMonera.nombre)
-                Text("Tu semana, lo que aportaste y tu resultado, y tus amigos", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Aportaciones, resultado y amigos", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
@@ -449,30 +452,11 @@ private fun Insignia(numero: Int) {
 }
 
 @Composable
-fun TarjetaEstadistica(valor: String, titulo: String, colorValor: Color, modifier: Modifier = Modifier) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(18.dp), color = colorPanel()) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text(
-                text = valor,
-                style = EstilosMonera.valor.copy(fontSize = 22.sp),
-                color = colorValor,
-                maxLines = 1
-            )
-            Text(
-                text = titulo,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
 fun MisCriptomonedas(operaciones: List<OperacionEntity>, totalInvertido: Double) {
     val porCripto = operaciones
-        .filter { !it.esVenta }
+        .filter { !it.esVenta && !it.esSaldoInicial }
         .groupBy { it.nombreCriptomoneda.uppercase() }
-        .mapValues { (_, compras) -> compras.sumOf { it.importeEuros } }
+        .mapValues { (_, compras) -> compras.sumOf { it.importeNeto } }
         .toList()
         .sortedByDescending { it.second }
 

@@ -141,7 +141,11 @@ fun InicioScreen(
         if (periodo.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodo.dias)
     }
     val grafica = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo) {
-        calcularGraficaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo)
+        when (estadoMercado) {
+            is MercadoUiState.Exito -> calcularGraficaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo)
+            is MercadoUiState.Cargando -> GraficaCartera(emptyList(), null, EstadoGrafica.CARGANDO, false)
+            is MercadoUiState.Error -> GraficaCartera(emptyList(), null, EstadoGrafica.SIN_DATOS, false)
+        }
     }
 
     val margen = margenPantalla()
@@ -169,7 +173,7 @@ fun InicioScreen(
             }
 
             item {
-                TarjetaEarn(activos = activosEarn, valor = valorEarn, onClick = onEarnClick)
+                TarjetaEarn(activos = activosEarn, valor = valorEarn.takeIf { exito != null }, onClick = onEarnClick)
             }
 
             item {
@@ -198,7 +202,8 @@ fun InicioScreen(
                         posicion = posicion,
                         cambio24h = moneda?.porcentajeCambio24h,
                         serie24h = moneda?.evolucion7d?.ultimasHoras(24),
-                        peso = if (patrimonio > 0) posicion.valor / patrimonio * 100 else null,
+                        peso = if (exito != null && patrimonio > 0) posicion.valor / patrimonio * 100 else null,
+                        cargando = estadoMercado is MercadoUiState.Cargando,
                         verPeso = verPeso,
                         ocultos = ocultos,
                         onClick = { posicion.cripto?.let(onCriptoClick) }
@@ -283,7 +288,7 @@ private fun TarjetaPatrimonio(
         }
 
         Text(
-            text = privado(formatearEuros(patrimonio), sufijo = " €"),
+            text = if (estadoMercado is MercadoUiState.Cargando) "—" else privado(formatearEuros(patrimonio), sufijo = " €"),
             style = EstilosMonera.cifra,
             maxLines = 1,
             modifier = Modifier.padding(top = 3.dp, bottom = 2.dp)
@@ -292,6 +297,7 @@ private fun TarjetaPatrimonio(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 28.dp)) {
             Box(modifier = Modifier.weight(1f)) {
                 when {
+                    estadoMercado is MercadoUiState.Cargando -> Text("Actualizando precios…", style = EstilosMonera.sub)
                     estadoMercado is MercadoUiState.Error -> Text(
                         "${estadoMercado.mensaje} · valor según tus operaciones",
                         style = EstilosMonera.sub,
@@ -322,7 +328,7 @@ private fun TarjetaPatrimonio(
                 .padding(top = 6.dp, bottom = 2.dp)
                 .layoutSangria(19.dp)
                 .fillMaxWidth()
-                .height(106.dp)
+                .height(92.dp)
         ) {
             when {
                 grafica.estado == EstadoGrafica.CARGANDO -> CircularProgressIndicator(
@@ -426,7 +432,7 @@ private fun HojaDesglose(
 
 /** Acceso compacto a Earn: lo que hay en staking, que ya está incluido en el patrimonio. */
 @Composable
-private fun TarjetaEarn(activos: Int, valor: Double, onClick: () -> Unit) {
+private fun TarjetaEarn(activos: Int, valor: Double?, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(Medidas.radioPanel),
@@ -454,7 +460,7 @@ private fun TarjetaEarn(activos: Int, valor: Double, onClick: () -> Unit) {
                 )
             }
             if (activos > 0) {
-                Text(text = privado(formatearEuros(valor)), style = EstilosMonera.valor)
+                Text(text = valor?.let { privado(formatearEuros(it)) } ?: "—", style = EstilosMonera.valor)
             }
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -472,6 +478,7 @@ private fun FilaPosicion(
     cambio24h: Double?,
     serie24h: List<Double>?,
     peso: Double?,
+    cargando: Boolean,
     verPeso: Boolean,
     ocultos: Boolean,
     onClick: () -> Unit
@@ -482,7 +489,7 @@ private fun FilaPosicion(
         logo = { LogoActivo(cripto, 36.dp) },
         titulo = cripto?.nombre ?: posicion.nombreGuardado,
         subtitulo = if (ocultos) "$OCULTO $simbolo" else "${formatearUnidades(posicion.unidades)} $simbolo",
-        valor = privado(formatearEuros(posicion.valor)),
+        valor = if (cargando) "—" else privado(formatearEuros(posicion.valor)),
         detalle = when {
             verPeso -> peso?.let { String.format(Locale.forLanguageTag("es-ES"), "%.1f %%", it) }
             else -> cambio24h?.let { porcentajeConSigno(it) }
