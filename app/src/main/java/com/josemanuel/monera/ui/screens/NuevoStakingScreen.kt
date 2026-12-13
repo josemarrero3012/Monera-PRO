@@ -260,7 +260,7 @@ private fun SelectorTipoStaking(tipo: TipoStaking, onCambio: (TipoStaking) -> Un
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(4.dp)
     ) {
-        listOf(TipoStaking.NORMAL to "Normal", TipoStaking.SUBNET to "Subnet de Bittensor").forEach { (opcion, texto) ->
+        listOf(TipoStaking.NORMAL to "Normal", TipoStaking.SUBNET to "Subnets").forEach { (opcion, texto) ->
             val seleccionado = tipo == opcion
             Box(
                 contentAlignment = Alignment.Center,
@@ -311,7 +311,7 @@ private fun SelectorSubnet(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = if (netuid == null) "lium, Chutes, Targon…" else "Subnet $netuid · token SN$netuid",
+                    text = if (netuid == null) "Red: Bittensor (TAO) · lium, Chutes…" else "Bittensor · subnet $netuid · token SN$netuid",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -360,7 +360,13 @@ private fun HojaSubnets(elegida: Int?, subnets: List<SubnetMercado>, onSeleccion
             text = "Elige la subnet",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)
+            modifier = Modifier.padding(horizontal = 20.dp)
+        )
+        Text(
+            text = "Red: Bittensor (TAO)",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 14.dp)
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
