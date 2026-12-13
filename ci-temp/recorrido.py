@@ -2,8 +2,15 @@ import subprocess, time, re, base64, io, sys
 from PIL import Image
 def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True).stdout
 def adb(c): return sh('adb shell '+c)
-def dump():
+def dump0():
     adb('uiautomator dump /sdcard/v.xml >/dev/null'); return sh('adb shell cat /sdcard/v.xml')
+def dump():
+    x=dump0()
+    if "isn't responding" in x or 'no responde' in x:
+        m=re.search(r'text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+        if m:
+            a=list(map(int,m.groups())); adb(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}'); time.sleep(2); x=dump0()
+    return x
 def nodos(x):
     for m in re.finditer(r'<node [^>]*>', x):
         n=m.group(0)
@@ -26,7 +33,8 @@ def foto(nombre):
     print(f'===FOTO {nombre} {len(b)}'); 
     for i in range(0,len(b),3000): print('B64:'+b[i:i+3000])
     print('===FIN', flush=True)
-adb('am start -n com.josemanuel.monera/.MainActivity'); time.sleep(12)
+time.sleep(40); dump(); time.sleep(3); dump()
+adb('am start -n com.josemanuel.monera/.MainActivity'); time.sleep(12); dump()
 toca('Correo electrónico'); adb('input text prueba@monera.test'); 
 toca('Contraseña'); adb('input text Monera123'); adb('input keyevent 4'); time.sleep(1)
 toca('Iniciar sesión', exacto=True, ultimo=True); time.sleep(14)
