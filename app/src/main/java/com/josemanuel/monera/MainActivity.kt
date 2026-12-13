@@ -183,6 +183,11 @@ fun MoneraApp(
     val mostrarError: (String) -> Unit = { texto -> mostrarAviso(Aviso(texto, esError = true)) }
     val volver: () -> Unit = { navController.popBackStack() }
 
+    // Si Firestore rechaza un staking, se avisa (si no, aparecería un momento y desaparecería)
+    LaunchedEffect(Unit) {
+        app.staking.errores.collect { texto -> mostrarError(texto) }
+    }
+
     // Una cuenta sin perfil (recién creada, o de antes de existir el formulario) va directa a crearlo
     LaunchedEffect(estadoPerfil, usuarioActual) {
         val rutaActual = navController.currentDestination?.route
@@ -402,25 +407,35 @@ fun MoneraApp(
 
                 composable(
                     route = Ruta.FormularioNuevaOperacionScreen.path,
-                    arguments = listOf(navArgument("cripto") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    })
+                    arguments = listOf(
+                        navArgument("cripto") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument("editar") { type = NavType.IntType; defaultValue = -1 }
+                    )
                 ) { backStackEntry ->
                     val criptoInicial = backStackEntry.arguments?.getString("cripto")
                         ?.let { Criptomoneda.desdeNombreGuardado(it) }
+                    val idEditar = backStackEntry.arguments?.getInt("editar") ?: -1
+                    val operacionEditar = listaOperaciones.find { it.id == idEditar }
 
-                    FormularioNuevaOperacion(
-                        viewModel = viewModel,
-                        criptoInicial = criptoInicial,
-                        monedas = monedas,
-                        onVolver = volver,
-                        onGuardada = {
-                            navController.popBackStack(Ruta.InicioScreen.path, inclusive = false)
-                        },
-                        onAviso = mostrarAviso
-                    )
+                    // Al editar se espera a tener la operación, para que el formulario salga relleno
+                    if (idEditar == -1 || operacionEditar != null) {
+                        FormularioNuevaOperacion(
+                            viewModel = viewModel,
+                            criptoInicial = criptoInicial,
+                            monedas = monedas,
+                            onVolver = volver,
+                            onGuardada = {
+                                if (operacionEditar != null) volver()
+                                else navController.popBackStack(Ruta.InicioScreen.path, inclusive = false)
+                            },
+                            onAviso = mostrarAviso,
+                            operacionEditar = operacionEditar
+                        )
+                    }
                 }
 
                 composable(Ruta.PerfilScreen.path) {
@@ -569,7 +584,9 @@ fun MoneraApp(
                             operacionId = id,
                             viewModel = detalleViewModel,
                             onVolver = volver,
-                            onEditar = { }
+                            onEditar = { idOperacion ->
+                                navController.navigate(Ruta.FormularioNuevaOperacionScreen.rutaEditar(idOperacion))
+                            }
                         )
                     }
                 }

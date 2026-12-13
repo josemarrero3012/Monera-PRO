@@ -68,6 +68,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.Criptomoneda
+import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.sinFecha
 import com.josemanuel.monera.ui.components.Aviso
 import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.ui.components.BarraSuperior
@@ -93,17 +95,44 @@ fun FormularioNuevaOperacion(
     monedas: List<MonedaMercado>,
     onVolver: () -> Unit,
     onGuardada: () -> Unit,
-    onAviso: (Aviso) -> Unit = {}
+    onAviso: (Aviso) -> Unit = {},
+    /** Operación que se edita: el formulario sale relleno con sus datos y la guarda con el mismo id. */
+    operacionEditar: OperacionEntity? = null
 ) {
-    var criptoSeleccionada by rememberSaveable { mutableStateOf(criptoInicial ?: Criptomoneda.entries.first()) }
-    var tipo by rememberSaveable { mutableStateOf(TipoOperacion.COMPRA) }
-    var importeEuros by rememberSaveable { mutableStateOf("") }
-    var precioUnidad by rememberSaveable { mutableStateOf("") }
-    var precioEditado by rememberSaveable { mutableStateOf(false) }
+    val editando = operacionEditar
+    val criptoEditada = editando?.let { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) }
+    var criptoSeleccionada by rememberSaveable {
+        mutableStateOf(criptoEditada ?: criptoInicial ?: Criptomoneda.entries.first())
+    }
+    var tipo by rememberSaveable {
+        mutableStateOf(
+            when {
+                editando == null -> TipoOperacion.COMPRA
+                editando.esSaldoInicial -> TipoOperacion.SALDO_INICIAL
+                editando.esVenta -> TipoOperacion.VENTA
+                else -> TipoOperacion.COMPRA
+            }
+        )
+    }
+    val esOperacion = editando != null && !editando.esSaldoInicial
+    var importeEuros by rememberSaveable {
+        mutableStateOf(if (esOperacion) formatearUnidadesEditable(editando!!.importeEuros) else "")
+    }
+    var precioUnidad by rememberSaveable {
+        mutableStateOf(if (esOperacion) formatearUnidadesEditable(editando!!.precioUnidad) else "")
+    }
+    // Al editar se respeta el precio guardado: no se sustituye por el de mercado
+    var precioEditado by rememberSaveable { mutableStateOf(editando != null) }
     // Campos del saldo inicial: unidades que ya se tienen y precio medio (opcional)
-    var cantidadSaldo by rememberSaveable { mutableStateOf("") }
-    var precioMedio by rememberSaveable { mutableStateOf("") }
-    var fecha by rememberSaveable { mutableStateOf<Long?>(null) }
+    var cantidadSaldo by rememberSaveable {
+        mutableStateOf(if (editando?.esSaldoInicial == true) formatearUnidadesEditable(editando.totalUnidades) else "")
+    }
+    var precioMedio by rememberSaveable {
+        mutableStateOf(
+            if (editando?.esSaldoInicial == true && editando.precioMedioConocido) formatearUnidadesEditable(editando.precioUnidad) else ""
+        )
+    }
+    var fecha by rememberSaveable { mutableStateOf(editando?.takeUnless { it.sinFecha() }?.fecha) }
     var mostrarCalendario by rememberSaveable { mutableStateOf(false) }
 
     val esVenta = tipo == TipoOperacion.VENTA
@@ -128,7 +157,7 @@ fun FormularioNuevaOperacion(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        BarraSuperior(titulo = "Nueva operación", onVolver = onVolver)
+        BarraSuperior(titulo = if (editando != null) "Editar operación" else "Nueva operación", onVolver = onVolver)
 
         Column(
             modifier = Modifier
@@ -334,26 +363,38 @@ fun FormularioNuevaOperacion(
                             unidades = unidades,
                             precioMedio = precioMedioNumero,
                             precioMercado = precioMercado,
-                            fecha = fecha
+                            fecha = fecha,
+                            id = editando?.id ?: 0
                         )
                         onAviso(
-                            Aviso("Saldo inicial guardado", "${formatearUnidades(unidades)} ${criptoSeleccionada.simbolo}")
+                            Aviso(if (editando != null) "Cambios guardados" else "Saldo inicial guardado", "${formatearUnidades(unidades)} ${criptoSeleccionada.simbolo}")
                         )
                         onGuardada()
                     }
                 } else if (importeNumero == null || precioNumero == null || precioNumero <= 0.0) {
                     onAviso(Aviso("No se ha podido guardar", "Revisa el importe y el precio", esError = true))
                 } else {
-                    viewModel.insertarOperacion(
-                        nombreCriptomoneda = criptoSeleccionada.name,
-                        importeEuros = importeNumero,
-                        precioUnidad = precioNumero,
-                        fecha = fecha ?: System.currentTimeMillis(),
-                        esVenta = esVenta
-                    )
+                    if (editando != null) {
+                        viewModel.actualizarOperacion(
+                            id = editando.id,
+                            nombreCriptomoneda = criptoSeleccionada.name,
+                            importeEuros = importeNumero,
+                            precioUnidad = precioNumero,
+                            fecha = fecha ?: System.currentTimeMillis(),
+                            esVenta = esVenta
+                        )
+                    } else {
+                        viewModel.insertarOperacion(
+                            nombreCriptomoneda = criptoSeleccionada.name,
+                            importeEuros = importeNumero,
+                            precioUnidad = precioNumero,
+                            fecha = fecha ?: System.currentTimeMillis(),
+                            esVenta = esVenta
+                        )
+                    }
                     onAviso(
                         Aviso(
-                            "Operación guardada",
+                            if (editando != null) "Cambios guardados" else "Operación guardada",
                             "${if (esVenta) "Venta" else "Compra"} de " +
                                 "${formatearUnidades(importeNumero / precioNumero)} ${criptoSeleccionada.simbolo} · " +
                                 formatearEuros(importeNumero)
@@ -374,7 +415,7 @@ fun FormularioNuevaOperacion(
                 .height(60.dp)
         ) {
             Text(
-                text = when (tipo) {
+                text = if (editando != null) "Guardar cambios" else when (tipo) {
                     TipoOperacion.COMPRA -> "Comprar ${criptoSeleccionada.simbolo}"
                     TipoOperacion.VENTA -> "Vender ${criptoSeleccionada.simbolo}"
                     TipoOperacion.SALDO_INICIAL -> "Añadir saldo inicial"
@@ -733,6 +774,10 @@ internal fun leerNumero(texto: String): Double? {
     }
     return normalizado.toDoubleOrNull()
 }
+
+/** Cantidad de cripto con coma decimal, sin separador de miles y sin ceros sobrantes, para poder editarla. */
+private fun formatearUnidadesEditable(valor: Double): String =
+    java.math.BigDecimal(valor.toString()).stripTrailingZeros().toPlainString().replace('.', ',')
 
 /** Número con coma decimal y sin separador de miles, para poder editarlo. */
 internal fun formatearDecimalEditable(valor: Double): String {
