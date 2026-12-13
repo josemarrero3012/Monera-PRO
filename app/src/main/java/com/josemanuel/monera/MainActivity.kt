@@ -52,6 +52,7 @@ import com.josemanuel.monera.ui.screens.YSiScreen
 import com.josemanuel.monera.ui.screens.ContactoScreen
 import com.josemanuel.monera.ui.screens.DetalleStakingScreen
 import com.josemanuel.monera.ui.screens.EarnScreen
+import com.josemanuel.monera.ui.screens.ElegirTemaScreen
 import com.josemanuel.monera.ui.screens.NuevoStakingScreen
 import com.josemanuel.monera.ui.screens.formatearUnidades
 import com.josemanuel.monera.data.contacto.TipoMensaje
@@ -96,6 +97,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val modoOscuro by app.preferencias.modoOscuro.collectAsStateWithLifecycle()
+            val tema by app.preferencias.tema.collectAsStateWithLifecycle()
 
             // Iconos de la barra de estado oscuros en modo claro y claros en modo oscuro
             DisposableEffect(modoOscuro) {
@@ -108,7 +110,7 @@ class MainActivity : ComponentActivity() {
                 onDispose { }
             }
 
-            MoneraTheme(darkTheme = modoOscuro) {
+            MoneraTheme(darkTheme = modoOscuro, tema = tema) {
                 val viewModel: OperacionViewModel = viewModel(factory = factory)
                 MoneraApp(
                     viewModel = viewModel,
@@ -263,8 +265,34 @@ fun MoneraApp(
                         viewModel(factory = CrearPerfilViewModelFactory(app, app.perfiles, null, null))
                     CrearPerfilScreen(
                         viewModel = perfilViewModel,
-                        onGuardado = { navController.irAInicioBorrandoHistorial() },
+                        onGuardado = {
+                            // Último paso de la bienvenida: elegir el tema de la app
+                            navController.navigate(Ruta.ElegirTemaScreen.crearRuta(bienvenida = true)) {
+                                popUpTo(navController.graph.id) { inclusive = true }
+                            }
+                        },
                         onSalir = null
+                    )
+                }
+
+                composable(
+                    route = Ruta.ElegirTemaScreen.path,
+                    arguments = listOf(navArgument("bienvenida") { type = NavType.BoolType; defaultValue = false })
+                ) { backStackEntry ->
+                    val bienvenida = backStackEntry.arguments?.getBoolean("bienvenida") == true
+                    val temaActual by app.preferencias.tema.collectAsStateWithLifecycle()
+                    ElegirTemaScreen(
+                        temaActual = temaActual,
+                        bienvenida = bienvenida,
+                        onElegir = { elegido ->
+                            app.preferencias.cambiarTema(elegido)
+                            if (bienvenida) navController.irAInicioBorrandoHistorial()
+                            else {
+                                mostrarAviso(Aviso("Tema cambiado", "Ahora usas «${elegido.nombre}»"))
+                                volver()
+                            }
+                        },
+                        onVolver = volver
                     )
                 }
 
@@ -548,9 +576,12 @@ fun MoneraApp(
                 }
 
                 composable(Ruta.AjustesScreen.path) {
+                    val temaActual by app.preferencias.tema.collectAsStateWithLifecycle()
                     AjustesScreen(
                         modoOscuro = modoOscuro,
                         onModoOscuroChange = onModoOscuroChange,
+                        tema = temaActual,
+                        onTemaClick = { navController.navigate(Ruta.ElegirTemaScreen.crearRuta()) },
                         onVolver = volver
                     )
                 }

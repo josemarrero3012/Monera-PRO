@@ -20,17 +20,68 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.ui.components.BarraSuperior
+import com.josemanuel.monera.ui.theme.TemaMonera
+import com.josemanuel.monera.ui.theme.fondoAurora
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 
 @Composable
 fun AjustesScreen(
     modoOscuro: Boolean,
     onModoOscuroChange: (Boolean) -> Unit,
+    tema: TemaMonera,
+    onTemaClick: () -> Unit,
     onVolver: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         BarraSuperior(titulo = "Ajustes", onVolver = onVolver)
 
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Text(
+                text = "Personalización",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+            )
+            Card(shape = RoundedCornerShape(20.dp), onClick = onTemaClick, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 48.dp, height = 32.dp)
+                            .fondoAurora(tema, RoundedCornerShape(10.dp))
+                    )
+                    Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(text = "Tema", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "${tema.nombre} · ${tema.descripcion}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (modoOscuro) {
+                Text(
+                    text = "Los temas se ven en modo claro.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 6.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
             Text(
                 text = "Apariencia",
                 style = MaterialTheme.typography.titleMedium,

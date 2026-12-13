@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.R
 import com.josemanuel.monera.ui.theme.coloresMonera
+import com.josemanuel.monera.ui.theme.LocalTemaMonera
+import com.josemanuel.monera.ui.theme.fondoDestacado
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.data.Criptomoneda
@@ -105,18 +107,22 @@ fun InicioScreen(
                 CabeceraInicio(avatar = avatar, iniciales = iniciales, onPerfilClick = onPerfilClick)
             }
 
-            // 1. Dinero en tiempo real
+            // 1 y 2. Dinero en tiempo real y su evolución, en la tarjeta destacada del tema
             item {
-                BloquePatrimonio(patrimonio = patrimonio, estadoMercado = estadoMercado, incluyeEarn = activos > 0)
-            }
-
-            // 2. Gráfica de evolución del patrimonio
-            item {
-                BloqueGrafica(
-                    evolucion = evolucion,
-                    desdePrimeraOperacion = (operaciones.isNotEmpty() || stakings.isNotEmpty()) &&
-                        System.currentTimeMillis() - inicioEvolucion(operacionesCartera, fechasExtra = fechasStaking) < SIETE_DIAS_MS
-                )
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .fillMaxWidth()
+                        .fondoDestacado()
+                        .padding(vertical = 8.dp)
+                ) {
+                    BloquePatrimonio(patrimonio = patrimonio, estadoMercado = estadoMercado, incluyeEarn = activos > 0)
+                    BloqueGrafica(
+                        evolucion = evolucion,
+                        desdePrimeraOperacion = (operaciones.isNotEmpty() || stakings.isNotEmpty()) &&
+                            System.currentTimeMillis() - inicioEvolucion(operacionesCartera, fechasExtra = fechasStaking) < SIETE_DIAS_MS
+                    )
+                }
             }
 
             // Acceso a Earn: lo que hay en staking
@@ -200,16 +206,16 @@ private fun BloquePatrimonio(patrimonio: Double, estadoMercado: MercadoUiState, 
         is MercadoUiState.Error -> "${estadoMercado.mensaje} · valor según tus operaciones"
     }
 
-    Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
+    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
         Text(
             text = "Patrimonio total",
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.primary
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = formatearEuros(patrimonio),
-            style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 46.sp)
+            style = MaterialTheme.typography.displaySmall.copy(fontSize = 44.sp, lineHeight = 50.sp)
         )
         Spacer(modifier = Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -232,27 +238,27 @@ private fun BloquePatrimonio(patrimonio: Double, estadoMercado: MercadoUiState, 
 
 @Composable
 private fun BloqueGrafica(evolucion: List<Double>, desdePrimeraOperacion: Boolean) {
-    Column(modifier = Modifier.padding(top = 16.dp)) {
+    Column(modifier = Modifier.padding(top = 4.dp)) {
         if (evolucion.size >= 2 && evolucion.any { it > 0 }) {
             GraficaLinea(
                 valores = evolucion,
-                color = MaterialTheme.colorScheme.primary,
+                color = LocalTemaMonera.current?.principal?.acento ?: MaterialTheme.colorScheme.primary,
                 relleno = true,
                 grosorLinea = 2.5.dp,
                 rangoMinimoRelativo = 0.01,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(200.dp)
+                    .height(160.dp)
             )
         } else {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(200.dp)
-                    .padding(horizontal = 24.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .height(160.dp)
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White.copy(alpha = 0.55f))
             ) {
                 Text(
                     text = "Aquí verás la evolución de tu patrimonio",
@@ -265,7 +271,7 @@ private fun BloqueGrafica(evolucion: List<Double>, desdePrimeraOperacion: Boolea
             text = if (desdePrimeraOperacion) "Desde tu primera operación" else "Últimos 7 días",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 24.dp, top = 10.dp)
+            modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 4.dp)
         )
     }
 }
@@ -275,12 +281,12 @@ private fun BloqueGrafica(evolucion: List<Double>, desdePrimeraOperacion: Boolea
 private fun TarjetaEarn(activos: Int, valor: Double, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(22.dp),
+        color = if (LocalTemaMonera.current != null) Color.White else MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 20.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -291,12 +297,12 @@ private fun TarjetaEarn(activos: Int, valor: Double, onClick: () -> Unit) {
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
             ) {
                 Icon(
                     Icons.Default.KeyboardArrowUp,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -317,7 +323,7 @@ private fun TarjetaEarn(activos: Int, valor: Double, onClick: () -> Unit) {
                 )
             }
             if (activos > 0) {
-                Text(text = formatearEuros(valor), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(text = formatearEuros(valor), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Light, fontSize = 20.sp))
             }
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -391,13 +397,14 @@ private fun BotonesFlotantes(
             texto = "Buscar",
             icono = Icons.Default.Search,
             onClick = onBuscarClick,
+            secundario = LocalTemaMonera.current != null,
             modifier = Modifier.weight(1f)
         )
         BotonFlotante(
             texto = "Nueva operación",
             icono = Icons.Default.Add,
             onClick = onNuevaOperacionClick,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1.35f)
         )
     }
 }
@@ -407,15 +414,19 @@ private fun BotonFlotante(
     texto: String,
     icono: ImageVector,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    secundario: Boolean = false
 ) {
+    // Con un tema: botones en forma de píldora; «Buscar» blanco con borde y «Nueva operación» en el tono profundo
+    val conTema = LocalTemaMonera.current != null
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = coloresMonera.botonNaranja,
-        contentColor = coloresMonera.sobreBotonNaranja,
-        shadowElevation = 6.dp,
-        modifier = modifier.height(60.dp)
+        shape = if (conTema) CircleShape else RoundedCornerShape(20.dp),
+        color = if (secundario) Color.White else coloresMonera.botonNaranja,
+        contentColor = if (secundario) MaterialTheme.colorScheme.primary else coloresMonera.sobreBotonNaranja,
+        border = if (secundario) BorderStroke(1.dp, MaterialTheme.colorScheme.primaryContainer) else null,
+        shadowElevation = if (conTema) 2.dp else 6.dp,
+        modifier = modifier.height(if (conTema) 56.dp else 60.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

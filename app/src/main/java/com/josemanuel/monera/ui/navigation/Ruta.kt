@@ -33,6 +33,11 @@ sealed class Ruta(val path: String) {
 
     object AjustesScreen : Ruta("ajustes")
 
+    /** Elegir el tema. Con bienvenida=true es el último paso al crear la cuenta; si no, se abre desde Ajustes. */
+    object ElegirTemaScreen : Ruta("tema?bienvenida={bienvenida}") {
+        fun crearRuta(bienvenida: Boolean = false) = if (bienvenida) "tema?bienvenida=true" else "tema"
+    }
+
     object ListaOperacionesScreen : Ruta("operaciones")
 
     object DetalleScreen : Ruta("detalle/{operacionId}") {
