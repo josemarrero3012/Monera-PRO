@@ -1,30 +1,30 @@
 package com.josemanuel.monera.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,26 +35,63 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.josemanuel.monera.data.DIA_MS
+import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.amigos.Amigo
 import com.josemanuel.monera.data.amigos.ResumenSemanal
+import com.josemanuel.monera.data.earn.PreciosEarn
+import com.josemanuel.monera.data.earn.Staking
+import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.ui.components.AvatarDe
-import com.josemanuel.monera.ui.components.BarraSuperior
+import com.josemanuel.monera.ui.components.BotonPrincipal
+import com.josemanuel.monera.ui.components.CabeceraPantalla
+import com.josemanuel.monera.ui.components.Divisor
+import com.josemanuel.monera.ui.components.EnlaceAccion
 import com.josemanuel.monera.ui.components.Etiqueta
-import com.josemanuel.monera.ui.components.formatearPorcentaje
-import com.josemanuel.monera.ui.theme.coloresMonera
-import java.util.Locale
+import com.josemanuel.monera.ui.components.FilaPar
+import com.josemanuel.monera.ui.components.IconosMonera
+import com.josemanuel.monera.ui.components.LocalImportesOcultos
+import com.josemanuel.monera.ui.components.LogoActivo
+import com.josemanuel.monera.ui.components.MosaicoIcono
+import com.josemanuel.monera.ui.components.Panel
+import com.josemanuel.monera.ui.components.TarjetaDestacada
+import com.josemanuel.monera.ui.components.TextoCambio
+import com.josemanuel.monera.ui.components.TituloBloque
+import com.josemanuel.monera.ui.components.colorCambio
+import com.josemanuel.monera.ui.components.colorCarril
+import com.josemanuel.monera.ui.components.colorPanel
+import com.josemanuel.monera.ui.components.eurosConSigno
+import com.josemanuel.monera.ui.components.margenPantalla
+import com.josemanuel.monera.ui.components.privado
+import com.josemanuel.monera.ui.theme.EstilosMonera
+import com.josemanuel.monera.viewmodel.EstadoHistorico
 import kotlin.math.abs
 
+/**
+ * Resumen semanal: cómo ha ido la semana (patrimonio al empezar y al terminar, lo aportado aparte del
+ * resultado), el resultado de cada activo, las operaciones de la semana, el texto de la IA, los amigos
+ * y la pregunta. Las cifras se calculan en vivo; el texto es el que se guardó esa semana.
+ */
 @Composable
 fun ResumenScreen(
     guardados: List<ResumenSemanal>,
     amigos: List<Amigo>,
     generar: suspend () -> ResumenSemanal,
     onVerNovedades: () -> Unit,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    operaciones: List<OperacionEntity> = emptyList(),
+    stakings: List<Staking> = emptyList(),
+    preciosEarn: PreciosEarn = PreciosEarn(),
+    monedas: List<MonedaMercado> = emptyList(),
+    actualizado: Long = System.currentTimeMillis(),
+    historicos: Map<String, EstadoHistorico> = emptyMap(),
+    onCargarHistoricos: (ids: Collection<String>, dias: Int) -> Unit = { _, _ -> },
+    onHistorial: (() -> Unit)? = null,
+    onOperacionClick: ((Int) -> Unit)? = null
 ) {
     var lista by remember { mutableStateOf(guardados) }
     var indice by remember { mutableIntStateOf(guardados.lastIndex) }
@@ -68,12 +105,16 @@ fun ResumenScreen(
         cargando = false
     }
     val resumen = lista.getOrNull(indice)
+    val margen = margenPantalla()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        BarraSuperior(titulo = "Resumen semanal", onVolver = onVolver)
+        CabeceraPantalla(titulo = "Resumen semanal", onVolver = onVolver)
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = margen, end = margen, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (resumen == null) {
                 Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
@@ -82,15 +123,13 @@ fun ResumenScreen(
                         Text("Escribiendo tu resumen…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else Text("No se ha podido preparar el resumen.", style = MaterialTheme.typography.bodyMedium)
                 }
-                return@Column
-            }
+            } else {
 
+            // Navegación entre semanas guardadas
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                FilledTonalIconButton(onClick = { indice-- }, enabled = indice > 0) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Semana anterior")
-                }
+                BotonSemana(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Semana anterior", indice > 0) { indice-- }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                    Text(resumen.etiqueta, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(resumen.etiqueta, style = EstilosMonera.nombre)
                     Etiqueta(
                         if (resumen.porIA) "Escrito por IA" else "Resumen automático",
                         fondo = MaterialTheme.colorScheme.primaryContainer,
@@ -98,33 +137,68 @@ fun ResumenScreen(
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
-                FilledTonalIconButton(onClick = { indice++ }, enabled = indice < lista.lastIndex) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Semana siguiente")
-                }
+                BotonSemana(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Semana siguiente", indice < lista.lastIndex) { indice++ }
             }
 
-            Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("TU SEMANA", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    resumen.cambioPorcentaje?.let { pct ->
-                        val euros = resumen.cambioEuros?.let {
-                            " · " + (if (it >= 0) "+" else "−") + String.format(Locale.forLanguageTag("es-ES"), "%,.0f €", abs(it))
-                        }.orEmpty()
-                        Text(
-                            formatearPorcentaje(pct) + euros,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (pct >= 0) coloresMonera.ganancia else coloresMonera.perdida
-                        )
-                    }
+            // Cifras de la semana, calculadas con los precios de entonces
+            val desde = inicioSemana(resumen.semana)
+            val hasta = minOf(desde + 7 * DIA_MS, actualizado)
+            val ids = remember(operaciones, stakings) { idsNecesarios(operaciones, stakings) }
+            val periodoPrecios = periodoQueCubre(desde, actualizado)
+            LaunchedEffect(desde, ids) {
+                if (periodoPrecios.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodoPrecios.dias)
+            }
+            val semana = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta) {
+                calcularSemanaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta)
+            }
+            TarjetaSemana(semana, enCurso = hasta >= actualizado)
+
+            Panel {
+                Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Tu semana", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.primary)
                     Text(resumen.tuSemana, style = MaterialTheme.typography.bodyLarge)
                 }
             }
 
+            if (semana.porActivo.isNotEmpty()) {
+                TituloBloque("Resultado por activo", arriba = 6.dp)
+                Panel {
+                    semana.porActivo.forEachIndexed { i, r ->
+                        if (i > 0) Divisor()
+                        FilaPar(
+                            etiqueta = r.nombre,
+                            valor = privado(eurosConSigno(r.resultado)),
+                            colorValor = colorCambio(r.resultado),
+                            inicio = {
+                                if (r.cripto != null) LogoActivo(r.cripto, 28.dp)
+                                else MosaicoIcono(IconosMonera.Brote, modifier = Modifier.size(28.dp))
+                            }
+                        )
+                    }
+                }
+            }
+
+            val deLaSemana = operaciones.filter { it.fecha in desde until hasta }.sortedByDescending { it.fecha }
+            TituloBloque(
+                "Operaciones de la semana",
+                arriba = 6.dp,
+                accion = onHistorial?.let { { EnlaceAccion("Historial", it) } }
+            )
+            if (deLaSemana.isEmpty()) {
+                Text("Esta semana no registraste operaciones.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 3.dp))
+            } else {
+                Panel {
+                    deLaSemana.forEachIndexed { i, op ->
+                        if (i > 0) Divisor()
+                        TarjetaOperacion(op, onClick = { onOperacionClick?.invoke(op.id) })
+                    }
+                }
+            }
+
             if (resumen.amigos.isNotEmpty()) {
-                Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("TUS AMIGOS", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TituloBloque("Tus amigos", arriba = 6.dp)
+                Panel {
+                    Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         resumen.amigos.forEach { linea ->
                             val amigo = amigos.find { it.uid == linea.uid }
                             Row(verticalAlignment = Alignment.Top) {
@@ -137,24 +211,25 @@ fun ResumenScreen(
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(21.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .padding(16.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("UNA PREGUNTA PARA TI", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    Text(resumen.pregunta, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                }
+                Text("Una pregunta para ti", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(resumen.pregunta, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
 
-            OutlinedButton(
+            BotonPrincipal(
+                texto = "Ver novedades de amigos",
                 onClick = onVerNovedades,
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            ) { Text("Ver novedades de amigos", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface) }
+                icono = IconosMonera.Usuarios,
+                secundario = true,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             Text(
                 if (resumen.porIA) "Se genera cada semana con tus operaciones y lo que tus amigos comparten contigo. La IA puede equivocarse: revisa los datos antes de decidir nada."
@@ -164,6 +239,104 @@ fun ResumenScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
+            }
         }
+    }
+}
+
+@Composable
+private fun BotonSemana(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, activo: Boolean, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        enabled = activo,
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(if (activo) colorPanel() else colorCarril())
+    ) {
+        Icon(icono, contentDescription = descripcion)
+    }
+}
+
+/**
+ * Tarjeta de la semana: variación del patrimonio, resultado y rentabilidad,
+ * una barra que separa lo aportado del resultado y el patrimonio al empezar y al terminar.
+ */
+@Composable
+private fun TarjetaSemana(semana: SemanaCartera, enCurso: Boolean) {
+    val ocultos = LocalImportesOcultos.current
+    TarjetaDestacada {
+        Text(if (enCurso) "Esta semana" else "Aquella semana", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.primary)
+        val d = semana.desglose
+        when {
+            semana.estado == EstadoGrafica.CARGANDO -> Box(Modifier.fillMaxWidth().height(90.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
+            }
+            d == null -> Text(
+                if (semana.estado == EstadoGrafica.PARCIAL) "Los precios de esa semana no están disponibles ahora."
+                else "Aún no hay datos de tu cartera para esa semana.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
+            else -> {
+                Text(privado(eurosConSigno(d.variacion)), style = EstilosMonera.cifra, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Variación del patrimonio", style = EstilosMonera.sub)
+                    if (d.inicial > 0) TextoCambio(euros = null, porcentaje = d.variacion / d.inicial * 100)
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                BarraComposicion(aportacion = d.aportacion, resultado = d.resultado)
+                if (d.rentabilidad != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Rentabilidad", style = EstilosMonera.sub)
+                        TextoCambio(euros = null, porcentaje = d.rentabilidad, ocultarEuros = ocultos)
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
+                    DatoResumen("Al empezar", privado(formatearEuros(d.inicial)), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+                    DatoResumen(if (enCurso) "Ahora" else "Al terminar", privado(formatearEuros(d.final)), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+/** Barra con dos tramos: lo aportado (neto) y el resultado, cada uno con su tamaño y su color, y su leyenda. */
+@Composable
+private fun BarraComposicion(aportacion: Double, resultado: Double) {
+    val a = abs(aportacion)
+    val r = abs(resultado)
+    val total = a + r
+    val colorAportacion = MaterialTheme.colorScheme.primary
+    val colorResultado = colorCambio(resultado)
+    if (total > 0.005) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(CircleShape)
+                .background(colorCarril())
+        ) {
+            if (a > 0.005) Box(Modifier.weight((a / total).toFloat().coerceAtLeast(0.02f)).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(colorAportacion))
+            if (r > 0.005) Box(Modifier.weight((r / total).toFloat().coerceAtLeast(0.02f)).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(colorResultado))
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Leyenda(colorAportacion, if (aportacion >= 0) "Aportaste ${privado(formatearEuros(a))}" else "Retiraste ${privado(formatearEuros(a))}")
+        Leyenda(colorResultado, "Resultado ${privado(eurosConSigno(resultado))}")
+    }
+}
+
+@Composable
+private fun Leyenda(color: androidx.compose.ui.graphics.Color, texto: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.size(8.dp).background(color, CircleShape))
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(texto, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }

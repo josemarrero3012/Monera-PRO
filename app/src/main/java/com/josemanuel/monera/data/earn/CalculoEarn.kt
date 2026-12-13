@@ -66,6 +66,69 @@ private fun movimiento(cripto: Criptomoneda, unidades: Double, fecha: Long, esVe
     totalUnidades = unidades
 )
 
+/**
+ * Precio de una unidad en staking en un instante, con la mejor serie disponible: la de la cripto
+ * (que puede incluir el histórico de 1 mes o 1 año) o la de 7 días de la subnet. Si el instante queda
+ * fuera de los datos, se usa el precio actual (los tokens alpha solo tienen 7 días de historia).
+ */
+fun precioStakingEn(
+    staking: Staking,
+    precios: PreciosEarn,
+    instante: Long,
+    actualizado: Long,
+    precioEn: (idCoinGecko: String, instante: Long) -> Double?
+): Double? {
+    val actual = precios.precio(staking) ?: return null
+    val historico = when (staking.tipo) {
+        TipoStaking.NORMAL -> staking.criptomoneda?.let { precioEn(it.idCoinGecko, instante) }
+        TipoStaking.SUBNET -> precios.subnet(staking)?.evolucion7d?.takeIf { it.size >= 2 }?.let { serie ->
+            val inicio = actualizado - SIETE_DIAS_MS
+            val paso = SIETE_DIAS_MS.toDouble() / (serie.size - 1)
+            com.josemanuel.monera.data.SeriePrecios(serie.mapIndexed { i, p -> (inicio + (i * paso).toLong()) to p }).precioEn(instante)
+        }
+    }
+    return historico ?: actual
+}
+
+/** Valor de lo que estaba en staking en un instante (el último punto, con el precio actual). */
+fun valorEnStakingEnInstante(
+    stakings: List<Staking>,
+    precios: PreciosEarn,
+    instante: Long,
+    esUltimo: Boolean,
+    actualizado: Long,
+    precioEn: (idCoinGecko: String, instante: Long) -> Double?
+): Double = stakings.sumOf { s ->
+    val activo = s.fechaInicio <= instante && (s.fechaRetiro == null || instante < s.fechaRetiro)
+    if (!activo) return@sumOf 0.0
+    val precio = if (esUltimo) precios.precio(s) else precioStakingEn(s, precios, instante, actualizado, precioEn)
+    s.cantidad * (precio ?: 0.0)
+}
+
+/**
+ * Entradas y salidas de valor que provoca Earn y que no son rentabilidad:
+ * un staking que no salió de la cartera (unidades que llegan de fuera) es una aportación,
+ * y uno retirado sin devolverlo a la cartera es una retirada. Pasar de la cartera a Earn no cuenta.
+ */
+fun flujosStaking(
+    stakings: List<Staking>,
+    precios: PreciosEarn,
+    desde: Long,
+    hasta: Long,
+    actualizado: Long,
+    precioEn: (idCoinGecko: String, instante: Long) -> Double?
+): List<Pair<Long, Double>> = stakings.flatMap { s ->
+    buildList {
+        if (s.salidaCartera <= 0 && s.fechaInicio in (desde + 1)..hasta) {
+            precioStakingEn(s, precios, s.fechaInicio, actualizado, precioEn)?.let { add(s.fechaInicio to s.cantidad * it) }
+        }
+        val retiro = s.fechaRetiro
+        if (retiro != null && !s.devueltoACartera && retiro in (desde + 1)..hasta) {
+            precioStakingEn(s, precios, retiro, actualizado, precioEn)?.let { add(retiro to -s.cantidad * it) }
+        }
+    }
+}
+
 /** Valor de los stakings que estaban activos en un instante, con el precio más cercano de los últimos 7 días. */
 fun valorEnStakingEn(
     stakings: List<Staking>,

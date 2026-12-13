@@ -1,6 +1,21 @@
 package com.josemanuel.monera.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -41,26 +56,120 @@ fun BarraSuperior(
     modifier: Modifier = Modifier,
     acciones: @Composable RowScope.() -> Unit = {}
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    // Todas las pantallas comparten la cabecera del rediseño
+    CabeceraPantalla(titulo = titulo, onVolver = onVolver, modifier = modifier, acciones = acciones)
+}
+
+/** Un punto de una gráfica de evolución: instante y valor en euros. */
+data class PuntoGrafica(val instante: Long, val valor: Double)
+
+/**
+ * Gráfica de evolución de las tarjetas destacadas: línea con degradado, punto final y,
+ * al tocarla o deslizar el dedo, una etiqueta con la fecha y el valor de ese momento.
+ * Ocupa todo el ancho de la tarjeta (se le pasa un margen negativo con [sangria]).
+ */
+@Composable
+fun GraficaEvolucion(
+    puntos: List<PuntoGrafica>,
+    color: Color,
+    modifier: Modifier = Modifier,
+    alto: Dp = 106.dp,
+    etiqueta: (PuntoGrafica) -> String,
+    consultable: Boolean = true,
+    rangoMinimoRelativo: Double = 0.01
+) {
+    var tocado by remember(puntos) { mutableStateOf<Float?>(null) }
+    val fondoPunto = colorPanel()
+    val tinta = MaterialTheme.colorScheme.onSurface
+    val papel = MaterialTheme.colorScheme.background
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp)
-            .padding(horizontal = 8.dp)
+            .height(alto)
+            .then(
+                if (consultable && puntos.size >= 2) Modifier
+                    .pointerInput(puntos) {
+                        detectTapGestures(onPress = { pos ->
+                            tocado = pos.x
+                            tryAwaitRelease()
+                            tocado = null
+                        })
+                    }
+                    .pointerInput(puntos) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { tocado = it.x },
+                            onDragEnd = { tocado = null },
+                            onDragCancel = { tocado = null },
+                            onHorizontalDrag = { cambio, _ -> tocado = cambio.position.x }
+                        )
+                    }
+                else Modifier
+            )
     ) {
-        if (onVolver != null) {
-            IconButton(onClick = onVolver) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-            }
-        } else {
-            Spacer(modifier = Modifier.width(12.dp))
+        val anchoPx = constraints.maxWidth.toFloat()
+        val margenFinal = with(LocalDensity.current) { 13.dp.toPx() }
+        val util = (anchoPx - margenFinal).coerceAtLeast(1f)
+        val indice = tocado?.let { x ->
+            ((x / util).coerceIn(0f, 1f) * (puntos.size - 1)).roundToInt()
         }
-        Text(
-            text = titulo,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(start = 4.dp).weight(1f)
-        )
-        acciones()
+        Canvas(modifier = Modifier.matchParentSize()) {
+            if (puntos.size < 2) return@Canvas
+            val valores = puntos.map { it.valor }
+            val rangoMinimo = abs(valores.max()) * rangoMinimoRelativo
+            val centro = (valores.max() + valores.min()) / 2
+            val minimo = minOf(valores.min(), centro - rangoMinimo / 2)
+            val maximo = maxOf(valores.max(), centro + rangoMinimo / 2)
+            val rango = (maximo - minimo).takeIf { it > 0 } ?: 1.0
+            val arriba = size.height * 0.11f
+            val abajo = size.height * 0.84f
+            fun x(i: Int) = i / (puntos.size - 1f) * util
+            fun y(v: Double) = (abajo - (v - minimo) / rango * (abajo - arriba)).toFloat()
+
+            val linea = Path().apply {
+                valores.forEachIndexed { i, v -> if (i == 0) moveTo(0f, y(v)) else lineTo(x(i), y(v)) }
+            }
+            val area = Path().apply {
+                addPath(linea)
+                lineTo(util, size.height)
+                lineTo(0f, size.height)
+                close()
+            }
+            drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.36f), color.copy(alpha = 0f))))
+            drawPath(linea, color, style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+            val fin = Offset(util, y(valores.last()))
+            drawCircle(color.copy(alpha = 0.23f), radius = 9.dp.toPx(), center = fin)
+            drawCircle(fondoPunto, radius = 5.1.dp.toPx(), center = fin)
+            drawCircle(color, radius = 3.5.dp.toPx(), center = fin)
+
+            indice?.let { i ->
+                val p = Offset(x(i), y(valores[i]))
+                drawLine(tinta.copy(alpha = 0.25f), Offset(p.x, 0f), Offset(p.x, size.height), strokeWidth = 1.dp.toPx())
+                drawCircle(fondoPunto, radius = 5.dp.toPx(), center = p)
+                drawCircle(color, radius = 3.5.dp.toPx(), center = p)
+            }
+        }
+        if (indice != null) {
+            val texto = etiqueta(puntos[indice])
+            val xPunto = indice / (puntos.size - 1f) * util
+            Text(
+                text = texto,
+                color = papel,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                modifier = Modifier
+                    .layout { medible, restricciones ->
+                        val colocable = medible.measure(restricciones.copy(minWidth = 0))
+                        val izquierda = (xPunto - colocable.width / 2f).coerceIn(0f, (anchoPx - colocable.width).coerceAtLeast(0f))
+                        layout(restricciones.maxWidth, colocable.height) { colocable.place(izquierda.roundToInt(), 0) }
+                    }
+                    .padding(top = 3.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(tinta)
+                    .padding(horizontal = 9.dp, vertical = 5.dp)
+            )
+        }
     }
 }
 

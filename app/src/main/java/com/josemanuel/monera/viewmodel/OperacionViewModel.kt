@@ -22,7 +22,7 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
     /** true cuando ya se conocen las operaciones de la cuenta, no solo la lista vacía del arranque. */
     val operacionesCargadas: StateFlow<Boolean> = repositorio.cargadas
 
-    fun insertarOperacion(nombreCriptomoneda: String, importeEuros: Double, precioUnidad: Double, fecha: Long, esVenta: Boolean) {
+    fun insertarOperacion(nombreCriptomoneda: String, importeEuros: Double, precioUnidad: Double, fecha: Long, esVenta: Boolean, comisionEuros: Double = 0.0, nota: String? = null) {
         viewModelScope.launch {
             val calculoTotalUnidades = importeEuros / precioUnidad
             val nuevaOperacion = OperacionEntity(
@@ -31,7 +31,9 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
                 precioUnidad = precioUnidad,
                 fecha = fecha,
                 esVenta = esVenta,
-                totalUnidades = calculoTotalUnidades
+                totalUnidades = calculoTotalUnidades,
+                comisionEuros = comisionEuros,
+                nota = nota?.trim()?.takeIf { it.isNotEmpty() }
             )
             repositorio.insertar(nuevaOperacion)
         }
@@ -59,7 +61,7 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
         }
     }
 
-    fun actualizarOperacion(id: Int, nombreCriptomoneda: String, importeEuros: Double, precioUnidad: Double, fecha: Long, esVenta: Boolean) {
+    fun actualizarOperacion(id: Int, nombreCriptomoneda: String, importeEuros: Double, precioUnidad: Double, fecha: Long, esVenta: Boolean, comisionEuros: Double = 0.0, nota: String? = null) {
         viewModelScope.launch {
             val calculoTotalUnidades = importeEuros / precioUnidad
             val operacionEditada = OperacionEntity(
@@ -69,7 +71,9 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
                 precioUnidad = precioUnidad,
                 fecha = fecha,
                 esVenta = esVenta,
-                totalUnidades = calculoTotalUnidades
+                totalUnidades = calculoTotalUnidades,
+                comisionEuros = comisionEuros,
+                nota = nota?.trim()?.takeIf { it.isNotEmpty() }
             )
             repositorio.actualizar(operacionEditada)
         }

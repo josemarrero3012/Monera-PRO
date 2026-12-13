@@ -3,6 +3,7 @@ package com.josemanuel.monera.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,17 +30,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -50,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -62,6 +60,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -72,8 +71,23 @@ import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.sinFecha
 import com.josemanuel.monera.ui.components.Aviso
 import com.josemanuel.monera.data.remote.MonedaMercado
-import com.josemanuel.monera.ui.components.BarraSuperior
-import com.josemanuel.monera.ui.theme.coloresMonera
+import com.josemanuel.monera.ui.components.AvisoSuave
+import com.josemanuel.monera.ui.components.BotonPrincipal
+import com.josemanuel.monera.ui.components.CabeceraPantalla
+import com.josemanuel.monera.ui.components.Divisor
+import com.josemanuel.monera.ui.components.FilaPar
+import com.josemanuel.monera.ui.components.IconosMonera
+import com.josemanuel.monera.ui.components.Medidas
+import com.josemanuel.monera.ui.components.Panel
+import com.josemanuel.monera.ui.components.PieAcciones
+import com.josemanuel.monera.ui.components.HojaInferior
+import com.josemanuel.monera.ui.components.SeccionDesplegable
+import com.josemanuel.monera.ui.components.SelectorSegmentado
+import com.josemanuel.monera.ui.components.colorCarril
+import com.josemanuel.monera.ui.components.colorPanel
+import com.josemanuel.monera.ui.components.colorPanelHoja
+import com.josemanuel.monera.ui.components.margenPantalla
+import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.viewmodel.OperacionViewModel
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -87,6 +101,13 @@ enum class TipoOperacion(val etiqueta: String) {
     SALDO_INICIAL("Saldo inicial")
 }
 
+/** Importes rápidos del formulario, en euros. */
+private val IMPORTES_RAPIDOS = listOf(50, 100, 250, 500)
+
+/**
+ * Formulario de operación: comprar, vender o registrar un saldo inicial. El importe se puede escribir
+ * en euros o en unidades; la comisión y la nota son opcionales; antes de guardar se revisa en una hoja.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormularioNuevaOperacion(
@@ -97,7 +118,9 @@ fun FormularioNuevaOperacion(
     onGuardada: () -> Unit,
     onAviso: (Aviso) -> Unit = {},
     /** Operación que se edita: el formulario sale relleno con sus datos y la guarda con el mismo id. */
-    operacionEditar: OperacionEntity? = null
+    operacionEditar: OperacionEntity? = null,
+    /** Operaciones guardadas y movimientos de staking, para avisar de lo que quedará disponible. */
+    operaciones: List<OperacionEntity> = emptyList()
 ) {
     val editando = operacionEditar
     val criptoEditada = editando?.let { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) }
@@ -118,6 +141,9 @@ fun FormularioNuevaOperacion(
     var importeEuros by rememberSaveable {
         mutableStateOf(if (esOperacion) formatearUnidadesEditable(editando!!.importeEuros) else "")
     }
+    // El importe se puede escribir en unidades de la cripto; entonces este campo guarda las unidades
+    var enUnidades by rememberSaveable { mutableStateOf(false) }
+    var unidadesTexto by rememberSaveable { mutableStateOf("") }
     var precioUnidad by rememberSaveable {
         mutableStateOf(if (esOperacion) formatearUnidadesEditable(editando!!.precioUnidad) else "")
     }
@@ -134,6 +160,13 @@ fun FormularioNuevaOperacion(
     }
     var fecha by rememberSaveable { mutableStateOf(editando?.takeUnless { it.sinFecha() }?.fecha) }
     var mostrarCalendario by rememberSaveable { mutableStateOf(false) }
+    // Comisión y nota (opcionales); la sección se abre sola si la operación editada ya las tenía
+    var comision by rememberSaveable {
+        mutableStateOf(editando?.comisionEuros?.takeIf { it > 0 }?.let { formatearUnidadesEditable(it) } ?: "")
+    }
+    var nota by rememberSaveable { mutableStateOf(editando?.nota.orEmpty()) }
+    var extrasAbiertos by rememberSaveable { mutableStateOf(comision.isNotEmpty() || nota.isNotEmpty()) }
+    var revisando by rememberSaveable { mutableStateOf(false) }
 
     val esVenta = tipo == TipoOperacion.VENTA
     val esSaldo = tipo == TipoOperacion.SALDO_INICIAL
@@ -146,27 +179,101 @@ fun FormularioNuevaOperacion(
         }
     }
 
-    val importeNumero = leerNumero(importeEuros)
     val precioNumero = leerNumero(precioUnidad)
+    // Con el importe en unidades, los euros se calculan con el precio
+    val importeNumero = if (enUnidades) {
+        val u = leerNumero(unidadesTexto)
+        if (u != null && precioNumero != null) u * precioNumero else null
+    } else leerNumero(importeEuros)
     val cantidadSaldoNumero = leerNumero(cantidadSaldo)
     val precioMedioNumero = leerNumero(precioMedio)
+    val comisionNumero = if (comision.isBlank()) 0.0 else leerNumero(comision)
+    val unidadesOperacion = if (importeNumero != null && precioNumero != null && precioNumero > 0) importeNumero / precioNumero else null
     val formularioValido = if (esSaldo) {
         cantidadSaldoNumero != null && cantidadSaldoNumero > 0
     } else {
-        importeEuros.isNotBlank() && precioUnidad.isNotBlank()
+        (if (enUnidades) unidadesTexto.isNotBlank() else importeEuros.isNotBlank()) && precioUnidad.isNotBlank()
+    }
+
+    // Unidades que tienes de esta cripto sin contar la operación que se edita
+    val unidadesActuales = remember(operaciones, criptoSeleccionada, editando) {
+        operaciones
+            .filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == criptoSeleccionada && (editando == null || it.id != editando.id) }
+            .sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades }
+            .coerceAtLeast(0.0)
+    }
+
+    fun guardar() {
+        if (esSaldo) {
+            val unidades = cantidadSaldoNumero
+            if (unidades == null || unidades <= 0.0 || (precioMedio.isNotBlank() && (precioMedioNumero == null || precioMedioNumero <= 0.0))) {
+                onAviso(Aviso("No se ha podido guardar", "Revisa la cantidad y el precio medio", esError = true))
+                return
+            }
+            viewModel.insertarSaldoInicial(
+                nombreCriptomoneda = criptoSeleccionada.name,
+                unidades = unidades,
+                precioMedio = precioMedioNumero,
+                precioMercado = precioMercado,
+                fecha = fecha,
+                id = editando?.id ?: 0
+            )
+            onAviso(Aviso(if (editando != null) "Cambios guardados" else "Saldo inicial guardado", "${formatearUnidades(unidades)} ${criptoSeleccionada.simbolo}"))
+            onGuardada()
+        } else if (importeNumero == null || precioNumero == null || precioNumero <= 0.0) {
+            onAviso(Aviso("No se ha podido guardar", "Revisa el importe y el precio", esError = true))
+        } else if (comisionNumero == null || comisionNumero < 0.0) {
+            onAviso(Aviso("No se ha podido guardar", "Revisa la comisión", esError = true))
+        } else {
+            if (editando != null) {
+                viewModel.actualizarOperacion(
+                    id = editando.id,
+                    nombreCriptomoneda = criptoSeleccionada.name,
+                    importeEuros = importeNumero,
+                    precioUnidad = precioNumero,
+                    fecha = fecha ?: System.currentTimeMillis(),
+                    esVenta = esVenta,
+                    comisionEuros = comisionNumero,
+                    nota = nota
+                )
+            } else {
+                viewModel.insertarOperacion(
+                    nombreCriptomoneda = criptoSeleccionada.name,
+                    importeEuros = importeNumero,
+                    precioUnidad = precioNumero,
+                    fecha = fecha ?: System.currentTimeMillis(),
+                    esVenta = esVenta,
+                    comisionEuros = comisionNumero,
+                    nota = nota
+                )
+            }
+            onAviso(
+                Aviso(
+                    if (editando != null) "Cambios guardados" else "Operación guardada",
+                    "${if (esVenta) "Venta" else "Compra"} de " +
+                        "${formatearUnidades(importeNumero / precioNumero)} ${criptoSeleccionada.simbolo} · " +
+                        formatearEuros(importeNumero)
+                )
+            )
+            onGuardada()
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        BarraSuperior(titulo = if (editando != null) "Editar operación" else "Nueva operación", onVolver = onVolver)
+        CabeceraPantalla(titulo = if (editando != null) "Editar operación" else "Nueva operación", onVolver = onVolver)
 
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(horizontal = margenPantalla()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SelectorTipo(tipo = tipo, onCambio = { tipo = it })
+            SelectorSegmentado(
+                opciones = TipoOperacion.entries.map { it.etiqueta },
+                seleccion = tipo.ordinal,
+                onSeleccion = { tipo = TipoOperacion.entries[it] }
+            )
 
             SelectorCripto(
                 seleccionada = criptoSeleccionada,
@@ -174,161 +281,198 @@ fun FormularioNuevaOperacion(
                 onSeleccion = { criptoSeleccionada = it }
             )
 
-            // Importe (o cantidad, en el saldo inicial) grande y centrado
+            // Importe (o cantidad, en el saldo inicial) grande
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp)
+                    .clip(RoundedCornerShape(Medidas.radioPanel))
+                    .background(colorPanel())
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                Text(
-                    text = when (tipo) {
-                        TipoOperacion.COMPRA -> "¿Cuánto inviertes?"
-                        TipoOperacion.VENTA -> "¿Cuánto vendes?"
-                        TipoOperacion.SALDO_INICIAL -> "¿Cuántos ${criptoSeleccionada.simbolo} tienes ya?"
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                if (esSaldo) {
-                    CampoImporte(
-                        valor = cantidadSaldo,
-                        onValorChange = { cantidadSaldo = it },
-                        sufijo = criptoSeleccionada.simbolo
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = when (tipo) {
+                            TipoOperacion.COMPRA -> "¿Cuánto inviertes?"
+                            TipoOperacion.VENTA -> "¿Cuánto vendes?"
+                            TipoOperacion.SALDO_INICIAL -> "¿Cuántos ${criptoSeleccionada.simbolo} tienes ya?"
+                        },
+                        style = EstilosMonera.sub.copy(fontSize = 13.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
                     )
-                } else {
-                    CampoImporte(valor = importeEuros, onValorChange = { importeEuros = it })
+                    if (!esSaldo) {
+                        // Cambia entre escribir euros o unidades, convirtiendo lo ya escrito
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(colorCarril())
+                                .clickable(onClickLabel = "Cambiar entre euros y unidades") {
+                                    if (enUnidades) {
+                                        importeEuros = importeNumero?.let { formatearDecimalEditable(it) } ?: ""
+                                    } else {
+                                        unidadesTexto = unidadesOperacion?.let { formatearUnidadesEditable(redondearUnidades(it)) } ?: ""
+                                    }
+                                    enUnidades = !enUnidades
+                                }
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                if (enUnidades) criptoSeleccionada.simbolo else "€",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Icon(IconosMonera.Alternar, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                        }
+                    }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                if (esSaldo) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                Spacer(modifier = Modifier.height(6.dp))
+                when {
+                    esSaldo -> CampoImporte(valor = cantidadSaldo, onValorChange = { cantidadSaldo = it }, sufijo = criptoSeleccionada.simbolo)
+                    enUnidades -> CampoImporte(valor = unidadesTexto, onValorChange = { unidadesTexto = it }, sufijo = criptoSeleccionada.simbolo)
+                    else -> CampoImporte(valor = importeEuros, onValorChange = { importeEuros = it })
+                }
+                // Conversión: unidades que recibes o vendes, o euros que equivalen
+                Text(
+                    text = when {
+                        esSaldo -> when {
+                            cantidadSaldoNumero == null -> "Escribe cuántos tienes"
+                            precioMercado == null -> "Precio de hoy no disponible"
+                            else -> "≈ ${formatearEuros(cantidadSaldoNumero * precioMercado)} al precio de hoy"
+                        }
+                        enUnidades -> "≈ ${formatearEuros(importeNumero ?: 0.0)}"
+                        else -> "${if (esVenta) "Vendes" else "Recibes"} ${formatearUnidades(unidadesOperacion ?: 0.0)} ${criptoSeleccionada.simbolo}"
+                    },
+                    textAlign = TextAlign.Center,
+                    style = EstilosMonera.sub.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                if (!esSaldo) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .padding(top = 12.dp)
+                            .horizontalScroll(rememberScrollState())
                     ) {
+                        IMPORTES_RAPIDOS.forEach { cantidad ->
+                            ChipRapido("$cantidad €") {
+                                enUnidades = false
+                                importeEuros = cantidad.toString()
+                            }
+                        }
+                        // Vender todo lo que tienes de esta cripto
+                        if (esVenta && unidadesActuales > 0) {
+                            ChipRapido("Todo") {
+                                enUnidades = true
+                                unidadesTexto = formatearUnidadesEditable(redondearUnidades(unidadesActuales))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Precio por unidad (o precio medio), fecha y, en compras y ventas, la comisión y la nota
+            Panel {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.heightIn(min = 50.dp).padding(vertical = 10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Text(
-                            text = when {
-                                cantidadSaldoNumero == null -> "Escribe cuántos tienes"
-                                precioMercado == null -> "Precio de hoy no disponible"
-                                else -> "≈ ${formatearEuros(cantidadSaldoNumero * precioMercado)} al precio de hoy"
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            text = if (esSaldo) "Precio medio" else "Precio por unidad",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
+                        if (esSaldo) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            EtiquetaOpcional()
+                        }
                     }
-                } else {
-                    val unidades = if (importeNumero != null && precioNumero != null && precioNumero > 0) {
-                        importeNumero / precioNumero
-                    } else {
-                        0.0
+                    CampoPequeno(
+                        valor = if (esSaldo) precioMedio else precioUnidad,
+                        onValorChange = {
+                            if (esSaldo) {
+                                precioMedio = it
+                            } else {
+                                precioUnidad = it
+                                precioEditado = true
+                            }
+                        },
+                        vacio = if (esSaldo) "Sin indicar" else "0,00"
+                    )
+                }
+                Divisor()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 50.dp)
+                        .clickable(onClickLabel = "Cambiar la fecha") { mostrarCalendario = true }
+                        .padding(vertical = 10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Text(text = "Fecha", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (esSaldo) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            EtiquetaOpcional()
+                        }
                     }
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (esVenta) coloresMonera.fondoVenta else coloresMonera.fondoCompra,
-                        contentColor = if (esVenta) coloresMonera.venta else coloresMonera.compra
+                    Text(
+                        text = fecha?.let { formatearFecha(it) } ?: if (esSaldo) "Sin fecha" else "Hoy",
+                        style = EstilosMonera.valorPar
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(IconosMonera.Calendario, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                }
+                if (!esSaldo) {
+                    Divisor()
+                    SeccionDesplegable(
+                        titulo = if (comisionNumero != null && comisionNumero > 0 || nota.isNotBlank()) "Comisión y nota · añadidas" else "Comisión y nota",
+                        abierta = extrasAbiertos,
+                        onCambio = { extrasAbiertos = it }
                     ) {
-                        Text(
-                            text = "${if (esVenta) "Vendes" else "Recibes"} ${formatearUnidades(unidades)} ${criptoSeleccionada.simbolo}",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 46.dp)) {
+                            Text("Comisión", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                            CampoPequeno(valor = comision, onValorChange = { comision = it }, vacio = "0,00")
+                        }
+                        Divisor()
+                        BasicTextField(
+                            value = nota,
+                            onValueChange = { if (it.length <= 200) nota = it },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            decorationBox = { campo ->
+                                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+                                    if (nota.isEmpty()) {
+                                        Text("Nota (por ejemplo, el exchange)", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    campo()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             }
 
-            // Precio por unidad (o precio medio) y fecha
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(vertical = 16.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = if (esSaldo) "Precio medio" else "Precio por unidad",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
-                            )
-                            if (esSaldo) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                EtiquetaOpcional()
-                            }
-                        }
-                        val valorPrecio = if (esSaldo) precioMedio else precioUnidad
-                        BasicTextField(
-                            value = valorPrecio,
-                            onValueChange = {
-                                if (esSaldo) {
-                                    precioMedio = it
-                                } else {
-                                    precioUnidad = it
-                                    precioEditado = true
-                                }
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            textStyle = TextStyle(
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp,
-                                textAlign = TextAlign.End
-                            ),
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            decorationBox = { campo ->
-                                Box(contentAlignment = Alignment.CenterEnd) {
-                                    if (valorPrecio.isEmpty()) {
-                                        Text(
-                                            text = if (esSaldo) "Sin indicar" else "0,00",
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    campo()
-                                }
-                            },
-                            modifier = Modifier.widthIn(min = 60.dp, max = 120.dp)
-                        )
-                        Text(text = " €", fontWeight = FontWeight.SemiBold)
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { mostrarCalendario = true }
-                            .padding(vertical = 16.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(text = "Fecha", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (esSaldo) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                EtiquetaOpcional()
-                            }
-                        }
-                        Text(
-                            text = fecha?.let { formatearFecha(it) } ?: if (esSaldo) "Sin fecha" else "Hoy",
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            Icons.Default.DateRange,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+            // Lo que tendrás después de la operación (avisa si vendes más de lo que tienes, sin bloquear)
+            if (!esSaldo && unidadesOperacion != null && unidadesOperacion > 0) {
+                val despues = if (esVenta) unidadesActuales - unidadesOperacion else unidadesActuales + unidadesOperacion
+                val simbolo = criptoSeleccionada.simbolo
+                if (esVenta && despues < -1e-9) {
+                    AvisoSuave(
+                        "Solo tienes ${formatearUnidades(unidadesActuales)} $simbolo registrados. Puedes guardarla igualmente si te falta alguna compra por apuntar.",
+                        error = true
+                    )
+                } else {
+                    val valor = precioMercado?.let { " (≈ ${formatearEuros(despues.coerceAtLeast(0.0) * it)})" } ?: ""
+                    AvisoSuave("Después tendrás ${formatearUnidades(despues.coerceAtLeast(0.0))} $simbolo$valor")
                 }
             }
 
@@ -349,79 +493,70 @@ fun FormularioNuevaOperacion(
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
+            Spacer(modifier = Modifier.height(4.dp))
         }
 
-        Button(
-            onClick = {
-                if (esSaldo) {
-                    val unidades = cantidadSaldoNumero
-                    if (unidades == null || unidades <= 0.0 || (precioMedio.isNotBlank() && (precioMedioNumero == null || precioMedioNumero <= 0.0))) {
-                        onAviso(Aviso("No se ha podido guardar", "Revisa la cantidad y el precio medio", esError = true))
-                    } else {
-                        viewModel.insertarSaldoInicial(
-                            nombreCriptomoneda = criptoSeleccionada.name,
-                            unidades = unidades,
-                            precioMedio = precioMedioNumero,
-                            precioMercado = precioMercado,
-                            fecha = fecha,
-                            id = editando?.id ?: 0
-                        )
-                        onAviso(
-                            Aviso(if (editando != null) "Cambios guardados" else "Saldo inicial guardado", "${formatearUnidades(unidades)} ${criptoSeleccionada.simbolo}")
-                        )
-                        onGuardada()
-                    }
-                } else if (importeNumero == null || precioNumero == null || precioNumero <= 0.0) {
-                    onAviso(Aviso("No se ha podido guardar", "Revisa el importe y el precio", esError = true))
-                } else {
-                    if (editando != null) {
-                        viewModel.actualizarOperacion(
-                            id = editando.id,
-                            nombreCriptomoneda = criptoSeleccionada.name,
-                            importeEuros = importeNumero,
-                            precioUnidad = precioNumero,
-                            fecha = fecha ?: System.currentTimeMillis(),
-                            esVenta = esVenta
-                        )
-                    } else {
-                        viewModel.insertarOperacion(
-                            nombreCriptomoneda = criptoSeleccionada.name,
-                            importeEuros = importeNumero,
-                            precioUnidad = precioNumero,
-                            fecha = fecha ?: System.currentTimeMillis(),
-                            esVenta = esVenta
-                        )
-                    }
-                    onAviso(
-                        Aviso(
-                            if (editando != null) "Cambios guardados" else "Operación guardada",
-                            "${if (esVenta) "Venta" else "Compra"} de " +
-                                "${formatearUnidades(importeNumero / precioNumero)} ${criptoSeleccionada.simbolo} · " +
-                                formatearEuros(importeNumero)
-                        )
-                    )
-                    onGuardada()
-                }
-            },
-            enabled = formularioValido,
-            shape = RoundedCornerShape(20.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = coloresMonera.botonNaranja,
-                contentColor = coloresMonera.sobreBotonNaranja
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .height(60.dp)
-        ) {
-            Text(
-                text = if (editando != null) "Guardar cambios" else when (tipo) {
-                    TipoOperacion.COMPRA -> "Comprar ${criptoSeleccionada.simbolo}"
-                    TipoOperacion.VENTA -> "Vender ${criptoSeleccionada.simbolo}"
-                    TipoOperacion.SALDO_INICIAL -> "Añadir saldo inicial"
+        PieAcciones {
+            BotonPrincipal(
+                texto = when {
+                    editando != null -> "Revisar cambios"
+                    tipo == TipoOperacion.COMPRA -> "Revisar compra"
+                    tipo == TipoOperacion.VENTA -> "Revisar venta"
+                    else -> "Revisar saldo inicial"
                 },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                onClick = { revisando = true },
+                icono = Icons.Default.Check,
+                activo = formularioValido,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+
+    if (revisando) {
+        HojaInferior(titulo = if (editando != null) "Revisa los cambios" else "Revisa la operación", onCerrar = { revisando = false }) {
+            Panel(color = colorPanelHoja()) {
+                FilaPar("Tipo", tipo.etiqueta.let { if (esSaldo) it else if (esVenta) "Venta" else "Compra" })
+                Divisor()
+                FilaPar("Criptomoneda", "${criptoSeleccionada.nombre} · ${criptoSeleccionada.simbolo}")
+                Divisor()
+                if (esSaldo) {
+                    FilaPar("Cantidad", "${formatearUnidades(cantidadSaldoNumero ?: 0.0)} ${criptoSeleccionada.simbolo}")
+                    Divisor()
+                    FilaPar("Precio medio", precioMedioNumero?.let { formatearPrecio(it) } ?: "El de hoy")
+                } else {
+                    FilaPar("Importe", formatearEuros(importeNumero ?: 0.0))
+                    Divisor()
+                    FilaPar("Precio por unidad", precioNumero?.let { formatearPrecio(it) } ?: "—")
+                    Divisor()
+                    FilaPar("Unidades", "${formatearUnidades(unidadesOperacion ?: 0.0)} ${criptoSeleccionada.simbolo}")
+                    val fee = comisionNumero ?: 0.0
+                    if (fee > 0) {
+                        Divisor()
+                        FilaPar("Comisión", formatearEuros(fee))
+                    }
+                    Divisor()
+                    // Lo que sale de tu bolsillo en una compra, o lo que recibes en una venta
+                    FilaPar(
+                        if (esVenta) "Recibes" else "Total",
+                        formatearEuros((importeNumero ?: 0.0) + if (esVenta) -fee else fee)
+                    )
+                }
+                Divisor()
+                FilaPar("Fecha", fecha?.let { formatearFecha(it) } ?: if (esSaldo) "Sin fecha" else "Hoy")
+                if (!esSaldo && nota.isNotBlank()) {
+                    Divisor()
+                    FilaPar("Nota", nota.trim())
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            BotonPrincipal(
+                texto = if (editando != null) "Guardar cambios" else "Confirmar y guardar",
+                onClick = {
+                    revisando = false
+                    guardar()
+                },
+                icono = Icons.Default.Check,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -455,12 +590,57 @@ fun FormularioNuevaOperacion(
     }
 }
 
+/** Redondea unidades a 8 decimales para mostrarlas en el campo sin ruido de coma flotante. */
+private fun redondearUnidades(valor: Double): Double =
+    java.math.BigDecimal(valor).setScale(8, java.math.RoundingMode.HALF_UP).toDouble()
+
+/** Píldora de importe rápido (50 €, 100 €…). */
+@Composable
+private fun ChipRapido(texto: String, onClick: () -> Unit) {
+    Text(
+        text = texto,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(colorCarril())
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    )
+}
+
+/** Campo numérico pequeño alineado a la derecha, con el símbolo €. */
+@Composable
+private fun CampoPequeno(valor: String, onValorChange: (String) -> Unit, vacio: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(
+            value = valor,
+            onValueChange = onValorChange,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            textStyle = EstilosMonera.valorPar.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            decorationBox = { campo ->
+                Box(contentAlignment = Alignment.CenterEnd) {
+                    if (valor.isEmpty()) {
+                        Text(text = vacio, style = EstilosMonera.valorPar, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    campo()
+                }
+            },
+            modifier = Modifier.widthIn(min = 60.dp, max = 130.dp)
+        )
+        Text(text = " €", style = EstilosMonera.valorPar)
+    }
+}
+
 /** Etiqueta pequeña que marca un campo como opcional. */
 @Composable
 internal fun EtiquetaOpcional() {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = colorCarril(),
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
     ) {
         Text(
@@ -474,36 +654,37 @@ internal fun EtiquetaOpcional() {
     }
 }
 
-/** Interruptor Comprar / Vender / Saldo inicial. El tipo elegido se marca con el naranja de la app. */
+/** Importe en euros (o, con sufijo, una cantidad de cripto) en tamaño grande y fino, como las cifras de la app. */
 @Composable
-private fun SelectorTipo(tipo: TipoOperacion, onCambio: (TipoOperacion) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(4.dp)
-    ) {
-        TipoOperacion.entries.forEach { opcion ->
-            val seleccionado = tipo == opcion
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (seleccionado) MaterialTheme.colorScheme.surface else Color.Transparent)
-                    .clickable { onCambio(opcion) }
-            ) {
-                Text(
-                    text = opcion.etiqueta,
-                    fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Medium,
-                    color = if (seleccionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
-            }
-        }
+private fun CampoImporte(valor: String, onValorChange: (String) -> Unit, sufijo: String? = null) {
+    val estilo = EstilosMonera.cifra.copy(color = MaterialTheme.colorScheme.onSurface)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(
+            value = valor,
+            onValueChange = onValorChange,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            textStyle = estilo,
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            decorationBox = { campo ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (valor.isEmpty()) {
+                        Text("0", style = estilo.copy(color = MaterialTheme.colorScheme.outline))
+                    }
+                    campo()
+                }
+            },
+            // El ancho se ajusta al número escrito para que el símbolo quede pegado a él
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .width(IntrinsicSize.Min)
+                .widthIn(min = 24.dp, max = 240.dp)
+        )
+        Text(
+            text = if (sufijo == null) " €" else " $sufijo",
+            style = if (sufijo == null) estilo.copy(color = if (valor.isEmpty()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface)
+            else estilo.copy(fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        )
     }
 }
 
@@ -519,15 +700,15 @@ internal fun SelectorCripto(
 
     Surface(
         onClick = { hojaAbierta = true },
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(Medidas.radioPanel),
+        color = colorPanel(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            LogoCripto(cripto = seleccionada, tamano = 44.dp)
+            LogoCripto(cripto = seleccionada, tamano = 38.dp)
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -535,8 +716,7 @@ internal fun SelectorCripto(
             ) {
                 Text(
                     text = "${seleccionada.nombre} · ${seleccionada.simbolo}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = EstilosMonera.nombre
                 )
                 Text(
                     text = precioMercado?.let { "Precio actual: ${formatearPrecio(it)}" } ?: "Precio actual no disponible",
@@ -697,53 +877,6 @@ private fun FilaCriptoHoja(cripto: Criptomoneda, elegida: Boolean, onClick: () -
     }
 }
 
-/** Importe en euros (o, con sufijo, una cantidad de cripto) en tamaño grande. */
-@Composable
-private fun CampoImporte(valor: String, onValorChange: (String) -> Unit, sufijo: String? = null) {
-    val estilo = TextStyle(
-        fontSize = 52.sp,
-        lineHeight = 58.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-1).sp,
-        textAlign = TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurface
-    )
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        BasicTextField(
-            value = valor,
-            onValueChange = onValorChange,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            textStyle = estilo,
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            decorationBox = { campo ->
-                Box(contentAlignment = Alignment.Center) {
-                    if (valor.isEmpty()) {
-                        Text("0", style = estilo.copy(color = MaterialTheme.colorScheme.outline))
-                    }
-                    campo()
-                }
-            },
-            // El ancho se ajusta al número escrito para que el símbolo € quede pegado a él
-            modifier = Modifier
-                .width(IntrinsicSize.Min)
-                .widthIn(max = 260.dp)
-        )
-        if (sufijo == null) {
-            Text(
-                text = " €",
-                style = estilo.copy(
-                    color = if (valor.isEmpty()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface
-                )
-            )
-        } else {
-            Text(
-                text = " $sufijo",
-                style = estilo.copy(fontSize = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            )
-        }
-    }
-}
 
 /**
  * El calendario devuelve la medianoche UTC del día elegido. Se pasa a la medianoche local de ese día;

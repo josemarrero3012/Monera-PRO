@@ -26,7 +26,9 @@ data class DatosSemana(
     val rachaSemanas: Int,
     val hechosAmigos: List<HechoAmigo>,
     val experiencia: String?,
-    val objetivo: String?
+    val objetivo: String?,
+    /** Dinero que el usuario añadió (o retiró, en negativo) en la semana: no es ganancia. */
+    val aportacion: Double? = null
 )
 
 data class LineaAmigo(val uid: String?, val texto: String)
@@ -106,8 +108,11 @@ class ResumenRepository(context: Context) {
         appendLine("De los amigos no hables nunca de dinero: solo de sus hábitos e ideas.")
         appendLine()
         appendLine("DATOS DEL USUARIO")
-        d.cambioPorcentaje?.let { appendLine("- Cambio de su cartera en 7 días: ${"%.1f".format(Locale.US, it)} %") }
-        d.cambioEuros?.let { appendLine("- En euros: ${"%.0f".format(Locale.US, it)} €") }
+        d.cambioPorcentaje?.let { appendLine("- Rentabilidad de su cartera esta semana, sin contar el dinero que añadió: ${"%.1f".format(Locale.US, it)} %") }
+        d.cambioEuros?.let { appendLine("- Resultado de mercado en euros (ganancia o pérdida, sin aportaciones): ${"%.0f".format(Locale.US, it)} €") }
+        d.aportacion?.takeIf { kotlin.math.abs(it) >= 1 }?.let {
+            appendLine("- Dinero que añadió (+) o retiró (−) esta semana: ${"%.0f".format(Locale.US, it)} €. NO es ganancia: no lo presentes como tal.")
+        }
         appendLine("- Operaciones de esta semana: ${d.operaciones.ifEmpty { listOf("ninguna") }.joinToString("; ")}")
         appendLine("- Composición: ${d.composicion.joinToString(", ") { "${it.criptomoneda?.nombre ?: it.cripto} ${it.porcentaje} %" }.ifEmpty { "sin criptos" }}")
         d.estilo?.let { appendLine("- Estilo inversor: ${it.etiqueta}") }
@@ -129,8 +134,8 @@ class ResumenRepository(context: Context) {
         val tuSemana = buildString {
             when {
                 d.cambioPorcentaje == null -> append("Aún no hay datos suficientes para ver cómo ha ido tu cartera esta semana.")
-                d.cambioPorcentaje >= 0 -> append("Tu cartera ha subido un ${"%.1f".format(es, d.cambioPorcentaje)} % esta semana.")
-                else -> append("Tu cartera ha bajado un ${"%.1f".format(es, -d.cambioPorcentaje)} % esta semana.")
+                d.cambioPorcentaje >= 0 -> append("Sin contar lo que aportaste, tu cartera ha subido un ${"%.1f".format(es, d.cambioPorcentaje)} % esta semana.")
+                else -> append("Sin contar lo que aportaste, tu cartera ha bajado un ${"%.1f".format(es, -d.cambioPorcentaje)} % esta semana.")
             }
             append(" ")
             append(if (d.operaciones.isEmpty()) "No has hecho ninguna operación." else "Has hecho ${d.operaciones.size} ${if (d.operaciones.size == 1) "operación" else "operaciones"}.")

@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.josemanuel.monera.ui.components.LocalCambiarImportesOcultos
+import com.josemanuel.monera.ui.components.LocalImportesOcultos
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +39,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.EstadoPerfil
+import com.josemanuel.monera.data.ResultadoCuenta
 import com.josemanuel.monera.ui.components.Aviso
 import com.josemanuel.monera.ui.components.AvisoHost
 import com.josemanuel.monera.ui.components.avatar
@@ -67,6 +71,9 @@ import com.josemanuel.monera.data.amigos.calcularEstadisticas
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.CrearPerfilScreen
 import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
+import com.josemanuel.monera.ui.screens.calcularSemanaCartera
+import com.josemanuel.monera.ui.screens.inicioSemana
+import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.ui.screens.DetalleOperacionScreen
 import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
 import com.josemanuel.monera.ui.screens.IniciarSesionScreen
@@ -110,13 +117,21 @@ class MainActivity : ComponentActivity() {
                 onDispose { }
             }
 
+            val importesOcultos by app.preferencias.importesOcultos.collectAsStateWithLifecycle()
+
             MoneraTheme(darkTheme = modoOscuro, tema = tema) {
-                val viewModel: OperacionViewModel = viewModel(factory = factory)
-                MoneraApp(
-                    viewModel = viewModel,
-                    modoOscuro = modoOscuro,
-                    onModoOscuroChange = app.preferencias::cambiarModoOscuro
-                )
+                // El ojo de Cartera oculta los importes en todas las pantallas
+                CompositionLocalProvider(
+                    LocalImportesOcultos provides importesOcultos,
+                    LocalCambiarImportesOcultos provides app.preferencias::cambiarImportesOcultos
+                ) {
+                    val viewModel: OperacionViewModel = viewModel(factory = factory)
+                    MoneraApp(
+                        viewModel = viewModel,
+                        modoOscuro = modoOscuro,
+                        onModoOscuroChange = app.preferencias::cambiarModoOscuro
+                    )
+                }
             }
         }
     }
@@ -136,6 +151,9 @@ fun MoneraApp(
         viewModel(factory = MercadoViewModelFactory(app.mercadoRepositorio))
     val estadoMercado by mercadoViewModel.uiState.collectAsStateWithLifecycle()
     val monedas = (estadoMercado as? MercadoUiState.Exito)?.monedas.orEmpty()
+    val historicos by mercadoViewModel.historicos.collectAsStateWithLifecycle()
+    val actualizadoMercado = (estadoMercado as? MercadoUiState.Exito)?.actualizado ?: System.currentTimeMillis()
+    val verPeso by app.preferencias.verPeso.collectAsStateWithLifecycle()
 
     val listaOperaciones by viewModel.listaOperaciones.collectAsStateWithLifecycle()
     val operacionesCargadas by viewModel.operacionesCargadas.collectAsStateWithLifecycle()
@@ -324,7 +342,13 @@ fun MoneraApp(
                         },
                         stakings = stakings,
                         preciosEarn = preciosEarn,
-                        onEarnClick = { navController.navigate(Ruta.EarnScreen.path) }
+                        onEarnClick = { navController.navigate(Ruta.EarnScreen.path) },
+                        onHistorialClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
+                        onResumenClick = { navController.navigate(Ruta.ResumenScreen.path) },
+                        historicos = historicos,
+                        onCargarHistoricos = mercadoViewModel::cargarHistoricos,
+                        verPeso = verPeso,
+                        onCambiarVerPeso = app.preferencias::cambiarVerPeso
                     )
                 }
 
@@ -335,7 +359,9 @@ fun MoneraApp(
                         onVolver = volver,
                         onStakingClick = { navController.navigate(Ruta.DetalleStakingScreen.crearRuta(it.id)) },
                         onNuevoStaking = { navController.navigate(Ruta.NuevoStakingScreen.path) },
-                        onContacto = { navController.navigate(Ruta.ContactoScreen.crearRuta(staking = true)) }
+                        onContacto = { navController.navigate(Ruta.ContactoScreen.crearRuta(staking = true)) },
+                        posicionesCartera = remember(listaOperaciones, stakings, monedas) { calcularPosiciones(listaOperaciones + ajustesCartera(stakings), monedas) },
+                        onCriptoClick = { navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(it.name)) }
                     )
                 }
 
@@ -397,14 +423,25 @@ fun MoneraApp(
                     )
                 }
 
-                composable(Ruta.BuscarCriptoScreen.path) {
+                composable(
+                    route = Ruta.BuscarCriptoScreen.path + "?siguiendo={siguiendo}",
+                    arguments = listOf(navArgument("siguiendo") { type = NavType.BoolType; defaultValue = false })
+                ) { entrada ->
                     BuscarCriptoScreen(
                         estado = estadoMercado,
                         onReintentar = mercadoViewModel::cargarMonedas,
                         onVolver = volver,
                         onCriptoClick = { cripto ->
                             navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(cripto.name))
-                        }
+                        },
+                        siguiendo = configAmigos.watchlist,
+                        mostrarSiguiendo = entrada.arguments?.getBoolean("siguiendo") == true,
+                        enCartera = posiciones.filter { it.unidades > 0 }.mapNotNull { it.cripto?.name },
+                        onSeguir = if (configCargada) { { cripto ->
+                            amigosRepo.cambiarConfig { c ->
+                                c.copy(watchlist = if (cripto.name in c.watchlist) c.watchlist - cripto.name else c.watchlist + cripto.name)
+                            }
+                        } } else null
                     )
                 }
 
@@ -429,7 +466,12 @@ fun MoneraApp(
                             amigosRepo.cambiarConfig { c ->
                                 c.copy(watchlist = if (cripto.name in c.watchlist) c.watchlist - cripto.name else c.watchlist + cripto.name)
                             }
-                        } } else null
+                        } } else null,
+                        stakings = stakings,
+                        actualizado = actualizadoMercado,
+                        historicos = historicos,
+                        onCargarHistorico = { id, dias -> mercadoViewModel.cargarHistoricos(listOf(id), dias) },
+                        onHistorial = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta(cripto.name)) }
                     )
                 }
 
@@ -461,35 +503,50 @@ fun MoneraApp(
                                 else navController.popBackStack(Ruta.InicioScreen.path, inclusive = false)
                             },
                             onAviso = mostrarAviso,
-                            operacionEditar = operacionEditar
+                            operacionEditar = operacionEditar,
+                            operaciones = listaOperaciones + ajustesCartera(stakings)
                         )
                     }
                 }
 
                 composable(Ruta.PerfilScreen.path) {
-                    Column {
-                        BarraSuperior(titulo = "Mi perfil", onVolver = volver)
-                        PerfilScreen(
-                            estadoPerfil = estadoPerfil,
-                            onEditarPerfil = { navController.navigate(Ruta.EditarPerfilScreen.path) },
-                            operaciones = listaOperaciones,
-                            onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.path) },
-                            onAjustesClick = { navController.navigate(Ruta.AjustesScreen.path) },
-                            onCerrarSesion = {
-                                cuentaViewModel.cerrarSesion()
-                                navController.navigate(Ruta.IniciarSesionScreen.path) {
-                                    popUpTo(navController.graph.id) { inclusive = true }
-                                }
-                            },
-                            estilo = estadisticas.estilo,
-                            solicitudesPendientes = solicitudesRecibidas.size,
-                            privacidadNueva = configCargada && !configAmigos.privacidadVista,
-                            onAmigosClick = { navController.navigate(Ruta.AmigosScreen.crearRuta()) },
-                            onPrivacidadClick = { navController.navigate(Ruta.PrivacidadScreen.path) },
-                            onResumenClick = { navController.navigate(Ruta.ResumenScreen.path) },
-                            onContactoClick = { navController.navigate(Ruta.ContactoScreen.crearRuta()) }
-                        )
-                    }
+                    val temaActual by app.preferencias.tema.collectAsStateWithLifecycle()
+                    PerfilScreen(
+                        estadoPerfil = estadoPerfil,
+                        onEditarPerfil = { navController.navigate(Ruta.EditarPerfilScreen.path) },
+                        operaciones = listaOperaciones,
+                        onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
+                        onAjustesClick = { navController.navigate(Ruta.AjustesScreen.path) },
+                        onCerrarSesion = {
+                            cuentaViewModel.cerrarSesion()
+                            navController.navigate(Ruta.IniciarSesionScreen.path) {
+                                popUpTo(navController.graph.id) { inclusive = true }
+                            }
+                        },
+                        estilo = estadisticas.estilo,
+                        solicitudesPendientes = solicitudesRecibidas.size,
+                        privacidadNueva = configCargada && !configAmigos.privacidadVista,
+                        onAmigosClick = { navController.navigate(Ruta.AmigosScreen.crearRuta()) },
+                        onPrivacidadClick = { navController.navigate(Ruta.PrivacidadScreen.path) },
+                        onResumenClick = { navController.navigate(Ruta.ResumenScreen.path) },
+                        onContactoClick = { navController.navigate(Ruta.ContactoScreen.crearRuta()) },
+                        onVolver = volver,
+                        onCambiarAvatar = { dibujo, color, fondo ->
+                            scope.launch {
+                                val resultado = app.perfiles.cambiarAvatar(dibujo, color, fondo)
+                                if (resultado is ResultadoCuenta.Error) mostrarError(resultado.mensaje)
+                            }
+                        },
+                        stakingsActivos = stakings.count { it.activo },
+                        siguiendo = configAmigos.watchlist.size,
+                        onEarnClick = { navController.navigate(Ruta.EarnScreen.path) },
+                        onSiguiendoClick = { navController.navigate(Ruta.BuscarCriptoScreen.path + "?siguiendo=true") },
+                        numeroAmigos = amigos.size,
+                        nombreTema = if (modoOscuro) "Oscuro" else temaActual.nombre,
+                        onTemaClick = { navController.navigate(Ruta.ElegirTemaScreen.crearRuta()) },
+                        modoOscuro = modoOscuro,
+                        onModoOscuroChange = onModoOscuroChange
+                    )
                 }
 
                 composable(
@@ -566,12 +623,28 @@ fun MoneraApp(
                         guardados = remember { app.resumenes.guardados() },
                         amigos = amigos,
                         generar = {
+                            // La semana en curso (desde el lunes), con lo aportado separado del resultado
+                            val ahora = System.currentTimeMillis()
+                            val lunes = inicioSemana(semanaDe(ahora))
+                            val semana = calcularSemanaCartera(listaOperaciones, stakings, preciosEarn, monedas, actualizadoMercado, historicos, lunes, ahora)
                             app.resumenes.deEstaSemana(
-                                datosSemana(listaOperaciones, monedas, estadisticas, amigos, configAmigos, (estadoPerfil as? EstadoPerfil.Listo)?.perfil)
+                                datosSemana(
+                                    listaOperaciones, monedas, estadisticas, amigos, configAmigos, (estadoPerfil as? EstadoPerfil.Listo)?.perfil,
+                                    ahora = ahora, semana = semana, inicio = lunes
+                                )
                             )
                         },
                         onVerNovedades = { navController.navigate(Ruta.AmigosScreen.crearRuta(novedades = true)) },
-                        onVolver = volver
+                        onVolver = volver,
+                        operaciones = listaOperaciones,
+                        stakings = stakings,
+                        preciosEarn = preciosEarn,
+                        monedas = monedas,
+                        actualizado = actualizadoMercado,
+                        historicos = historicos,
+                        onCargarHistoricos = mercadoViewModel::cargarHistoricos,
+                        onHistorial = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
+                        onOperacionClick = { id -> navController.navigate(Ruta.DetalleScreen.crearRuta(id)) }
                     )
                 }
 
@@ -586,19 +659,22 @@ fun MoneraApp(
                     )
                 }
 
-                composable(Ruta.ListaOperacionesScreen.path) {
-                    Column {
-                        BarraSuperior(titulo = "Mis operaciones", onVolver = volver)
-                        PantallaPrincipal(
-                            viewModel = viewModel,
-                            onOperacionClick = { id ->
-                                navController.navigate(Ruta.DetalleScreen.crearRuta(id))
-                            },
-                            onNuevaOperacionClick = {
-                                navController.navigate(Ruta.FormularioNuevaOperacionScreen.crearRuta())
-                            }
-                        )
-                    }
+                composable(
+                    route = Ruta.ListaOperacionesScreen.path,
+                    arguments = listOf(navArgument("cripto") { type = NavType.StringType; nullable = true; defaultValue = null })
+                ) { backStackEntry ->
+                    val criptoFiltro = backStackEntry.arguments?.getString("cripto")?.let { Criptomoneda.desdeNombreGuardado(it) }
+                    PantallaPrincipal(
+                        viewModel = viewModel,
+                        onOperacionClick = { id ->
+                            navController.navigate(Ruta.DetalleScreen.crearRuta(id))
+                        },
+                        onNuevaOperacionClick = {
+                            navController.navigate(Ruta.FormularioNuevaOperacionScreen.crearRuta(criptoFiltro?.name))
+                        },
+                        onVolver = volver,
+                        criptoInicial = criptoFiltro
+                    )
                 }
 
                 composable(

@@ -38,7 +38,10 @@ sealed class Ruta(val path: String) {
         fun crearRuta(bienvenida: Boolean = false) = if (bienvenida) "tema?bienvenida=true" else "tema"
     }
 
-    object ListaOperacionesScreen : Ruta("operaciones")
+    /** Mis operaciones. Con una cripto, se abre filtrada por ella (desde su detalle). */
+    object ListaOperacionesScreen : Ruta("operaciones?cripto={cripto}") {
+        fun crearRuta(cripto: String? = null) = if (cripto == null) "operaciones" else "operaciones?cripto=$cripto"
+    }
 
     object DetalleScreen : Ruta("detalle/{operacionId}") {
         fun crearRuta(operacionId: Int) = "detalle/$operacionId"

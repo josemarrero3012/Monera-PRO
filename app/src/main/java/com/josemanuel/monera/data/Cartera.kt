@@ -42,6 +42,46 @@ fun calcularPosiciones(
         .sortedByDescending { it.valor }
 
 /**
+ * Coste de una posición por el método del coste medio: lo que te han costado las unidades que conservas,
+ * y lo que ganaste o perdiste en las ventas (ganancia realizada). Las comisiones cuentan como coste.
+ */
+data class CostePosicion(
+    val unidades: Double,
+    val coste: Double,
+    val gananciaRealizada: Double,
+    val hayVentas: Boolean
+) {
+    val costeMedio: Double? get() = if (unidades > UNIDADES_MINIMAS && coste > 0) coste / unidades else null
+
+    /** Ganancia o pérdida latente (sin vender) al precio dado. null si no se conoce el coste. */
+    fun gananciaLatente(precio: Double): Double? = if (costeMedio == null) null else unidades * precio - coste
+}
+
+/** Calcula el coste de las operaciones de una sola cripto (sin los movimientos internos de Earn). */
+fun calcularCoste(operaciones: List<OperacionEntity>): CostePosicion {
+    var unidades = 0.0
+    var coste = 0.0
+    var realizada = 0.0
+    var hayVentas = false
+    operaciones.sortedBy { it.fecha }.forEach { op ->
+        if (op.esVenta) {
+            hayVentas = true
+            val vendidas = min(op.totalUnidades, unidades)
+            val costeVendido = if (unidades > UNIDADES_MINIMAS) coste * vendidas / unidades else 0.0
+            // Si se vende más de lo registrado, solo cuenta la parte de las unidades que se conocen
+            val parte = if (op.totalUnidades > 0) vendidas / op.totalUnidades else 0.0
+            realizada += op.importeNeto * parte - costeVendido
+            unidades = max(0.0, unidades - op.totalUnidades)
+            coste = max(0.0, coste - costeVendido)
+        } else {
+            unidades += op.totalUnidades
+            coste += if (op.esSaldoInicial) op.importeEuros else op.importeNeto
+        }
+    }
+    return CostePosicion(unidades, coste, realizada, hayVentas)
+}
+
+/**
  * Inicio del periodo de la gráfica: hace 7 días o, si es posterior, la fecha de la primera operación
  * (o del primer staking, que llega en [fechasExtra]).
  */
