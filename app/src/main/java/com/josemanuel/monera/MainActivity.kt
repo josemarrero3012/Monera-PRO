@@ -183,6 +183,11 @@ fun MoneraApp(
     val mostrarError: (String) -> Unit = { texto -> mostrarAviso(Aviso(texto, esError = true)) }
     val volver: () -> Unit = { navController.popBackStack() }
 
+    // Si Firestore rechaza un staking, se avisa (si no, aparecería un momento y desaparecería)
+    LaunchedEffect(Unit) {
+        app.staking.errores.collect { texto -> mostrarError(texto) }
+    }
+
     // Una cuenta sin perfil (recién creada, o de antes de existir el formulario) va directa a crearlo
     LaunchedEffect(estadoPerfil, usuarioActual) {
         val rutaActual = navController.currentDestination?.route

@@ -6,7 +6,10 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -20,6 +23,14 @@ class StakingRepository(
 ) {
     private val _stakings = MutableStateFlow<List<Staking>>(emptyList())
     val stakings: StateFlow<List<Staking>> = _stakings.asStateFlow()
+
+    private val _errores = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    /**
+     * Fallos al guardar en Firestore. La app muestra el cambio al momento (copia local), pero si el
+     * servidor lo rechaza desaparece: así se puede avisar en lugar de que el staking se esfume sin más.
+     */
+    val errores: SharedFlow<String> = _errores
 
     private var uid: String? = null
     private var escucha: ListenerRegistration? = null
@@ -49,7 +60,7 @@ class StakingRepository(
         val actual = uid ?: return
         val doc = if (staking.id.isEmpty()) coleccion(actual).document() else coleccion(actual).document(staking.id)
         doc.set(staking.aMapa())
-            .addOnFailureListener { Log.w(TAG, "No se pudo guardar el staking", it) }
+            .addOnFailureListener { avisarError("No se ha podido guardar el staking", it) }
     }
 
     fun marcarRetirado(id: String, fecha: Long, cantidadRecibida: Double?, devolver: Boolean) {
@@ -60,13 +71,19 @@ class StakingRepository(
                 "cantidadRecibida" to (cantidadRecibida ?: FieldValue.delete()),
                 "devueltoACartera" to devolver
             )
-        ).addOnFailureListener { Log.w(TAG, "No se pudo marcar como retirado", it) }
+        ).addOnFailureListener { avisarError("No se ha podido marcar como retirado", it) }
     }
 
     fun eliminar(id: String) {
         val actual = uid ?: return
         coleccion(actual).document(id).delete()
-            .addOnFailureListener { Log.w(TAG, "No se pudo borrar el staking", it) }
+            .addOnFailureListener { avisarError("No se ha podido borrar el staking", it) }
+    }
+
+    private fun avisarError(texto: String, error: Exception) {
+        Log.w(TAG, texto, error)
+        val permiso = (error as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+        _errores.tryEmit(if (permiso) "$texto: Firestore lo ha rechazado (¿reglas sin publicar?)" else texto)
     }
 
     private fun coleccion(uid: String) = db.collection("usuarios").document(uid).collection("staking")
