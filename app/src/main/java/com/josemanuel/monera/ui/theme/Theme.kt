@@ -130,9 +130,34 @@ val coloresMonera: ColoresMonera
     @ReadOnlyComposable
     get() = LocalColoresMonera.current
 
+/** Esquema claro de un tema: el tono profundo hace de color principal (botones, textos de marca) y los tintes, de contenedores. */
+fun esquemaClaro(tema: TemaMonera) = LightColorScheme.copy(
+    primary = tema.principal.profundo,
+    onPrimary = Color.White,
+    primaryContainer = tema.principal.tinte,
+    onPrimaryContainer = tema.principal.profundo,
+    secondary = tema.secundario.profundo,
+    onSecondary = Color.White,
+    secondaryContainer = tema.secundario.tinte,
+    onSecondaryContainer = tema.secundario.profundo,
+    background = tema.fondo,
+    surface = tema.fondo,
+    outlineVariant = tema.linea,
+    inversePrimary = tema.principal.tinte2
+)
+
+private fun coloresClaros(tema: TemaMonera) = ColoresMoneraClaro.copy(
+    botonNaranja = tema.principal.profundo,
+    sobreBotonNaranja = Color.White
+)
+
+/** Tema elegido en Personalización. Es null en modo oscuro, que no usa temas. */
+val LocalTemaMonera = staticCompositionLocalOf<TemaMonera?> { null }
+
 @Composable
 fun MoneraTheme(
     darkTheme: Boolean = false,
+    tema: TemaMonera = TemaMonera.PREDETERMINADO,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -143,11 +168,12 @@ fun MoneraTheme(
         }
 
         darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+        else -> esquemaClaro(tema)
     }
 
     CompositionLocalProvider(
-        LocalColoresMonera provides if (darkTheme) ColoresMoneraOscuro else ColoresMoneraClaro
+        LocalColoresMonera provides if (darkTheme) ColoresMoneraOscuro else coloresClaros(tema),
+        LocalTemaMonera provides if (darkTheme) null else tema
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

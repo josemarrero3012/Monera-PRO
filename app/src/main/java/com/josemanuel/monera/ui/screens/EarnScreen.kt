@@ -46,6 +46,7 @@ import com.josemanuel.monera.ui.components.Etiqueta
 import com.josemanuel.monera.ui.components.LogoStaking
 import com.josemanuel.monera.ui.components.formatearDia
 import com.josemanuel.monera.ui.theme.coloresMonera
+import com.josemanuel.monera.ui.theme.fondoDestacado
 
 /** Earn: lo que el usuario tiene en staking, con su valor en vivo, y lo que ya retiró. */
 @Composable
@@ -69,11 +70,17 @@ fun EarnScreen(
             item { BarraSuperior(titulo = "Earn", onVolver = onVolver) }
 
             item {
-                Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) {
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = 20.dp, vertical = 4.dp)
+                        .fillMaxWidth()
+                        .fondoDestacado(invertido = true)
+                        .padding(horizontal = 20.dp, vertical = 22.dp)
+                ) {
                     Text(
                         text = "En staking ahora",
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.secondary
                     )
                     Text(
                         text = formatearEuros(total),
