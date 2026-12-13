@@ -52,7 +52,8 @@ enum class Criptomoneda(
     ALGORAND("Algorand", "ALGO", Color(0xFF000000), "algorand", R.drawable.cripto_algorand),
     VECHAIN("VeChain", "VET", Color(0xFF15BDFF), "vechain", R.drawable.cripto_vechain),
     CRONOS("Cronos", "CRO", Color(0xFF002D74), "crypto-com-chain", R.drawable.cripto_cronos),
-    STRONGHOLD("Stronghold", "SHX", Color(0xFF0A3DE0), "stronghold-token", R.drawable.cripto_stronghold);
+    STRONGHOLD("Stronghold", "SHX", Color(0xFF0A3DE0), "stronghold-token", R.drawable.cripto_stronghold),
+    XDC_NETWORK("XDC Network", "XDC", Color(0xFF244B81), "xdce-crowd-sale", R.drawable.cripto_xdc);
 
     companion object {
         val idsCoinGecko: String = entries.joinToString(",") { it.idCoinGecko }
