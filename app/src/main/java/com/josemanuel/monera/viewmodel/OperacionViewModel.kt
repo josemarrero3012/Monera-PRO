@@ -41,10 +41,11 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
      * Guarda un saldo inicial: unidades que el usuario ya tenía. Si no indica el precio medio,
      * se toma el precio de mercado de este momento como coste de referencia.
      */
-    fun insertarSaldoInicial(nombreCriptomoneda: String, unidades: Double, precioMedio: Double?, precioMercado: Double?, fecha: Long?) {
+    fun insertarSaldoInicial(nombreCriptomoneda: String, unidades: Double, precioMedio: Double?, precioMercado: Double?, fecha: Long?, id: Int = 0) {
         viewModelScope.launch {
             val precio = precioMedio ?: precioMercado ?: 0.0
             val saldo = OperacionEntity(
+                id = id,
                 nombreCriptomoneda = nombreCriptomoneda,
                 importeEuros = unidades * precio,
                 precioUnidad = precio,
