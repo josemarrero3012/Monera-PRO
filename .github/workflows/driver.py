@@ -49,11 +49,18 @@ def recorrido(p):
     tap('Marcar como retirado', espera=3); shot(p+'06_hoja_retirada'); atras(); atras()
     tap('Nuevo staking', espera=4); shot(p+'07_nuevo_normal')
     tap('Subnet de Bittensor', espera=3); escribir(0, '27.3624'); sh("adb shell input keyevent 111"); time.sleep(2); shot(p+'08_nuevo_subnet')
-    tap('Cambiar subnet', desc=True, espera=3); shot(p+'09_hoja_subnets'); atras()
-    tap('Pídela aquí', contiene=True, espera=3); shot(p+'10_contacto'); atras(); atras(); atras()
+    tap('Cambiar subnet', desc=True, espera=4); shot(p+'09_hoja_subnets'); atras()
+    scroll(); tap('Pídela aquí', contiene=True, espera=3)
+    if p == 'a_':
+        escribir(1, 'Prueba'); sh("adb shell input keyevent 111"); time.sleep(1); tap('Enviar mensaje', espera=6)
+    shot(p+'10_contacto'); atras(); atras()
+    if p == 'a_':
+        tap('Nuevo staking', espera=4); escribir(0, '0.3'); sh("adb shell input keyevent 111"); time.sleep(1); shot(p+'11_normal_relleno')
+        tap('Guardar staking', espera=4); shot(p+'12_guardado')
+    atras()
 for _ in range(3):
     if [n for n in nodes() if n['text'] == 'Cartera']: break
     atras()
 recorrido('a_')
-avatar(); time.sleep(2); scroll(); shot('a_11_perfil'); tap('Ajustes', espera=3); tap('Modo oscuro', espera=3); atras(); atras()
+avatar(); time.sleep(3); tap('Ajustes', espera=3); tap('Modo oscuro', espera=3); atras(); atras()
 recorrido('b_')
