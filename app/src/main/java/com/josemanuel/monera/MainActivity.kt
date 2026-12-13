@@ -39,6 +39,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.EstadoPerfil
+import com.josemanuel.monera.data.ResultadoCuenta
 import com.josemanuel.monera.ui.components.Aviso
 import com.josemanuel.monera.ui.components.AvisoHost
 import com.josemanuel.monera.ui.components.avatar
@@ -505,29 +506,41 @@ fun MoneraApp(
                 }
 
                 composable(Ruta.PerfilScreen.path) {
-                    Column {
-                        BarraSuperior(titulo = "Mi perfil", onVolver = volver)
-                        PerfilScreen(
-                            estadoPerfil = estadoPerfil,
-                            onEditarPerfil = { navController.navigate(Ruta.EditarPerfilScreen.path) },
-                            operaciones = listaOperaciones,
-                            onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
-                            onAjustesClick = { navController.navigate(Ruta.AjustesScreen.path) },
-                            onCerrarSesion = {
-                                cuentaViewModel.cerrarSesion()
-                                navController.navigate(Ruta.IniciarSesionScreen.path) {
-                                    popUpTo(navController.graph.id) { inclusive = true }
-                                }
-                            },
-                            estilo = estadisticas.estilo,
-                            solicitudesPendientes = solicitudesRecibidas.size,
-                            privacidadNueva = configCargada && !configAmigos.privacidadVista,
-                            onAmigosClick = { navController.navigate(Ruta.AmigosScreen.crearRuta()) },
-                            onPrivacidadClick = { navController.navigate(Ruta.PrivacidadScreen.path) },
-                            onResumenClick = { navController.navigate(Ruta.ResumenScreen.path) },
-                            onContactoClick = { navController.navigate(Ruta.ContactoScreen.crearRuta()) }
-                        )
-                    }
+                    val temaActual by app.preferencias.tema.collectAsStateWithLifecycle()
+                    PerfilScreen(
+                        estadoPerfil = estadoPerfil,
+                        onEditarPerfil = { navController.navigate(Ruta.EditarPerfilScreen.path) },
+                        operaciones = listaOperaciones,
+                        onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
+                        onAjustesClick = { navController.navigate(Ruta.AjustesScreen.path) },
+                        onCerrarSesion = {
+                            cuentaViewModel.cerrarSesion()
+                            navController.navigate(Ruta.IniciarSesionScreen.path) {
+                                popUpTo(navController.graph.id) { inclusive = true }
+                            }
+                        },
+                        estilo = estadisticas.estilo,
+                        solicitudesPendientes = solicitudesRecibidas.size,
+                        privacidadNueva = configCargada && !configAmigos.privacidadVista,
+                        onAmigosClick = { navController.navigate(Ruta.AmigosScreen.crearRuta()) },
+                        onPrivacidadClick = { navController.navigate(Ruta.PrivacidadScreen.path) },
+                        onResumenClick = { navController.navigate(Ruta.ResumenScreen.path) },
+                        onContactoClick = { navController.navigate(Ruta.ContactoScreen.crearRuta()) },
+                        onVolver = volver,
+                        onCambiarAvatar = { dibujo, color, fondo ->
+                            scope.launch {
+                                val resultado = app.perfiles.cambiarAvatar(dibujo, color, fondo)
+                                if (resultado is ResultadoCuenta.Error) mostrarError(resultado.mensaje)
+                            }
+                        },
+                        stakingsActivos = stakings.count { it.activo },
+                        siguiendo = configAmigos.watchlist.size,
+                        numeroAmigos = amigos.size,
+                        nombreTema = if (modoOscuro) "Oscuro" else temaActual.nombre,
+                        onTemaClick = { navController.navigate(Ruta.ElegirTemaScreen.crearRuta()) },
+                        modoOscuro = modoOscuro,
+                        onModoOscuroChange = onModoOscuroChange
+                    )
                 }
 
                 composable(

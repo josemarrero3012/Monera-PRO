@@ -148,6 +148,27 @@ class PerfilRepository(
         }
     }
 
+    /**
+     * Cambia solo el dibujo del avatar y sus colores, sin tocar el resto del perfil ni la foto guardada
+     * (si después se vuelve a elegir la foto en Editar perfil, sigue ahí).
+     */
+    suspend fun cambiarAvatar(avatar: String, color: String, fondo: String): ResultadoCuenta {
+        val uid = auth.currentUser?.uid ?: return ResultadoCuenta.Error("Tu sesión ha caducado. Vuelve a entrar")
+        return try {
+            db.collection(USUARIOS).document(uid).update(
+                mapOf(
+                    "avatar" to avatar,
+                    "avatarColor" to color,
+                    "avatarFondo" to fondo,
+                    "actualizado" to FieldValue.serverTimestamp()
+                )
+            ).esperar()
+            ResultadoCuenta.Correcto
+        } catch (e: Exception) {
+            ResultadoCuenta.Error(traducirError(e))
+        }
+    }
+
     private fun traducirError(e: Exception): String {
         val causa = generateSequence<Throwable>(e) { it.cause }
         return when {

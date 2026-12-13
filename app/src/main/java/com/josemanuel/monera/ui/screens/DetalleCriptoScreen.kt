@@ -327,7 +327,7 @@ private fun PanelPosicion(
         }
         if (precio != null) {
             Divisor()
-            FilaPar("Valor actual", privado(formatearEuros(coste.unidades * precio), ""))
+            FilaPar("Valor actual", privado(formatearEuros(coste.unidades * precio)))
         }
         coste.costeMedio?.let {
             Divisor()
@@ -348,7 +348,7 @@ private fun PanelPosicion(
             Divisor()
             FilaPar(
                 "Ganancia realizada",
-                privado(eurosConSigno(coste.gananciaRealizada), ""),
+                privado(eurosConSigno(coste.gananciaRealizada)),
                 colorValor = colorCambio(coste.gananciaRealizada)
             )
         }

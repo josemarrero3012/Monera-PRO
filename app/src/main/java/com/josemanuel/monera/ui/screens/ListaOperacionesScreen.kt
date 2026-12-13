@@ -284,7 +284,7 @@ fun TarjetaResumen(operaciones: List<OperacionEntity>) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Text(text = privado(formatearEuros(netoInvertido), ""), style = EstilosMonera.cifra, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+        Text(text = privado(formatearEuros(netoInvertido)), style = EstilosMonera.cifra, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
         Text(
             text = "Lo que has puesto menos lo que has sacado, con comisiones",
             style = EstilosMonera.sub,
@@ -294,13 +294,13 @@ fun TarjetaResumen(operaciones: List<OperacionEntity>) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 14.dp)) {
             DatoResumen(
                 titulo = "Compras · ${compras.size}",
-                valor = privado(formatearEuros(totalCompras), ""),
+                valor = privado(formatearEuros(totalCompras)),
                 colorValor = coloresMonera.compra,
                 modifier = Modifier.weight(1f)
             )
             DatoResumen(
                 titulo = "Ventas · ${ventas.size}",
-                valor = privado(formatearEuros(totalVentas), ""),
+                valor = privado(formatearEuros(totalVentas)),
                 colorValor = coloresMonera.venta,
                 modifier = Modifier.weight(1f)
             )
@@ -479,7 +479,7 @@ fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}) {
         Column(horizontalAlignment = Alignment.End) {
             // El saldo inicial no mueve dinero: se muestran las unidades y su precio medio
             Text(
-                text = if (operacion.esSaldoInicial) unidadesTexto else privado(signoEuros + formatearEuros(operacion.importeNeto), ""),
+                text = if (operacion.esSaldoInicial) unidadesTexto else privado(signoEuros + formatearEuros(operacion.importeNeto)),
                 style = EstilosMonera.valor.copy(fontSize = 16.sp),
                 color = if (operacion.esSaldoInicial) MaterialTheme.colorScheme.onSurface else colorImporte,
                 maxLines = 1
