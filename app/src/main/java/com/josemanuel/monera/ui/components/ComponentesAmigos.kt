@@ -27,6 +27,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -183,12 +189,14 @@ fun nombreDia(dia: Int): String = when (dia) {
 /** Selector de pestañas con el mismo estilo que el de Comprar / Vender / Saldo inicial. */
 @Composable
 fun SelectorSegmentado(opciones: List<String>, seleccion: Int, onSeleccion: (Int) -> Unit, modifier: Modifier = Modifier) {
+    // Rediseño: carril en forma de píldora y la opción elegida en una píldora blanca con sombra suave
     Row(
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
         modifier = modifier
             .fillMaxWidth()
             .height(44.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clip(RoundedCornerShape(24.dp))
+            .background(colorCarril())
             .padding(4.dp)
     ) {
         opciones.forEachIndexed { i, texto ->
@@ -198,16 +206,20 @@ fun SelectorSegmentado(opciones: List<String>, seleccion: Int, onSeleccion: (Int
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (sel) MaterialTheme.colorScheme.surface else Color.Transparent)
+                    .then(if (sel) Modifier.shadow(2.dp, RoundedCornerShape(25.dp)) else Modifier)
+                    .clip(RoundedCornerShape(25.dp))
+                    .background(if (sel) colorPanel() else Color.Transparent)
+                    .semantics { selected = sel; role = Role.Tab }
                     .clickable { onSeleccion(i) }
             ) {
                 Text(
                     text = texto,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                    fontSize = if (pantallaEstrecha()) 12.sp else 13.sp,
+                    fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
                     color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
         }

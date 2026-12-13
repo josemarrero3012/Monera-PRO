@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.josemanuel.monera.ui.components.LocalCambiarImportesOcultos
+import com.josemanuel.monera.ui.components.LocalImportesOcultos
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -110,13 +113,21 @@ class MainActivity : ComponentActivity() {
                 onDispose { }
             }
 
+            val importesOcultos by app.preferencias.importesOcultos.collectAsStateWithLifecycle()
+
             MoneraTheme(darkTheme = modoOscuro, tema = tema) {
-                val viewModel: OperacionViewModel = viewModel(factory = factory)
-                MoneraApp(
-                    viewModel = viewModel,
-                    modoOscuro = modoOscuro,
-                    onModoOscuroChange = app.preferencias::cambiarModoOscuro
-                )
+                // El ojo de Cartera oculta los importes en todas las pantallas
+                CompositionLocalProvider(
+                    LocalImportesOcultos provides importesOcultos,
+                    LocalCambiarImportesOcultos provides app.preferencias::cambiarImportesOcultos
+                ) {
+                    val viewModel: OperacionViewModel = viewModel(factory = factory)
+                    MoneraApp(
+                        viewModel = viewModel,
+                        modoOscuro = modoOscuro,
+                        onModoOscuroChange = app.preferencias::cambiarModoOscuro
+                    )
+                }
             }
         }
     }
@@ -136,6 +147,8 @@ fun MoneraApp(
         viewModel(factory = MercadoViewModelFactory(app.mercadoRepositorio))
     val estadoMercado by mercadoViewModel.uiState.collectAsStateWithLifecycle()
     val monedas = (estadoMercado as? MercadoUiState.Exito)?.monedas.orEmpty()
+    val historicos by mercadoViewModel.historicos.collectAsStateWithLifecycle()
+    val verPeso by app.preferencias.verPeso.collectAsStateWithLifecycle()
 
     val listaOperaciones by viewModel.listaOperaciones.collectAsStateWithLifecycle()
     val operacionesCargadas by viewModel.operacionesCargadas.collectAsStateWithLifecycle()
@@ -324,7 +337,13 @@ fun MoneraApp(
                         },
                         stakings = stakings,
                         preciosEarn = preciosEarn,
-                        onEarnClick = { navController.navigate(Ruta.EarnScreen.path) }
+                        onEarnClick = { navController.navigate(Ruta.EarnScreen.path) },
+                        onHistorialClick = { navController.navigate(Ruta.ListaOperacionesScreen.path) },
+                        onResumenClick = { navController.navigate(Ruta.ResumenScreen.path) },
+                        historicos = historicos,
+                        onCargarHistoricos = mercadoViewModel::cargarHistoricos,
+                        verPeso = verPeso,
+                        onCambiarVerPeso = app.preferencias::cambiarVerPeso
                     )
                 }
 

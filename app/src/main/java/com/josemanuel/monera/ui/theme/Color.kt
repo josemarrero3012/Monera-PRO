@@ -76,8 +76,8 @@ val ChipVenta = Color(0xFFC2EDE3)
 val TextoChip = Color(0xFF1B1B1F)
 
 // Colores de ganancia/pérdida y compra/venta en modo oscuro
-val VerdeGanancia = Color(0xFF5BD68A)
-val RojoPerdida = Color(0xFFFF8A80)
+val VerdeGanancia = Color(0xFF69DF9C)
+val RojoPerdida = Color(0xFFFF9C92)
 
 val ColorCompra = Color(0xFF8DB6FF)
 val ColorVenta = Color(0xFF4FD1B2)
@@ -85,8 +85,9 @@ val FondoCompra = Color(0xFF1B2740)
 val FondoVenta = Color(0xFF0F3029)
 
 // Colores de ganancia/pérdida y compra/venta en modo claro (más saturados para contrastar sobre blanco)
-val VerdeGananciaClaro = Color(0xFF16A34A)
-val RojoPerdidaClaro = Color(0xFFDC2626)
+// Verde y rojo profundos de las maquetas aprobadas: se leen mejor sobre los fondos cálidos y el degradado Aurora
+val VerdeGananciaClaro = Color(0xFF106D4A)
+val RojoPerdidaClaro = Color(0xFFBC3C37)
 val ColorCompraClaro = Color(0xFF2563EB)
 val ColorVentaClaro = Color(0xFF0F8F72)
 val FondoCompraClaro = Color(0xFFE3ECFF)

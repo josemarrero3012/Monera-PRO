@@ -92,7 +92,10 @@ class OperacionRepository(
         "esVenta" to esVenta,
         "totalUnidades" to totalUnidades,
         "esSaldoInicial" to esSaldoInicial,
-        "precioMedioConocido" to precioMedioConocido
+        "precioMedioConocido" to precioMedioConocido,
+        "comisionEuros" to comisionEuros,
+        // La nota solo se guarda si hay texto (Firestore no admite null en un mapa de Any)
+        "nota" to (nota ?: "")
     )
 
     private fun DocumentSnapshot.aOperacion(): OperacionEntity? {
@@ -106,7 +109,10 @@ class OperacionRepository(
             esVenta = getBoolean("esVenta") ?: false,
             totalUnidades = getDouble("totalUnidades") ?: return null,
             esSaldoInicial = getBoolean("esSaldoInicial") ?: false,
-            precioMedioConocido = getBoolean("precioMedioConocido") ?: true
+            precioMedioConocido = getBoolean("precioMedioConocido") ?: true,
+            // Campos nuevos del rediseño: las operaciones guardadas antes no los tienen y se leen como 0 y sin nota
+            comisionEuros = getDouble("comisionEuros") ?: 0.0,
+            nota = getString("nota")?.takeIf { it.isNotBlank() }
         )
     }
 

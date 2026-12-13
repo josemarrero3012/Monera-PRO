@@ -30,7 +30,29 @@ class PreferenciasRepository(context: Context) {
         _tema.value = tema
     }
 
+    /** Ocultar los importes (el ojo de Cartera): útil para enseñar la app sin mostrar cuánto tienes. */
+    private val _importesOcultos = MutableStateFlow(prefs.getBoolean(CLAVE_OCULTAR, false))
+    val importesOcultos: StateFlow<Boolean> = _importesOcultos.asStateFlow()
+
+    fun cambiarImportesOcultos() {
+        val nuevo = !_importesOcultos.value
+        prefs.edit().putBoolean(CLAVE_OCULTAR, nuevo).apply()
+        _importesOcultos.value = nuevo
+    }
+
+    /** En Mis activos: false muestra el cambio en 24 h y true el peso de cada activo en la cartera. */
+    private val _verPeso = MutableStateFlow(prefs.getBoolean(CLAVE_VER_PESO, false))
+    val verPeso: StateFlow<Boolean> = _verPeso.asStateFlow()
+
+    fun cambiarVerPeso() {
+        val nuevo = !_verPeso.value
+        prefs.edit().putBoolean(CLAVE_VER_PESO, nuevo).apply()
+        _verPeso.value = nuevo
+    }
+
     private companion object {
+        const val CLAVE_OCULTAR = "ocultar_importes"
+        const val CLAVE_VER_PESO = "ver_peso"
         const val CLAVE_MODO_OSCURO = "modo_oscuro"
         const val CLAVE_TEMA = "tema"
     }

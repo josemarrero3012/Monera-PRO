@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.BotonPrincipal
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -261,24 +263,13 @@ fun BotonInferior(
             .background(Brush.verticalGradient(listOf(fondo.copy(alpha = 0f), fondo, fondo)))
             .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 16.dp)
     ) {
-        Surface(
+        // Botón principal del rediseño: píldora de 54 dp, con el «+» a la derecha si lo lleva
+        BotonPrincipal(
+            texto = texto,
             onClick = onClick,
-            enabled = activo,
-            shape = RoundedCornerShape(20.dp),
-            color = if (activo) coloresMonera.botonNaranja else MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = if (activo) coloresMonera.sobreBotonNaranja else MaterialTheme.colorScheme.onSurfaceVariant,
-            shadowElevation = if (activo) 6.dp else 0.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                if (conMas) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(22.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-                Text(text = texto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            }
-        }
+            icono = if (conMas) Icons.Default.Add else null,
+            activo = activo,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

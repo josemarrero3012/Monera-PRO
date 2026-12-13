@@ -137,7 +137,7 @@ fun CrearPerfilScreen(
         }
 
         val ultimoPaso = estado.paso == 3
-        BotonPrincipal(
+        BotonPaso(
             texto = when {
                 !ultimoPaso -> "Continuar"
                 estado.esEdicion -> "Guardar cambios"
@@ -703,7 +703,7 @@ private fun Barras(nivel: Int, color: Color, apagado: Color) {
 // ---------- Botón negro común ----------
 
 @Composable
-private fun BotonPrincipal(texto: String, cargando: Boolean, onClick: () -> Unit) {
+private fun BotonPaso(texto: String, cargando: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = !cargando,
