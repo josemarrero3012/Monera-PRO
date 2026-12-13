@@ -35,7 +35,12 @@ def avatar():
     else: print('NO AVATAR')
 
 
-sh("adb shell am start -n com.josemanuel.monera/.MainActivity"); time.sleep(10)
+time.sleep(40)
+def sin_anr():
+    for n in nodes():
+        if n['text'] == 'Wait': tap_xy(*centro(n)); return
+sin_anr()
+sh("adb shell am start -n com.josemanuel.monera/.MainActivity"); time.sleep(10); sin_anr()
 tap('Correo electrónico', espera=1); sh("adb shell input text 'prueba@monera.test'"); time.sleep(1)
 tap('Contraseña', espera=1); sh("adb shell input text 'Monera123'"); time.sleep(1)
 sh("adb shell input keyevent 111"); time.sleep(1)
