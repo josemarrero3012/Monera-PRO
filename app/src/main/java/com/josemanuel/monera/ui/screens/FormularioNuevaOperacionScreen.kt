@@ -416,7 +416,7 @@ fun FormularioNuevaOperacion(
 
 /** Etiqueta pequeña que marca un campo como opcional. */
 @Composable
-private fun EtiquetaOpcional() {
+internal fun EtiquetaOpcional() {
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -469,7 +469,7 @@ private fun SelectorTipo(tipo: TipoOperacion, onCambio: (TipoOperacion) -> Unit)
 /** Fila con la cripto elegida; al pulsarla sube una hoja inferior con buscador y la lista de criptomonedas. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SelectorCripto(
+internal fun SelectorCripto(
     seleccionada: Criptomoneda,
     precioMercado: Double?,
     onSeleccion: (Criptomoneda) -> Unit
@@ -529,7 +529,7 @@ private fun SelectorCripto(
 
 /** Contenido de la hoja: título, buscador por nombre o símbolo y la lista filtrada. */
 @Composable
-private fun HojaSeleccionCripto(
+internal fun HojaSeleccionCripto(
     seleccionada: Criptomoneda,
     onSeleccion: (Criptomoneda) -> Unit
 ) {
@@ -708,7 +708,7 @@ private fun CampoImporte(valor: String, onValorChange: (String) -> Unit, sufijo:
  * El calendario devuelve la medianoche UTC del día elegido. Se pasa a la medianoche local de ese día;
  * si es hoy se devuelve null para guardar la hora actual, como hacía el formulario original.
  */
-private fun fechaLocalDesdeCalendario(utc: Long): Long? {
+internal fun fechaLocalDesdeCalendario(utc: Long): Long? {
     val dia = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utc }
     val local = Calendar.getInstance().apply {
         clear()
@@ -721,7 +721,7 @@ private fun fechaLocalDesdeCalendario(utc: Long): Long? {
 }
 
 /** Lee un número escrito por el usuario: admite coma decimal y puntos de miles ("2.000,5"). */
-private fun leerNumero(texto: String): Double? {
+internal fun leerNumero(texto: String): Double? {
     val limpio = texto.trim().replace(" ", "")
     if (limpio.isEmpty()) return null
     val normalizado = if (limpio.contains(',')) {
@@ -735,7 +735,7 @@ private fun leerNumero(texto: String): Double? {
 }
 
 /** Número con coma decimal y sin separador de miles, para poder editarlo. */
-private fun formatearDecimalEditable(valor: Double): String {
+internal fun formatearDecimalEditable(valor: Double): String {
     val decimales = when {
         valor >= 1 -> 2
         valor >= 0.01 -> 4

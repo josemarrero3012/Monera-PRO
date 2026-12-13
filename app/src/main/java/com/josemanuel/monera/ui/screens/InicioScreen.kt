@@ -51,6 +51,14 @@ import com.josemanuel.monera.data.SIETE_DIAS_MS
 import com.josemanuel.monera.data.calcularEvolucionPatrimonio
 import com.josemanuel.monera.data.calcularPosiciones
 import com.josemanuel.monera.data.inicioEvolucion
+import com.josemanuel.monera.data.earn.PreciosEarn
+import com.josemanuel.monera.data.earn.Staking
+import com.josemanuel.monera.data.earn.ajustesCartera
+import com.josemanuel.monera.data.earn.valorEnStaking
+import com.josemanuel.monera.data.earn.valorEnStakingEn
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import com.josemanuel.monera.ui.components.GraficaLinea
 import com.josemanuel.monera.viewmodel.MercadoUiState
 import java.text.SimpleDateFormat
@@ -66,12 +74,27 @@ fun InicioScreen(
     onPerfilClick: () -> Unit,
     onBuscarClick: () -> Unit,
     onNuevaOperacionClick: () -> Unit,
-    onCriptoClick: (Criptomoneda) -> Unit
+    onCriptoClick: (Criptomoneda) -> Unit,
+    stakings: List<Staking> = emptyList(),
+    preciosEarn: PreciosEarn = PreciosEarn(),
+    onEarnClick: () -> Unit = {}
 ) {
     val monedas = (estadoMercado as? MercadoUiState.Exito)?.monedas.orEmpty()
-    val posiciones = remember(operaciones, monedas) { calcularPosiciones(operaciones, monedas) }
-    val evolucion = remember(operaciones, monedas) { calcularEvolucionPatrimonio(operaciones, monedas) }
-    val patrimonio = posiciones.sumOf { it.valor }
+    // Lo que está en staking sale de la cartera (si el usuario lo marcó) y se suma aparte, como Earn
+    val operacionesCartera = remember(operaciones, stakings) { operaciones + ajustesCartera(stakings) }
+    val fechasStaking = remember(stakings) { stakings.map { it.fechaInicio } }
+    val posiciones = remember(operacionesCartera, monedas) { calcularPosiciones(operacionesCartera, monedas) }
+    val evolucion = remember(operacionesCartera, monedas, stakings, preciosEarn) {
+        val ahora = System.currentTimeMillis()
+        calcularEvolucionPatrimonio(
+            operacionesCartera, monedas, ahora,
+            fechasExtra = fechasStaking,
+            valorExtra = { instante, esUltimo -> valorEnStakingEn(stakings, preciosEarn, instante, ahora, esUltimo) }
+        )
+    }
+    val activos = stakings.count { it.activo }
+    val valorEarn = valorEnStaking(stakings, preciosEarn)
+    val patrimonio = posiciones.sumOf { it.valor } + valorEarn
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -84,16 +107,21 @@ fun InicioScreen(
 
             // 1. Dinero en tiempo real
             item {
-                BloquePatrimonio(patrimonio = patrimonio, estadoMercado = estadoMercado)
+                BloquePatrimonio(patrimonio = patrimonio, estadoMercado = estadoMercado, incluyeEarn = activos > 0)
             }
 
             // 2. Gráfica de evolución del patrimonio
             item {
                 BloqueGrafica(
                     evolucion = evolucion,
-                    desdePrimeraOperacion = operaciones.isNotEmpty() &&
-                        System.currentTimeMillis() - inicioEvolucion(operaciones) < SIETE_DIAS_MS
+                    desdePrimeraOperacion = (operaciones.isNotEmpty() || stakings.isNotEmpty()) &&
+                        System.currentTimeMillis() - inicioEvolucion(operacionesCartera, fechasExtra = fechasStaking) < SIETE_DIAS_MS
                 )
+            }
+
+            // Acceso a Earn: lo que hay en staking
+            item {
+                TarjetaEarn(activos = activos, valor = valorEarn, onClick = onEarnClick)
             }
 
             // 3. Inversiones cripto
@@ -164,9 +192,10 @@ fun IconoPerfil(avatar: Avatar, iniciales: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BloquePatrimonio(patrimonio: Double, estadoMercado: MercadoUiState) {
+private fun BloquePatrimonio(patrimonio: Double, estadoMercado: MercadoUiState, incluyeEarn: Boolean = false) {
     val estado = when (estadoMercado) {
-        is MercadoUiState.Exito -> "Actualizado a las ${formatearHora(estadoMercado.actualizado)}"
+        is MercadoUiState.Exito -> "Actualizado a las ${formatearHora(estadoMercado.actualizado)}" +
+            if (incluyeEarn) " · incluye Earn" else ""
         is MercadoUiState.Cargando -> "Actualizando precios…"
         is MercadoUiState.Error -> "${estadoMercado.mensaje} · valor según tus operaciones"
     }
@@ -238,6 +267,64 @@ private fun BloqueGrafica(evolucion: List<Double>, desdePrimeraOperacion: Boolea
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 24.dp, top = 10.dp)
         )
+    }
+}
+
+/** Tarjeta que lleva a Earn, con lo que hay en staking. */
+@Composable
+private fun TarjetaEarn(activos: Int, valor: Double, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Icon(
+                    Icons.Default.KeyboardArrowUp,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp)
+            ) {
+                Text(text = "Earn", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    text = when (activos) {
+                        0 -> "Registra lo que tienes en staking"
+                        1 -> "1 en staking"
+                        else -> "$activos en staking"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (activos > 0) {
+                Text(text = formatearEuros(valor), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

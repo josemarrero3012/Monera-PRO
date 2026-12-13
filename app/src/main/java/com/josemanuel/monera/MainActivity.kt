@@ -49,6 +49,17 @@ import com.josemanuel.monera.ui.screens.AmigosScreen
 import com.josemanuel.monera.ui.screens.PrivacidadScreen
 import com.josemanuel.monera.ui.screens.ResumenScreen
 import com.josemanuel.monera.ui.screens.YSiScreen
+import com.josemanuel.monera.ui.screens.ContactoScreen
+import com.josemanuel.monera.ui.screens.DetalleStakingScreen
+import com.josemanuel.monera.ui.screens.EarnScreen
+import com.josemanuel.monera.ui.screens.NuevoStakingScreen
+import com.josemanuel.monera.ui.screens.formatearUnidades
+import com.josemanuel.monera.data.contacto.TipoMensaje
+import com.josemanuel.monera.data.earn.PreciosEarn
+import com.josemanuel.monera.data.earn.TipoStaking
+import com.josemanuel.monera.data.earn.ajustesCartera
+import com.josemanuel.monera.viewmodel.EarnViewModel
+import com.josemanuel.monera.viewmodel.EarnViewModelFactory
 import com.josemanuel.monera.ui.screens.datosSemana
 import com.josemanuel.monera.data.calcularPosiciones
 import com.josemanuel.monera.data.amigos.calcularEstadisticas
@@ -152,6 +163,17 @@ fun MoneraApp(
             amigosRepo.publicar(estadisticas)
         }
     }
+
+    // Earn: posiciones en staking y precios de las subnets de Bittensor
+    val earnViewModel: EarnViewModel = viewModel(factory = EarnViewModelFactory(app.subnets))
+    val stakings by app.staking.stakings.collectAsStateWithLifecycle()
+    val subnets by earnViewModel.subnets.collectAsStateWithLifecycle()
+    val alphaEnTao by earnViewModel.alphaEnTao.collectAsStateWithLifecycle()
+    val preciosEarn = remember(monedas, subnets, alphaEnTao) { PreciosEarn(monedas, subnets, alphaEnTao) }
+    LaunchedEffect(stakings) {
+        earnViewModel.vigilarSubnets(stakings.filter { it.tipo == TipoStaking.SUBNET && it.activo }.mapNotNull { it.netuid })
+    }
+    val mensajesContacto by app.contacto.mensajes.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -266,7 +288,79 @@ fun MoneraApp(
                         },
                         onCriptoClick = { cripto ->
                             navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(cripto.name))
-                        }
+                        },
+                        stakings = stakings,
+                        preciosEarn = preciosEarn,
+                        onEarnClick = { navController.navigate(Ruta.EarnScreen.path) }
+                    )
+                }
+
+                composable(Ruta.EarnScreen.path) {
+                    EarnScreen(
+                        stakings = stakings,
+                        precios = preciosEarn,
+                        onVolver = volver,
+                        onStakingClick = { navController.navigate(Ruta.DetalleStakingScreen.crearRuta(it.id)) },
+                        onNuevoStaking = { navController.navigate(Ruta.NuevoStakingScreen.path) },
+                        onContacto = { navController.navigate(Ruta.ContactoScreen.crearRuta(staking = true)) }
+                    )
+                }
+
+                composable(Ruta.NuevoStakingScreen.path) {
+                    // Unidades de cada cripto en la cartera (sin lo que ya está en staking)
+                    val unidadesCartera = remember(listaOperaciones, stakings, monedas) {
+                        calcularPosiciones(listaOperaciones + ajustesCartera(stakings), monedas)
+                    }
+                    NuevoStakingScreen(
+                        precios = preciosEarn,
+                        unidadesEnCartera = { cripto -> unidadesCartera.find { it.cripto == cripto }?.unidades ?: 0.0 },
+                        onVigilarSubnet = { earnViewModel.vigilarSubnets(listOf(it)) },
+                        onGuardar = { staking ->
+                            app.staking.guardar(staking)
+                            mostrarAviso(Aviso("Staking guardado", "${formatearUnidades(staking.cantidad)} ${staking.simbolo}"))
+                            volver()
+                        },
+                        onVolver = volver,
+                        onContacto = { navController.navigate(Ruta.ContactoScreen.crearRuta(staking = true)) },
+                        onAviso = mostrarAviso
+                    )
+                }
+
+                composable(
+                    route = Ruta.DetalleStakingScreen.path,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val id = backStackEntry.arguments?.getString("id").orEmpty()
+                    val staking = stakings.find { it.id == id }
+                    DetalleStakingScreen(
+                        staking = staking,
+                        precios = preciosEarn,
+                        onVolver = volver,
+                        onRetirar = { fecha, recibida, devolver ->
+                            app.staking.marcarRetirado(id, fecha, recibida, devolver)
+                            mostrarAviso(Aviso("Staking retirado", staking?.nombre))
+                        },
+                        onEliminar = {
+                            app.staking.eliminar(id)
+                            mostrarAviso(Aviso("Staking eliminado", staking?.nombre))
+                            volver()
+                        },
+                        onAviso = mostrarAviso
+                    )
+                }
+
+                composable(
+                    route = Ruta.ContactoScreen.path,
+                    arguments = listOf(navArgument("staking") { type = NavType.BoolType; defaultValue = false })
+                ) { backStackEntry ->
+                    ContactoScreen(
+                        mensajes = mensajesContacto,
+                        tipoInicial = if (backStackEntry.arguments?.getBoolean("staking") == true) TipoMensaje.STAKING else TipoMensaje.SUGERENCIA,
+                        onEnviar = { tipo, plataforma, texto ->
+                            app.contacto.enviar(tipo, plataforma, texto, (estadoPerfil as? EstadoPerfil.Listo)?.perfil?.usuario)
+                        },
+                        onVolver = volver,
+                        onAviso = mostrarAviso
                     )
                 }
 
@@ -349,7 +443,8 @@ fun MoneraApp(
                             privacidadNueva = configCargada && !configAmigos.privacidadVista,
                             onAmigosClick = { navController.navigate(Ruta.AmigosScreen.crearRuta()) },
                             onPrivacidadClick = { navController.navigate(Ruta.PrivacidadScreen.path) },
-                            onResumenClick = { navController.navigate(Ruta.ResumenScreen.path) }
+                            onResumenClick = { navController.navigate(Ruta.ResumenScreen.path) },
+                            onContactoClick = { navController.navigate(Ruta.ContactoScreen.crearRuta()) }
                         )
                     }
                 }

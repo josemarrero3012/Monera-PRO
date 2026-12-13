@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
@@ -75,6 +76,7 @@ fun PerfilScreen(
     onAmigosClick: () -> Unit = {},
     onPrivacidadClick: () -> Unit = {},
     onResumenClick: () -> Unit = {},
+    onContactoClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val numeroOperaciones = operaciones.size
@@ -174,6 +176,8 @@ fun PerfilScreen(
             OpcionPerfil(icono = Icons.AutoMirrored.Filled.List, texto = "Mis operaciones", onClick = onOperacionesClick)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
             OpcionPerfil(icono = Icons.Default.Settings, texto = "Ajustes", onClick = onAjustesClick)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
+            OpcionPerfil(icono = Icons.Default.Email, texto = "Contacto y sugerencias", onClick = onContactoClick)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
             OpcionPerfil(icono = Icons.AutoMirrored.Filled.ExitToApp, texto = "Cerrar sesión", onClick = onCerrarSesion)
         }
