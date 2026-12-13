@@ -34,6 +34,8 @@ def foto(nombre):
     for i in range(0,len(b),3000): print('B64:'+b[i:i+3000])
     print('===FIN', flush=True)
 time.sleep(40); dump(); time.sleep(3); dump()
+print(sh('adb install -r app/build/outputs/apk/debug/app-debug.apk 2>&1'))
+adb('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); dump()
 adb('am start -n com.josemanuel.monera/.MainActivity'); time.sleep(12); dump()
 toca('Correo electrónico'); adb('input text prueba@monera.test'); 
 toca('Contraseña'); adb('input text Monera123'); adb('input keyevent 4'); time.sleep(1)
