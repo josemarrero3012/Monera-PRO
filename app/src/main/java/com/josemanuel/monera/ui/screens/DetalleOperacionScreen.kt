@@ -41,6 +41,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.sinFecha
+import com.josemanuel.monera.ui.components.BotonPrincipal
+import com.josemanuel.monera.ui.components.IconosMonera
+import com.josemanuel.monera.ui.components.Medidas
+import com.josemanuel.monera.ui.components.Panel
+import com.josemanuel.monera.ui.theme.EstilosMonera
+import androidx.compose.ui.text.style.TextAlign
 import com.josemanuel.monera.viewmodel.DetalleOperacionViewModel
 import com.josemanuel.monera.viewmodel.DetalleUiState
 
@@ -89,16 +95,13 @@ fun DetalleOperacionScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(
+                    BotonPrincipal(
+                        texto = "Editar",
                         onClick = { onEditar(op.id) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                    ) {
-                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Editar")
-                    }
+                        icono = IconosMonera.Lapiz,
+                        secundario = true,
+                        modifier = Modifier.weight(1f)
+                    )
 
                     FilledTonalButton(
                         onClick = { mostrarDialogo = true },
@@ -108,7 +111,7 @@ fun DetalleOperacionScreen(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .height(52.dp)
+                            .height(Medidas.alturaBoton)
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
@@ -179,7 +182,7 @@ fun CabeceraDetalle(operacion: OperacionEntity) {
             } else {
                 formatearEuros(operacion.importeEuros)
             },
-            style = MaterialTheme.typography.displaySmall
+            style = EstilosMonera.cifra
         )
         Text(
             text = if (operacion.esSaldoInicial) {
@@ -198,11 +201,8 @@ fun TarjetaDetalle(operacion: OperacionEntity) {
 
     val simbolo = buscarCripto(operacion.nombreCriptomoneda)?.simbolo ?: ""
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+    Panel {
+        Column {
             FilaDato(
                 etiqueta = when {
                     !operacion.esSaldoInicial -> "Precio por unidad"
@@ -215,6 +215,17 @@ fun TarjetaDetalle(operacion: OperacionEntity) {
             FilaDato("Unidades", "${formatearUnidades(operacion.totalUnidades)} $simbolo")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             FilaDato("Fecha", if (operacion.sinFecha()) "Sin fecha" else formatearFecha(operacion.fecha))
+            // Comisión y nota, si se indicaron (las operaciones antiguas no las tienen)
+            if (operacion.comisionEuros > 0) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                FilaDato("Comisión", formatearEuros(operacion.comisionEuros))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                FilaDato(if (operacion.esVenta) "Recibido" else "Total pagado", formatearEuros(operacion.importeNeto))
+            }
+            operacion.nota?.let {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                FilaDato("Nota", it)
+            }
         }
     }
 }
@@ -224,10 +235,10 @@ fun FilaDato(etiqueta: String, valor: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 14.dp),
+            .padding(vertical = 13.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(text = etiqueta, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(text = valor, fontWeight = FontWeight.SemiBold)
+        Text(text = etiqueta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text = valor, style = EstilosMonera.valorPar, textAlign = TextAlign.End, modifier = Modifier.padding(start = 16.dp).weight(1f, fill = false))
     }
 }

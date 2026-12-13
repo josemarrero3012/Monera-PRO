@@ -492,7 +492,8 @@ fun MoneraApp(
                                 else navController.popBackStack(Ruta.InicioScreen.path, inclusive = false)
                             },
                             onAviso = mostrarAviso,
-                            operacionEditar = operacionEditar
+                            operacionEditar = operacionEditar,
+                            operaciones = listaOperaciones + ajustesCartera(stakings)
                         )
                     }
                 }
@@ -622,18 +623,17 @@ fun MoneraApp(
                     arguments = listOf(navArgument("cripto") { type = NavType.StringType; nullable = true; defaultValue = null })
                 ) { backStackEntry ->
                     val criptoFiltro = backStackEntry.arguments?.getString("cripto")?.let { Criptomoneda.desdeNombreGuardado(it) }
-                    Column {
-                        BarraSuperior(titulo = "Mis operaciones", onVolver = volver)
-                        PantallaPrincipal(
-                            viewModel = viewModel,
-                            onOperacionClick = { id ->
-                                navController.navigate(Ruta.DetalleScreen.crearRuta(id))
-                            },
-                            onNuevaOperacionClick = {
-                                navController.navigate(Ruta.FormularioNuevaOperacionScreen.crearRuta())
-                            }
-                        )
-                    }
+                    PantallaPrincipal(
+                        viewModel = viewModel,
+                        onOperacionClick = { id ->
+                            navController.navigate(Ruta.DetalleScreen.crearRuta(id))
+                        },
+                        onNuevaOperacionClick = {
+                            navController.navigate(Ruta.FormularioNuevaOperacionScreen.crearRuta(criptoFiltro?.name))
+                        },
+                        onVolver = volver,
+                        criptoInicial = criptoFiltro
+                    )
                 }
 
                 composable(
