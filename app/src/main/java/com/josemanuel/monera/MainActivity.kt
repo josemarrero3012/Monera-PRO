@@ -338,7 +338,7 @@ fun MoneraApp(
                         stakings = stakings,
                         preciosEarn = preciosEarn,
                         onEarnClick = { navController.navigate(Ruta.EarnScreen.path) },
-                        onHistorialClick = { navController.navigate(Ruta.ListaOperacionesScreen.path) },
+                        onHistorialClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
                         onResumenClick = { navController.navigate(Ruta.ResumenScreen.path) },
                         historicos = historicos,
                         onCargarHistoricos = mercadoViewModel::cargarHistoricos,
@@ -423,7 +423,14 @@ fun MoneraApp(
                         onVolver = volver,
                         onCriptoClick = { cripto ->
                             navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(cripto.name))
-                        }
+                        },
+                        siguiendo = configAmigos.watchlist,
+                        enCartera = posiciones.filter { it.unidades > 0 }.mapNotNull { it.cripto?.name },
+                        onSeguir = if (configCargada) { { cripto ->
+                            amigosRepo.cambiarConfig { c ->
+                                c.copy(watchlist = if (cripto.name in c.watchlist) c.watchlist - cripto.name else c.watchlist + cripto.name)
+                            }
+                        } } else null
                     )
                 }
 
@@ -448,7 +455,12 @@ fun MoneraApp(
                             amigosRepo.cambiarConfig { c ->
                                 c.copy(watchlist = if (cripto.name in c.watchlist) c.watchlist - cripto.name else c.watchlist + cripto.name)
                             }
-                        } } else null
+                        } } else null,
+                        stakings = stakings,
+                        actualizado = (estadoMercado as? MercadoUiState.Exito)?.actualizado ?: System.currentTimeMillis(),
+                        historicos = historicos,
+                        onCargarHistorico = { id, dias -> mercadoViewModel.cargarHistoricos(listOf(id), dias) },
+                        onHistorial = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta(cripto.name)) }
                     )
                 }
 
@@ -492,7 +504,7 @@ fun MoneraApp(
                             estadoPerfil = estadoPerfil,
                             onEditarPerfil = { navController.navigate(Ruta.EditarPerfilScreen.path) },
                             operaciones = listaOperaciones,
-                            onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.path) },
+                            onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
                             onAjustesClick = { navController.navigate(Ruta.AjustesScreen.path) },
                             onCerrarSesion = {
                                 cuentaViewModel.cerrarSesion()
@@ -605,7 +617,11 @@ fun MoneraApp(
                     )
                 }
 
-                composable(Ruta.ListaOperacionesScreen.path) {
+                composable(
+                    route = Ruta.ListaOperacionesScreen.path,
+                    arguments = listOf(navArgument("cripto") { type = NavType.StringType; nullable = true; defaultValue = null })
+                ) { backStackEntry ->
+                    val criptoFiltro = backStackEntry.arguments?.getString("cripto")?.let { Criptomoneda.desdeNombreGuardado(it) }
                     Column {
                         BarraSuperior(titulo = "Mis operaciones", onVolver = volver)
                         PantallaPrincipal(

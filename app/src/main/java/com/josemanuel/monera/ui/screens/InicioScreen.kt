@@ -495,7 +495,7 @@ private fun FilaPosicion(
 }
 
 /** La gráfica de la tarjeta ocupa también su relleno lateral, de borde a borde. */
-private fun Modifier.layoutSangria(sangria: androidx.compose.ui.unit.Dp): Modifier = this.then(
+internal fun Modifier.layoutSangria(sangria: androidx.compose.ui.unit.Dp): Modifier = this.then(
     Modifier.layout { medible, restricciones ->
         val extra = sangria.roundToPx() * 2
         val colocable = medible.measure(restricciones.copy(maxWidth = restricciones.maxWidth + extra, minWidth = restricciones.minWidth + extra))
