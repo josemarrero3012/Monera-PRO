@@ -22,7 +22,7 @@ jobs:
       - name: Emuladores de Firebase y datos
         run: |
           cd ci-temp && npm i --silent firebase-admin@12 && cd ..
-          npx -y firebase-tools@14 emulators:start --only auth,firestore --project monera-pro-ac77c --config ci-temp/firebase.json > fb.log 2>&1 &
+          cp ci-temp/firebase.json firebase.json && npx -y firebase-tools@14 emulators:start --only auth,firestore --project monera-pro-ac77c > fb.log 2>&1 &
           for i in $(seq 1 60); do curl -s localhost:8080 >/dev/null && curl -s localhost:9099 >/dev/null && break; sleep 2; done
           node ci-temp/sembrar.js
       - name: KVM
