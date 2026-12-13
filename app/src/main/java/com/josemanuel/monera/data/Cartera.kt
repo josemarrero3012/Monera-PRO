@@ -68,7 +68,9 @@ fun calcularCoste(operaciones: List<OperacionEntity>): CostePosicion {
             hayVentas = true
             val vendidas = min(op.totalUnidades, unidades)
             val costeVendido = if (unidades > UNIDADES_MINIMAS) coste * vendidas / unidades else 0.0
-            realizada += op.importeNeto - costeVendido
+            // Si se vende más de lo registrado, solo cuenta la parte de las unidades que se conocen
+            val parte = if (op.totalUnidades > 0) vendidas / op.totalUnidades else 0.0
+            realizada += op.importeNeto * parte - costeVendido
             unidades = max(0.0, unidades - op.totalUnidades)
             coste = max(0.0, coste - costeVendido)
         } else {
