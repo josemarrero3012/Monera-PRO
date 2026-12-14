@@ -93,14 +93,14 @@ fun DetalleCriptoScreen(
     preciosGuardados: Boolean = false,
     actualizado: Long = System.currentTimeMillis(),
     historicos: Map<String, EstadoHistorico> = emptyMap(),
-    onCargarHistorico: (idCoinGecko: String, dias: Int) -> Unit = { _, _ -> },
+    onCargarHistorico: suspend (idCoinGecko: String, dias: Int) -> Unit = { _, _ -> },
     onHistorial: (() -> Unit)? = null
 ) {
     val margen = margenPantalla()
     var periodo by rememberSaveable { mutableStateOf(PeriodoGrafica.DIA) }
     var estadisticasAbiertas by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(periodo, actualizado / 60_000L) {
+    LaunchedEffect(cripto, periodo, actualizado / 60_000L, LocalRecarga.current.revision) {
         if (periodo.necesitaHistorico) onCargarHistorico(cripto.idCoinGecko, periodo.dias)
     }
 

@@ -89,7 +89,7 @@ fun ResumenScreen(
     monedas: List<MonedaMercado> = emptyList(),
     actualizado: Long = System.currentTimeMillis(),
     historicos: Map<String, EstadoHistorico> = emptyMap(),
-    onCargarHistoricos: (ids: Collection<String>, dias: Int) -> Unit = { _, _ -> },
+    onCargarHistoricos: suspend (ids: Collection<String>, dias: Int) -> Unit = { _, _ -> },
     onHistorial: (() -> Unit)? = null,
     onOperacionClick: ((Int) -> Unit)? = null
 ) {
@@ -145,7 +145,7 @@ fun ResumenScreen(
             val hasta = minOf(desde + 7 * DIA_MS, actualizado)
             val ids = remember(operaciones, stakings) { idsNecesarios(operaciones, stakings) }
             val periodoPrecios = periodoQueCubre(desde, actualizado)
-            LaunchedEffect(desde, ids, actualizado / 60_000L) {
+            LaunchedEffect(desde, ids, actualizado / 60_000L, LocalRecarga.current.revision) {
                 if (periodoPrecios.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodoPrecios.dias)
             }
             val semana = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta) {

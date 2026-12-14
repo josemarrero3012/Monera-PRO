@@ -38,7 +38,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.NavHost
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.coroutineScope
+import com.josemanuel.monera.ui.screens.AvisoMercado
+import com.josemanuel.monera.ui.screens.LocalRecarga
+import com.josemanuel.monera.ui.screens.RecargaMercado
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -195,10 +201,18 @@ fun MoneraApp(
     val avisoEarn by earnViewModel.aviso.collectAsStateWithLifecycle()
     val ciclo = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     var permitirMovil by remember { mutableStateOf(app.redMercado.permitirMovil) }
-    LaunchedEffect(ciclo, permitirMovil) {
+    var intento by remember { mutableStateOf(0) }
+    var revision by remember { mutableStateOf(0) }
+    val reintentar: () -> Unit = { intento++ }
+    LaunchedEffect(ciclo, permitirMovil, intento) {
         ciclo.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            launch { mercadoViewModel.actualizarMientrasVisible() }
-            launch { earnViewModel.actualizarMientrasVisible() }
+            app.redMercado.cambios().collectLatest {
+                revision++
+                coroutineScope {
+                    launch { mercadoViewModel.actualizarMientrasVisible() }
+                    launch { earnViewModel.actualizarMientrasVisible() }
+                }
+            }
         }
     }
     val stakings by app.staking.stakings.collectAsStateWithLifecycle()
@@ -437,7 +451,7 @@ fun MoneraApp(
                 ) { entrada ->
                     BuscarCriptoScreen(
                         estado = estadoMercado,
-                        onReintentar = mercadoViewModel::cargarMonedas,
+                        onReintentar = reintentar,
                         onVolver = volver,
                         onCriptoClick = { cripto ->
                             navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(cripto.name))
@@ -723,20 +737,24 @@ fun MoneraApp(
             contentAlignment = Alignment.TopCenter
         ) {
             Column(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
-                if (perfilListo) {
-                    val texto = when {
-                        avisoMercado != null -> "$avisoMercado · Precios del ${fechaMercado(actualizadoMercado)}"
-                        estadoMercado is MercadoUiState.Error -> (estadoMercado as MercadoUiState.Error).mensaje
-                        avisoEarn != null && stakings.any { it.activo && it.tipo == TipoStaking.SUBNET } ->
-                            "Subnets · $avisoEarn"
-                        else -> null
-                    }
-                    if (texto != null) androidx.compose.material3.Text(
-                        texto, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        style = androidx.compose.material3.MaterialTheme.typography.labelMedium
-                    )
+                val entrada by navController.currentBackStackEntryAsState()
+                val buscador = entrada?.destination?.route?.substringBefore('?') == Ruta.BuscarCriptoScreen.path
+                val error = (estadoMercado as? MercadoUiState.Error)?.mensaje
+                val aviso = when {
+                    !perfilListo -> null
+                    error != null -> if (buscador) null else error
+                    avisoMercado != null -> "$avisoMercado · Precios del ${fechaMercado(actualizadoMercado)}"
+                    estadoMercado is MercadoUiState.Exito && avisoEarn != null &&
+                        stakings.any { it.activo && it.tipo == TipoStaking.SUBNET } -> "Subnets · $avisoEarn"
+                    else -> null
                 }
-                navegacion()
+                if (aviso != null) {
+                    val actualizando = (avisoMercado ?: avisoEarn.takeIf { error == null }) == "Actualizando"
+                    AvisoMercado(aviso, if (actualizando) null else reintentar)
+                }
+                CompositionLocalProvider(LocalRecarga provides RecargaMercado(revision, aviso != null, reintentar)) {
+                    navegacion()
+                }
             }
             // Los avisos salen arriba para no tapar nunca los botones flotantes de abajo
             AvisoHost(

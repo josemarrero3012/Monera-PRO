@@ -6,7 +6,15 @@ Al volver a abrir Monera se recuperan los precios ya consultados. Si han caducad
 
 En **Ajustes → Datos de mercado** se puede consultar el volumen de los datos guardados y la fecha del último listado de monedas. El tamaño suma los bytes de los JSON y excluye índices y espacio libre de SQLite. Al confirmar el borrado se vacía Room. Las pantallas pueden conservar valores en memoria hasta su siguiente consulta. Las consultas nuevas vuelven a llenar la caché.
 
-El interruptor permite datos móviles por defecto. Desactivarlo limita las consultas nuevas de CoinGecko y Bittensor a redes sin medición y sin transporte móvil. Puede bloquear también una wifi marcada como medida. Firebase, imágenes y otras conexiones mantienen sus políticas. La detección de cambios de red se hace al consultar, al regresar a primer plano o al cambiar el interruptor.
+El interruptor permite datos móviles por defecto. Desactivarlo limita las consultas nuevas de CoinGecko, Bittensor, Frankfurter y DefiLlama a redes sin medición y sin transporte móvil. Puede bloquear también una wifi marcada como medida. Firebase, imágenes y otras conexiones mantienen sus políticas. Mientras la aplicación está visible, Android notifica los cambios de red. Monera vuelve a consultar el mercado, Earn y la gráfica visible al recuperar la conexión, sin esperar al siguiente intervalo de sondeo.
+
+## Recuperación de conexión
+
+- `RedMercado.cambios()` registra un observador de la red predeterminada. Se comparan la red activa, su validación por Android y las restricciones del usuario. Los cambios de intensidad de señal se ignoran. Al salir del primer plano se libera el observador. Si Android impide el registro queda activo el sondeo periódico mientras la aplicación está visible.
+- `MainActivity` reinicia los trabajos al cambiar la red, la preferencia móvil o al pulsar **Reintentar**. La caché sigue respetando su vigencia. Si la copia es reciente, recuperar la conexión puede quitar el aviso sin descargar precios nuevos. El botón respeta el bloqueo de redes de uso medido.
+- `mensajeMercado` distingue el bloqueo local de los errores DNS, esperas agotadas, respuestas HTTP y datos inválidos. Con copia, el aviso conserva la fecha de los precios. Sin copia, Cartera indica que el importe se calcula con las operaciones. El buscador conserva su propio botón si está vacío.
+- `LocalRecarga` comunica el cambio a las gráficas. Sus consultas se cancelan al cambiar de periodo o abandonar la pantalla. Si solo falla el histórico, se puede reintentar desde la gráfica. El reintento general también actualiza el histórico visible.
+- Para probar la recuperación, dejar Cartera en primer plano, activar el modo avión con la wifi apagada y comprobar que aparece un único aviso. Desactivar el modo avión sin tocar el botón y verificar que el aviso se retira al recuperar una red permitida.
 
 ## Guía de mantenimiento
 
@@ -43,6 +51,6 @@ Con el SDK de Android, el proyecto Firebase configurado y un emulador de pruebas
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:connectedDebugAndroidTest
 ```
 
-`CacheMercadoTest` usa bases temporales y una red simulada. Cubre reapertura sin red, vigencia de gráficas, concurrencia, purga, restricciones de red, reintento y borrado durante una descarga.
+`ErroresMercadoTest` comprueba la clasificación de errores. `CapturasRedisenoTest` comprueba que Cartera solo anuncia una vez la desconexión y responde al reintento. `CacheMercadoTest` usa bases temporales y, por defecto, una red simulada. Cubre reapertura sin red, vigencia de gráficas, concurrencia, purga, restricciones de red, reintento y borrado durante una descarga.
 
 Para verificar el recorrido completo en un dispositivo, abrir Cartera y una gráfica mensual con conexión. Cerrar el proceso, activar el modo avión y volver a abrir la app con la sesión iniciada. Comprobar la fecha de la copia, recuperar la conexión y regresar a la aplicación. En Ajustes, cancelar primero el borrado y después confirmarlo. Verificar que se conserva la cartera. Repetir en una red medida con el interruptor desactivado.

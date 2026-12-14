@@ -2,7 +2,11 @@ package com.josemanuel.monera
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import com.josemanuel.monera.ui.screens.AvisoMercado
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.MaterialTheme
@@ -131,6 +135,23 @@ class CapturasRedisenoTest {
     @Test fun carteraOscuro() = capturar("1_cartera_oscuro", oscuro = true) { Cartera() }
     @Test fun carteraPequeno() = capturar("1_cartera_pequeno", ancho = 340, alto = 640) { Cartera() }
     @Test fun carteraTablet() = capturar("1_cartera_tablet", ancho = 800, alto = 1280) { Cartera() }
+    @Test fun carteraSinPreciosPermiteReintentarSinDuplicarElAviso() {
+        val error = MercadoUiState.Error("Sin conexión")
+        var reintentos = 0
+        regla.setContent {
+            MoneraTheme {
+                Column {
+                    AvisoMercado(error.mensaje) { reintentos++ }
+                    InicioScreen(operaciones, error, avatar, "LM", {}, {}, {}, {})
+                }
+            }
+        }
+        regla.onAllNodesWithText(error.mensaje, substring = true).assertCountEquals(1)
+        regla.onNodeWithText("Valor estimado según tus operaciones").assertExists()
+        regla.onNodeWithText("Reintentar").performClick()
+        regla.runOnIdle { org.junit.Assert.assertEquals(1, reintentos) }
+    }
+
     @Test fun carteraVacia() = capturar("1_cartera_vacia") {
         InicioScreen(emptyList(), mercado, avatar, "LM", {}, {}, {}, {})
     }

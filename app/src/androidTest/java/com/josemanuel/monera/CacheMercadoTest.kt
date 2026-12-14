@@ -77,7 +77,7 @@ class CacheMercadoTest {
         var intentos = 0
         val copia = cache.consultar("x", 10, tipo) { intentos++; throw IOException() }
         assertEquals(2, intentos)
-        assertEquals("Sin actualizar", copia.aviso)
+        assertEquals("No se pudo contactar con el servidor de precios", copia.aviso)
         assertEquals(2.0, copia.datos, 0.0)
     }
 

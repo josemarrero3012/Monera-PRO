@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.CancellationException
 import com.josemanuel.monera.data.remote.Cotizacion
+import com.josemanuel.monera.data.remote.mensajeMercado
 import kotlinx.coroutines.launch
 
 /** Precios de las subnets de Bittensor para Earn: la lista de CoinGecko y los leídos de la red. */
@@ -38,8 +39,8 @@ class EarnViewModel(private val repositorio: SubnetRepository) : ViewModel() {
                 publicar(repositorio.obtenerSubnets(::publicar))
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                aviso.value = "Sin actualizar"
+            } catch (e: Exception) {
+                aviso.value = mensajeMercado(e)
             }
             actualizarRed()
             delay(if (_subnets.value.isEmpty()) 30_000L else 180_000L)
@@ -69,7 +70,7 @@ class EarnViewModel(private val repositorio: SubnetRepository) : ViewModel() {
                 atrasados.add(netuid)
             }
         }
-        if (atrasados.isNotEmpty()) aviso.value = "Sin actualizar"
+        if (atrasados.isNotEmpty() && aviso.value == null) aviso.value = "Precio de red no disponible"
     }
 }
 
