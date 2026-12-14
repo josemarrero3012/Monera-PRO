@@ -1,6 +1,7 @@
 package com.josemanuel.monera.data.earn
 
 import com.google.gson.JsonElement
+import com.josemanuel.monera.data.remote.cambioSemana
 import com.josemanuel.monera.data.remote.CacheMercado
 import com.josemanuel.monera.data.remote.Cotizacion
 import com.josemanuel.monera.data.remote.CoinGeckoApiService
@@ -44,11 +45,16 @@ class SubnetRepository(
         .build()
         .create(BittensorRpcService::class.java)
 ) {
-    suspend fun obtenerSubnets(alLeer: (Cotizacion<Array<SubnetMercado>>) -> Unit) =
-        cache.consultar("subnets", 180_000L, Array<SubnetMercado>::class.java, alLeer) {
+    suspend fun obtenerSubnets(alLeer: (Cotizacion<Array<SubnetMercado>>) -> Unit): Cotizacion<Array<SubnetMercado>> {
+        val cambio = cache.cambioSemana()
+        fun Cotizacion<Array<SubnetMercado>>.euros() = copy(datos = datos.map {
+            it.copy(evolucion7d = cambio.semana(it.evolucion7d, fecha))
+        }.toTypedArray())
+        return cache.consultar("subnets", 180_000L, Array<SubnetMercado>::class.java, { alLeer(it.euros()) }) {
             descargarSubnets().filter { it.precio > 0 && it.precio.isFinite() }
                 .also { require(it.isNotEmpty()) }.toTypedArray()
-        }
+        }.euros()
+    }
 
     private suspend fun descargarSubnets(): List<SubnetMercado> =
         coinGecko.obtenerSubnets().mapNotNull { dto ->

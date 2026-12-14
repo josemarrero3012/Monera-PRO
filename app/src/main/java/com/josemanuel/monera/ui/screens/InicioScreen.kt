@@ -172,6 +172,13 @@ fun InicioScreen(
                     onDesglose = { verDesglose = true }
                 )
                 AvisoHistorico(ids, periodo, historicos)
+                if (periodo.necesitaHistorico && stakings.any {
+                        it.tipo == com.josemanuel.monera.data.earn.TipoStaking.SUBNET &&
+                            it.fechaInicio < actualizado - PeriodoGrafica.SEMANA.duracion &&
+                            (it.fechaRetiro ?: actualizado) > periodo.inicio(actualizado)
+                    }) {
+                    Text("Earn · Valor estimado de las subnets antes de los últimos 7 días", style = MaterialTheme.typography.bodySmall)
+                }
             }
 
             item {
@@ -343,7 +350,8 @@ private fun TarjetaPatrimonio(
                     etiqueta = { p -> "${formatearInstante(p.instante, periodo)} · ${formatearEuros(p.valor)}" }
                 )
                 else -> Text(
-                    "Aquí verás la evolución de tu patrimonio",
+                    if (grafica.estado == EstadoGrafica.PARCIAL) "Faltan precios históricos en euros"
+                    else "Aquí verás la evolución de tu patrimonio",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -353,9 +361,9 @@ private fun TarjetaPatrimonio(
         // Si el periodo pedido es más largo que los datos que hay, se dice desde cuándo es la gráfica
         val aviso = when {
             grafica.estado == EstadoGrafica.PARCIAL && grafica.puntos.isNotEmpty() ->
-                "Histórico no disponible ahora · desde ${formatearDiaMes(grafica.puntos.first().instante)}"
+                "Histórico parcial · desde ${formatearInstante(grafica.puntos.first().instante, periodo)}"
             grafica.desdePrimeraOperacion && grafica.puntos.isNotEmpty() ->
-                "Desde tu primera operación · ${formatearDiaMes(grafica.puntos.first().instante)}"
+                "Desde tu primera operación · ${formatearInstante(grafica.puntos.first().instante, periodo)}"
             else -> null
         }
         if (aviso != null) {

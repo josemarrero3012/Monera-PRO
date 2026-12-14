@@ -9,13 +9,21 @@ const val DIA_MS = 24L * 60 * 60 * 1000
 
 /**
  * Periodos de las gráficas. 24 h y 7 días salen de la gráfica de 7 días que ya trae el listado de CoinGecko;
- * 1 mes y 1 año necesitan pedir el histórico de cada cripto (se guarda en caché, ver MercadoRepository).
+ * 1 mes, 1 año y 5 años necesitan pedir el histórico de cada cripto (se guarda en caché, ver MercadoRepository).
  */
 enum class PeriodoGrafica(val etiqueta: String, val dias: Int) {
     DIA("24 h", 1),
     SEMANA("7 días", 7),
     MES("1 mes", 30),
-    ANO("1 año", 365);
+    ANO("1 año", 365),
+    CINCO_ANOS("5 años", 1827);
+
+    fun inicio(hasta: Long): Long = if (this == CINCO_ANOS) {
+        java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC")).apply {
+            timeInMillis = hasta
+            add(java.util.Calendar.YEAR, -5)
+        }.timeInMillis
+    } else hasta - duracion
 
     val duracion: Long get() = dias * DIA_MS
 
@@ -196,4 +204,4 @@ fun desgloseVariacion(serie: List<PuntoEvolucion>, flujos: List<Pair<Long, Doubl
 
 /** Inicio real de un periodo: no antes de la primera operación (ni de la primera fecha con datos). */
 fun inicioPeriodo(periodo: PeriodoGrafica, ahora: Long, primera: Long?, primerDato: Long? = null): Long =
-    max(max(ahora - periodo.duracion, primera ?: ahora), primerDato ?: Long.MIN_VALUE).let { min(it, ahora) }
+    max(max(periodo.inicio(ahora), primera ?: ahora), primerDato ?: Long.MIN_VALUE).let { min(it, ahora) }

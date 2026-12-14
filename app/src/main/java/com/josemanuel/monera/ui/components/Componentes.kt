@@ -109,9 +109,11 @@ fun GraficaEvolucion(
         val anchoPx = constraints.maxWidth.toFloat()
         val margenFinal = with(LocalDensity.current) { 13.dp.toPx() }
         val util = (anchoPx - margenFinal).coerceAtLeast(1f)
-        val indice = tocado?.let { x ->
-            ((x / util).coerceIn(0f, 1f) * (puntos.size - 1)).roundToInt()
-        }
+        // Las series largas mezclan muestras semanales, diarias y horarias.
+        val inicio = puntos.firstOrNull()?.instante ?: 0L
+        val duracion = ((puntos.lastOrNull()?.instante ?: inicio) - inicio).coerceAtLeast(1L)
+        fun x(i: Int) = ((puntos[i].instante - inicio).toDouble() / duracion * util).toFloat()
+        val indice = tocado?.let { dedo -> puntos.indices.minByOrNull { abs(x(it) - dedo) } }
         Canvas(modifier = Modifier.matchParentSize()) {
             if (puntos.size < 2) return@Canvas
             val valores = puntos.map { it.valor }
@@ -122,7 +124,6 @@ fun GraficaEvolucion(
             val rango = (maximo - minimo).takeIf { it > 0 } ?: 1.0
             val arriba = size.height * 0.11f
             val abajo = size.height * 0.84f
-            fun x(i: Int) = i / (puntos.size - 1f) * util
             fun y(v: Double) = (abajo - (v - minimo) / rango * (abajo - arriba)).toFloat()
 
             val linea = Path().apply {
@@ -151,7 +152,7 @@ fun GraficaEvolucion(
         }
         if (indice != null) {
             val texto = etiqueta(puntos[indice])
-            val xPunto = indice / (puntos.size - 1f) * util
+            val xPunto = x(indice)
             Text(
                 text = texto,
                 color = papel,
