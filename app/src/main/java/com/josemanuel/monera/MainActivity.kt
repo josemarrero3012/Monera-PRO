@@ -1,6 +1,12 @@
 package com.josemanuel.monera
 
+import android.content.Intent
 import android.graphics.Color
+import com.josemanuel.monera.avisos.EXTRA_ALERTA
+import com.josemanuel.monera.data.alertas.DatosAlertas
+import com.josemanuel.monera.ui.screens.AlertasScreen
+import com.josemanuel.monera.ui.screens.NuevaAlertaScreen
+import com.josemanuel.monera.ui.screens.tituloAlerta
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -107,8 +113,17 @@ import com.josemanuel.monera.viewmodel.OperacionViewModelFactory
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    /** true cuando se abre la app tocando el aviso de una alerta: se va a «Mis alertas». */
+    private val abrirAlertas = mutableStateOf(false)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasExtra(EXTRA_ALERTA)) abrirAlertas.value = true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && intent?.hasExtra(EXTRA_ALERTA) == true) abrirAlertas.value = true
 
         val app = application as MoneraApplication
         val factory = OperacionViewModelFactory(app.repositorio)
@@ -140,7 +155,9 @@ class MainActivity : ComponentActivity() {
                     MoneraApp(
                         viewModel = viewModel,
                         modoOscuro = modoOscuro,
-                        onModoOscuroChange = app.preferencias::cambiarModoOscuro
+                        onModoOscuroChange = app.preferencias::cambiarModoOscuro,
+                        abrirAlertas = abrirAlertas.value,
+                        onAlertasAbiertas = { abrirAlertas.value = false }
                     )
                 }
             }
@@ -152,7 +169,9 @@ class MainActivity : ComponentActivity() {
 fun MoneraApp(
     viewModel: OperacionViewModel,
     modoOscuro: Boolean,
-    onModoOscuroChange: (Boolean) -> Unit
+    onModoOscuroChange: (Boolean) -> Unit,
+    abrirAlertas: Boolean = false,
+    onAlertasAbiertas: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val app = LocalContext.current.applicationContext as MoneraApplication
@@ -235,6 +254,26 @@ fun MoneraApp(
     // Si Firestore rechaza un staking, se avisa (si no, aparecería un momento y desaparecería)
     LaunchedEffect(Unit) {
         app.staking.errores.collect { texto -> mostrarError(texto) }
+    }
+
+    // Alertas: el backend las revisa cada 5 min. Las que dependen de tus datos (precio medio, staking, cartera)
+    // se recalculan aquí cuando cambian tus operaciones o tu staking, una vez cargados
+    val alertas by app.alertas.alertas.collectAsStateWithLifecycle()
+    val stakingsCargados by app.staking.cargados.collectAsStateWithLifecycle()
+    val datosAlertas = remember(listaOperaciones, stakings, preciosEarn) { DatosAlertas(listaOperaciones, stakings, preciosEarn) }
+    LaunchedEffect(alertas, datosAlertas, operacionesCargadas, stakingsCargados) {
+        if (operacionesCargadas && stakingsCargados && alertas.isNotEmpty()) {
+            datosAlertas.recalcular(alertas).forEach(app.alertas::recalcular)
+        }
+    }
+    LaunchedEffect(Unit) {
+        app.alertas.errores.collect { texto -> mostrarError(texto) }
+    }
+    LaunchedEffect(abrirAlertas, usuarioActual) {
+        if (abrirAlertas && usuarioActual != null) {
+            navController.navigate(Ruta.AlertasScreen.path) { launchSingleTop = true }
+            onAlertasAbiertas()
+        }
     }
 
     // Una cuenta sin perfil (recién creada, o de antes de existir el formulario) va directa a crearlo
@@ -370,7 +409,9 @@ fun MoneraApp(
                         historicos = historicos,
                         onCargarHistoricos = mercadoViewModel::cargarHistoricos,
                         verPeso = verPeso,
-                        onCambiarVerPeso = app.preferencias::cambiarVerPeso
+                        onCambiarVerPeso = app.preferencias::cambiarVerPeso,
+                        alertasActivas = alertas.count { it.vigilando },
+                        onAlertasClick = { navController.navigate(Ruta.AlertasScreen.path) }
                     )
                 }
 
@@ -426,7 +467,8 @@ fun MoneraApp(
                             mostrarAviso(Aviso("Staking eliminado", staking?.nombre))
                             volver()
                         },
-                        onAviso = mostrarAviso
+                        onAviso = mostrarAviso,
+                        onAvisar = { navController.navigate(Ruta.NuevaAlertaScreen.crearRuta(staking = id)) }
                     )
                 }
 
@@ -494,7 +536,8 @@ fun MoneraApp(
                         actualizado = actualizadoMercado,
                         historicos = historicos,
                         onCargarHistorico = { id, dias -> mercadoViewModel.cargarHistoricos(listOf(id), dias) },
-                        onHistorial = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta(cripto.name)) }
+                        onHistorial = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta(cripto.name)) },
+                        onAvisar = { navController.navigate(Ruta.NuevaAlertaScreen.crearRuta(cripto = cripto.name)) }
                     )
                 }
 
@@ -541,7 +584,10 @@ fun MoneraApp(
                         onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
                         onAjustesClick = { navController.navigate(Ruta.AjustesScreen.path) },
                         onCerrarSesion = {
-                            cuentaViewModel.cerrarSesion()
+                            scope.launch {
+                                app.dispositivos.olvidar()
+                                cuentaViewModel.cerrarSesion()
+                            }
                             navController.navigate(Ruta.IniciarSesionScreen.path) {
                                 popUpTo(navController.graph.id) { inclusive = true }
                             }
@@ -606,6 +652,42 @@ fun MoneraApp(
                                     .onFailure { mostrarError("No se ha podido eliminar. Revisa tu conexión") }
                             }
                         }
+                    )
+                }
+
+                composable(Ruta.AlertasScreen.path) {
+                    AlertasScreen(
+                        alertas = alertas,
+                        datos = datosAlertas,
+                        onVolver = volver,
+                        onNueva = { navController.navigate(Ruta.NuevaAlertaScreen.crearRuta()) },
+                        onActivar = app.alertas::activar,
+                        onEliminar = { alerta ->
+                            app.alertas.eliminar(alerta.id)
+                            mostrarAviso(Aviso("Alerta borrada", tituloAlerta(alerta)))
+                        }
+                    )
+                }
+
+                composable(
+                    route = Ruta.NuevaAlertaScreen.path,
+                    arguments = listOf(
+                        navArgument("cripto") { type = NavType.StringType; nullable = true; defaultValue = null },
+                        navArgument("staking") { type = NavType.StringType; nullable = true; defaultValue = null }
+                    )
+                ) { backStackEntry ->
+                    NuevaAlertaScreen(
+                        datos = datosAlertas,
+                        criptoInicial = backStackEntry.arguments?.getString("cripto")?.let { Criptomoneda.desdeNombreGuardado(it) },
+                        stakingInicial = backStackEntry.arguments?.getString("staking"),
+                        onCrear = { alerta ->
+                            app.alertas.guardar(alerta)
+                            mostrarAviso(Aviso("Alerta creada", tituloAlerta(alerta)))
+                            // Se quita el formulario y se enseña «Mis alertas» (si se venía de ella, no se duplica)
+                            navController.popBackStack()
+                            navController.navigate(Ruta.AlertasScreen.path) { launchSingleTop = true }
+                        },
+                        onVolver = volver
                     )
                 }
 

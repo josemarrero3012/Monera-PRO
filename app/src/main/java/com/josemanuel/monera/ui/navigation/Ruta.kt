@@ -76,4 +76,16 @@ sealed class Ruta(val path: String) {
     object ContactoScreen : Ruta("contacto?staking={staking}") {
         fun crearRuta(staking: Boolean = false) = if (staking) "contacto?staking=true" else "contacto"
     }
+
+    /** Mis alertas: las que vigilan y las que ya avisaron. */
+    object AlertasScreen : Ruta("alertas")
+
+    /** Nueva alerta; con una cripto o un staking, aparece ya elegido. */
+    object NuevaAlertaScreen : Ruta("alertas/nueva?cripto={cripto}&staking={staking}") {
+        fun crearRuta(cripto: String? = null, staking: String? = null) = when {
+            cripto != null -> "alertas/nueva?cripto=$cripto"
+            staking != null -> "alertas/nueva?staking=$staking"
+            else -> "alertas/nueva"
+        }
+    }
 }
