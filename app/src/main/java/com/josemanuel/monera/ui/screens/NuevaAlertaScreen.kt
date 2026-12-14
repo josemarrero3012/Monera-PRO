@@ -1,7 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -78,7 +77,6 @@ private data class Borrador(val alerta: Alerta?, val ayuda: String, val resumen:
  * Nueva alerta, como en las maquetas: qué vigilar (5 tipos), la moneda o el staking, el valor y un resumen
  * de cuándo avisará. Todas acaban siendo un umbral en euros que el backend revisa cada 5 minutos.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NuevaAlertaScreen(
     datos: DatosAlertas,
