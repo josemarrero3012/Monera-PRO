@@ -45,7 +45,7 @@ class SeriePrecios(val puntos: List<Pair<Long, Double>>) {
      */
     fun precioEn(instante: Long, tolerancia: Long = 3 * 60 * 60 * 1000L): Double? {
         if (puntos.isEmpty()) return null
-        if (instante < puntos.first().first - tolerancia) return null
+        if (instante < puntos.first().first - tolerancia || instante > puntos.last().first + tolerancia) return null
         var bajo = 0
         var alto = puntos.lastIndex
         while (bajo < alto) {
@@ -100,7 +100,7 @@ data class PuntoEvolucion(val instante: Long, val valor: Double)
 /**
  * Evolución del patrimonio entre [desde] y [hasta] en [puntos] instantes.
  * Para cada instante usa las unidades que el usuario tenía entonces y el precio que da [precioEn].
- * Si no hay precio de mercado para ese instante, usa el de su última operación (dato real del usuario).
+ * Una cotización ausente interrumpe la serie para evitar variaciones ficticias.
  * El último punto usa el precio actual (salvo con [precioActualAlFinal] a false, para periodos pasados).
  * [valorExtra] suma lo que no está en la cartera (Earn).
  */
@@ -115,28 +115,34 @@ fun evolucionPatrimonio(
     precioActualAlFinal: Boolean = true
 ): List<PuntoEvolucion> {
     if (hasta <= desde || puntos < 2) return emptyList()
-    val porCripto = operaciones.groupBy { it.nombreCriptomoneda.uppercase() }.values.map { ops ->
+    val porCripto = operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.name ?: it.nombreCriptomoneda.uppercase() }.values.map { ops ->
         val cripto = Criptomoneda.desdeNombreGuardado(ops.first().nombreCriptomoneda)
-        Triple(cripto, monedas.find { it.id == cripto?.idCoinGecko }, ops.sortedBy { it.fecha })
+        val ordenadas = ops.sortedBy { it.fecha }
+        var indice = 0
+        var saldo = java.math.BigDecimal.ZERO
+        // Los instantes son crecientes. Cada operación se incorpora al saldo una sola vez.
+        val saldoEn: (Long) -> java.math.BigDecimal = { t ->
+            while (indice < ordenadas.size && ordenadas[indice].fecha <= t) {
+                val op = ordenadas[indice++]
+                saldo += (if (op.esVenta) -op.totalUnidades else op.totalUnidades).decimal()
+            }
+            saldo
+        }
+        Triple(cripto, monedas.find { it.id == cripto?.idCoinGecko }, saldoEn)
     }
     return (0 until puntos).map { i ->
         val esUltimo = i == puntos - 1
         val actualAlFinal = esUltimo && precioActualAlFinal
         val instante = if (esUltimo) hasta else desde + ((hasta - desde) * (i / (puntos - 1.0))).toLong()
-        val cartera = porCripto.sumOf { (cripto, moneda, ops) ->
-            val unidades = max(0.0, ops.filter { it.fecha <= instante }.sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades })
-            if (unidades <= 1e-12) return@sumOf 0.0
-            val precio = when {
-                actualAlFinal && moneda != null -> moneda.precioActual
-                else -> cripto?.let { precioEn(it.idCoinGecko, instante) }
-                    ?: ops.filter { it.precioUnidad > 0 && it.fecha <= instante }.maxByOrNull { it.fecha }?.precioUnidad
-                    ?: ops.filter { it.precioUnidad > 0 }.minByOrNull { it.fecha }?.precioUnidad
-                    ?: moneda?.precioActual
-                    ?: 0.0
-            }
-            unidades * precio
+        var cartera = valorExtra(instante, actualAlFinal).decimal()
+        for ((cripto, moneda, saldoEn) in porCripto) {
+            val unidades = saldoEn(instante)
+            if (unidades.signum() <= 0) continue
+            val precio = if (actualAlFinal) moneda?.precioActual else cripto?.let { precioEn(it.idCoinGecko, instante) }
+            if (precio == null || precio <= 0 || !precio.isFinite()) return emptyList()
+            cartera += unidades * precio.decimal()
         }
-        PuntoEvolucion(instante, cartera + valorExtra(instante, actualAlFinal))
+        PuntoEvolucion(instante, cartera.toDouble())
     }
 }
 
@@ -163,10 +169,10 @@ fun flujosDeCaja(
         val flujo = when {
             op.esSaldoInicial -> {
                 val precio = Criptomoneda.desdeNombreGuardado(op.nombreCriptomoneda)?.let { precioEn(it.idCoinGecko, op.fecha) }
-                op.totalUnidades * (precio ?: op.precioUnidad)
+                MotorFinanciero.producto(op.totalUnidades, precio ?: op.precioUnidad)
             }
-            op.esVenta -> -(op.importeEuros - op.comisionEuros)
-            else -> op.importeEuros + op.comisionEuros
+            op.esVenta -> -op.importeNeto
+            else -> op.importeNeto
         }
         op.fecha to flujo
     }
@@ -184,23 +190,15 @@ data class DesgloseVariacion(
     val hasta: Long,
     private val base: Double
 ) {
-    val variacion: Double get() = final - inicial
-    val resultado: Double get() = variacion - aportacion
+    val variacion: Double get() = MotorFinanciero.suma(final, -inicial)
+    val resultado: Double get() = MotorFinanciero.suma(variacion, -aportacion)
 
     /** Rentabilidad del periodo en %, o null si no había nada invertido con lo que compararla. */
-    val rentabilidad: Double? get() = if (base > 1e-9) resultado / base * 100 else null
+    val rentabilidad: Double? get() = MotorFinanciero.porcentaje(resultado, base)
 }
 
-fun desgloseVariacion(serie: List<PuntoEvolucion>, flujos: List<Pair<Long, Double>>): DesgloseVariacion? {
-    if (serie.size < 2) return null
-    val desde = serie.first().instante
-    val hasta = serie.last().instante
-    val duracion = (hasta - desde).toDouble().coerceAtLeast(1.0)
-    val enPeriodo = flujos.filter { it.first > desde && it.first <= hasta }
-    val aportacion = enPeriodo.sumOf { it.second }
-    val base = serie.first().valor + enPeriodo.sumOf { (t, f) -> f * (hasta - t) / duracion }
-    return DesgloseVariacion(serie.first().valor, serie.last().valor, aportacion, desde, hasta, base)
-}
+fun desgloseVariacion(serie: List<PuntoEvolucion>, flujos: List<Pair<Long, Double>>): DesgloseVariacion? =
+    MotorFinanciero.variacion(serie, flujos)
 
 /** Inicio real de un periodo: no antes de la primera operación (ni de la primera fecha con datos). */
 fun inicioPeriodo(periodo: PeriodoGrafica, ahora: Long, primera: Long?, primerDato: Long? = null): Long =

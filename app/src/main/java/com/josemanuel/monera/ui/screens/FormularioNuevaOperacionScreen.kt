@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.MotorFinanciero
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -183,30 +184,35 @@ fun FormularioNuevaOperacion(
     // Con el importe en unidades, los euros se calculan con el precio
     val importeNumero = if (enUnidades) {
         val u = leerNumero(unidadesTexto)
-        if (u != null && precioNumero != null) u * precioNumero else null
+        if (u != null && precioNumero != null) MotorFinanciero.producto(u, precioNumero).takeIf { it.isFinite() } else null
     } else leerNumero(importeEuros)
     val cantidadSaldoNumero = leerNumero(cantidadSaldo)
     val precioMedioNumero = leerNumero(precioMedio)
     val comisionNumero = if (comision.isBlank()) 0.0 else leerNumero(comision)
-    val unidadesOperacion = if (importeNumero != null && precioNumero != null && precioNumero > 0) importeNumero / precioNumero else null
+    val unidadesOperacion = when {
+        enUnidades -> leerNumero(unidadesTexto)
+        importeNumero != null && importeNumero > 0 && precioNumero != null && precioNumero > 0 ->
+            MotorFinanciero.unidades(importeNumero, precioNumero).takeIf { it.isFinite() }
+        else -> null
+    }
     val formularioValido = if (esSaldo) {
         cantidadSaldoNumero != null && cantidadSaldoNumero > 0
     } else {
-        (if (enUnidades) unidadesTexto.isNotBlank() else importeEuros.isNotBlank()) && precioUnidad.isNotBlank()
+        (if (enUnidades) unidadesTexto.isNotBlank() else importeEuros.isNotBlank()) && precioUnidad.isNotBlank() && unidadesOperacion != null && unidadesOperacion > 0
     }
 
     // Unidades que tienes de esta cripto sin contar la operación que se edita
     val unidadesActuales = remember(operaciones, criptoSeleccionada, editando) {
-        operaciones
+        MotorFinanciero.unidadesNetas(operaciones
             .filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == criptoSeleccionada && (editando == null || it.id != editando.id) }
-            .sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades }
+        )
             .coerceAtLeast(0.0)
     }
 
     fun guardar() {
         if (esSaldo) {
             val unidades = cantidadSaldoNumero
-            if (unidades == null || unidades <= 0.0 || (precioMedio.isNotBlank() && (precioMedioNumero == null || precioMedioNumero <= 0.0))) {
+            if (unidades == null || unidades <= 0.0 || !(unidades * (precioMedioNumero ?: precioMercado ?: 0.0)).isFinite() || (precioMedio.isNotBlank() && (precioMedioNumero == null || precioMedioNumero <= 0.0))) {
                 onAviso(Aviso("No se ha podido guardar", "Revisa la cantidad y el precio medio", esError = true))
                 return
             }
@@ -220,9 +226,9 @@ fun FormularioNuevaOperacion(
             )
             onAviso(Aviso(if (editando != null) "Cambios guardados" else "Saldo inicial guardado", "${formatearUnidades(unidades)} ${criptoSeleccionada.simbolo}"))
             onGuardada()
-        } else if (importeNumero == null || precioNumero == null || precioNumero <= 0.0) {
+        } else if (importeNumero == null || !importeNumero.isFinite() || importeNumero <= 0.0 || precioNumero == null || precioNumero <= 0.0 || unidadesOperacion == null || !unidadesOperacion.isFinite() || unidadesOperacion <= 0.0) {
             onAviso(Aviso("No se ha podido guardar", "Revisa el importe y el precio", esError = true))
-        } else if (comisionNumero == null || comisionNumero < 0.0) {
+        } else if (comisionNumero == null || comisionNumero < 0.0 || (esVenta && comisionNumero > importeNumero)) {
             onAviso(Aviso("No se ha podido guardar", "Revisa la comisión", esError = true))
         } else {
             if (editando != null) {
@@ -234,6 +240,7 @@ fun FormularioNuevaOperacion(
                     fecha = fecha ?: System.currentTimeMillis(),
                     esVenta = esVenta,
                     comisionEuros = comisionNumero,
+                    unidadesIndicadas = unidadesOperacion,
                     nota = nota
                 )
             } else {
@@ -244,6 +251,7 @@ fun FormularioNuevaOperacion(
                     fecha = fecha ?: System.currentTimeMillis(),
                     esVenta = esVenta,
                     comisionEuros = comisionNumero,
+                    unidadesIndicadas = unidadesOperacion,
                     nota = nota
                 )
             }
@@ -251,7 +259,7 @@ fun FormularioNuevaOperacion(
                 Aviso(
                     if (editando != null) "Cambios guardados" else "Operación guardada",
                     "${if (esVenta) "Venta" else "Compra"} de " +
-                        "${formatearUnidades(importeNumero / precioNumero)} ${criptoSeleccionada.simbolo} · " +
+                        "${formatearUnidades(unidadesOperacion)} ${criptoSeleccionada.simbolo} · " +
                         formatearEuros(importeNumero)
                 )
             )
@@ -463,9 +471,9 @@ fun FormularioNuevaOperacion(
 
             // Lo que tendrás después de la operación (avisa si vendes más de lo que tienes, sin bloquear)
             if (!esSaldo && unidadesOperacion != null && unidadesOperacion > 0) {
-                val despues = if (esVenta) unidadesActuales - unidadesOperacion else unidadesActuales + unidadesOperacion
+                val despues = MotorFinanciero.suma(unidadesActuales, if (esVenta) -unidadesOperacion else unidadesOperacion)
                 val simbolo = criptoSeleccionada.simbolo
-                if (esVenta && despues < -1e-9) {
+                if (esVenta && despues < 0.0) {
                     AvisoSuave(
                         "Solo tienes ${formatearUnidades(unidadesActuales)} $simbolo registrados. Puedes guardarla igualmente si te falta alguna compra por apuntar.",
                         error = true
@@ -538,7 +546,7 @@ fun FormularioNuevaOperacion(
                     // Lo que sale de tu bolsillo en una compra, o lo que recibes en una venta
                     FilaPar(
                         if (esVenta) "Recibes" else "Total",
-                        formatearEuros((importeNumero ?: 0.0) + if (esVenta) -fee else fee)
+                        formatearEuros(MotorFinanciero.neto(importeNumero ?: 0.0, fee, esVenta))
                     )
                 }
                 Divisor()
@@ -590,9 +598,9 @@ fun FormularioNuevaOperacion(
     }
 }
 
-/** Redondea unidades a 8 decimales para mostrarlas en el campo sin ruido de coma flotante. */
+/** Redondea unidades a 18 decimales para mostrarlas en el campo sin ruido de coma flotante. */
 private fun redondearUnidades(valor: Double): Double =
-    java.math.BigDecimal(valor).setScale(8, java.math.RoundingMode.HALF_UP).toDouble()
+    java.math.BigDecimal.valueOf(valor).setScale(18, java.math.RoundingMode.HALF_EVEN).toDouble()
 
 /** Píldora de importe rápido (50 €, 100 €…). */
 @Composable
@@ -900,12 +908,14 @@ internal fun leerNumero(texto: String): Double? {
     if (limpio.isEmpty()) return null
     val normalizado = if (limpio.contains(',')) {
         limpio.replace(".", "").replace(',', '.')
+    } else if (limpio.startsWith("0.")) {
+        limpio
     } else if (limpio.count { it == '.' } > 1 || Regex("""^\d{1,3}(\.\d{3})+$""").matches(limpio)) {
         limpio.replace(".", "")
     } else {
         limpio
     }
-    return normalizado.toDoubleOrNull()
+    return normalizado.toBigDecimalOrNull()?.toDouble()?.takeIf { it.isFinite() && it >= 0.0 }
 }
 
 /** Cantidad de cripto con coma decimal, sin separador de miles y sin ceros sobrantes, para poder editarla. */
@@ -913,14 +923,7 @@ private fun formatearUnidadesEditable(valor: Double): String =
     java.math.BigDecimal(valor.toString()).stripTrailingZeros().toPlainString().replace('.', ',')
 
 /** Número con coma decimal y sin separador de miles, para poder editarlo. */
-internal fun formatearDecimalEditable(valor: Double): String {
-    val decimales = when {
-        valor >= 1 -> 2
-        valor >= 0.01 -> 4
-        else -> 8
-    }
-    return String.format(Locale.forLanguageTag("es-ES"), "%.${decimales}f", valor)
-}
+internal fun formatearDecimalEditable(valor: Double): String = formatearUnidadesEditable(valor)
 
 @Composable
 fun LogoCripto(cripto: Criptomoneda, tamano: Dp = 32.dp) {

@@ -1,5 +1,6 @@
 package com.josemanuel.monera.viewmodel
 
+import com.josemanuel.monera.data.MotorFinanciero
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.josemanuel.monera.data.FECHA_DESCONOCIDA
@@ -22,9 +23,9 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
     /** true cuando ya se conocen las operaciones de la cuenta, no solo la lista vacía del arranque. */
     val operacionesCargadas: StateFlow<Boolean> = repositorio.cargadas
 
-    fun insertarOperacion(nombreCriptomoneda: String, importeEuros: Double, precioUnidad: Double, fecha: Long, esVenta: Boolean, comisionEuros: Double = 0.0, nota: String? = null) {
+    fun insertarOperacion(nombreCriptomoneda: String, importeEuros: Double, precioUnidad: Double, fecha: Long, esVenta: Boolean, comisionEuros: Double = 0.0, nota: String? = null, unidadesIndicadas: Double? = null) {
         viewModelScope.launch {
-            val calculoTotalUnidades = importeEuros / precioUnidad
+            val calculoTotalUnidades = unidadesIndicadas ?: MotorFinanciero.unidades(importeEuros, precioUnidad)
             val nuevaOperacion = OperacionEntity(
                 nombreCriptomoneda = nombreCriptomoneda,
                 importeEuros = importeEuros,
@@ -49,7 +50,7 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
             val saldo = OperacionEntity(
                 id = id,
                 nombreCriptomoneda = nombreCriptomoneda,
-                importeEuros = unidades * precio,
+                importeEuros = MotorFinanciero.producto(unidades, precio),
                 precioUnidad = precio,
                 fecha = fecha ?: FECHA_DESCONOCIDA,
                 esVenta = false,
@@ -61,9 +62,9 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
         }
     }
 
-    fun actualizarOperacion(id: Int, nombreCriptomoneda: String, importeEuros: Double, precioUnidad: Double, fecha: Long, esVenta: Boolean, comisionEuros: Double = 0.0, nota: String? = null) {
+    fun actualizarOperacion(id: Int, nombreCriptomoneda: String, importeEuros: Double, precioUnidad: Double, fecha: Long, esVenta: Boolean, comisionEuros: Double = 0.0, nota: String? = null, unidadesIndicadas: Double? = null) {
         viewModelScope.launch {
-            val calculoTotalUnidades = importeEuros / precioUnidad
+            val calculoTotalUnidades = unidadesIndicadas ?: MotorFinanciero.unidades(importeEuros, precioUnidad)
             val operacionEditada = OperacionEntity(
                 id = id,
                 nombreCriptomoneda = nombreCriptomoneda,

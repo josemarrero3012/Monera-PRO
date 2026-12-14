@@ -12,14 +12,11 @@ import com.josemanuel.monera.data.amigos.EstiloInversor
 import com.josemanuel.monera.data.amigos.HechoAmigo
 import com.josemanuel.monera.data.amigos.NivelPrivacidad
 import com.josemanuel.monera.data.amigos.Novedad
-import com.josemanuel.monera.data.calcularEvolucionPatrimonio
-import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.viewmodel.Experiencia
 
 /** Reúne los datos de la semana para el resumen: los tuyos y los hábitos que comparten tus amigos. */
 fun datosSemana(
     operaciones: List<OperacionEntity>,
-    monedas: List<MonedaMercado>,
     estadisticas: EstadisticasCalculadas,
     amigos: List<Amigo>,
     config: ConfigAmigos,
@@ -31,16 +28,9 @@ fun datosSemana(
 ): DatosSemana {
     // El cambio que se cuenta es el resultado de mercado: el dinero que añadiste no es una ganancia
     val desglose = semana?.desglose
-    val (cambioPct, cambioEuros) = if (desglose != null) {
-        desglose.rentabilidad to desglose.resultado
-    } else {
-        val evolucion = calcularEvolucionPatrimonio(operaciones, monedas, ahora).dropWhile { it <= 0.0 }
-        val inicial = evolucion.firstOrNull()
-        val final = evolucion.lastOrNull()
-        val sinCompras = operaciones.none { it.fecha >= ahora - SIETE_DIAS_MS && it.importeEuros > 0 }
-        // Sin desglose solo se da el cambio si no hubo compras ni ventas (si no, mezclaría aportaciones)
-        if (sinCompras && inicial != null && final != null && inicial > 0) (final / inicial - 1) * 100 to final - inicial else null to null
-    }
+    // Un periodo sin cobertura no se sustituye por siete días distintos en el resumen generado.
+    val cambioPct = desglose?.rentabilidad
+    val cambioEuros = desglose?.resultado
 
     val operacionesSemana = operaciones.filter { it.fecha >= inicio }.map {
         val nombre = Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.nombre ?: it.nombreCriptomoneda

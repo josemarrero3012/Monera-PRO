@@ -1,19 +1,15 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.evaluarPeriodo
+import com.josemanuel.monera.data.ResultadoActivo
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.DesgloseVariacion
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.PeriodoGrafica
 import com.josemanuel.monera.data.PuntoEvolucion
 import com.josemanuel.monera.data.SeriePrecios
-import com.josemanuel.monera.data.desgloseVariacion
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.Staking
-import com.josemanuel.monera.data.earn.ajustesCartera
-import com.josemanuel.monera.data.earn.flujosStaking
-import com.josemanuel.monera.data.earn.valorEnStakingEnInstante
-import com.josemanuel.monera.data.evolucionPatrimonio
-import com.josemanuel.monera.data.flujosDeCaja
 import com.josemanuel.monera.data.inicioPeriodo
 import com.josemanuel.monera.data.primeraFecha
 import com.josemanuel.monera.data.remote.MonedaMercado
@@ -39,7 +35,9 @@ data class GraficaCartera(
     val desglose: DesgloseVariacion?,
     val estado: EstadoGrafica,
     /** true si el periodo empieza en la primera operación (es más corto que el pedido). */
-    val desdePrimeraOperacion: Boolean
+    val desdePrimeraOperacion: Boolean,
+    val porActivo: List<ResultadoActivo> = emptyList(),
+    val limitacion: String? = null
 )
 
 /** Ids de CoinGecko de todo lo que hace falta valorar: las criptos operadas y las de los stakings normales. */
@@ -79,42 +77,24 @@ fun calcularGraficaCartera(
 
     val ids = idsNecesarios(operaciones, stakings)
     val series = seriesPrecios(ids, monedas, actualizado, historicos, periodo)
-    val precioEn: (String, Long) -> Double? = { id, t -> series[id]?.precioEn(t) }
 
     if (periodo.necesitaHistorico && ids.any {
             val dato = historicos[claveHistorico(it, periodo.dias)]
             dato == null || dato == EstadoHistorico.Cargando
         }) return GraficaCartera(emptyList(), null, EstadoGrafica.CARGANDO, false)
 
-    // Una moneda adquirida recientemente no debe acortar la historia anterior a su compra.
-    val operacionesCartera = operaciones + ajustesCartera(stakings)
-    val inicios = operacionesCartera.mapNotNull { op ->
-        Criptomoneda.desdeNombreGuardado(op.nombreCriptomoneda)?.idCoinGecko?.let { it to op.fecha }
-    } + stakings.mapNotNull { s -> s.criptomoneda?.idCoinGecko?.let { it to s.fechaInicio } }
-    val solicitado = inicioPeriodo(periodo, ahora, primera)
-    val primerDato = inicios.maxOfOrNull { (id, fecha) ->
-        val inicio = series[id]?.inicio ?: ahora
-        if (inicio > fecha) inicio else solicitado
-    } ?: solicitado
-    val desde = maxOf(solicitado, primerDato)
-    val estado = if (desde > solicitado + 60_000L) EstadoGrafica.PARCIAL else EstadoGrafica.LISTA
-    if (desde >= ahora) return GraficaCartera(emptyList(), null, EstadoGrafica.PARCIAL, false)
-    val puntos = evolucionPatrimonio(
-        operacionesCartera, monedas, precioEn, desde, ahora,
-        puntos = when (periodo) {
+    val resultado = evaluarPeriodo(
+        operaciones, stakings, preciosEarn, monedas, series, actualizado, inicioPeriodo(periodo, ahora, primera), ahora,
+        muestras = when (periodo) {
             PeriodoGrafica.CINCO_ANOS -> 262
             PeriodoGrafica.ANO -> 150
             else -> 120
-        },
-        valorExtra = { t, ultimo -> valorEnStakingEnInstante(stakings, preciosEarn, t, ultimo, actualizado, precioEn) }
+        }, actualAlFinal = true
     )
-    val flujos = flujosDeCaja(operaciones, desde, ahora, precioEn) +
-        flujosStaking(stakings, preciosEarn, desde, ahora, actualizado, precioEn)
     return GraficaCartera(
-        puntos = puntos,
-        desglose = desgloseVariacion(puntos, flujos),
-        estado = estado,
-        desdePrimeraOperacion = primera > periodo.inicio(ahora)
+        resultado.puntos, resultado.desglose,
+        if (resultado.limitacion != null) EstadoGrafica.PARCIAL else EstadoGrafica.LISTA,
+        primera > periodo.inicio(ahora), resultado.activos, resultado.limitacion
     )
 }
 
@@ -130,17 +110,17 @@ fun inicioSemana(semana: Long, zona: java.util.TimeZone = java.util.TimeZone.get
 fun periodoQueCubre(desde: Long, actualizado: Long): PeriodoGrafica = when {
     desde >= actualizado - PeriodoGrafica.SEMANA.duracion -> PeriodoGrafica.SEMANA
     desde >= actualizado - PeriodoGrafica.MES.duracion -> PeriodoGrafica.MES
-    else -> PeriodoGrafica.ANO
+    desde >= actualizado - PeriodoGrafica.ANO.duracion -> PeriodoGrafica.ANO
+    else -> PeriodoGrafica.CINCO_ANOS
 }
 
-/** Resultado de mercado de un activo en la semana (sin contar lo que se compró o vendió). */
-data class ResultadoActivo(val cripto: Criptomoneda?, val nombre: String, val resultado: Double)
 
 /** La semana de la cartera: el desglose de la variación y el resultado de cada activo. */
 data class SemanaCartera(
     val desglose: DesgloseVariacion?,
     val estado: EstadoGrafica,
-    val porActivo: List<ResultadoActivo>
+    val porActivo: List<ResultadoActivo>,
+    val limitacion: String? = null
 )
 
 /**
@@ -167,35 +147,13 @@ fun calcularSemanaCartera(
         if (estados.any { it == EstadoHistorico.Error }) return SemanaCartera(null, EstadoGrafica.PARCIAL, emptyList())
     }
     val series = seriesPrecios(ids, monedas, actualizado, historicos, periodo)
-    val precioEn: (String, Long) -> Double? = { id, t -> series[id]?.precioEn(t) }
     val inicio = maxOf(desde, primera)
-    val enCurso = hasta >= actualizado - 60_000
     if (hasta <= inicio) return SemanaCartera(null, EstadoGrafica.SIN_DATOS, emptyList())
-
-    val operacionesCartera = operaciones + ajustesCartera(stakings)
-    val puntos = evolucionPatrimonio(
-        operacionesCartera, monedas, precioEn, inicio, hasta, puntos = 60,
-        valorExtra = { t, ultimo -> valorEnStakingEnInstante(stakings, preciosEarn, t, ultimo, actualizado, precioEn) },
-        precioActualAlFinal = enCurso
+    val resultado = evaluarPeriodo(
+        operaciones, stakings, preciosEarn, monedas, series, actualizado, inicio, hasta, 60,
+        actualAlFinal = hasta >= actualizado, exigirCompleto = true
     )
-    val flujos = flujosDeCaja(operaciones, inicio, hasta, precioEn) +
-        flujosStaking(stakings, preciosEarn, inicio, hasta, actualizado, precioEn)
-    val desglose = desgloseVariacion(puntos, flujos)
-
-    // Resultado por cripto: su valor al final menos al principio, menos lo que entró o salió de ella
-    // (con las operaciones guardadas: lo que pasa a staking sigue contando en su cripto, así un stake no parece una pérdida)
-    val porActivo = operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) }
-        .mapNotNull { (cripto, ops) ->
-            val valores = evolucionPatrimonio(ops, monedas, precioEn, inicio, hasta, puntos = 2, precioActualAlFinal = enCurso)
-            if (valores.size < 2 || (valores.first().valor < 0.005 && valores.last().valor < 0.005)) return@mapNotNull null
-            val aportado = flujosDeCaja(ops, inicio, hasta, precioEn).sumOf { it.second }
-            ResultadoActivo(cripto, cripto?.nombre ?: ops.first().nombreCriptomoneda, valores.last().valor - valores.first().valor - aportado)
-        }
-        .toMutableList()
-    // Lo que queda es el resultado propio del staking: recompensas y tokens de subnets
-    if (desglose != null) {
-        val earn = desglose.resultado - porActivo.sumOf { it.resultado }
-        if (kotlin.math.abs(earn) >= 0.005 && stakings.isNotEmpty()) porActivo += ResultadoActivo(null, "Earn", earn)
-    }
-    return SemanaCartera(desglose, EstadoGrafica.LISTA, porActivo.sortedByDescending { kotlin.math.abs(it.resultado) })
+    return SemanaCartera(resultado.desglose,
+        if (resultado.limitacion == null) EstadoGrafica.LISTA else EstadoGrafica.PARCIAL,
+        resultado.activos, resultado.limitacion)
 }

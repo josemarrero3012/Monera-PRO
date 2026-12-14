@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.MotorFinanciero
+import com.josemanuel.monera.data.sumaDecimal
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -135,8 +137,9 @@ fun PerfilScreen(
         .size
 
     val compras = operaciones.filter { !it.esVenta && !it.esSaldoInicial }
-    val totalInvertido = compras.sumOf { it.importeNeto }
-    val totalRecuperado = operaciones.filter { it.esVenta }.sumOf { it.importeNeto }
+    val balance = MotorFinanciero.balance(operaciones)
+    val totalInvertido = balance.aportado
+    val totalRecuperado = balance.recuperado
     var verEstadisticas by rememberSaveable { mutableStateOf(false) }
     var editandoAvatar by rememberSaveable { mutableStateOf(false) }
     val margen = margenPantalla()
@@ -210,8 +213,10 @@ fun PerfilScreen(
                     Divisor()
                     SeccionDesplegable("Estadísticas", verEstadisticas, { verEstadisticas = it }) {
                         FilaPar("Criptomonedas", numeroCriptomonedas.toString())
-                        FilaPar("Invertido", privado(formatearEuros(totalInvertido)))
+                        FilaPar("Capital aportado", privado(formatearEuros(totalInvertido)))
                         FilaPar("Recuperado con ventas", privado(formatearEuros(totalRecuperado)), colorValor = coloresMonera.venta)
+                        FilaPar("Neto invertido", privado(formatearEuros(balance.inversionNeta)))
+                        FilaPar("Comisiones incluidas", privado(formatearEuros(balance.comisiones)))
                         if (totalInvertido > 0) MisCriptomonedas(compras, totalInvertido)
                     }
                 }
@@ -456,7 +461,7 @@ fun MisCriptomonedas(operaciones: List<OperacionEntity>, totalInvertido: Double)
     val porCripto = operaciones
         .filter { !it.esVenta && !it.esSaldoInicial }
         .groupBy { it.nombreCriptomoneda.uppercase() }
-        .mapValues { (_, compras) -> compras.sumOf { it.importeNeto } }
+        .mapValues { (_, compras) -> compras.sumaDecimal { it.importeNeto } }
         .toList()
         .sortedByDescending { it.second }
 

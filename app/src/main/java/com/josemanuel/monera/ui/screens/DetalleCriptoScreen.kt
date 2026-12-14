@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.MotorFinanciero
+import com.josemanuel.monera.data.sumaDecimal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,11 +112,11 @@ fun DetalleCriptoScreen(
     }
     val coste = remember(propias) { calcularCoste(propias) }
     val unidadesEnEarn = remember(stakings, cripto) {
-        stakings.filter { it.activo && it.criptomoneda == cripto }.sumOf { it.cantidad }
+        stakings.filter { it.activo && it.criptomoneda == cripto }.sumaDecimal { it.cantidad }
     }
     val unidadesDisponibles = remember(propias, stakings, cripto) {
         val ajustes = ajustesCartera(stakings).filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == cripto }
-        (propias + ajustes).sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades }.coerceAtLeast(0.0)
+        MotorFinanciero.unidadesNetas(propias + ajustes).coerceAtLeast(0.0)
     }
     val grafica = remember(moneda, periodo, historicos, actualizado) { graficaPrecio(moneda, periodo, historicos, actualizado) }
 
@@ -325,7 +327,8 @@ private fun PanelPosicion(
     val ocultos = LocalImportesOcultos.current
     val precio = moneda?.precioActual
     Panel {
-        FilaPar("Unidades", privado("${formatearUnidades(coste.unidades)} ${cripto.simbolo}", ""))
+        val total = MotorFinanciero.suma(unidadesDisponibles, unidadesEnEarn)
+        FilaPar("Unidades", privado("${formatearUnidades(total)} ${cripto.simbolo}", ""))
         if (unidadesEnEarn > 0) {
             Divisor()
             FilaPar("Disponibles", privado("${formatearUnidades(unidadesDisponibles)} ${cripto.simbolo}", ""))
@@ -334,15 +337,20 @@ private fun PanelPosicion(
         }
         if (precio != null) {
             Divisor()
-            FilaPar("Valor actual", privado(formatearEuros(coste.unidades * precio)))
+            FilaPar("Valor actual", privado(formatearEuros(MotorFinanciero.producto(total, precio))))
         }
-        coste.costeMedio?.let {
+        val comparable = coste.unidades == total && coste.baseConocida
+        if (!comparable && total > 0) {
+            Divisor()
+            FilaPar("Coste medio", "Base incompleta")
+        }
+        coste.costeMedio?.takeIf { comparable }?.let {
             Divisor()
             FilaPar("Coste medio", privado(formatearPrecio(it)))
         }
-        val latente = precio?.let { coste.gananciaLatente(it) }
+        val latente = precio?.takeIf { comparable }?.let { coste.gananciaLatente(it) }
         if (latente != null) {
-            val pct = if (coste.coste > 0) latente / coste.coste * 100 else null
+            val pct = MotorFinanciero.porcentaje(latente, coste.coste)
             Divisor()
             FilaPar(
                 "Ganancia latente",
@@ -351,7 +359,10 @@ private fun PanelPosicion(
                 colorValor = colorCambio(latente)
             )
         }
-        if (coste.hayVentas && abs(coste.gananciaRealizada) >= 0.005) {
+        if (coste.hayVentas && !coste.ventasCompletas) {
+            Divisor()
+            FilaPar("Ganancia realizada", "Base incompleta")
+        } else if (coste.hayVentas) {
             Divisor()
             FilaPar(
                 "Ganancia realizada",

@@ -209,7 +209,7 @@ fun TarjetaDetalle(operacion: OperacionEntity) {
                     operacion.precioMedioConocido -> "Precio medio"
                     else -> "Precio al registrarlo"
                 },
-                valor = formatearEuros(operacion.precioUnidad)
+                valor = formatearPrecio(operacion.precioUnidad)
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             FilaDato("Unidades", "${formatearUnidades(operacion.totalUnidades)} $simbolo")

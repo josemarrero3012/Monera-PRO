@@ -113,13 +113,13 @@ class StakingRepository(
             netuid = getLong("netuid")?.toInt(),
             nombreSubnet = getString("nombreSubnet"),
             idCoinGecko = getString("idCoinGecko"),
-            cantidad = getDouble("cantidad") ?: return null,
+            cantidad = getDouble("cantidad")?.takeIf { it.isFinite() && it > 0 } ?: return null,
             plataforma = getString("plataforma"),
             fechaInicio = getLong("fechaInicio") ?: return null,
-            salidaCartera = getDouble("salidaCartera") ?: 0.0,
-            taoAportados = getDouble("taoAportados"),
+            salidaCartera = getDouble("salidaCartera")?.takeIf { it.isFinite() && it >= 0 } ?: 0.0,
+            taoAportados = getDouble("taoAportados")?.takeIf { it.isFinite() && it >= 0 },
             fechaRetiro = getLong("fechaRetiro"),
-            cantidadRecibida = getDouble("cantidadRecibida"),
+            cantidadRecibida = getDouble("cantidadRecibida")?.takeIf { it.isFinite() && it >= 0 },
             devueltoACartera = getBoolean("devueltoACartera") ?: false
         )
     }

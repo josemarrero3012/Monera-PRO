@@ -103,15 +103,15 @@ class OperacionRepository(
         return OperacionEntity(
             id = id,
             nombreCriptomoneda = getString("nombreCriptomoneda") ?: return null,
-            importeEuros = getDouble("importeEuros") ?: return null,
-            precioUnidad = getDouble("precioUnidad") ?: return null,
+            importeEuros = getDouble("importeEuros")?.takeIf { it.isFinite() && it >= 0 } ?: return null,
+            precioUnidad = getDouble("precioUnidad")?.takeIf { it.isFinite() && it >= 0 } ?: return null,
             fecha = getLong("fecha") ?: return null,
             esVenta = getBoolean("esVenta") ?: false,
-            totalUnidades = getDouble("totalUnidades") ?: return null,
+            totalUnidades = getDouble("totalUnidades")?.takeIf { it.isFinite() && it >= 0 } ?: return null,
             esSaldoInicial = getBoolean("esSaldoInicial") ?: false,
             precioMedioConocido = getBoolean("precioMedioConocido") ?: true,
             // Campos nuevos del rediseño: las operaciones guardadas antes no los tienen y se leen como 0 y sin nota
-            comisionEuros = getDouble("comisionEuros") ?: 0.0,
+            comisionEuros = (getDouble("comisionEuros") ?: 0.0).takeIf { it.isFinite() && it >= 0 } ?: return null,
             nota = getString("nota")?.takeIf { it.isNotBlank() }
         )
     }

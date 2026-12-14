@@ -30,7 +30,7 @@ data class OperacionEntity(
     val nota: String? = null
 ) {
     /** Dinero que salió de verdad en una compra (importe + comisión) o que llegó en una venta (importe − comisión). */
-    val importeNeto: Double get() = if (esVenta) importeEuros - comisionEuros else importeEuros + comisionEuros
+    val importeNeto: Double get() = MotorFinanciero.flujo(this).toDouble()
 }
 
 /** Fecha que se guarda en un saldo inicial sin fecha: cuenta como algo que ya se tenía antes de todo. */

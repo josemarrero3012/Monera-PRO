@@ -87,7 +87,8 @@ fun EarnScreen(
     val activos = stakings.filter { it.activo }.sortedByDescending { precios.valor(it) ?: 0.0 }
     val retirados = stakings.filter { !it.activo }.sortedByDescending { it.fechaRetiro }
     val total = valorEnStaking(stakings, precios)
-    val patrimonio = posicionesCartera.sumOf { it.valor } + total
+    val parcial = activos.any { precios.precio(it) == null }
+    val patrimonio = com.josemanuel.monera.data.MotorFinanciero.patrimonio(posicionesCartera, total)
     var pestana by rememberSaveable { mutableIntStateOf(0) }
     val margen = margenPantalla()
 
@@ -100,7 +101,7 @@ fun EarnScreen(
         ) {
             item(key = "hero") {
                 TarjetaDestacada(invertido = true) {
-                    Text("En staking ahora", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.secondary)
+                    Text(if (parcial) "Staking · valoración parcial" else "En staking ahora", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.secondary)
                     Text(text = privado(formatearEuros(total)), style = EstilosMonera.cifra, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
                     Text(
                         text = listOfNotNull(
@@ -109,12 +110,12 @@ fun EarnScreen(
                                 1 -> "1 posición activa"
                                 else -> "${activos.size} posiciones activas"
                             },
-                            if (patrimonio > 0 && total > 0) "${formatearPorcentajeCorto(total / patrimonio * 100)} de tu patrimonio" else null
+                            if (parcial) "Faltan precios" else if (patrimonio > 0 && total > 0) "${formatearPorcentajeCorto(total / patrimonio * 100)} de tu patrimonio" else null
                         ).joinToString(" · "),
                         style = EstilosMonera.sub,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (total > 0) {
+                    if (!parcial && total > 0) {
                         Spacer(modifier = Modifier.height(14.dp))
                         RepartoPatrimonio(total, patrimonio)
                     }
@@ -297,7 +298,7 @@ private fun agruparPorCripto(activos: List<Staking>, precios: PreciosEarn, posic
             GrupoEarn(
                 cripto = cripto,
                 disponible = posiciones.find { it.cripto == cripto }?.valor ?: 0.0,
-                enStaking = lista.sumOf { precios.valor(it) ?: 0.0 }
+                enStaking = valorEnStaking(lista, precios)
             )
         }
         .sortedByDescending { it.total }
