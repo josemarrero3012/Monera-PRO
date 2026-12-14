@@ -239,7 +239,7 @@ private fun SelectorStaking(staking: Staking?, datos: DatosAlertas, onSeleccion:
             Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
                 Text("Posición en staking", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    text = staking?.let { "${it.nombre} · ${formatearUnidades(it.cantidad)} ${it.simbolo}" } ?: "Elige un staking",
+                    text = staking?.let { "${nombreStaking(it)} · ${formatearUnidades(it.cantidad)} ${if (it.tipo == TipoStaking.SUBNET) "alpha" else it.simbolo}" } ?: "Elige un staking",
                     style = EstilosMonera.nombre
                 )
             }

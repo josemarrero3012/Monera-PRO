@@ -269,8 +269,11 @@ internal fun LetraLogo(texto: String, tamano: Dp) {
 
 /** Importe de un umbral: «60.000 €» si es redondo; si no, con los decimales de un precio. */
 fun formatearUmbral(valor: BigDecimal): String =
-    if (valor.stripTrailingZeros().scale() <= 0) String.format(es, "%,d €", valor.toBigInteger())
-    else formatearPrecio(valor.toDouble())
+    when {
+        valor.stripTrailingZeros().scale() <= 0 -> String.format(es, "%,d €", valor.toBigInteger())
+        valor.stripTrailingZeros().scale() <= 2 -> formatearEuros(valor.toDouble())
+        else -> formatearPrecio(valor.toDouble())
+    }
 
 fun formatearPorcentajeAlerta(valor: BigDecimal): String =
     valor.stripTrailingZeros().toPlainString().replace('.', ',') + " %"
