@@ -123,4 +123,18 @@ class CacheMercadoTest {
         assertEquals(ahora, ultima.fecha)
         assertEquals(primera.datos.puntos, ultima.datos.puntos)
     }
+
+    @Test fun mercadoRealEnEurosYCincoAnos() = runBlocking {
+        Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("redReal") == "true")
+        ahora = System.currentTimeMillis()
+        val repo = MercadoRepository(ApiClient.apiService, cache)
+        val moneda = repo.obtenerMonedas {}.datos.first { it.id == "bitcoin" }
+        assertTrue(moneda.evolucion7d.size > 100)
+        val serie = repo.grafica("bitcoin", 1827) {}.datos
+        assertTrue(serie.puntos.size >= 250)
+        assertTrue(serie.puntos.first().first < ahora - 1820 * CacheMercado.DIA)
+        bloqueo = "Sin conexión"
+        assertEquals(moneda, repo.obtenerMonedas {}.datos.first { it.id == "bitcoin" })
+        assertEquals(serie.puntos, repo.grafica("bitcoin", 1827) {}.datos.puntos)
+    }
 }

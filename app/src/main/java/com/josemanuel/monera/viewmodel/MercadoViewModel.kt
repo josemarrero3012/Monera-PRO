@@ -47,7 +47,7 @@ class MercadoViewModel(private val repositorio: MercadoRepository) : ViewModel()
         viewModelScope.launch { cargar() }
     }
 
-    /** Históricos de 1 mes y 1 año por «idCoinGecko@días». */
+    /** Históricos de 1 mes, 1 año y 5 años por «idCoinGecko@días». */
     private val _historicos = MutableStateFlow<Map<String, EstadoHistorico>>(emptyMap())
     val historicos: StateFlow<Map<String, EstadoHistorico>> = _historicos.asStateFlow()
 

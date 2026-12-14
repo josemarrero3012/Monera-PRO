@@ -68,6 +68,8 @@ class CacheMercado(
 ) {
     private val gson = Gson()
     private val turnos = Array(32) { Mutex() }
+    // Una descarga de gráficas puede consultar tipos de cambio sin esperar su propio turno.
+    private val turnoDivisas = Mutex()
     private val escritura = Mutex()
     @Volatile private var generacion = 0L
     private var ultimaPurga = 0L
@@ -83,7 +85,8 @@ class CacheMercado(
         descargar: suspend () -> T
     ): Cotizacion<T> = withContext(Dispatchers.IO) {
         val version = generacion
-        turnos[clave.hashCode().and(31)].withLock {
+        val turno = if (clave.startsWith("usd-eur:")) turnoDivisas else turnos[clave.hashCode().and(31)]
+        turno.withLock {
             val ahora = reloj()
             val local = try {
                 dao.leer(clave)?.takeIf { ahora - it.fecha in 0 until RETENCION }?.let {

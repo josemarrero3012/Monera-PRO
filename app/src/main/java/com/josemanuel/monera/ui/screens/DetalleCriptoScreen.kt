@@ -223,7 +223,7 @@ private fun graficaPrecio(
         estado is EstadoHistorico.Listo -> estado.serie.combinar(corta)
         else -> return GraficaPrecio(emptyList(), null, cargando = estado !is EstadoHistorico.Error, error = estado is EstadoHistorico.Error)
     }
-    val desde = actualizado - periodo.dias * DIA_MS
+    val desde = periodo.inicio(actualizado)
     // La serie horaria ya asigna la hora de actualización a su última muestra.
     // Reserva ese instante para la cotización real, incluso si la muestra es anterior.
     val puntos = serie.puntos.filter { it.first in desde until actualizado }
@@ -295,6 +295,11 @@ private fun TarjetaPrecio(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        val primero = grafica.puntos.firstOrNull()
+        if (periodo.necesitaHistorico && primero != null && primero.instante > periodo.inicio(actualizado) +
+            (if (periodo == PeriodoGrafica.CINCO_ANOS) 7 else 1) * DIA_MS) {
+            Text("Desde ${formatearInstante(primero.instante, periodo)}", style = EstilosMonera.sub)
         }
         SelectorPeriodo(
             opciones = PeriodoGrafica.etiquetas,

@@ -25,7 +25,7 @@ import com.josemanuel.monera.viewmodel.claveHistorico
 enum class EstadoGrafica {
     /** Hay datos para todo el periodo (o desde la primera operación). */
     LISTA,
-    /** Se está descargando el histórico de 1 mes o 1 año. */
+    /** Se está descargando el histórico del periodo. */
     CARGANDO,
     /** El histórico no se pudo descargar: se muestra solo el tramo con datos. */
     PARCIAL,
@@ -81,27 +81,31 @@ fun calcularGraficaCartera(
     val series = seriesPrecios(ids, monedas, actualizado, historicos, periodo)
     val precioEn: (String, Long) -> Double? = { id, t -> series[id]?.precioEn(t) }
 
-    // Con un periodo largo hacen falta los históricos de todas las criptos: si falta alguno, se espera o se recorta
-    var estado = EstadoGrafica.LISTA
-    var primerDato: Long? = null
-    if (periodo.necesitaHistorico) {
-        val estados = ids.map { historicos[claveHistorico(it, periodo.dias)] }
-        when {
-            estados.any { it == null || it == EstadoHistorico.Cargando } -> estado = EstadoGrafica.CARGANDO
-            estados.any { it == EstadoHistorico.Error } -> {
-                estado = EstadoGrafica.PARCIAL
-                primerDato = series.values.mapNotNull { it.inicio }.maxOrNull()
-            }
-        }
-    }
-    if (estado == EstadoGrafica.CARGANDO) return GraficaCartera(emptyList(), null, estado, false)
+    if (periodo.necesitaHistorico && ids.any {
+            val dato = historicos[claveHistorico(it, periodo.dias)]
+            dato == null || dato == EstadoHistorico.Cargando
+        }) return GraficaCartera(emptyList(), null, EstadoGrafica.CARGANDO, false)
 
-    val desde = inicioPeriodo(periodo, ahora, primera, primerDato)
-    if (desde > ahora) return GraficaCartera(emptyList(), null, EstadoGrafica.SIN_DATOS, false)
+    // Una moneda adquirida recientemente no debe acortar la historia anterior a su compra.
     val operacionesCartera = operaciones + ajustesCartera(stakings)
+    val inicios = operacionesCartera.mapNotNull { op ->
+        Criptomoneda.desdeNombreGuardado(op.nombreCriptomoneda)?.idCoinGecko?.let { it to op.fecha }
+    } + stakings.mapNotNull { s -> s.criptomoneda?.idCoinGecko?.let { it to s.fechaInicio } }
+    val solicitado = inicioPeriodo(periodo, ahora, primera)
+    val primerDato = inicios.maxOfOrNull { (id, fecha) ->
+        val inicio = series[id]?.inicio ?: ahora
+        if (inicio > fecha) inicio else solicitado
+    } ?: solicitado
+    val desde = maxOf(solicitado, primerDato)
+    val estado = if (desde > solicitado + 60_000L) EstadoGrafica.PARCIAL else EstadoGrafica.LISTA
+    if (desde >= ahora) return GraficaCartera(emptyList(), null, EstadoGrafica.PARCIAL, false)
     val puntos = evolucionPatrimonio(
         operacionesCartera, monedas, precioEn, desde, ahora,
-        puntos = if (periodo == PeriodoGrafica.ANO) 150 else 120,
+        puntos = when (periodo) {
+            PeriodoGrafica.CINCO_ANOS -> 262
+            PeriodoGrafica.ANO -> 150
+            else -> 120
+        },
         valorExtra = { t, ultimo -> valorEnStakingEnInstante(stakings, preciosEarn, t, ultimo, actualizado, precioEn) }
     )
     val flujos = flujosDeCaja(operaciones, desde, ahora, precioEn) +
@@ -110,7 +114,7 @@ fun calcularGraficaCartera(
         puntos = puntos,
         desglose = desgloseVariacion(puntos, flujos),
         estado = estado,
-        desdePrimeraOperacion = primera > ahora - periodo.duracion
+        desdePrimeraOperacion = primera > periodo.inicio(ahora)
     )
 }
 

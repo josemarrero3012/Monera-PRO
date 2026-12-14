@@ -21,10 +21,19 @@ El interruptor permite datos móviles por defecto. Desactivarlo limita las consu
 | Mercado en euros y serie de siete días | 1 minuto |
 | Subnets y precio alpha en TAO | 3 minutos |
 | Gráfica de 30 días | 30 minutos |
-| Gráfica de 365 días | 6 horas |
+| Gráficas de 1 y 5 años, tipos de cambio | 6 horas |
 | Precio diario en UTC | 1 minuto para hoy y hasta 365 días para fechas pasadas |
 
 La vigencia se comprueba al solicitar el dato. Las entradas de 365 días o más dejan de usarse. La primera escritura de cada proceso y las siguientes separadas por al menos 24 horas purgan los registros antiguos. No hay un servicio de mantenimiento en segundo plano.
+
+## Divisa e históricos largos
+
+El precio puntual de CoinGecko y su histórico market_chart ya se piden en EUR. En las comprobaciones del listado, sparkline_in_7d contenía los mismos importes en USD al solicitar EUR y USD. Las filas mercado y subnets de Room conservan la serie original en USD. Ambos repositorios la convierten **una sola vez al leer**, también para instalaciones anteriores. No volver a convertir las gráficas largas.
+
+- `HistoricosEur.kt` consulta los cambios diarios USD/EUR de [Frankfurter](https://frankfurter.dev/v1/). Aplica la última publicación de cada fecha UTC con un margen máximo de siete días. La serie semanal usa horas aproximadas porque el listado no entrega marcas de tiempo. Sin cambio utilizable se omite la serie corta y se conserva la cotización puntual.
+- Para cinco años se solicitan 262 muestras semanales por identificador CoinGecko a [DefiLlama](https://coins.llama.fi/chart/coingecko:bitcoin?span=262&period=7d). También se usa esta fuente para 30 y 365 días ante HTTP 401, 403 o 429 de CoinGecko. El proveedor recibe el identificador público del activo y el intervalo. Las cantidades y operaciones se calculan localmente.
+- La ventana de cinco años se calcula restando cinco años de calendario en UTC. El valor 1827 identifica la consulta en caché. Los gráficos sitúan cada muestra por fecha. La cartera se acota por primera operación y cobertura disponible. Las subnets conservan la estimación anterior con el precio actual fuera de su historia semanal y se indica en Cartera.
+- Para ejecutar también la prueba opcional con Bitcoin real, añadir `-Pandroid.testInstrumentationRunnerArguments.redReal=true` al comando de Gradle. Requiere Internet y disponibilidad de los tres servicios.
 
 ## Verificación
 

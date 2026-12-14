@@ -1,6 +1,8 @@
 package com.josemanuel.monera.data.remote
 
 import com.josemanuel.monera.data.SeriePrecios
+import com.josemanuel.monera.data.PeriodoGrafica
+import retrofit2.HttpException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
@@ -20,7 +22,15 @@ class MercadoRepository(private val apiService: CoinGeckoApiService, private val
         val vigencia = if (dias > 90) 6 * 3_600_000L else 1_800_000L
         val resultado = cache.consultar("grafica:$idCoinGecko@$dias", vigencia, GraficaDto::class.java,
             alLeer = { alLeer(it.serie()) }) {
-            val puntos = apiService.obtenerGrafica(idCoinGecko, dias).prices.orEmpty()
+            val fuente = if (dias == PeriodoGrafica.CINCO_ANOS.dias) {
+                cache.historicoAlternativo(idCoinGecko, dias)
+            } else try {
+                apiService.obtenerGrafica(idCoinGecko, dias)
+            } catch (e: HttpException) {
+                if (e.code() !in listOf(401, 403, 429)) throw e
+                cache.historicoAlternativo(idCoinGecko, dias)
+            }
+            val puntos = fuente.prices.orEmpty()
                 .filter { it.size >= 2 && it[0] > 0 && it[1] > 0 && it[1].isFinite() }
             require(puntos.size >= 2)
             GraficaDto(puntos)
@@ -28,13 +38,18 @@ class MercadoRepository(private val apiService: CoinGeckoApiService, private val
         resultado.serie()
     }
 
-    suspend fun obtenerMonedas(alLeer: (Cotizacion<Array<MonedaMercado>>) -> Unit) =
-        cache.consultar("mercado", 60_000L, Array<MonedaMercado>::class.java, alLeer) {
+    suspend fun obtenerMonedas(alLeer: (Cotizacion<Array<MonedaMercado>>) -> Unit): Cotizacion<Array<MonedaMercado>> {
+        val cambio = cache.cambioSemana()
+        fun Cotizacion<Array<MonedaMercado>>.euros() = copy(datos = datos.map {
+            it.copy(evolucion7d = cambio.semana(it.evolucion7d, fecha))
+        }.toTypedArray())
+        return cache.consultar("mercado", 60_000L, Array<MonedaMercado>::class.java, { alLeer(it.euros()) }) {
             val monedas = apiService.obtenerMonedas().map { it.toDomain() }
                 .filter { it.precioActual > 0 && it.precioActual.isFinite() }
             require(monedas.isNotEmpty())
             monedas.toTypedArray()
-        }
+        }.euros()
+    }
 
     suspend fun precioEnFecha(idCoinGecko: String, fecha: Long): Double? {
         val formato = SimpleDateFormat("dd-MM-yyyy", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
