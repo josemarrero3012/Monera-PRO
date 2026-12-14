@@ -29,6 +29,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug testDebugUnitTest --no-daemon > /tmp/gradle.log 2>&1; r=$?
           grep -E "^e: |error:|FAILED|BUILD|tests completed" /tmp/gradle.log | head -80
+          if [ $r -ne 0 ]; then grep -v "^\s*at " /tmp/gradle.log | tail -60; fi
           exit $r
       - if: failure()
         run: |
