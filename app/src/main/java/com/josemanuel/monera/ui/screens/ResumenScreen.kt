@@ -168,7 +168,7 @@ fun ResumenScreen(
                         if (i > 0) Divisor()
                         FilaPar(
                             etiqueta = r.nombre,
-                            valor = privado(eurosConSigno(r.resultado)),
+                            valor = privado(eurosConSigno(r.resultado)) + (r.rentabilidad?.let { " · ${com.josemanuel.monera.ui.components.porcentajeConSigno(it)}" } ?: ""),
                             colorValor = colorCambio(r.resultado),
                             inicio = {
                                 if (r.cripto != null) LogoActivo(r.cripto, 28.dp)
@@ -274,7 +274,7 @@ private fun TarjetaSemana(semana: SemanaCartera, enCurso: Boolean) {
                 CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
             }
             d == null -> Text(
-                if (semana.estado == EstadoGrafica.PARCIAL) "Los precios de esa semana no están disponibles ahora."
+                if (semana.estado == EstadoGrafica.PARCIAL) semana.limitacion ?: "Los precios de esa semana no están disponibles ahora."
                 else "Aún no hay datos de tu cartera para esa semana.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.MotorFinanciero
+import com.josemanuel.monera.data.sumaDecimal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -268,11 +270,11 @@ private fun OpcionCripto(texto: String, elegida: Boolean, logo: Criptomoneda?, o
 @Composable
 fun TarjetaResumen(operaciones: List<OperacionEntity>) {
     val compras = operaciones.filter { !it.esVenta && !it.esSaldoInicial }
-    val ventas = operaciones.filter { it.esVenta }
+    val balance = MotorFinanciero.balance(operaciones)
     val saldos = operaciones.filter { it.esSaldoInicial }
-    val totalCompras = compras.sumOf { it.importeNeto }
-    val totalVentas = ventas.sumOf { it.importeNeto }
-    val netoInvertido = totalCompras - totalVentas
+    val totalCompras = balance.aportado
+    val totalVentas = balance.recuperado
+    val netoInvertido = balance.inversionNeta
 
     TarjetaDestacada {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -305,7 +307,7 @@ fun TarjetaResumen(operaciones: List<OperacionEntity>) {
         if (totalCompras > 0) {
             var abierta by rememberSaveable { mutableStateOf(false) }
             SeccionDesplegable("Reparto de compras", abierta, { abierta = it }) {
-                Text("Importes con comisiones incluidas", style = EstilosMonera.sub)
+                Text("Comisiones incluidas · ${privado(formatearEuros(balance.comisiones))}", style = EstilosMonera.sub)
                 Spacer(Modifier.height(8.dp))
                 BarraReparto(operaciones = compras)
             }
@@ -319,10 +321,10 @@ fun BarraReparto(operaciones: List<OperacionEntity>) {
     val repartos = operaciones
         .filter { !it.esVenta && it.importeEuros > 0 }
         .groupBy { it.nombreCriptomoneda.uppercase() }
-        .mapValues { (_, compras) -> compras.sumOf { it.importeEuros } }
+        .mapValues { (_, compras) -> compras.sumaDecimal { it.importeNeto } }
         .toList()
         .sortedByDescending { it.second }
-    val total = repartos.sumOf { it.second }
+    val total = repartos.sumaDecimal { it.second }
     if (total <= 0) return
 
     Column {
@@ -525,11 +527,11 @@ fun buscarCripto(nombreGuardado: String): Criptomoneda? =
     Criptomoneda.desdeNombreGuardado(nombreGuardado)
 
 fun formatearEuros(importe: Double): String =
-    String.format(Locale.forLanguageTag("es-ES"), "%,.2f €", importe)
+    String.format(Locale.forLanguageTag("es-ES"), "%,.2f €", java.math.BigDecimal.valueOf(importe).setScale(2, java.math.RoundingMode.HALF_EVEN))
 
 fun formatearUnidades(cantidad: Double): String {
     val simbolos = DecimalFormatSymbols(Locale.forLanguageTag("es-ES"))
-    return DecimalFormat("#,##0.######", simbolos).format(cantidad)
+    return DecimalFormat("#,##0.##################", simbolos).format(java.math.BigDecimal.valueOf(cantidad))
 }
 
 fun formatearFecha(fecha: Long): String {

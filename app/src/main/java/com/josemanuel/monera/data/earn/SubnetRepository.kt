@@ -80,7 +80,7 @@ class SubnetRepository(
         val valor = runCatching { respuesta?.result?.takeIf { it.isJsonPrimitive }?.asDouble }.getOrNull() ?: return null
         // El nodo da el precio en rao (milmillonésimas de TAO) por alpha
         val enTao = if (valor > 1_000) valor / 1e9 else valor
-        return enTao.takeIf { it > 0 }
+        return enTao.takeIf { it > 0 && it.isFinite() }
     }
 
     private companion object {

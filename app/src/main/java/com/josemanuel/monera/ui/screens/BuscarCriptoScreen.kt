@@ -256,5 +256,5 @@ fun formatearPrecio(precio: Double): String {
         precio >= 0.01 -> 4
         else -> 8
     }
-    return String.format(Locale.forLanguageTag("es-ES"), "%,.${decimales}f €", precio)
+    return String.format(Locale.forLanguageTag("es-ES"), "%,.${decimales}f €", java.math.BigDecimal.valueOf(precio).setScale(decimales, java.math.RoundingMode.HALF_EVEN))
 }

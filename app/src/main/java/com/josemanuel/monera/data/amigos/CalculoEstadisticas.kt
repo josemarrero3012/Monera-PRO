@@ -1,5 +1,6 @@
 package com.josemanuel.monera.data.amigos
 
+import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.FECHA_DESCONOCIDA
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.Posicion
@@ -14,7 +15,7 @@ const val SEMANAS_RACHA = 16
 /** Reparte 100 entre las posiciones según su valor, en enteros que siempre suman 100. */
 fun calcularComposicion(posiciones: List<Posicion>): List<PorcentajeCripto> {
     val conValor = posiciones.filter { it.cripto != null && it.valor > 0 }
-    val total = conValor.sumOf { it.valor }
+    val total = MotorFinanciero.patrimonio(conValor)
     if (total <= 0) return emptyList()
     val exactos = conValor.map { it.cripto!!.name to it.valor / total * 100 }
     val enteros = exactos.map { it.first to floor(it.second).toInt() }.toMutableList()
@@ -96,11 +97,13 @@ fun calcularRacha(operaciones: List<OperacionEntity>, ahora: Long = System.curre
 
 /** Rendimiento total en %: (valor actual + lo recuperado en ventas − lo invertido) / lo invertido. */
 fun calcularRendimiento(operaciones: List<OperacionEntity>, posiciones: List<Posicion>): Double? {
-    val invertido = operaciones.filter { !it.esVenta }.sumOf { it.importeEuros }
-    if (invertido <= 0) return null
-    val recuperado = operaciones.filter { it.esVenta }.sumOf { it.importeEuros }
-    val valor = posiciones.sumOf { it.valor }
-    return (valor + recuperado - invertido) / invertido * 100
+    val balance = MotorFinanciero.balance(operaciones)
+    if (!balance.baseConocida || operaciones.groupBy { it.nombreCriptomoneda.uppercase() }.values.any {
+            !MotorFinanciero.coste(it).ventasCompletas
+        }) return null
+    val base = MotorFinanciero.suma(balance.aportado, balance.saldosIniciales)
+    val resultado = MotorFinanciero.suma(MotorFinanciero.suma(MotorFinanciero.patrimonio(posiciones), balance.recuperado), -base)
+    return MotorFinanciero.porcentaje(resultado, base)
 }
 
 fun calcularEstadisticas(

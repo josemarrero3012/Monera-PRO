@@ -130,7 +130,9 @@ fun InicioScreen(
     val posiciones = remember(operacionesCartera, monedas) { calcularPosiciones(operacionesCartera, monedas) }
     val activosEarn = stakings.count { it.activo }
     val valorEarn = valorEnStaking(stakings, preciosEarn)
-    val patrimonio = posiciones.sumOf { it.valor } + valorEarn
+    val parcial = stakings.any { it.activo && preciosEarn.precio(it) == null } ||
+        posiciones.any { p -> monedas.none { it.id == p.cripto?.idCoinGecko } }
+    val patrimonio = com.josemanuel.monera.data.MotorFinanciero.patrimonio(posiciones, valorEarn)
 
     var periodo by rememberSaveable { mutableStateOf(PeriodoGrafica.SEMANA) }
     var verDesglose by rememberSaveable { mutableStateOf(false) }
@@ -165,6 +167,7 @@ fun InicioScreen(
             item {
                 TarjetaPatrimonio(
                     patrimonio = patrimonio,
+                    parcial = parcial,
                     estadoMercado = estadoMercado,
                     grafica = grafica,
                     periodo = periodo,
@@ -172,17 +175,11 @@ fun InicioScreen(
                     onDesglose = { verDesglose = true }
                 )
                 AvisoHistorico(ids, periodo, historicos)
-                if (periodo.necesitaHistorico && stakings.any {
-                        it.tipo == com.josemanuel.monera.data.earn.TipoStaking.SUBNET &&
-                            it.fechaInicio < actualizado - PeriodoGrafica.SEMANA.duracion &&
-                            (it.fechaRetiro ?: actualizado) > periodo.inicio(actualizado)
-                    }) {
-                    Text("Earn · Valor estimado de las subnets antes de los últimos 7 días", style = MaterialTheme.typography.bodySmall)
-                }
+
             }
 
             item {
-                TarjetaEarn(activos = activosEarn, valor = valorEarn.takeIf { exito != null }, onClick = onEarnClick)
+                TarjetaEarn(activos = activosEarn, valor = valorEarn.takeIf { exito != null && stakings.none { s -> s.activo && preciosEarn.precio(s) == null } }, onClick = onEarnClick)
             }
 
             item {
@@ -257,6 +254,7 @@ fun IconoPerfil(avatar: Avatar, iniciales: String, onClick: () -> Unit) {
 /** Tarjeta Aurora con el patrimonio, su variación en el periodo, la gráfica y el selector de periodos. */
 @Composable
 private fun TarjetaPatrimonio(
+    parcial: Boolean,
     patrimonio: Double,
     estadoMercado: MercadoUiState,
     grafica: GraficaCartera,
@@ -280,7 +278,7 @@ private fun TarjetaPatrimonio(
                     .clickable(onClickLabel = if (ocultos) "Mostrar importes" else "Ocultar importes", onClick = cambiarOcultos)
                     .heightIn(min = 30.dp)
             ) {
-                Text("Patrimonio total", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.primary)
+                Text(if (parcial) "Valor estimado" else "Patrimonio total", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.primary)
                 Icon(
                     if (ocultos) IconosMonera.OjoTachado else IconosMonera.Ojo,
                     contentDescription = null,
@@ -312,6 +310,7 @@ private fun TarjetaPatrimonio(
                         style = EstilosMonera.sub,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    parcial -> Text("Faltan cotizaciones · valoración parcial", style = EstilosMonera.sub)
                     desglose != null -> LineaCambio(desglose.variacion, desglose.aportacion, desglose.resultado, desglose.rentabilidad, ocultos)
                     else -> Text(textoSinVariacion(grafica.estado), style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -357,7 +356,7 @@ private fun TarjetaPatrimonio(
                     etiqueta = { p -> "${formatearInstante(p.instante, periodo)} · ${formatearEuros(p.valor)}" }
                 )
                 else -> Text(
-                    if (grafica.estado == EstadoGrafica.PARCIAL) "Faltan precios históricos en euros"
+                    if (grafica.estado == EstadoGrafica.PARCIAL) grafica.limitacion ?: "Faltan precios históricos en euros"
                     else "Aquí verás la evolución de tu patrimonio",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -368,7 +367,7 @@ private fun TarjetaPatrimonio(
         // Si el periodo pedido es más largo que los datos que hay, se dice desde cuándo es la gráfica
         val aviso = when {
             grafica.estado == EstadoGrafica.PARCIAL && grafica.puntos.isNotEmpty() ->
-                "Histórico parcial · desde ${formatearInstante(grafica.puntos.first().instante, periodo)}"
+                "${grafica.limitacion ?: "Histórico parcial"} · desde ${formatearInstante(grafica.puntos.first().instante, periodo)}"
             grafica.desdePrimeraOperacion && grafica.puntos.isNotEmpty() ->
                 "Desde tu primera operación · ${formatearInstante(grafica.puntos.first().instante, periodo)}"
             else -> null
@@ -423,7 +422,7 @@ private fun HojaDesglose(
     val d = grafica.desglose ?: return
     val ocultos = LocalImportesOcultos.current
     fun conSigno(v: Double) = if (ocultos) "$OCULTO €" else eurosConSigno(v)
-    HojaInferior(titulo = "Cambio en ${periodo.etiqueta}", onCerrar = onCerrar) {
+    HojaInferior(titulo = if (grafica.estado == EstadoGrafica.PARCIAL) "Desde ${formatearInstante(d.desde, periodo)}" else "Cambio en ${periodo.etiqueta}", onCerrar = onCerrar) {
         Panel(color = colorPanelHoja()) {
             FilaPar("Saldo inicial · ${formatearDiaMes(d.desde)}", privado(formatearEuros(d.inicial)))
             Divisor()
@@ -438,12 +437,22 @@ private fun HojaDesglose(
             FilaPar("Saldo actual", privado(formatearEuros(patrimonio)))
         }
         Text(
-            text = "La aportación neta es lo que has comprado menos lo que has vendido en el periodo (con comisiones). " +
-                "El resultado es lo que ha cambiado tu patrimonio por los precios: no cuenta el dinero nuevo como ganancia.",
+            text = "La aportación neta incluye compras y ventas con comisiones, saldos iniciales y movimientos externos de Earn. El porcentaje pondera cada flujo por el tiempo invertido.",
             style = EstilosMonera.sub,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp)
         )
+        if (grafica.porActivo.isNotEmpty()) {
+            TituloBloque("Resultado por activo", arriba = 4.dp)
+            Panel(color = colorPanelHoja()) {
+                grafica.porActivo.forEachIndexed { i, activo ->
+                    if (i > 0) Divisor()
+                    val porcentaje = activo.rentabilidad?.let { " · ${porcentajeConSigno(it)}" }.orEmpty()
+                    FilaPar(activo.nombre, conSigno(activo.resultado) + porcentaje, colorValor = colorCambio(activo.resultado))
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
         BotonPrincipal("Resumen semanal", onResumen, icono = Icons.AutoMirrored.Filled.ArrowForward, modifier = Modifier.fillMaxWidth())
     }
 }

@@ -1,5 +1,7 @@
 # Monera
 
+[Guía técnica de la fase 2 · Motor financiero y precisión decimal](docs/fase-2/README.md)
+
 [Guía técnica de la fase 1 · Caché local de precios y gráficas](docs/fase-1/README.md)
 
 Estoy desarrollando **Monera**, una aplicación Android de criptomonedas, para PGL. Sirve para registrar las compras y ventas de criptomonedas que hace el usuario, ver su resumen en el perfil y consultar los precios del mercado.

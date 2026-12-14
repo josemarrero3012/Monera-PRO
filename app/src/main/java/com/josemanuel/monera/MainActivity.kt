@@ -649,10 +649,10 @@ fun MoneraApp(
                             // La semana en curso (desde el lunes), con lo aportado separado del resultado
                             val ahora = System.currentTimeMillis()
                             val lunes = inicioSemana(semanaDe(ahora))
-                            val semana = calcularSemanaCartera(listaOperaciones, stakings, preciosEarn, monedas, actualizadoMercado, historicos, lunes, ahora)
+                            val semana = calcularSemanaCartera(listaOperaciones, stakings, preciosEarn, monedas, actualizadoMercado, historicos, lunes, minOf(ahora, actualizadoMercado))
                             app.resumenes.deEstaSemana(
                                 datosSemana(
-                                    listaOperaciones, monedas, estadisticas, amigos, configAmigos, (estadoPerfil as? EstadoPerfil.Listo)?.perfil,
+                                    listaOperaciones, estadisticas, amigos, configAmigos, (estadoPerfil as? EstadoPerfil.Listo)?.perfil,
                                     ahora = ahora, semana = semana, inicio = lunes
                                 )
                             )

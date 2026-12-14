@@ -1,5 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.formatearPorcentaje
+import com.josemanuel.monera.ui.components.privado
+import com.josemanuel.monera.data.earn.resultadoRetiro
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -126,7 +129,11 @@ fun DetalleStakingScreen(
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("Retirado el ${formatearDia(staking.fechaRetiro ?: 0L)}", fontWeight = FontWeight.Bold)
                             staking.cantidadRecibida?.let {
-                                Text("Recibiste ${formatearUnidades(it)} ${staking.criptoCartera?.simbolo.orEmpty()}")
+                                Text("Recibiste " + privado("${formatearUnidades(it)} ${staking.criptoCartera?.simbolo.orEmpty()}", ""))
+                            }
+                            staking.resultadoRetiro()?.let { (unidades, porcentaje) ->
+                                val cambio = porcentaje?.let { " (${formatearPorcentaje(it)})" }.orEmpty()
+                                Text("Resultado · " + privado("${formatearUnidades(unidades)} ${staking.criptoCartera?.simbolo.orEmpty()}", "") + cambio)
                             }
                             Text(if (staking.devueltoACartera) "Volvió a tu cartera" else "No volvió a tu cartera")
                         }
