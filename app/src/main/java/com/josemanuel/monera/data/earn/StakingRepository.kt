@@ -24,6 +24,10 @@ class StakingRepository(
     private val _stakings = MutableStateFlow<List<Staking>>(emptyList())
     val stakings: StateFlow<List<Staking>> = _stakings.asStateFlow()
 
+    /** true cuando ya llegó la lista de la cuenta (las alertas de staking esperan a tenerla). */
+    private val _cargados = MutableStateFlow(false)
+    val cargados: StateFlow<Boolean> = _cargados.asStateFlow()
+
     private val _errores = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
     /**
@@ -45,6 +49,7 @@ class StakingRepository(
         escucha?.remove()
         escucha = null
         _stakings.value = emptyList()
+        _cargados.value = false
         if (nuevo == null) return
 
         escucha = coleccion(nuevo).addSnapshotListener { snap, error ->
@@ -53,6 +58,7 @@ class StakingRepository(
                 return@addSnapshotListener
             }
             _stakings.value = snap.documents.mapNotNull { it.aStaking() }.sortedByDescending { it.fechaInicio }
+            _cargados.value = true
         }
     }
 

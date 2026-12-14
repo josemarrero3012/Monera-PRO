@@ -1,0 +1,112 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "alertas",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "moneda",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "direccion",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "umbralNum",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "alertas",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "moneda",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "direccion",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "umbralNum",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "alertas",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "moneda",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "direccion",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "rearmeNum",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "alertas",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "moneda",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "direccion",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "rearmeNum",
+          "order": "DESCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "dispositivos",
+      "fieldPath": "actualizado",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    }
+  ]
+}

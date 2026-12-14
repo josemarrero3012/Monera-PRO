@@ -23,7 +23,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -118,7 +123,9 @@ fun InicioScreen(
     historicos: Map<String, EstadoHistorico> = emptyMap(),
     onCargarHistoricos: suspend (ids: Set<String>, dias: Int) -> Unit = { _, _ -> },
     verPeso: Boolean = false,
-    onCambiarVerPeso: () -> Unit = {}
+    onCambiarVerPeso: () -> Unit = {},
+    alertasActivas: Int = 0,
+    onAlertasClick: (() -> Unit)? = null
 ) {
     val exito = estadoMercado as? MercadoUiState.Exito
     val monedas = exito?.monedas.orEmpty()
@@ -155,6 +162,7 @@ fun InicioScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         CabeceraPantalla(titulo = "Cartera", onVolver = null, grande = true) {
             BotonIcono(IconosMonera.Historial, "Mis operaciones", onHistorialClick)
+            if (onAlertasClick != null) CampanaAlertas(alertasActivas, onAlertasClick)
             IconoPerfil(avatar = avatar, iniciales = iniciales, onClick = onPerfilClick)
         }
 
@@ -235,6 +243,23 @@ fun InicioScreen(
             },
             onCerrar = { verDesglose = false }
         )
+    }
+}
+
+/** Campana de «Mis alertas» junto al avatar, con el número de alertas activas. */
+@Composable
+private fun CampanaAlertas(activas: Int, onClick: () -> Unit) {
+    val descripcion = if (activas > 0) "Alertas, $activas activas" else "Alertas"
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp).semantics { contentDescription = descripcion }) {
+        BadgedBox(badge = {
+            if (activas > 0) {
+                Badge(containerColor = coloresMonera.botonNaranja, contentColor = coloresMonera.sobreBotonNaranja) {
+                    Text(activas.toString())
+                }
+            }
+        }) {
+            Icon(IconosMonera.Campana, contentDescription = null, modifier = Modifier.size(22.dp))
+        }
     }
 }
 

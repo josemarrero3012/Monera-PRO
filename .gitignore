@@ -14,3 +14,9 @@
 .cxx
 local.properties
 capturas/backup_bd_1242/
+
+# Backend en Python
+__pycache__/
+*.pyc
+backend/functions/venv/
+.pytest_cache/

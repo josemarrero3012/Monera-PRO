@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.BotonPrincipal
+import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.formatearPorcentaje
 import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.data.earn.resultadoRetiro
@@ -59,7 +61,8 @@ fun DetalleStakingScreen(
     onVolver: () -> Unit,
     onRetirar: (fecha: Long, recibida: Double?, devolver: Boolean) -> Unit,
     onEliminar: () -> Unit,
-    onAviso: (Aviso) -> Unit
+    onAviso: (Aviso) -> Unit,
+    onAvisar: (() -> Unit)? = null
 ) {
     var hojaRetirada by rememberSaveable { mutableStateOf(false) }
     var confirmarBorrado by rememberSaveable { mutableStateOf(false) }
@@ -100,6 +103,16 @@ fun DetalleStakingScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+                // Abre «Nueva alerta» con este staking ya elegido
+                if (staking.activo && onAvisar != null) {
+                    BotonPrincipal(
+                        texto = "Avisarme de este precio",
+                        onClick = onAvisar,
+                        icono = IconosMonera.Campana,
+                        secundario = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
+                    )
                 }
                 Spacer16()
                 if (staking.tipo == TipoStaking.SUBNET) {

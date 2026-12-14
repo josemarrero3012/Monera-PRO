@@ -64,6 +64,7 @@ object IconosMonera {
             "M16 2v4", "M8 2v4", "M3 10h18", "M8 14h.01", "M12 14h.01", "M16 14h.01", "M8 18h.01", "M12 18h.01"
         )
     }
+    val Campana: ImageVector by lazy { icono("campana", "M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9", "M13.73 21a2 2 0 0 1-3.46 0") }
     val Info: ImageVector by lazy { icono("info", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0", "M12 16v-4", "M12 8h.01") }
     val Usuarios: ImageVector by lazy {
         icono(

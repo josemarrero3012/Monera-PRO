@@ -96,7 +96,8 @@ fun DetalleCriptoScreen(
     actualizado: Long = System.currentTimeMillis(),
     historicos: Map<String, EstadoHistorico> = emptyMap(),
     onCargarHistorico: suspend (idCoinGecko: String, dias: Int) -> Unit = { _, _ -> },
-    onHistorial: (() -> Unit)? = null
+    onHistorial: (() -> Unit)? = null,
+    onAvisar: (() -> Unit)? = null
 ) {
     val margen = margenPantalla()
     var periodo by rememberSaveable { mutableStateOf(PeriodoGrafica.DIA) }
@@ -144,6 +145,17 @@ fun DetalleCriptoScreen(
                 .padding(horizontal = margen)
         ) {
             TarjetaPrecio(cripto, moneda, periodo, grafica, actualizado, preciosGuardados, onPeriodo = { periodo = it })
+
+            // Abre «Nueva alerta» con esta cripto ya elegida
+            if (onAvisar != null) {
+                BotonPrincipal(
+                    texto = "Avisarme de este precio",
+                    onClick = onAvisar,
+                    icono = IconosMonera.Campana,
+                    secundario = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                )
+            }
 
             AvisoHistorico(listOf(cripto.idCoinGecko), periodo, historicos)
 
