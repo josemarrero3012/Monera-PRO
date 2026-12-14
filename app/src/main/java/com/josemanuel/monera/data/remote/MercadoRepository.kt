@@ -8,65 +8,46 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-class MercadoRepository(private val apiService: CoinGeckoApiService) {
-
-    private val historico = mutableMapOf<String, Double?>()
-
-    /** Gráficas de 30 y 365 días ya descargadas, con la hora en que se pidieron. */
-    private val graficas = mutableMapOf<String, Pair<Long, SeriePrecios>>()
-
-    /** Las peticiones de gráficas van de una en una: la API gratuita limita las llamadas por minuto. */
+class MercadoRepository(private val apiService: CoinGeckoApiService, private val cache: CacheMercado) {
     private val turno = Mutex()
 
-    /**
-     * Precios de una cripto en los últimos [dias] días. Se guardan en memoria: 30 minutos la de un mes
-     * y 6 horas la de un año (es diaria), para no repetir llamadas al cambiar de periodo o de pantalla.
-     */
-    suspend fun grafica(idCoinGecko: String, dias: Int): SeriePrecios = turno.withLock {
-        val clave = "$idCoinGecko@$dias"
-        val vigencia = if (dias > 90) 6 * 60 * 60 * 1000L else 30 * 60 * 1000L
-        graficas[clave]?.let { (cuando, serie) ->
-            if (System.currentTimeMillis() - cuando < vigencia) return@withLock serie
+    suspend fun grafica(
+        idCoinGecko: String, dias: Int, alLeer: (Cotizacion<SeriePrecios>) -> Unit
+    ): Cotizacion<SeriePrecios> = turno.withLock {
+        fun Cotizacion<GraficaDto>.serie() = Cotizacion(
+            SeriePrecios(datos.prices.orEmpty().map { it[0].toLong() to it[1] }), fecha, aviso
+        )
+        val vigencia = if (dias > 90) 6 * 3_600_000L else 1_800_000L
+        val resultado = cache.consultar("grafica:$idCoinGecko@$dias", vigencia, GraficaDto::class.java,
+            alLeer = { alLeer(it.serie()) }) {
+            val puntos = apiService.obtenerGrafica(idCoinGecko, dias).prices.orEmpty()
+                .filter { it.size >= 2 && it[0] > 0 && it[1] > 0 && it[1].isFinite() }
+            require(puntos.size >= 2)
+            GraficaDto(puntos)
         }
-        var serie: SeriePrecios? = null
-        for (intento in 0 until 3) {
-            try {
-                val puntos = apiService.obtenerGrafica(idCoinGecko, dias).prices.orEmpty()
-                    .mapNotNull { p -> if (p.size >= 2) p[0].toLong() to p[1] else null }
-                serie = SeriePrecios(puntos)
-                break
-            } catch (e: Exception) {
-                if (intento == 2) throw e
-                kotlinx.coroutines.delay(2_500L * (intento + 1))
-            }
-        }
-        val resultado = serie ?: SeriePrecios(emptyList())
-        graficas[clave] = System.currentTimeMillis() to resultado
-        resultado
+        resultado.serie()
     }
 
-    suspend fun obtenerMonedas(): List<MonedaMercado> {
-        return apiService.obtenerMonedas().map { it.toDomain() }
-    }
+    suspend fun obtenerMonedas(alLeer: (Cotizacion<Array<MonedaMercado>>) -> Unit) =
+        cache.consultar("mercado", 60_000L, Array<MonedaMercado>::class.java, alLeer) {
+            val monedas = apiService.obtenerMonedas().map { it.toDomain() }
+                .filter { it.precioActual > 0 && it.precioActual.isFinite() }
+            require(monedas.isNotEmpty())
+            monedas.toTypedArray()
+        }
 
-    /** Precio en euros de una cripto un día concreto. Se guarda en memoria para no repetir llamadas. */
     suspend fun precioEnFecha(idCoinGecko: String, fecha: Long): Double? {
-        val dia = SimpleDateFormat("dd-MM-yyyy", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
-            .format(Date(fecha))
-        val clave = "$idCoinGecko@$dia"
-        if (clave in historico) return historico[clave]
-        // La API gratuita limita las llamadas por minuto: si falla, se reintenta con algo de espera
-        var precio: Double? = null
-        for (intento in 0 until 3) {
-            try {
-                precio = apiService.obtenerHistorico(idCoinGecko, dia).datosMercado?.precio?.get("eur")
-                break
-            } catch (e: Exception) {
-                if (intento == 2) throw e
-                kotlinx.coroutines.delay(2_000L * (intento + 1))
-            }
-        }
-        historico[clave] = precio
-        return precio
+        val formato = SimpleDateFormat("dd-MM-yyyy", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+        val dia = formato.format(Date(fecha))
+        val hoy = dia == formato.format(Date())
+        val vigencia = if (hoy) 60_000L else CacheMercado.RETENCION
+        return try {
+            cache.consultar("diario:$idCoinGecko@$dia:$hoy", vigencia, Double::class.javaObjectType) {
+                val precio = apiService.obtenerHistorico(idCoinGecko, dia).datosMercado?.precio?.get("eur")
+                precio?.takeIf { it.isFinite() && it > 0 } ?: throw SinPrecio()
+            }.datos
+        } catch (_: SinPrecio) { null }
     }
+
+    private class SinPrecio : Exception()
 }

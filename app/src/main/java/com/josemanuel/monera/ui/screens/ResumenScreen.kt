@@ -145,13 +145,14 @@ fun ResumenScreen(
             val hasta = minOf(desde + 7 * DIA_MS, actualizado)
             val ids = remember(operaciones, stakings) { idsNecesarios(operaciones, stakings) }
             val periodoPrecios = periodoQueCubre(desde, actualizado)
-            LaunchedEffect(desde, ids) {
+            LaunchedEffect(desde, ids, actualizado / 60_000L) {
                 if (periodoPrecios.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodoPrecios.dias)
             }
             val semana = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta) {
                 calcularSemanaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta)
             }
             TarjetaSemana(semana, enCurso = hasta >= actualizado)
+            AvisoHistorico(ids, periodoPrecios, historicos)
 
             Panel {
                 Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

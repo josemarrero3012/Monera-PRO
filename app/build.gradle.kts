@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    id("com.google.devtools.ksp") version "2.2.10-2.0.2"
 
     //Firebase (necesita app/google-services.json)
     id("com.google.gms.google-services")
@@ -42,6 +43,8 @@ android {
 }
 
 dependencies {
+    implementation("androidx.room:room-runtime:2.8.5")
+    ksp("androidx.room:room-compiler:2.8.5")
     // Firebase Authentication para el inicio de sesión y el registro con correo y contraseña
     // (BoM 34.x: la 35 está compilada con Kotlin 2.4 y el proyecto usa Kotlin 2.2)
     implementation(platform("com.google.firebase:firebase-bom:34.19.0"))

@@ -90,6 +90,7 @@ fun DetalleCriptoScreen(
     siguiendo: Boolean = false,
     onSeguir: (() -> Unit)? = null,
     stakings: List<Staking> = emptyList(),
+    preciosGuardados: Boolean = false,
     actualizado: Long = System.currentTimeMillis(),
     historicos: Map<String, EstadoHistorico> = emptyMap(),
     onCargarHistorico: (idCoinGecko: String, dias: Int) -> Unit = { _, _ -> },
@@ -99,7 +100,7 @@ fun DetalleCriptoScreen(
     var periodo by rememberSaveable { mutableStateOf(PeriodoGrafica.DIA) }
     var estadisticasAbiertas by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(periodo) {
+    LaunchedEffect(periodo, actualizado / 60_000L) {
         if (periodo.necesitaHistorico) onCargarHistorico(cripto.idCoinGecko, periodo.dias)
     }
 
@@ -140,7 +141,9 @@ fun DetalleCriptoScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = margen)
         ) {
-            TarjetaPrecio(cripto, moneda, periodo, grafica, actualizado, onPeriodo = { periodo = it })
+            TarjetaPrecio(cripto, moneda, periodo, grafica, actualizado, preciosGuardados, onPeriodo = { periodo = it })
+
+            AvisoHistorico(listOf(cripto.idCoinGecko), periodo, historicos)
 
             // Tu posición: solo si has operado con esta cripto
             if (propias.isNotEmpty() || unidadesEnEarn > 0) {
@@ -241,6 +244,7 @@ private fun TarjetaPrecio(
     periodo: PeriodoGrafica,
     grafica: GraficaPrecio,
     actualizado: Long,
+    preciosGuardados: Boolean,
     onPeriodo: (PeriodoGrafica) -> Unit
 ) {
     TarjetaDestacada {
@@ -251,7 +255,7 @@ private fun TarjetaPrecio(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f)
             )
-            if (moneda != null) IndicadorActualizado(formatearHora(actualizado))
+            if (moneda != null) IndicadorActualizado(formatearHora(actualizado), activo = !preciosGuardados)
         }
         Text(
             text = moneda?.let { formatearPrecio(it.precioActual) } ?: "—",

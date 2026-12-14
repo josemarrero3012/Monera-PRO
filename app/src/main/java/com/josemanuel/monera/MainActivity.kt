@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import com.josemanuel.monera.ui.screens.fechaMercado
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import com.josemanuel.monera.ui.components.LocalCambiarImportesOcultos
 import com.josemanuel.monera.ui.components.LocalImportesOcultos
@@ -30,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -152,6 +157,7 @@ fun MoneraApp(
     val estadoMercado by mercadoViewModel.uiState.collectAsStateWithLifecycle()
     val monedas = (estadoMercado as? MercadoUiState.Exito)?.monedas.orEmpty()
     val historicos by mercadoViewModel.historicos.collectAsStateWithLifecycle()
+    val avisoMercado = (estadoMercado as? MercadoUiState.Exito)?.aviso
     val actualizadoMercado = (estadoMercado as? MercadoUiState.Exito)?.actualizado ?: System.currentTimeMillis()
     val verPeso by app.preferencias.verPeso.collectAsStateWithLifecycle()
 
@@ -176,16 +182,25 @@ fun MoneraApp(
     val posiciones = remember(listaOperaciones, monedas) { calcularPosiciones(listaOperaciones, monedas) }
     val estadisticas = remember(listaOperaciones, posiciones) { calcularEstadisticas(listaOperaciones, posiciones) }
     val perfilListo = estadoPerfil is EstadoPerfil.Listo
-    LaunchedEffect(estadisticas, configAmigos, configCargada, perfilListo, operacionesCargadas, monedas.isNotEmpty()) {
+    LaunchedEffect(estadisticas, configAmigos, configCargada, perfilListo, operacionesCargadas, monedas.isNotEmpty(), avisoMercado) {
         // Sin precios de mercado los porcentajes serían de coste, no de valor: se espera a tenerlos.
         // Tampoco se publica hasta tener las operaciones de la cuenta, para no subir una cartera vacía al arrancar
-        if (perfilListo && configCargada && operacionesCargadas && (monedas.isNotEmpty() || listaOperaciones.isEmpty())) {
+        if (perfilListo && configCargada && operacionesCargadas && ((monedas.isNotEmpty() && avisoMercado == null) || listaOperaciones.isEmpty())) {
             amigosRepo.publicar(estadisticas)
         }
     }
 
     // Earn: posiciones en staking y precios de las subnets de Bittensor
     val earnViewModel: EarnViewModel = viewModel(factory = EarnViewModelFactory(app.subnets))
+    val avisoEarn by earnViewModel.aviso.collectAsStateWithLifecycle()
+    val ciclo = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    var permitirMovil by remember { mutableStateOf(app.redMercado.permitirMovil) }
+    LaunchedEffect(ciclo, permitirMovil) {
+        ciclo.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            launch { mercadoViewModel.actualizarMientrasVisible() }
+            launch { earnViewModel.actualizarMientrasVisible() }
+        }
+    }
     val stakings by app.staking.stakings.collectAsStateWithLifecycle()
     val subnets by earnViewModel.subnets.collectAsStateWithLifecycle()
     val alphaEnTao by earnViewModel.alphaEnTao.collectAsStateWithLifecycle()
@@ -223,14 +238,7 @@ fun MoneraApp(
     Scaffold(
         modifier = Modifier.fillMaxSize()
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .imePadding(),
-            contentAlignment = Alignment.TopCenter
-        ) {
+        val navegacion: @Composable () -> Unit = {
             NavHost(
                 navController = navController,
                 startDestination = destinoInicial,
@@ -468,6 +476,7 @@ fun MoneraApp(
                             }
                         } } else null,
                         stakings = stakings,
+                        preciosGuardados = avisoMercado != null,
                         actualizado = actualizadoMercado,
                         historicos = historicos,
                         onCargarHistorico = { id, dias -> mercadoViewModel.cargarHistoricos(listOf(id), dias) },
@@ -651,6 +660,12 @@ fun MoneraApp(
                 composable(Ruta.AjustesScreen.path) {
                     val temaActual by app.preferencias.tema.collectAsStateWithLifecycle()
                     AjustesScreen(
+                        cache = app.cacheMercado,
+                        permitirMovil = permitirMovil,
+                        onMovil = {
+                            app.redMercado.permitirMovil = it
+                            permitirMovil = it
+                        },
                         modoOscuro = modoOscuro,
                         onModoOscuroChange = onModoOscuroChange,
                         tema = temaActual,
@@ -698,7 +713,31 @@ fun MoneraApp(
                     }
                 }
             }
-
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Column(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+                if (perfilListo) {
+                    val texto = when {
+                        avisoMercado != null -> "$avisoMercado · Precios del ${fechaMercado(actualizadoMercado)}"
+                        estadoMercado is MercadoUiState.Error -> (estadoMercado as MercadoUiState.Error).mensaje
+                        avisoEarn != null && stakings.any { it.activo && it.tipo == TipoStaking.SUBNET } ->
+                            "Subnets · $avisoEarn"
+                        else -> null
+                    }
+                    if (texto != null) androidx.compose.material3.Text(
+                        texto, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        style = androidx.compose.material3.MaterialTheme.typography.labelMedium
+                    )
+                }
+                navegacion()
+            }
             // Los avisos salen arriba para no tapar nunca los botones flotantes de abajo
             AvisoHost(
                 estado = snackbarHostState,

@@ -1,6 +1,10 @@
 package com.josemanuel.monera
 
 import android.app.Application
+import androidx.room.Room
+import com.josemanuel.monera.data.remote.CacheMercado
+import com.josemanuel.monera.data.remote.MercadoDb
+import com.josemanuel.monera.data.remote.RedMercado
 import com.josemanuel.monera.data.CuentaRepository
 import com.josemanuel.monera.data.OperacionRepository
 import com.josemanuel.monera.data.PerfilRepository
@@ -19,8 +23,14 @@ class MoneraApplication : Application() {
         OperacionRepository()
     }
 
+    val redMercado by lazy { RedMercado(this) }
+    val cacheMercado by lazy {
+        val db = Room.databaseBuilder(this, MercadoDb::class.java, "mercado.db").build()
+        CacheMercado(db.mercado(), redMercado::bloqueo)
+    }
+
     val mercadoRepositorio: MercadoRepository by lazy {
-        MercadoRepository(ApiClient.apiService)
+        MercadoRepository(ApiClient.apiService, cacheMercado)
     }
 
     val preferencias: PreferenciasRepository by lazy {
@@ -50,7 +60,7 @@ class MoneraApplication : Application() {
 
     /** Precios de los tokens alpha de las subnets de Bittensor. */
     val subnets: SubnetRepository by lazy {
-        SubnetRepository(ApiClient.apiService)
+        SubnetRepository(ApiClient.apiService, cacheMercado)
     }
 
     /** Mensajes de contacto con el desarrollador. */

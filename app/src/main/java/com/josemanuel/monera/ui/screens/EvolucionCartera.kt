@@ -97,6 +97,7 @@ fun calcularGraficaCartera(
     if (estado == EstadoGrafica.CARGANDO) return GraficaCartera(emptyList(), null, estado, false)
 
     val desde = inicioPeriodo(periodo, ahora, primera, primerDato)
+    if (desde > ahora) return GraficaCartera(emptyList(), null, EstadoGrafica.SIN_DATOS, false)
     val operacionesCartera = operaciones + ajustesCartera(stakings)
     val puntos = evolucionPatrimonio(
         operacionesCartera, monedas, precioEn, desde, ahora,
