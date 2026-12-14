@@ -1,6 +1,8 @@
 package com.josemanuel.monera.data.earn
 
 import com.google.gson.JsonElement
+import com.josemanuel.monera.data.remote.CacheMercado
+import com.josemanuel.monera.data.remote.Cotizacion
 import com.josemanuel.monera.data.remote.CoinGeckoApiService
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -35,13 +37,20 @@ interface BittensorRpcService {
  */
 class SubnetRepository(
     private val coinGecko: CoinGeckoApiService,
+    private val cache: CacheMercado,
     private val rpc: BittensorRpcService = Retrofit.Builder()
         .baseUrl(NODO_BITTENSOR)
         .addConverterFactory(GsonConverterFactory.create())
         .build()
         .create(BittensorRpcService::class.java)
 ) {
-    suspend fun obtenerSubnets(): List<SubnetMercado> =
+    suspend fun obtenerSubnets(alLeer: (Cotizacion<Array<SubnetMercado>>) -> Unit) =
+        cache.consultar("subnets", 180_000L, Array<SubnetMercado>::class.java, alLeer) {
+            descargarSubnets().filter { it.precio > 0 && it.precio.isFinite() }
+                .also { require(it.isNotEmpty()) }.toTypedArray()
+        }
+
+    private suspend fun descargarSubnets(): List<SubnetMercado> =
         coinGecko.obtenerSubnets().mapNotNull { dto ->
             val netuid = Regex("""^SN(\d+)$""").find(dto.symbol.uppercase())?.groupValues?.get(1)?.toIntOrNull()
                 ?: return@mapNotNull null
@@ -55,8 +64,13 @@ class SubnetRepository(
         }.distinctBy { it.netuid }.sortedBy { it.netuid }
 
     /** Precio de un token alpha en TAO, leído de la red de Bittensor. null si el nodo no responde. */
-    suspend fun precioAlphaEnTao(netuid: Int): Double? {
-        val respuesta = runCatching { rpc.llamar(PeticionRpc("swap_currentAlphaPrice", listOf(netuid))) }.getOrNull()
+    suspend fun precioAlphaEnTao(netuid: Int) =
+        cache.consultar("alpha:$netuid", 180_000L, Double::class.javaObjectType) {
+            requireNotNull(descargarAlpha(netuid))
+        }
+
+    private suspend fun descargarAlpha(netuid: Int): Double? {
+        val respuesta = rpc.llamar(PeticionRpc("swap_currentAlphaPrice", listOf(netuid)))
         val valor = runCatching { respuesta?.result?.takeIf { it.isJsonPrimitive }?.asDouble }.getOrNull() ?: return null
         // El nodo da el precio en rao (milmillonésimas de TAO) por alpha
         val enTao = if (valor > 1_000) valor / 1e9 else valor

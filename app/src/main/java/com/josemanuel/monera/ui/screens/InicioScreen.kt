@@ -137,12 +137,13 @@ fun InicioScreen(
 
     // 1 mes y 1 año necesitan el histórico de cada cripto: se pide al elegir el periodo (queda en caché)
     val ids = remember(operaciones, stakings) { idsNecesarios(operaciones, stakings) }
-    LaunchedEffect(periodo, ids) {
+    LaunchedEffect(periodo, ids, exito?.actualizado) {
         if (periodo.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodo.dias)
     }
-    val grafica = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo) {
+    val grafica = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo, exito?.aviso) {
         when (estadoMercado) {
-            is MercadoUiState.Exito -> calcularGraficaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo)
+            is MercadoUiState.Exito -> calcularGraficaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo,
+                ahora = if (estadoMercado.aviso == null) System.currentTimeMillis() else actualizado)
             is MercadoUiState.Cargando -> GraficaCartera(emptyList(), null, EstadoGrafica.CARGANDO, false)
             is MercadoUiState.Error -> GraficaCartera(emptyList(), null, EstadoGrafica.SIN_DATOS, false)
         }
@@ -170,6 +171,7 @@ fun InicioScreen(
                     onPeriodo = { periodo = it },
                     onDesglose = { verDesglose = true }
                 )
+                AvisoHistorico(ids, periodo, historicos)
             }
 
             item {
@@ -281,7 +283,7 @@ private fun TarjetaPatrimonio(
             }
             Spacer(Modifier.weight(1f))
             when (estadoMercado) {
-                is MercadoUiState.Exito -> IndicadorActualizado(formatearHora(estadoMercado.actualizado))
+                is MercadoUiState.Exito -> IndicadorActualizado(formatearHora(estadoMercado.actualizado), activo = estadoMercado.aviso == null)
                 MercadoUiState.Cargando -> IndicadorActualizado("Actualizando", activo = false)
                 is MercadoUiState.Error -> IndicadorActualizado("Sin conexión", activo = false)
             }
@@ -521,4 +523,13 @@ fun formatearInstante(instante: Long, periodo: PeriodoGrafica): String = when (p
     PeriodoGrafica.DIA -> SimpleDateFormat("HH:mm", ES).format(Date(instante))
     PeriodoGrafica.SEMANA -> SimpleDateFormat("d MMM, HH:mm", ES).format(Date(instante))
     else -> SimpleDateFormat("d MMM yyyy", ES).format(Date(instante))
+}
+
+@Composable
+internal fun AvisoHistorico(ids: Collection<String>, periodo: PeriodoGrafica, historicos: Map<String, EstadoHistorico>) {
+    if (!periodo.necesitaHistorico) return
+    val fecha = ids.mapNotNull {
+        (historicos[com.josemanuel.monera.viewmodel.claveHistorico(it, periodo.dias)] as? EstadoHistorico.Listo)?.copia
+    }.minOrNull() ?: return
+    Text("Histórico guardado el ${fechaMercado(fecha)}", style = MaterialTheme.typography.bodySmall)
 }
