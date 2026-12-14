@@ -98,5 +98,35 @@ service cloud.firestore {
       allow read: if request.auth != null && (request.auth.uid == uid
         || exists(/databases/$(database)/documents/usuarios/$(uid)/amigos/$(request.auth.uid)));
     }
+
+    // ---- Alertas (Fase 3) ----
+
+    // Alertas de precio, cartera y staking: solo las lee y cambia su dueño. El backend (Cloud Functions,
+    // con permisos de administrador) las evalúa y marca como avisadas; la app solo puede activarlas o pausarlas
+    match /usuarios/{uid}/alertas/{alerta} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.tipo in ['PRECIO', 'VARIACION', 'PRECIO_MEDIO', 'CARTERA', 'STAKING']
+        && request.resource.data.direccion in ['ARRIBA', 'ABAJO']
+        && request.resource.data.umbral is string
+        && request.resource.data.umbralNum is number
+        && request.resource.data.unaVez is bool
+        && (request.resource.data.estado in ['ACTIVA', 'PAUSADA']
+            || (resource != null && request.resource.data.estado == resource.data.estado));
+    }
+
+    // Tokens de Firebase Cloud Messaging de cada móvil (el id del documento es el token)
+    match /usuarios/{uid}/dispositivos/{token} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Datos de mercado que prepara el backend: cualquiera con sesión los lee, nadie los escribe desde la app
+    match /mercado/{doc} {
+      allow read: if request.auth != null;
+    }
+    match /historicos/{moneda} {
+      allow read: if request.auth != null;
+    }
+    // sistema/ y avisosDiarios/ son solo del backend: sin reglas, la app no puede leerlos ni escribirlos
   }
 }
