@@ -3,6 +3,12 @@ package com.josemanuel.monera.data.remote
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Network
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.room.*
 import com.google.gson.Gson
 import kotlinx.coroutines.*
@@ -40,12 +46,52 @@ abstract class MercadoDb : RoomDatabase() {
     abstract fun mercado(): MercadoDao
 }
 
+internal class RedBloqueada(val motivo: String) : IOException(motivo)
+
+internal fun mensajeMercado(error: Exception): String = when (error) {
+    is RedBloqueada -> error.motivo
+    is java.net.UnknownHostException -> "No se encontró el servidor de precios (DNS)"
+    is java.net.SocketTimeoutException -> "El servidor de precios tardó demasiado"
+    is HttpException -> when (error.code()) {
+        429 -> "Límite de consultas alcanzado. Espera un momento"
+        in 500..599 -> "Servicio de precios temporalmente indisponible"
+        else -> "El proveedor rechazó la consulta (HTTP ${error.code()})"
+    }
+    is IOException -> "No se pudo contactar con el servidor de precios"
+    else -> "El proveedor no devolvió precios válidos"
+}
+
 class RedMercado(context: Context) {
     private val red = context.getSystemService(ConnectivityManager::class.java)
     private val preferencias = context.getSharedPreferences("red_mercado", Context.MODE_PRIVATE)
     var permitirMovil: Boolean
         get() = preferencias.getBoolean("movil", true)
         set(valor) { preferencias.edit().putBoolean("movil", valor).apply() }
+
+    private data class EstadoRed(val red: Network?, val validada: Boolean, val bloqueo: String?)
+
+    // Leemos la red por defecto fuera del callback. Una variación de señal no reinicia las consultas.
+    fun cambios(): Flow<Unit> = callbackFlow {
+        val observador = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) { trySend(Unit) }
+            override fun onLost(network: Network) { trySend(Unit) }
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) { trySend(Unit) }
+        }
+        try {
+            red.registerDefaultNetworkCallback(observador)
+        } catch (_: RuntimeException) {
+            // Si Android rechaza el registro, se conserva el sondeo periódico.
+            trySend(Unit)
+            close()
+            return@callbackFlow
+        }
+        trySend(Unit)
+        awaitClose { red.unregisterNetworkCallback(observador) }
+    }.conflate().map {
+        val activa = red.activeNetwork
+        val caps = red.getNetworkCapabilities(activa)
+        EstadoRed(activa, caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true, bloqueo())
+    }.distinctUntilChanged().map { Unit }
 
     fun bloqueo(): String? {
         val capacidades = red.getNetworkCapabilities(red.activeNetwork)
@@ -97,18 +143,19 @@ class CacheMercado(
             val impedimento = bloqueo()
             if (local != null && ahora - local.fecha < vigencia)
                 return@withLock local.copy(aviso = impedimento)
-            if (impedimento != null) return@withLock local?.copy(aviso = impedimento) ?: throw IOException(impedimento)
+            if (impedimento != null) return@withLock local?.copy(aviso = impedimento) ?: throw RedBloqueada(impedimento)
             if (local != null) alLeer(local.copy(aviso = "Actualizando"))
             val datos = try {
                 try { descargar() } catch (e: Exception) {
                     if (e !is IOException && !(e is HttpException && e.code() in 500..599)) throw e
                     delay(1500)
-                    bloqueo()?.let { throw IOException(it) }
+                    bloqueo()?.let { throw RedBloqueada(it) }
                     descargar()
                 }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
-                return@withLock local?.copy(aviso = bloqueo() ?: "Sin actualizar") ?: throw e
+                val fallo = bloqueo()?.let { RedBloqueada(it) } ?: e
+                return@withLock local?.copy(aviso = mensajeMercado(fallo)) ?: throw fallo
             }
             val fecha = reloj()
             try {

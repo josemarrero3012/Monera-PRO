@@ -116,7 +116,7 @@ fun InicioScreen(
     onHistorialClick: () -> Unit = {},
     onResumenClick: () -> Unit = {},
     historicos: Map<String, EstadoHistorico> = emptyMap(),
-    onCargarHistoricos: (ids: Set<String>, dias: Int) -> Unit = { _, _ -> },
+    onCargarHistoricos: suspend (ids: Set<String>, dias: Int) -> Unit = { _, _ -> },
     verPeso: Boolean = false,
     onCambiarVerPeso: () -> Unit = {}
 ) {
@@ -137,7 +137,7 @@ fun InicioScreen(
 
     // 1 mes y 1 año necesitan el histórico de cada cripto: se pide al elegir el periodo (queda en caché)
     val ids = remember(operaciones, stakings) { idsNecesarios(operaciones, stakings) }
-    LaunchedEffect(periodo, ids, exito?.actualizado) {
+    LaunchedEffect(periodo, ids, exito?.actualizado, LocalRecarga.current.revision) {
         if (periodo.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodo.dias)
     }
     val grafica = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo, exito?.aviso) {
@@ -292,7 +292,7 @@ private fun TarjetaPatrimonio(
             when (estadoMercado) {
                 is MercadoUiState.Exito -> IndicadorActualizado(formatearHora(estadoMercado.actualizado), activo = estadoMercado.aviso == null)
                 MercadoUiState.Cargando -> IndicadorActualizado("Actualizando", activo = false)
-                is MercadoUiState.Error -> IndicadorActualizado("Sin conexión", activo = false)
+                is MercadoUiState.Error -> Unit
             }
         }
 
@@ -308,7 +308,7 @@ private fun TarjetaPatrimonio(
                 when {
                     estadoMercado is MercadoUiState.Cargando -> Text("Actualizando precios…", style = EstilosMonera.sub)
                     estadoMercado is MercadoUiState.Error -> Text(
-                        "${estadoMercado.mensaje} · valor según tus operaciones",
+                        "Valor estimado según tus operaciones",
                         style = EstilosMonera.sub,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -340,6 +340,13 @@ private fun TarjetaPatrimonio(
                 .height(92.dp)
         ) {
             when {
+                estadoMercado is MercadoUiState.Error -> Text(
+                    "La gráfica aparecerá cuando haya precios disponibles",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 28.dp)
+                )
                 grafica.estado == EstadoGrafica.CARGANDO -> CircularProgressIndicator(
                     strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp)
                 )
@@ -399,6 +406,7 @@ private fun LineaCambio(variacion: Double, aportacion: Double, resultado: Double
 
 private fun textoSinVariacion(estado: EstadoGrafica): String = when (estado) {
     EstadoGrafica.CARGANDO -> "Cargando el histórico…"
+    EstadoGrafica.PARCIAL -> "Datos insuficientes para calcular el resultado"
     EstadoGrafica.SIN_DATOS -> "Registra una operación para ver su evolución"
     else -> "Sin variación en este periodo"
 }
@@ -531,13 +539,4 @@ fun formatearInstante(instante: Long, periodo: PeriodoGrafica): String = when (p
     PeriodoGrafica.DIA -> SimpleDateFormat("HH:mm", ES).format(Date(instante))
     PeriodoGrafica.SEMANA -> SimpleDateFormat("d MMM, HH:mm", ES).format(Date(instante))
     else -> SimpleDateFormat("d MMM yyyy", ES).format(Date(instante))
-}
-
-@Composable
-internal fun AvisoHistorico(ids: Collection<String>, periodo: PeriodoGrafica, historicos: Map<String, EstadoHistorico>) {
-    if (!periodo.necesitaHistorico) return
-    val fecha = ids.mapNotNull {
-        (historicos[com.josemanuel.monera.viewmodel.claveHistorico(it, periodo.dias)] as? EstadoHistorico.Listo)?.copia
-    }.minOrNull() ?: return
-    Text("Histórico guardado el ${fechaMercado(fecha)}", style = MaterialTheme.typography.bodySmall)
 }
