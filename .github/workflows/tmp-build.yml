@@ -26,6 +26,7 @@ jobs:
       - name: Compilar y pruebas unitarias
         shell: bash
         run: |
+          set +e
           chmod +x gradlew
           ./gradlew assembleDebug testDebugUnitTest --no-daemon > /tmp/gradle.log 2>&1; r=$?
           grep -E "^e: |error:|FAILED|BUILD|tests completed" /tmp/gradle.log | head -80
