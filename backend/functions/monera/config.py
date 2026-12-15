@@ -1,6 +1,8 @@
 """Ajustes del backend. Todo lo que limita el gasto está aquí, en un solo sitio."""
 
 REGION = "europe-southwest1"  # Madrid, la misma región que Firestore
+# Cloud Scheduler no está disponible en Madrid: las tareas programadas van a Bélgica (Tier 1, igual de gratis)
+REGION_PROGRAMADAS = "europe-west1"
 
 # Plan Demo de CoinGecko: 10.000 llamadas al mes. Dejamos margen para reintentos.
 COINGECKO_LIMITE_MES = 9_000

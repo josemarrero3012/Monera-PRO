@@ -41,6 +41,7 @@ def _http() -> httpx.Client:
 
 
 @scheduler_fn.on_schedule(schedule="every 5 minutes", timezone="Europe/Madrid", timeout_sec=60,
+                          region=config.REGION_PROGRAMADAS,
                           secrets=[CLAVE_COINGECKO], retry_count=0)
 def actualizar_mercado(evento: scheduler_fn.ScheduledEvent) -> None:
     with _http() as http:
@@ -48,7 +49,8 @@ def actualizar_mercado(evento: scheduler_fn.ScheduledEvent) -> None:
     log.info("actualizar_mercado: %s", resumen)
 
 
-@scheduler_fn.on_schedule(schedule="15 2 * * *", timezone="Europe/Madrid", timeout_sec=120, retry_count=1)
+@scheduler_fn.on_schedule(schedule="15 2 * * *", timezone="Europe/Madrid", timeout_sec=120, retry_count=1,
+                          region=config.REGION_PROGRAMADAS)
 def mantenimiento_diario(evento: scheduler_fn.ScheduledEvent) -> None:
     with _http() as http:
         resumen = servicio.mantenimiento_diario(_repo(), http)
