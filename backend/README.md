@@ -11,8 +11,8 @@ solo hace falta para las alertas: si está parado, la app funciona igual.
 
 | Función | Cuándo | Qué hace |
 |---|---|---|
-| `actualizar_mercado` | cada 5 min | Si hay alertas activas, pide los precios en 1 llamada a CoinGecko, mira qué umbrales se han cruzado y avisa. Las de cartera, cada 15 min. Sin alertas no llama a nadie. |
-| `mantenimiento_diario` | 02:15 (Madrid) | Cierre del día anterior en euros (DefiLlama + Frankfurter), borra tokens de móviles de hace más de 60 días y resume el consumo. |
+| `actualizar_mercado` | cada 5 min (europe-west1) | Si hay alertas activas, pide los precios en 1 llamada a CoinGecko, mira qué umbrales se han cruzado y avisa. Las de cartera, cada 15 min. Sin alertas no llama a nadie. |
+| `mantenimiento_diario` | 02:15 (Madrid), en europe-west1 | Cierre del día anterior en euros (DefiLlama + Frankfurter), borra tokens de móviles de hace más de 60 días y resume el consumo. |
 | `indexar_alerta` | al crear o cambiar una alerta | Mantiene `sistema/umbrales` y `sistema/alertasCartera`, para que cada revisión lea 1 documento en vez de todas las alertas. |
 | `cortar_facturacion` | aviso del presupuesto | Si el gasto pasa de 0 €, desactiva la facturación del proyecto (interruptor de emergencia). |
 
