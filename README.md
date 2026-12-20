@@ -1,5 +1,9 @@
 # Monera
 
+[![Verificación](https://github.com/josemarrero3012/Monera-PRO/actions/workflows/verificacion.yml/badge.svg)](https://github.com/josemarrero3012/Monera-PRO/actions/workflows/verificacion.yml)
+
+[A0 · Verificación reproducible](docs/A0-verificacion.md)
+
 [Guía técnica de la fase 2 · Motor financiero y precisión decimal](docs/fase-2/README.md)
 
 [Guía técnica de la fase 1 · Caché local de precios y gráficas](docs/fase-1/README.md)
@@ -16,30 +20,38 @@ Está hecha en Kotlin con Jetpack Compose y Material 3, siguiendo la arquitectur
 
 ## Qué hace
 
+- **Inicio (Cartera):** patrimonio, evolución y desglose del resultado por activo y periodo.
 - **Mi perfil:** tarjeta de resumen con el reparto de las criptomonedas y estadísticas de las operaciones.
-- **Mercado:** precios en euros de 25 criptomonedas, obtenidos de la API pública de CoinGecko.
+- **Buscar y detalle de cada cripto:** precios en euros de las 43 criptomonedas y sus gráficas, obtenidos de la API pública de CoinGecko.
 - **Mis operaciones:** lista de compras y ventas agrupada por mes, con filtros para ver todas, solo compras o solo ventas.
 - **Nueva operación:** formulario para elegir la criptomoneda, el importe en euros, el precio por unidad y la fecha. La app calcula las unidades.
 - **Detalle:** cada operación se puede consultar y eliminar, con confirmación antes de borrar.
+- **Earn:** posiciones en staking, también en subnets de Bittensor.
+- **Amigos:** solicitudes, perfiles de amigos con los porcentajes que comparten y «¿Y si…?».
+- **Resumen semanal**, **alertas** de precio, cartera y staking con aviso aunque la app esté cerrada, **ajustes**, **privacidad** y **contacto**.
 
-Admite 25 criptomonedas, entre ellas Bitcoin, Ethereum, Solana, XRP, Cardano, Monero y Bittensor (TAO), cada una con su icono oficial. Funciona en móvil y en tablet.
+Admite 43 criptomonedas, entre ellas Bitcoin, Ethereum, Solana, XRP, Cardano, Monero y Bittensor (TAO), cada una con su icono oficial. Funciona en móvil y en tablet.
 
 ## Con qué está hecha
 
 - **Kotlin** y **Jetpack Compose** con **Material 3**.
 - **MVVM:** ViewModels con `StateFlow` y sus Factory.
-- **Cloud Firestore** para guardar las operaciones de cada cuenta (usuarios/{uid}/operaciones), con copia local para usarlas sin conexión.
+- **Firebase Authentication** para la cuenta y **Cloud Firestore** para guardar las operaciones de cada cuenta (usuarios/{uid}/operaciones), con copia local para usarlas sin conexión.
+- **Room** para la caché local de precios y gráficas.
+- **Firebase Cloud Messaging** para los avisos y **Firebase AI Logic** (Gemini) para el resumen semanal.
+- **Backend en Python** con Cloud Functions para revisar las alertas: ver [backend/README.md](backend/README.md).
 - **Retrofit** y **Gson** para leer los precios de CoinGecko.
-- **Navigation Compose** para moverse entre pantallas con la barra inferior.
+- **Navigation Compose** para moverse entre pantallas.
 
 ## Organización
 
 ```text
 app/src/main/java/com/josemanuel/monera/
   data/          Modelo y repositorio de operaciones (Firestore)
-  data/remote/   Servicio de CoinGecko y repositorio del mercado
+  data/remote/   Servicio de CoinGecko, repositorio y caché del mercado
+  data/{amigos,earn,alertas,contacto}/ Datos de cada función
   ui/navigation/ Rutas de la app
-  ui/screens/    Perfil, Mercado, lista, formulario y detalle
+  ui/screens/    Inicio, Buscar, detalle de cripto, operaciones, Earn, Amigos, Alertas, Resumen y Ajustes
   ui/theme/      Colores, tema y tipografía
   viewmodel/     ViewModels y sus Factory
 capturas/        Capturas de la app antes y después del rediseño
@@ -50,10 +62,13 @@ propuesta_ui/    Propuesta del rediseño visual
 ## Probarla
 
 1. Clona el repositorio y ábrelo con Android Studio.
-2. Deja que Gradle sincronice el proyecto.
-3. Ejecútala en un emulador o en un dispositivo con Android 7.0 (API 24) o superior.
+2. Pon tu `app/google-services.json` de Firebase, que no está en Git. Para solo compilar, sirve el ficticio de `.github/ci/google-services-ficticio.json`.
+3. Deja que Gradle sincronice el proyecto.
+4. Ejecútala en un emulador o en un dispositivo con Android 7.0 (API 24) o superior.
 
-La pantalla de Mercado necesita conexión a internet; el resto funciona sin ella.
+Los precios de mercado necesitan conexión a internet la primera vez; después se usan los guardados en caché y el resto funciona sin red.
+
+Para pasar las mismas comprobaciones que el CI (pruebas de Android, del backend y de las reglas de Firestore), consulta [docs/A0-verificacion.md](docs/A0-verificacion.md).
 
 ## Desarrollo y uso de la IA
 
