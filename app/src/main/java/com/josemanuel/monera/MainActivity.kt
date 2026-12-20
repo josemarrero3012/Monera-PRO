@@ -725,14 +725,16 @@ fun MoneraApp(
 
                 composable(Ruta.ResumenScreen.path) {
                     ResumenScreen(
-                        guardados = remember { app.resumenes.guardados() },
+                        guardados = remember(usuarioActual?.uid) { usuarioActual?.uid?.let(app.resumenes::guardados).orEmpty() },
                         amigos = amigos,
-                        generar = {
+                        generar = generar@{
+                            val uid = usuarioActual?.uid ?: return@generar null
                             // La semana en curso (desde el lunes), con lo aportado separado del resultado
                             val ahora = System.currentTimeMillis()
                             val lunes = inicioSemana(semanaDe(ahora))
                             val semana = calcularSemanaCartera(listaOperaciones, stakings, preciosEarn, monedas, actualizadoMercado, historicos, lunes, minOf(ahora, actualizadoMercado))
                             app.resumenes.deEstaSemana(
+                                uid,
                                 datosSemana(
                                     listaOperaciones, estadisticas, amigos, configAmigos, (estadoPerfil as? EstadoPerfil.Listo)?.perfil,
                                     ahora = ahora, semana = semana, inicio = lunes
