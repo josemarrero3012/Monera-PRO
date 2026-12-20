@@ -54,3 +54,60 @@ fun rendimientoTotal(
     val resultado = MotorFinanciero.suma(MotorFinanciero.suma(MotorFinanciero.patrimonio(posiciones), balance.recuperado), -base)
     return MotorFinanciero.porcentaje(resultado, base)
 }
+
+/**
+ * Algo que es tuyo pero no está disponible en la cartera porque está en Earn (staking).
+ * [precio] es null si aún no se conoce: entonces no suma nada y la valoración queda parcial (un precio ausente no es cero).
+ */
+data class ActivoEarn(
+    val clave: String,
+    val unidades: Double,
+    val precio: Double?
+) {
+    val valor: Double? get() = precio?.let { MotorFinanciero.producto(unidades, it) }
+}
+
+/** SIN_ACTIVOS: no hay nada que valorar. COMPLETA: todo con precio de mercado. PARCIAL: falta el precio de algo. */
+enum class EstadoValoracion { SIN_ACTIVOS, COMPLETA, PARCIAL }
+
+/**
+ * La valoración de toda la cartera en un instante: lo disponible, lo que está en Earn y lo que no se ha podido valorar.
+ * Cartera, Earn y Alertas usan esta misma cuenta, para que el total sea el mismo en todas partes.
+ */
+data class ValoracionCartera(
+    val disponibles: List<PosicionValorada>,
+    val earn: List<ActivoEarn>
+) {
+    val valorDisponible: Double = MotorFinanciero.patrimonio(disponibles)
+
+    /** Solo lo que tiene precio: lo que no lo tiene aparece en [faltantes]. */
+    val valorEarn: Double = earn.sumaDecimal { it.valor ?: 0.0 }
+
+    val total: Double = MotorFinanciero.patrimonio(disponibles, valorEarn)
+
+    /** Activos sin precio de mercado: en Earn no suman; en la cartera se estiman con el precio de la última operación. */
+    val faltantes: List<String> =
+        disponibles.filter { !it.precioDeMercado }.map { it.clave } + earn.filter { it.precio == null }.map { it.clave }
+
+    val estado: EstadoValoracion = when {
+        disponibles.isEmpty() && earn.isEmpty() -> EstadoValoracion.SIN_ACTIVOS
+        faltantes.isNotEmpty() -> EstadoValoracion.PARCIAL
+        else -> EstadoValoracion.COMPLETA
+    }
+
+    val earnCompleto: Boolean get() = earn.all { it.precio != null }
+
+    /** Todo lo que tienes está en Earn: no hay que invitar a «tu primera compra». */
+    val soloEarn: Boolean get() = disponibles.isEmpty() && earn.isNotEmpty()
+}
+
+/**
+ * Valora la cartera: las operaciones (con los movimientos de Earn ya incluidos) dan lo disponible y [earn],
+ * lo que está en staking. Un activo que pasa entero a Earn sale de lo disponible y se cuenta una sola vez.
+ */
+fun valorarCartera(
+    operaciones: List<OperacionEntity>,
+    claveDe: (OperacionEntity) -> String,
+    precioMercado: (clave: String) -> Double?,
+    earn: List<ActivoEarn>
+): ValoracionCartera = ValoracionCartera(valorarPosiciones(operaciones, claveDe, precioMercado), earn)

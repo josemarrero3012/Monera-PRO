@@ -34,17 +34,30 @@ class Repositorio(Protocol):
     def guardar_cierres(self, fecha: str, precios: dict[str, str]) -> None: ...
 
 
+def _subnets_respaldo(umbrales: dict[str, dict], cartera: list[al.Alerta]) -> dict[str, int]:
+    """Monedas que, si CoinGecko no las devuelve, se valoran leyendo la cadena: id -> número de subnet.
+    Las de las alertas de staking (con netuid) y las de cartera sin id de CoinGecko, que la app manda como «subnet-51»."""
+    respaldo = {moneda: int(r["netuid"]) for moneda, r in umbrales.items() if r.get("netuid") is not None}
+    for alerta in cartera:
+        for moneda in alerta.posiciones:
+            numero = moneda.removeprefix("subnet-")
+            if moneda.startswith("subnet-") and numero.isdigit():
+                respaldo.setdefault(moneda, int(numero))
+    return respaldo
+
+
 def _ids_a_consultar(umbrales: dict[str, dict], cartera: list[al.Alerta]) -> set[str]:
     ids = set(umbrales)
     for alerta in cartera:
         ids |= set(alerta.posiciones)
-    if any(resumen.get("netuid") is not None for resumen in umbrales.values()):
+    if _subnets_respaldo(umbrales, cartera):
         ids.add(config.ID_TAO)  # Para convertir a euros el precio alpha del respaldo
     return ids
 
 
 def obtener_precios(repo: Repositorio, http: httpx.Client, ids: set[str], umbrales: dict[str, dict],
-                    clave: str | None, ahora: datetime, ejecucion: int, dormir=None) -> dict[str, Decimal] | None:
+                    clave: str | None, ahora: datetime, ejecucion: int, dormir=None,
+                    cartera: list[al.Alerta] = ()) -> dict[str, Decimal] | None:
     """Precios en euros de las monedas pedidas, respetando la cuota. None si hoy no toca llamar."""
     extra = {"dormir": dormir} if dormir else {}
     estado = repo.leer_consumo()
@@ -64,12 +77,11 @@ def obtener_precios(repo: Repositorio, http: httpx.Client, ids: set[str], umbral
 
     # Respaldo para subnets que CoinGecko no devuelve: precio alpha en TAO × TAO/EUR
     tao = precios.get(config.ID_TAO)
-    for moneda, resumen in umbrales.items():
-        netuid = resumen.get("netuid")
-        if moneda in precios or netuid is None or tao is None or consumo.proveedor_pausado(estado, "bittensor", ahora):
+    for moneda, netuid in _subnets_respaldo(umbrales, list(cartera)).items():
+        if moneda in precios or tao is None or consumo.proveedor_pausado(estado, "bittensor", ahora):
             continue
         try:
-            alpha = proveedores.alpha_en_tao(http, int(netuid), **extra)
+            alpha = proveedores.alpha_en_tao(http, netuid, **extra)
             cambios |= consumo.anotar_resultado(estado, "bittensor", True, ahora)
         except proveedores.ErrorProveedor as e:
             log.error("Nodo de Bittensor falló para SN%s: %s", netuid, e)
@@ -92,7 +104,7 @@ def actualizar_mercado(repo: Repositorio, http: httpx.Client, notificar: Notific
     if not ids:
         return {"resultado": "sin alertas: no se llama a CoinGecko"}
 
-    precios = obtener_precios(repo, http, ids, umbrales, clave, ahora, ejecucion, dormir)
+    precios = obtener_precios(repo, http, ids, umbrales, clave, ahora, ejecucion, dormir, cartera)
     if precios is None:
         return {"resultado": "sin precios en esta ejecución"}
     repo.guardar_precios({m: str(p) for m, p in precios.items()}, ahora)

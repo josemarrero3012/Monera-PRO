@@ -111,6 +111,25 @@ def test_alerta_de_cartera_cada_15_minutos(repo):
     assert repo.cartera == {}  # Avisada: sale del índice
 
 
+def test_cartera_con_subnet_sin_coingecko_se_valora_por_la_cadena(repo):
+    # 900 € en bitcoin + 200 € en una subnet que solo se valora por la cadena: vale 1.100 €, no 900 €
+    repo.poner_alerta("u1", "c1", {"tipo": "CARTERA", "direccion": "ABAJO", "umbral": "1000",
+                                   "posiciones": {"bitcoin": "0.01", "subnet-51": "20"}})
+    prov = Proveedores({"bitcoin": 90000, "bittensor": 100}, alpha_rao=100_000_000)  # 0,1 TAO × 100 € = 10 €
+    buzon = Buzon()
+    servicio.actualizar_mercado(repo, prov.cliente(), buzon, None, CARTERA, sin_espera)
+    assert Decimal(repo.precios["subnet-51"]) == Decimal("10")
+    assert buzon.enviados == []
+
+
+def test_cartera_con_algo_sin_cotizacion_no_se_evalua(repo):
+    repo.poner_alerta("u1", "c1", {"tipo": "CARTERA", "direccion": "ABAJO", "umbral": "1000",
+                                   "posiciones": {"bitcoin": "0.01", "sin-cotizacion-xyz": "5"}})
+    buzon = Buzon()
+    servicio.actualizar_mercado(repo, Proveedores({"bitcoin": 90000}).cliente(), buzon, None, CARTERA, sin_espera)
+    assert buzon.enviados == []
+
+
 def test_reintenta_ante_429_y_corta_tras_fallos(repo):
     repo.poner_alerta("u1", "a1", {"tipo": "PRECIO", "direccion": "ARRIBA", "umbral": "60000", "moneda": "bitcoin"})
     prov = Proveedores({"bitcoin": 1}, fallos_coingecko=2)
