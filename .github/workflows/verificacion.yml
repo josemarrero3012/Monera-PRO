@@ -1,0 +1,98 @@
+# A0 del plan maestro: verificación reproducible sin tocar producción.
+# Compila Android (debug y release) con un google-services.json ficticio, pasa las pruebas
+# unitarias de la app y del backend (Python 3.12) y prueba firestore.rules en el emulador.
+name: Verificación
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verificacion-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android · pruebas unitarias y compilación
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # gradle/gradle-daemon-jvm.properties pide JDK 25 para el daemon de Gradle
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: google-services.json ficticio (sin claves reales)
+        run: cp .github/ci/google-services-ficticio.json app/google-services.json
+
+      - name: Pruebas unitarias
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Compilar debug y release
+        run: ./gradlew assembleDebug assembleRelease --stacktrace
+
+      - name: Informes de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informes-android
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
+
+  backend:
+    name: Backend · Python 3.12
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            backend/functions/requirements.txt
+            backend/tests/requirements.txt
+
+      - name: Dependencias
+        run: pip install -r backend/functions/requirements.txt -r backend/tests/requirements.txt
+
+      - name: Pruebas
+        working-directory: backend
+        run: python -m pytest -q
+
+  reglas:
+    name: Reglas de Firestore · emulador
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend/tests/rules
+    steps:
+      - uses: actions/checkout@v4
+
+      # firebase-tools 16 necesita Java 25 para el emulador
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/tests/rules/package-lock.json
+
+      - name: Dependencias
+        run: npm ci
+
+      - name: Pruebas de reglas
+        run: npm test
