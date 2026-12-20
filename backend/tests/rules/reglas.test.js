@@ -8,9 +8,8 @@
 //   carla · otra cuenta con sesión, sin relación con ana
 //   sin sesión
 //
-// Las pruebas marcadas «Comportamiento actual» fijan lo que hacen hoy las reglas aunque el plan
-// proponga cambiarlo (paquete A2). Si una de ellas falla tras cambiar las reglas, es la señal de
-// actualizar la prueba a la nueva política, no de deshacer el cambio.
+// Política del paquete A2: la ficha pública (usuarios/{uid}) solo tiene nombre, usuario y avatar;
+// lo privado del perfil va en usuarios/{uid}/privado, y «Privado» oculta las estadísticas a los amigos.
 
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, it } from 'node:test';
@@ -23,6 +22,7 @@ import {
 import {
   Bytes,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   setDoc,
@@ -78,7 +78,8 @@ beforeEach(async () => {
   await entorno.clearFirestore();
   await entorno.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, 'usuarios/ana'), { nombre: 'Ana', usuario: 'ana_demo', email: 'ana@ejemplo.invalid' });
+    await setDoc(doc(db, 'usuarios/ana'), { nombre: 'Ana', apellidos: 'Demo', usuario: 'ana_demo', avatar: null });
+    await setDoc(doc(db, 'usuarios/ana/privado/perfil'), { moneda: 'EUR', experiencia: 'media', objetivo: 'CENTINELA-objetivo' });
     await setDoc(doc(db, 'usuarios/ana/operaciones/1'), operacion);
     await setDoc(doc(db, 'usuarios/ana/staking/1'), staking);
     await setDoc(doc(db, 'usuarios/ana/alertas/1'), alerta);
@@ -152,11 +153,32 @@ describe('Perfil, foto y nombre de usuario', () => {
     await assertFails(updateDoc(doc(carla(), 'usuarios/ana'), { nombre: 'Otra' }));
   });
 
-  it('Comportamiento actual (A2): cualquier cuenta con sesión lee el perfil completo', async () => {
-    const lectura = await assertSucceeds(getDoc(doc(carla(), 'usuarios/ana')));
-    // Hoy el documento entero, con todos sus campos, llega a una cuenta sin relación con ana
-    if (lectura.get('email') !== 'ana@ejemplo.invalid') throw new Error('Se esperaba leer el perfil completo');
+  it('la ficha pública mínima la lee cualquier cuenta con sesión (para buscar por usuario)', async () => {
+    await assertSucceeds(getDoc(doc(carla(), 'usuarios/ana')));
     await assertFails(getDoc(doc(anonimo(), 'usuarios/ana')));
+  });
+
+  it('la ficha pública no admite campos privados ni desconocidos', async () => {
+    const ficha = { nombre: 'Ana', apellidos: 'Demo', usuario: 'ana_demo', avatar: 'cima', avatarColor: 'a', avatarFondo: 'b' };
+    await assertSucceeds(setDoc(doc(ana(), 'usuarios/ana'), ficha));
+    await assertFails(setDoc(doc(ana(), 'usuarios/ana'), { ...ficha, objetivo: 'jubilarme' }));
+    await assertFails(setDoc(doc(ana(), 'usuarios/ana'), { ...ficha, email: 'ana@ejemplo.invalid' }));
+    await assertFails(updateDoc(doc(ana(), 'usuarios/ana'), { moneda: 'EUR' }));
+  });
+
+  it('una ficha antigua con campos privados se puede limpiar borrándolos', async () => {
+    await entorno.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'usuarios/ana'), { nombre: 'Ana', usuario: 'ana_demo', moneda: 'EUR', objetivo: 'x' }));
+    await assertSucceeds(updateDoc(doc(ana(), 'usuarios/ana'), { moneda: deleteField(), objetivo: deleteField() }));
+  });
+
+  it('los datos privados del perfil solo los lee y escribe su dueña', async () => {
+    await assertSucceeds(getDoc(doc(ana(), 'usuarios/ana/privado/perfil')));
+    await assertFails(getDoc(doc(berto(), 'usuarios/ana/privado/perfil')));
+    await assertFails(getDoc(doc(carla(), 'usuarios/ana/privado/perfil')));
+    await assertFails(getDoc(doc(anonimo(), 'usuarios/ana/privado/perfil')));
+    await assertFails(setDoc(doc(carla(), 'usuarios/ana/privado/perfil'), { objetivo: 'otro' }));
+    await assertSucceeds(setDoc(doc(ana(), 'usuarios/ana/privado/perfil'), { objetivo: 'otro' }));
   });
 
   it('la foto de perfil: bytes de menos de 100 KB y solo la sube su dueña', async () => {
@@ -188,6 +210,25 @@ describe('Amigos y lo que se comparte', () => {
     await assertSucceeds(getDoc(doc(berto(), 'estadisticas/ana')));
     await assertFails(getDoc(doc(carla(), 'estadisticas/ana')));
     await assertFails(getDoc(doc(anonimo(), 'estadisticas/ana')));
+  });
+
+  it('con «Privado» el amigo no las lee, aunque quede algo de antes', async () => {
+    await entorno.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'estadisticas/ana'), { nivel: 'privado', reparto: { bitcoin: 100 } }));
+    await assertFails(getDoc(doc(berto(), 'estadisticas/ana')));
+    await assertSucceeds(getDoc(doc(ana(), 'estadisticas/ana')));
+  });
+
+  it('un amigo que aún no ha publicado nada se puede leer sin error', async () => {
+    await assertSucceeds(getDoc(doc(ana(), 'estadisticas/berto')));
+  });
+
+  it('la retirada al pasar a «Privado» borra campos y deja el nivel', async () => {
+    await assertSucceeds(setDoc(doc(ana(), 'estadisticas/ana'),
+      { reparto: deleteField(), nivel: 'privado' }, { merge: true }));
+    const leida = await getDoc(doc(ana(), 'estadisticas/ana'));
+    if (leida.get('reparto') !== undefined || leida.get('nivel') !== 'privado') throw new Error('No se retiró');
+    await assertFails(getDoc(doc(berto(), 'estadisticas/ana')));
   });
 
   it('solo la dueña escribe sus estadísticas', async () => {

@@ -5,10 +5,19 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Perfil público: lo puede leer cualquier usuario con sesión, pero solo lo cambia su dueño
+    // Ficha pública: cualquier usuario con sesión la lee (para buscarte por tu usuario) y solo la cambia su dueño.
+    // Solo admite los campos públicos: las reglas no pueden ocultar campos al leer, así que lo privado va aparte
     match /usuarios/{uid} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+          ['nombre', 'apellidos', 'usuario', 'avatar', 'avatarColor', 'avatarFondo', 'actualizado']);
+    }
+
+    // Datos privados del perfil (moneda, experiencia y objetivo): solo su dueño
+    match /usuarios/{uid}/privado/{doc} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
     // Foto de perfil, ya recortada y comprimida (menos de 100 KB)
@@ -92,11 +101,13 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Lo que compartes con tus amigos (solo porcentajes, nunca euros). Solo lo leen tus amigos
+    // Lo que compartes con tus amigos (solo porcentajes, nunca euros). Solo lo leen tus amigos,
+    // y no lo leen si has elegido «Privado», aunque quede algo de una publicación anterior
     match /estadisticas/{uid} {
       allow write: if request.auth != null && request.auth.uid == uid;
       allow read: if request.auth != null && (request.auth.uid == uid
-        || exists(/databases/$(database)/documents/usuarios/$(uid)/amigos/$(request.auth.uid)));
+        || (exists(/databases/$(database)/documents/usuarios/$(uid)/amigos/$(request.auth.uid))
+            && (resource == null || resource.data.get('nivel', 'visible') != 'privado')));
     }
 
     // ---- Alertas (Fase 3) ----
