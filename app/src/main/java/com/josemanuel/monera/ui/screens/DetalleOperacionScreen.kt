@@ -53,10 +53,10 @@ import com.josemanuel.monera.viewmodel.DetalleUiState
 
 @Composable
 fun DetalleOperacionScreen(
-    operacionId: Int,
+    operacionId: String,
     viewModel: DetalleOperacionViewModel,
     onVolver: () -> Unit,
-    onEditar: (Int) -> Unit
+    onEditar: (String) -> Unit
 ) {
     LaunchedEffect(operacionId) { viewModel.cargarDetalle(operacionId) }
 

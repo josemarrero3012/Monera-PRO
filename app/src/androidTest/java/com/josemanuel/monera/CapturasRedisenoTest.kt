@@ -84,7 +84,7 @@ class CapturasRedisenoTest {
     )
 
     private fun op(id: Int, c: Criptomoneda, importe: Double, precio: Double, fecha: Long, venta: Boolean = false, comision: Double = 0.0, nota: String? = null) =
-        OperacionEntity(id, c.name, importe, precio, fecha, venta, importe / precio, comisionEuros = comision, nota = nota)
+        OperacionEntity(id.toString(), c.name, importe, precio, fecha, venta, importe / precio, comisionEuros = comision, nota = nota)
 
     private val stakings = listOf(
         Staking(id = "s1", tipo = TipoStaking.NORMAL, cripto = Criptomoneda.SOLANA.name, cantidad = 1.5, plataforma = "Phantom", fechaInicio = ahora - 1 * dia, salidaCartera = 1.5)

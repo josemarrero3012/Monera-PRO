@@ -16,7 +16,7 @@ class MotorFinancieroTest {
     private val btc = MonedaMercado("bitcoin", "BTC", "Bitcoin", "", 100.0, 0.0, evolucion7d = List(168) { 100.0 })
     private val monedas = listOf(btc)
     private val precios = PreciosEarn(monedas)
-    private val compra = OperacionEntity(1, "BITCOIN", 100.0, 100.0, inicio, false, 1.0)
+    private val compra = OperacionEntity("1", "BITCOIN", 100.0, 100.0, inicio, false, 1.0)
     private val stake = Staking(tipo = TipoStaking.NORMAL, cripto = "BITCOIN", cantidad = 0.3,
         fechaInicio = inicio + DIA_MS, salidaCartera = 0.3)
 

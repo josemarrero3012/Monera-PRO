@@ -26,7 +26,7 @@ sealed class Ruta(val path: String) {
             if (cripto == null) "formulario" else "formulario?cripto=$cripto"
 
         /** El mismo formulario, relleno con una operación para editarla. */
-        fun rutaEditar(id: Int) = "formulario?editar=$id"
+        fun rutaEditar(id: String) = "formulario?editar=$id"
     }
 
     object PerfilScreen : Ruta("perfil")
@@ -44,7 +44,7 @@ sealed class Ruta(val path: String) {
     }
 
     object DetalleScreen : Ruta("detalle/{operacionId}") {
-        fun crearRuta(operacionId: Int) = "detalle/$operacionId"
+        fun crearRuta(operacionId: String) = "detalle/$operacionId"
     }
 
     object AmigosScreen : Ruta("amigos?pestana={pestana}") {

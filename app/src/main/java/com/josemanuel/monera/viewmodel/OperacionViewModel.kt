@@ -60,7 +60,7 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
     val carga: StateFlow<EstadoCarga> = repositorio.carga
 
     /** Operaciones pendientes de subir o rechazadas, por id. */
-    val estados: StateFlow<Map<Int, EstadoSync>> = repositorio.estados
+    val estados: StateFlow<Map<String, EstadoSync>> = repositorio.estados
 
     /** Cambios que el servidor no aceptó, con lo que escribió el usuario. */
     val rechazados: StateFlow<List<CambioOperacion>> = repositorio.rechazados
@@ -85,7 +85,7 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
         }
     }
 
-    fun abrirDetalle(id: Int): Flow<OperacionEntity?> {
+    fun abrirDetalle(id: String): Flow<OperacionEntity?> {
         return repositorio.abrirDetalle(id)
     }
 }

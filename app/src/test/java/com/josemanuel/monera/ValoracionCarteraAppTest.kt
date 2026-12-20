@@ -26,7 +26,7 @@ import java.math.BigDecimal
 class ValoracionCarteraAppTest {
 
     private val btc = MonedaMercado("bitcoin", "BTC", "Bitcoin", "", 90000.0, 0.0)
-    private val compraBtc = OperacionEntity(1, "BITCOIN", 900.0, 90000.0, 1L, false, 0.01)
+    private val compraBtc = OperacionEntity("1", "BITCOIN", 900.0, 90000.0, 1L, false, 0.01)
     private val subnetSinId = Staking(id = "s1", tipo = TipoStaking.SUBNET, netuid = 51, cantidad = 20.0, fechaInicio = 2L)
     private val alertaCartera = Alerta(tipo = TipoAlerta.CARTERA, direccion = DireccionAlerta.ABAJO, umbral = BigDecimal("1000"))
 
@@ -54,7 +54,7 @@ class ValoracionCarteraAppTest {
 
     @Test
     fun algoSinCotizacionImpideVigilarLaCartera() {
-        val rara = OperacionEntity(2, "MONEDA_RARA", 10.0, 1.0, 3L, false, 10.0)
+        val rara = OperacionEntity("2", "MONEDA_RARA", 10.0, 1.0, 3L, false, 10.0)
         val datos = DatosAlertas(listOf(compraBtc, rara), emptyList(), PreciosEarn(monedas = listOf(btc)))
         assertFalse(datos.servidorPuedeValorarla)
     }

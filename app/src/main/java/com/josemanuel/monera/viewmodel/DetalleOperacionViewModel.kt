@@ -21,7 +21,7 @@ class DetalleOperacionViewModel(private val repositorio: OperacionRepository) : 
 
     val uiState: StateFlow<DetalleUiState> = _uiState.asStateFlow()
 
-    fun cargarDetalle(operacionId: Int) {
+    fun cargarDetalle(operacionId: String) {
         viewModelScope.launch {
             _uiState.value = DetalleUiState.Cargando
 

@@ -60,7 +60,7 @@ sealed interface Revision {
  */
 fun revisar(
     entrada: EntradaOperacion,
-    id: Int,
+    id: String,
     ahora: Long,
     finDeHoy: Long,
     original: OperacionEntity? = null,
@@ -100,7 +100,9 @@ fun revisar(
                 totalUnidades = unidades,
                 esSaldoInicial = true,
                 precioMedioConocido = entrada.precio != null,
-                nota = nota
+                nota = nota,
+                revision = original?.revision ?: 0,
+                creada = original?.creada ?: ahora
             )
         }
         if (!operacion.importeEuros.isFinite()) return Revision.Errores(listOf("Revisa la cantidad y el precio medio"))
@@ -143,7 +145,9 @@ fun revisar(
         esVenta = esVenta,
         totalUnidades = unidades,
         comisionEuros = comision,
-        nota = nota
+        nota = nota,
+        revision = original?.revision ?: 0,
+        creada = original?.creada ?: ahora
     )
     return Revision.Lista(BorradorOperacion(operacion, avisos))
 }

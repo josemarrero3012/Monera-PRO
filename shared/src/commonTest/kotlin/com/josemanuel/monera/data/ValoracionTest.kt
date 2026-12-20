@@ -12,7 +12,7 @@ class ValoracionTest {
     private fun op(
         id: Int, cripto: String, importe: Double, precio: Double, unidades: Double,
         fecha: Long = id.toLong(), venta: Boolean = false, comision: Double = 0.0
-    ) = OperacionEntity(id, cripto, importe, precio, fecha, venta, unidades, comisionEuros = comision)
+    ) = OperacionEntity(id.toString(), cripto, importe, precio, fecha, venta, unidades, comisionEuros = comision)
 
     @Test
     fun los_decimales_no_arrastran_errores_de_coma_flotante() {

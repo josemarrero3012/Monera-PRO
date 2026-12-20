@@ -9,11 +9,11 @@ import kotlin.test.assertTrue
 class ValoracionCarteraTest {
 
     private fun compra(id: Int, cripto: String, importe: Double, precio: Double, unidades: Double) =
-        OperacionEntity(id, cripto, importe, precio, id.toLong(), false, unidades)
+        OperacionEntity(id.toString(), cripto, importe, precio, id.toLong(), false, unidades)
 
     /** Movimiento sin precio que generan los stakings: sale de la cartera hacia Earn. */
     private fun aEarn(id: Int, cripto: String, unidades: Double) =
-        OperacionEntity(id, cripto, 0.0, 0.0, id.toLong(), true, unidades)
+        OperacionEntity(id.toString(), cripto, 0.0, 0.0, id.toLong(), true, unidades)
 
     private val clave: (OperacionEntity) -> String = { it.nombreCriptomoneda }
 

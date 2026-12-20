@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.ORDEN_CRONOLOGICO
 import com.josemanuel.monera.data.sinFecha
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
@@ -89,7 +90,7 @@ enum class FiltroOperaciones(val etiqueta: String) {
 @Composable
 fun PantallaPrincipal(
     viewModel: OperacionViewModel,
-    onOperacionClick: (Int) -> Unit,
+    onOperacionClick: (String) -> Unit,
     onNuevaOperacionClick: () -> Unit,
     onVolver: (() -> Unit)? = null,
     criptoInicial: Criptomoneda? = null
@@ -115,11 +116,11 @@ fun PantallaPrincipal(
 @Composable
 fun ListaOperaciones(
     operaciones: List<OperacionEntity>,
-    onOperacionClick: (Int) -> Unit,
+    onOperacionClick: (String) -> Unit,
     onNuevaOperacionClick: () -> Unit,
     onVolver: (() -> Unit)? = null,
     criptoInicial: Criptomoneda? = null,
-    estados: Map<Int, EstadoSync> = emptyMap(),
+    estados: Map<String, EstadoSync> = emptyMap(),
     rechazados: List<CambioOperacion> = emptyList(),
     carga: EstadoCarga = EstadoCarga.LISTA,
     onReintentar: (CambioOperacion) -> Unit = {},
@@ -165,7 +166,7 @@ fun ListaOperaciones(
             FiltroOperaciones.VENTAS -> deCripto.filter { it.esVenta }
         }
         val porMes = filtradas
-            .sortedByDescending { it.fecha }
+            .sortedWith(ORDEN_CRONOLOGICO.reversed())
             .groupBy { if (it.sinFecha()) "Sin fecha" else formatearMes(it.fecha) }
 
         LazyColumn(
@@ -593,9 +594,9 @@ fun ListaOperacionesPreview() {
         Surface {
             ListaOperaciones(
                 operaciones = listOf(
-                    OperacionEntity(id = 1, nombreCriptomoneda = "BITCOIN", importeEuros = 100.0, precioUnidad = 50000.0,
+                    OperacionEntity(id = "1", nombreCriptomoneda = "BITCOIN", importeEuros = 100.0, precioUnidad = 50000.0,
                         fecha = 0L, esVenta = false, totalUnidades = 0.002),
-                    OperacionEntity(id = 2, nombreCriptomoneda = "ETHEREUM", importeEuros = 40.0, precioUnidad = 2000.0,
+                    OperacionEntity(id = "2", nombreCriptomoneda = "ETHEREUM", importeEuros = 40.0, precioUnidad = 2000.0,
                         fecha = 0L, esVenta = true, totalUnidades = 0.02)
                 ),
                 onOperacionClick = {},

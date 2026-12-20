@@ -40,15 +40,25 @@ service cloud.firestore {
 
     // Operaciones (compras, ventas y saldos iniciales): solo las lee y cambia su dueño.
     // Tus amigos nunca las ven; solo ven los porcentajes de estadisticas/{uid}
+    // B4: cada guardado lleva la revisión siguiente. Una edición hecha sobre una versión vieja (otro móvil sin
+    // sincronizar o una versión antigua de la app, que no la escribe) se rechaza en lugar de pisar la buena.
     match /usuarios/{uid}/operaciones/{operacion} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.nombreCriptomoneda is string
+      allow create: if request.auth != null && request.auth.uid == uid && operacionValida()
+        && (!('revision' in request.resource.data) || request.resource.data.revision == 1);
+      allow update: if request.auth != null && request.auth.uid == uid && operacionValida()
+        && request.resource.data.revision == resource.data.get('revision', 0) + 1;
+    }
+
+    function operacionValida() {
+      return request.resource.data.nombreCriptomoneda is string
         && request.resource.data.importeEuros is number
         && request.resource.data.precioUnidad is number
         && request.resource.data.totalUnidades is number
         && request.resource.data.fecha is int
-        && request.resource.data.esVenta is bool;
+        && request.resource.data.esVenta is bool
+        && (!('revision' in request.resource.data) || request.resource.data.revision is int)
+        && (!('creada' in request.resource.data) || request.resource.data.creada is int);
     }
 
     // Posiciones en staking (Earn): solo las lee y cambia su dueño

@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.nuevoIdOperacion
 import com.josemanuel.monera.data.sinFecha
 import com.josemanuel.monera.ui.components.Aviso
 import com.josemanuel.monera.data.remote.MonedaMercado
@@ -101,7 +102,6 @@ import com.josemanuel.monera.viewmodel.OperacionViewModel
 import com.josemanuel.monera.viewmodel.ResultadoGuardado
 import kotlinx.coroutines.launch
 import java.util.Calendar
-import kotlin.random.Random
 import java.util.Locale
 import java.util.TimeZone
 
@@ -180,7 +180,7 @@ fun FormularioNuevaOperacion(
     // B2: lo que se enseña en la revisión queda congelado aquí y es lo que se guarda
     var borrador by remember { mutableStateOf<BorradorOperacion?>(null) }
     // Id estable del alta: tocar dos veces «Confirmar» escribe el mismo documento, no dos
-    val idBorrador = rememberSaveable { Random.nextInt(1, Int.MAX_VALUE) }
+    val idBorrador = rememberSaveable { nuevoIdOperacion() }
     // Cripto a la que pertenece el precio escrito: al cambiar de cripto ese precio deja de valer
     var criptoDelPrecio by rememberSaveable { mutableStateOf(criptoSeleccionada) }
 

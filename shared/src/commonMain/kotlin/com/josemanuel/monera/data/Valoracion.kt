@@ -33,7 +33,7 @@ fun valorarPosiciones(
             if (unidades <= 0.0) return@mapNotNull null
             val mercado = precioMercado(clave)
             val precio = mercado
-                ?: ops.filter { it.precioUnidad > 0 }.maxWithOrNull(compareBy({ it.fecha }, { it.id }))?.precioUnidad
+                ?: ops.filter { it.precioUnidad > 0 }.maxWithOrNull(ORDEN_CRONOLOGICO)?.precioUnidad
                 ?: 0.0
             PosicionValorada(clave, unidades, precio, mercado != null)
         }
