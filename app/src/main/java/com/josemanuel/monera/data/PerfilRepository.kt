@@ -20,7 +20,9 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * Perfil público del usuario, guardado en Firestore en usuarios/{uid}.
+ * Perfil del usuario. La parte pública (nombre, usuario y avatar) está en usuarios/{uid}, que puede leer
+ * cualquier cuenta con sesión para buscarte por tu usuario; moneda, experiencia y objetivo son privados y
+ * van en usuarios/{uid}/privado/perfil, que solo lee su dueño.
  * [avatar] es el id de un avatar de Monera, [AVATAR_FOTO] si subió una foto, o null para usar sus iniciales.
  * [avatarColor] y [avatarFondo] son el color del dibujo y el del círculo (null en perfiles anteriores: naranja sobre carbón).
  * Moneda, experiencia y objetivo son opcionales (null si se omitió el paso 3).
@@ -63,7 +65,8 @@ sealed interface CambioFoto {
 
 /**
  * Perfiles en Cloud Firestore:
- * - usuarios/{uid}: nombre, apellidos, usuario, avatar y preferencias.
+ * - usuarios/{uid}: ficha pública: nombre, apellidos, usuario y avatar. Las reglas no admiten otros campos.
+ * - usuarios/{uid}/privado/perfil: moneda, experiencia y objetivo. Solo los lee y escribe su dueño.
  * - nombresUsuario/{usuario}: { uid } reserva cada nombre de usuario para que sea único.
  * - fotosPerfil/{uid}: la foto ya recortada y comprimida (unos 30 KB), aparte para no cargarla con el perfil.
  * Así la misma cuenta servirá tal cual para la web, el escritorio e iOS.
@@ -78,7 +81,12 @@ class PerfilRepository(
     private var uidEscuchado: String? = null
     private var escuchaPerfil: ListenerRegistration? = null
     private var escuchaFoto: ListenerRegistration? = null
+    private var escuchaPrivado: ListenerRegistration? = null
     private var fotoActual: Bitmap? = null
+    private var docPublico: DocumentSnapshot? = null
+    private var docPrivado: DocumentSnapshot? = null
+    private var privadoCargado = false
+    private var migrando = false
 
     init {
         auth.addAuthStateListener { escuchar(it.currentUser?.uid) }
@@ -89,19 +97,30 @@ class PerfilRepository(
         uidEscuchado = uid
         escuchaPerfil?.remove()
         escuchaFoto?.remove()
+        escuchaPrivado?.remove()
         fotoActual = null
+        docPublico = null
+        docPrivado = null
+        privadoCargado = false
+        migrando = false
         _estado.value = EstadoPerfil.Cargando
         if (uid == null) return
 
         escuchaPerfil = db.collection(USUARIOS).document(uid).addSnapshotListener { doc, error ->
             if (error != null || doc == null) return@addSnapshotListener
-            val perfil = doc.aPerfil()
-            _estado.value = when {
-                perfil != null -> EstadoPerfil.Listo(perfil, fotoActual)
+            if (!doc.exists() && doc.metadata.isFromCache) {
                 // Sin conexión la caché puede decir que no existe: solo se cree al servidor
-                doc.metadata.isFromCache -> return@addSnapshotListener
-                else -> EstadoPerfil.SinPerfil
+                return@addSnapshotListener
             }
+            docPublico = doc
+            combinar(uid)
+        }
+        escuchaPrivado = privado(uid).addSnapshotListener { doc, error ->
+            if (error != null || doc == null) return@addSnapshotListener
+            docPrivado = doc.takeIf { it.exists() }
+            // Hasta que el servidor confirme que no existe, no se decide si hay que migrar
+            if (doc.exists() || !doc.metadata.isFromCache) privadoCargado = true
+            combinar(uid)
         }
         escuchaFoto = db.collection(FOTOS).document(uid).addSnapshotListener { doc, error ->
             if (error != null || doc == null) return@addSnapshotListener
@@ -110,6 +129,42 @@ class PerfilRepository(
             _estado.update { if (it is EstadoPerfil.Listo) it.copy(foto = fotoActual) else it }
         }
     }
+
+    /** Junta la ficha pública y los datos privados. Los perfiles anteriores tenían todo en la ficha pública. */
+    private fun combinar(uid: String) {
+        val publico = docPublico ?: return
+        val base = publico.aPerfil()
+        if (base == null) {
+            _estado.value = EstadoPerfil.SinPerfil
+            return
+        }
+        val privados = docPrivado ?: publico
+        val perfil = base.copy(
+            moneda = privados.getString("moneda"),
+            experiencia = privados.getString("experiencia"),
+            objetivo = privados.getString("objetivo")
+        )
+        _estado.value = EstadoPerfil.Listo(perfil, fotoActual)
+        if (privadoCargado && CAMPOS_PRIVADOS.any { publico.contains(it) }) migrar(uid, publico)
+    }
+
+    /**
+     * Saca de la ficha pública los campos privados de un perfil anterior, en una sola escritura:
+     * se copian a privado/perfil (si aún no existe) y se borran de usuarios/{uid}.
+     */
+    private fun migrar(uid: String, publico: DocumentSnapshot) {
+        if (migrando) return
+        migrando = true
+        val lote = db.batch()
+        if (docPrivado == null) {
+            lote.set(privado(uid), CAMPOS_PRIVADOS.associateWith { publico.getString(it) } +
+                ("actualizado" to FieldValue.serverTimestamp()))
+        }
+        lote.update(db.collection(USUARIOS).document(uid), CAMPOS_PRIVADOS.associateWith { FieldValue.delete() })
+        lote.commit().addOnCompleteListener { migrando = false }
+    }
+
+    private fun privado(uid: String) = db.collection(USUARIOS).document(uid).collection(PRIVADO).document(PERFIL_PRIVADO)
 
     /** true si el nombre de usuario está libre o ya es de esta cuenta. */
     suspend fun usuarioDisponible(usuario: String): Boolean {
@@ -139,7 +194,9 @@ class PerfilRepository(
                     tx.delete(db.collection(NOMBRES).document(anterior))
                 }
                 if (!nombre.exists()) tx.set(refNombre, mapOf("uid" to uid))
-                tx.set(refPerfil, perfil.aMapa())
+                // set reemplaza el documento: la ficha pública queda solo con sus campos
+                tx.set(refPerfil, perfil.aMapaPublico())
+                tx.set(privado(uid), perfil.aMapaPrivado())
                 null
             }.esperar()
             ResultadoCuenta.Correcto
@@ -197,13 +254,17 @@ class PerfilRepository(
         )
     }
 
-    private fun Perfil.aMapa(): Map<String, Any?> = mapOf(
+    private fun Perfil.aMapaPublico(): Map<String, Any?> = mapOf(
         "nombre" to nombre,
         "apellidos" to apellidos,
         "usuario" to usuario,
         "avatar" to avatar,
         "avatarColor" to avatarColor,
         "avatarFondo" to avatarFondo,
+        "actualizado" to FieldValue.serverTimestamp()
+    )
+
+    private fun Perfil.aMapaPrivado(): Map<String, Any?> = mapOf(
         "moneda" to moneda,
         "experiencia" to experiencia,
         "objetivo" to objetivo,
@@ -211,6 +272,9 @@ class PerfilRepository(
     )
 
     private companion object {
+        const val PRIVADO = "privado"
+        const val PERFIL_PRIVADO = "perfil"
+        val CAMPOS_PRIVADOS = listOf("moneda", "experiencia", "objetivo")
         const val USUARIOS = "usuarios"
         const val NOMBRES = "nombresUsuario"
         const val FOTOS = "fotosPerfil"

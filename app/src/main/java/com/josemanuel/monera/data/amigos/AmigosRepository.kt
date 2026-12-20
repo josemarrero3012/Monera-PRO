@@ -7,6 +7,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.SetOptions
 import com.josemanuel.monera.data.Perfil
 import com.josemanuel.monera.data.esperar
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -228,7 +229,21 @@ class AmigosRepository(
             nuevas.any { it.tipo == n.tipo && it.cripto == n.cripto }
         } + nuevas, ahora))
         _config.value = despues
-        db.collection(CONFIG).document(yo).set(despues.aMapa()).addOnFailureListener { }
+        val retirar = Retirada.camposARetirar(antes, despues)
+        if (retirar.isEmpty()) {
+            db.collection(CONFIG).document(yo).set(despues.aMapa()).addOnFailureListener { }
+            return
+        }
+        // Se restringe lo que ven tus amigos: se retira ya, en la misma escritura que tus ajustes y sin esperar a
+        // tener precios. Lo autorizado se vuelve a publicar en la siguiente publicación normal
+        ultimaPublicacion = null
+        val retirada = retirar.associateWith<String, Any> { FieldValue.delete() } +
+            mapOf("nivel" to despues.nivel.id, "actualizado" to FieldValue.serverTimestamp())
+        db.batch()
+            .set(db.collection(CONFIG).document(yo), despues.aMapa())
+            .set(db.collection(ESTADISTICAS).document(yo), retirada, SetOptions.merge())
+            .commit()
+            .addOnFailureListener { }
     }
 
     /**
