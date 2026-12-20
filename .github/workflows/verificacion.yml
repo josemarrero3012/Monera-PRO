@@ -84,6 +84,8 @@ jobs:
       - name: Proyecto de Xcode
         run: |
           brew install xcodegen
+          # XcodeGen exige que exista la carpeta del paquete; Gradle la rellena en el paso siguiente
+          mkdir -p iosApp/KotlinMultiplatformLinkedPackage
           cd iosApp && xcodegen generate
 
       - name: Paquete de Firebase para Xcode
