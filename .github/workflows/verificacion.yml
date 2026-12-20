@@ -94,12 +94,18 @@ jobs:
             iosApp/Monera.xcodeproj/project.pbxproj | cut -c1-200
 
       - name: Compilar la app de iPhone (simulador, sin firmar)
-        shell: bash  # con pipefail: si xcodebuild falla, el paso falla aunque se recorte la salida
         run: |
           cp .github/ci/GoogleService-Info-ficticio.plist iosApp/Monera/GoogleService-Info.plist
+          # La salida completa va a un fichero (se sube con los informes); aquí solo errores y el final.
+          set +e
           xcodebuild -project iosApp/Monera.xcodeproj -scheme Monera -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -v '^\s*$' | grep -iE 'error|Undefined|resolv|package|BUILD' | head -80
+            CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1
+          estado=$?
+          set -e
+          grep -nE 'error:|Undefined symbol|ld: ' xcodebuild.log | head -60 || true
+          tail -25 xcodebuild.log
+          exit $estado
 
       - name: Proyecto de Xcode generado
         if: always()
@@ -119,6 +125,7 @@ jobs:
           path: |
             shared/build/reports/tests/
             composeApp/build/reports/tests/
+            xcodebuild.log
           if-no-files-found: ignore
 
   backend:
