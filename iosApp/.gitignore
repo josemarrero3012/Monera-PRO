@@ -3,3 +3,7 @@ Monera/GoogleService-Info.plist
 xcuserdata/
 *.xcuserstate
 build/
+# Generados (ver README.md)
+Monera.xcodeproj/
+KotlinMultiplatformLinkedPackage/
+Monera/Info.plist
