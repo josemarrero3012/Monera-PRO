@@ -49,6 +49,7 @@ La prueba marcada **«Comportamiento actual (A2)»** confirma que cualquier cuen
 | El README decía | Lo que hay en el código | Cambio |
 |---|---|---|
 | 25 criptomonedas | `Criptomoneda.kt` tiene 43 | Corregido |
+| Una pantalla «Mercado» | Los precios están en Buscar y en el detalle de cada cripto | Corregido |
 | Pantallas: perfil, mercado, lista, formulario y detalle | También Inicio (Cartera), Buscar, Earn y staking, Amigos, «¿Y si…?», Resumen semanal, Alertas, Ajustes, Privacidad y Contacto | Ampliado |
 | Firestore y Retrofit | Además Firebase Auth, Cloud Messaging, AI Logic (Gemini), Room para la caché de mercado y un backend en Python | Ampliado |
 | «Ejecútala en un emulador» | Hace falta `app/google-services.json`, que no está en Git | Explicado |

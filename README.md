@@ -22,7 +22,7 @@ Está hecha en Kotlin con Jetpack Compose y Material 3, siguiendo la arquitectur
 
 - **Inicio (Cartera):** patrimonio, evolución y desglose del resultado por activo y periodo.
 - **Mi perfil:** tarjeta de resumen con el reparto de las criptomonedas y estadísticas de las operaciones.
-- **Mercado:** precios en euros de 25 criptomonedas, obtenidos de la API pública de CoinGecko.
+- **Buscar y detalle de cada cripto:** precios en euros de las 43 criptomonedas y sus gráficas, obtenidos de la API pública de CoinGecko.
 - **Mis operaciones:** lista de compras y ventas agrupada por mes, con filtros para ver todas, solo compras o solo ventas.
 - **Nueva operación:** formulario para elegir la criptomoneda, el importe en euros, el precio por unidad y la fecha. La app calcula las unidades.
 - **Detalle:** cada operación se puede consultar y eliminar, con confirmación antes de borrar.
@@ -51,7 +51,7 @@ app/src/main/java/com/josemanuel/monera/
   data/remote/   Servicio de CoinGecko, repositorio y caché del mercado
   data/{amigos,earn,alertas,contacto}/ Datos de cada función
   ui/navigation/ Rutas de la app
-  ui/screens/    Inicio, Mercado, operaciones, Earn, Amigos, Alertas, Resumen y Ajustes
+  ui/screens/    Inicio, Buscar, detalle de cripto, operaciones, Earn, Amigos, Alertas, Resumen y Ajustes
   ui/theme/      Colores, tema y tipografía
   viewmodel/     ViewModels y sus Factory
 capturas/        Capturas de la app antes y después del rediseño
@@ -66,7 +66,7 @@ propuesta_ui/    Propuesta del rediseño visual
 3. Deja que Gradle sincronice el proyecto.
 4. Ejecútala en un emulador o en un dispositivo con Android 7.0 (API 24) o superior.
 
-La pantalla de Mercado necesita conexión a internet; el resto funciona sin ella.
+Los precios de mercado necesitan conexión a internet la primera vez; después se usan los guardados en caché y el resto funciona sin red.
 
 Para pasar las mismas comprobaciones que el CI (pruebas de Android, del backend y de las reglas de Firestore), consulta [docs/A0-verificacion.md](docs/A0-verificacion.md).
 
