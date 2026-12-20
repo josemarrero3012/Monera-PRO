@@ -93,7 +93,7 @@ fun ResumenScreen(
     /** Si la cuenta ha activado la redacción con IA en Ajustes. */
     iaActivada: Boolean = false,
     onHistorial: (() -> Unit)? = null,
-    onOperacionClick: ((Int) -> Unit)? = null
+    onOperacionClick: ((String) -> Unit)? = null
 ) {
     // Todo el estado depende de la lista guardada, que es de una cuenta: si cambia la sesión, se empieza de cero
     var lista by remember(guardados) { mutableStateOf(guardados) }
