@@ -346,8 +346,13 @@ private fun calcularBorrador(
             )
         }
         TipoAlerta.CARTERA -> {
-            val ayuda = "Ahora vale ${formatearEuros(datos.valorCartera)} · incluye Earn"
+            val ayuda = if (datos.carteraParcial) "Valor estimado ${formatearEuros(datos.valorCartera)} · faltan precios de " +
+                datos.valoracion.faltantes.joinToString(", ")
+            else "Ahora vale ${formatearEuros(datos.valorCartera)} · incluye Earn"
             if (datos.posicionesCartera.isEmpty()) return Borrador(null, ayuda, "", "Tu cartera está vacía: añade alguna operación primero.")
+            // Si el servidor no puede valorar algo, no podría vigilar la cartera entera: mejor no crearla que avisar en falso
+            if (!datos.servidorPuedeValorarla) return Borrador(null, ayuda, "",
+                "Tienes criptomonedas sin cotización, así que no podemos vigilar tu cartera entera. Usa alertas de precio o de staking.")
             val objetivo = decimal(carteraTexto) ?: return Borrador(null, ayuda, "")
             val dir = UmbralesAlerta.direccionHacia(objetivo, BigDecimal.valueOf(datos.valorCartera))
             val verbo = if (dir == DireccionAlerta.ARRIBA) "alcance los" else "baje de"

@@ -315,7 +315,7 @@ fun detalleAlerta(a: Alerta, actual: Double?, ocultos: Boolean = false, ahora: L
             val falta = (a.objetivo ?: BigDecimal.ZERO).toDouble() - actual
             "Ahora ${formatearEuros(actual)}" + if (falta > 0) " · faltan ${formatearEuros(falta)}" else ""
         }
-        TipoAlerta.CARTERA -> (ahoraTexto?.let { "Ahora $it · " } ?: "") + "se revisa cada 15 min"
+        TipoAlerta.CARTERA -> (ahoraTexto?.let { "Ahora $it · " } ?: "Faltan precios para valorarla · ") + "se revisa cada 15 min"
     }
 }
 

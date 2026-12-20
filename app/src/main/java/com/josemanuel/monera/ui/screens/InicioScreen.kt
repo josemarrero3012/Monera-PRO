@@ -53,11 +53,11 @@ import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.PeriodoGrafica
 import com.josemanuel.monera.data.Posicion
-import com.josemanuel.monera.data.calcularPosiciones
+import com.josemanuel.monera.data.EstadoValoracion
+import com.josemanuel.monera.data.posiciones
+import com.josemanuel.monera.data.valorarCartera
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.Staking
-import com.josemanuel.monera.data.earn.ajustesCartera
-import com.josemanuel.monera.data.earn.valorEnStaking
 import com.josemanuel.monera.data.ultimasHoras
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.BotonIcono
@@ -138,13 +138,13 @@ fun InicioScreen(
     val ocultos = LocalImportesOcultos.current
 
     // Lo que está en staking sale de la cartera (si el usuario lo marcó) y se suma aparte, como Earn
-    val operacionesCartera = remember(operaciones, stakings) { operaciones + ajustesCartera(stakings) }
-    val posiciones = remember(operacionesCartera, monedas) { calcularPosiciones(operacionesCartera, monedas) }
-    val activosEarn = stakings.count { it.activo }
-    val valorEarn = valorEnStaking(stakings, preciosEarn)
-    val parcial = stakings.any { it.activo && preciosEarn.precio(it) == null } ||
-        posiciones.any { p -> monedas.none { it.id == p.cripto?.idCoinGecko } }
-    val patrimonio = com.josemanuel.monera.data.MotorFinanciero.patrimonio(posiciones, valorEarn)
+    // Una sola valoración (B3): lo mismo que ven Earn y Alertas. Un precio que falta deja la valoración parcial, no a cero
+    val valoracion = remember(operaciones, stakings, monedas, preciosEarn) { valorarCartera(operaciones, stakings, monedas, preciosEarn) }
+    val posiciones = valoracion.posiciones
+    val activosEarn = valoracion.earn.size
+    val valorEarn = valoracion.valorEarn
+    val parcial = valoracion.estado == EstadoValoracion.PARCIAL
+    val patrimonio = valoracion.total
 
     var periodo by rememberSaveable { mutableStateOf(PeriodoGrafica.SEMANA) }
     var verDesglose by rememberSaveable { mutableStateOf(false) }
@@ -192,7 +192,7 @@ fun InicioScreen(
             }
 
             item {
-                TarjetaEarn(activos = activosEarn, valor = valorEarn.takeIf { exito != null && stakings.none { s -> s.activo && preciosEarn.precio(s) == null } }, onClick = onEarnClick)
+                TarjetaEarn(activos = activosEarn, valor = valorEarn.takeIf { exito != null && valoracion.earnCompleto }, onClick = onEarnClick)
             }
 
             if (cambiosRechazados > 0) {
@@ -215,7 +215,8 @@ fun InicioScreen(
                 item {
                     Text(
                         text = textoCarga(cargaOperaciones, "tu cartera")
-                            ?: "Aún no tienes criptomonedas. Registra tu primera compra con «Nueva operación».",
+                            ?: if (valoracion.soloEarn) "Todo lo que tienes está en Earn. Lo que retires a la cartera aparecerá aquí."
+                            else "Aún no tienes criptomonedas. Registra tu primera compra con «Nueva operación».",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 3.dp, vertical = 8.dp)
