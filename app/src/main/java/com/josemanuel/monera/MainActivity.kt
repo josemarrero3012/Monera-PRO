@@ -3,6 +3,7 @@ package com.josemanuel.monera
 import android.content.Intent
 import android.graphics.Color
 import com.josemanuel.monera.avisos.EXTRA_ALERTA
+import com.josemanuel.monera.avisos.EXTRA_UID
 import com.josemanuel.monera.data.alertas.DatosAlertas
 import com.josemanuel.monera.ui.screens.AlertasScreen
 import com.josemanuel.monera.ui.screens.NuevaAlertaScreen
@@ -116,14 +117,23 @@ class MainActivity : ComponentActivity() {
     /** true cuando se abre la app tocando el aviso de una alerta: se va a «Mis alertas». */
     private val abrirAlertas = mutableStateOf(false)
 
+    /** De qué cuenta es el aviso que se ha tocado (vacío en avisos antiguos). */
+    private val uidAviso = mutableStateOf<String?>(null)
+
+    private fun leerAviso(intent: Intent?) {
+        if (intent?.hasExtra(EXTRA_ALERTA) != true) return
+        uidAviso.value = intent.getStringExtra(EXTRA_UID)
+        abrirAlertas.value = true
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasExtra(EXTRA_ALERTA)) abrirAlertas.value = true
+        leerAviso(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null && intent?.hasExtra(EXTRA_ALERTA) == true) abrirAlertas.value = true
+        if (savedInstanceState == null) leerAviso(intent)
 
         val app = application as MoneraApplication
         val factory = OperacionViewModelFactory(app.repositorio)
@@ -157,6 +167,7 @@ class MainActivity : ComponentActivity() {
                         modoOscuro = modoOscuro,
                         onModoOscuroChange = app.preferencias::cambiarModoOscuro,
                         abrirAlertas = abrirAlertas.value,
+                        uidAviso = uidAviso.value,
                         onAlertasAbiertas = { abrirAlertas.value = false }
                     )
                 }
@@ -171,6 +182,7 @@ fun MoneraApp(
     modoOscuro: Boolean,
     onModoOscuroChange: (Boolean) -> Unit,
     abrirAlertas: Boolean = false,
+    uidAviso: String? = null,
     onAlertasAbiertas: () -> Unit = {}
 ) {
     val navController = rememberNavController()
@@ -271,7 +283,10 @@ fun MoneraApp(
     }
     LaunchedEffect(abrirAlertas, usuarioActual) {
         if (abrirAlertas && usuarioActual != null) {
-            navController.navigate(Ruta.AlertasScreen.path) { launchSingleTop = true }
+            // Un aviso de otra cuenta (llegado antes de cerrar sesión) no abre las alertas de esta
+            if (uidAviso.isNullOrEmpty() || uidAviso == usuarioActual?.uid) {
+                navController.navigate(Ruta.AlertasScreen.path) { launchSingleTop = true }
+            }
             onAlertasAbiertas()
         }
     }
@@ -587,6 +602,8 @@ fun MoneraApp(
                             scope.launch {
                                 app.dispositivos.olvidar()
                                 cuentaViewModel.cerrarSesion()
+                                // Los avisos de esta cuenta que sigan en la barra no se quedan para la siguiente
+                                androidx.core.app.NotificationManagerCompat.from(app).cancelAll()
                                 // La última foto hecha con la cámara para el avatar no debe quedar para la siguiente cuenta
                                 java.io.File(app.cacheDir, "fotos").deleteRecursively()
                             }

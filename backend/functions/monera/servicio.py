@@ -109,7 +109,7 @@ def actualizar_mercado(repo: Repositorio, http: httpx.Client, notificar: Notific
             titulo, cuerpo = al.texto_aviso(alerta, valor)
             tokens = repo.tokens(alerta.uid)
             if tokens:
-                caducados = notificar(tokens, titulo, cuerpo, {"alerta": alerta.id, "moneda": alerta.moneda})
+                caducados = notificar(tokens, titulo, cuerpo, {"alerta": alerta.id, "uid": alerta.uid})
                 if caducados:
                     repo.borrar_tokens(alerta.uid, caducados)
             resumen["avisos"] += 1

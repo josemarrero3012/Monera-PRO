@@ -53,7 +53,20 @@ def test_textos_de_los_avisos():
     assert al.texto_aviso(alerta(), D("60120")) == (
         "Bitcoin ha superado los 60.000 €", "Ahora está a 60.120 €. Toca para ver el detalle. La alerta queda en pausa.")
     staking = alerta(tipo="STAKING", umbral="18.27", objetivo="500", moneda="celium", nombre="lium SN51", unaVez=False)
-    assert al.texto_aviso(staking, D("18.3"))[0] == "Tu staking en lium SN51 ya vale 500 €"
+    assert al.texto_aviso(staking, D("18.3")) == ("Se ha cumplido tu alerta de staking", "Abre Monera para ver el detalle.")
+
+
+def test_avisos_personales_sin_importes_ni_activos():
+    casos = [
+        alerta(tipo="CARTERA", umbral="2000", posiciones={"ripple": "1000"}),
+        alerta(tipo="STAKING", umbral="18.27", objetivo="500", moneda="celium", nombre="lium SN51"),
+        alerta(tipo="PRECIO_MEDIO", umbral="41234.56", moneda="bitcoin", nombre="Bitcoin"),
+    ]
+    for a in casos:
+        titulo, cuerpo = al.texto_aviso(a, D("54321"))
+        texto = titulo + " " + cuerpo
+        assert "€" not in texto and not any(c.isdigit() for c in texto), texto
+        assert "Bitcoin" not in texto and "SN51" not in texto, texto
 
 
 def test_consultas_necesarias_solo_para_lo_que_cruza():

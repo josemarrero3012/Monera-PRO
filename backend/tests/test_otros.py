@@ -49,3 +49,10 @@ def test_desactivar_facturacion():
     assert facturacion.desactivar_facturacion("monera-pro-ac77c", sesion)
     assert sesion.puestos == [("https://cloudbilling.googleapis.com/v1/projects/monera-pro-ac77c/billingInfo", {"billingAccountName": ""})]
     assert not facturacion.desactivar_facturacion("monera-pro-ac77c", SesionFalsa(activa=False))
+
+
+def test_el_aviso_va_solo_en_datos_para_que_la_app_lo_filtre():
+    from monera.notificaciones import mensaje_datos
+    datos = mensaje_datos("Título", "Cuerpo", {"alerta": "a1", "uid": "u1"})
+    assert datos == {"alerta": "a1", "uid": "u1", "titulo": "Título", "cuerpo": "Cuerpo"}
+    assert all(isinstance(v, str) for v in datos.values())

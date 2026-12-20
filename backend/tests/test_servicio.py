@@ -47,6 +47,8 @@ def test_alerta_de_precio_avisa_una_vez(repo):
 
     assert resumen["avisos"] == 1
     assert buzon.enviados[0][1] == "Bitcoin ha superado los 60.000 €"
+    # El aviso dice de qué cuenta es, para que el móvil no lo enseñe si hay otra sesión abierta
+    assert buzon.enviados[0][3]["uid"] == "u1"
     assert prov.a("coingecko")[0].headers["x-cg-demo-api-key"] == "clave"
     assert repo.docs[("u1", "a1")]["estado"] == al.AVISADA
     assert repo.umbrales == {}  # Ya no queda nada que vigilar
@@ -94,7 +96,7 @@ def test_subnet_sin_precio_en_coingecko_usa_la_cadena(repo):
     servicio.actualizar_mercado(repo, prov.cliente(), buzon, None, AHORA, sin_espera)
     assert len(prov.a("opentensor")) == 1
     assert Decimal(repo.precios["celium"]) == Decimal("18.792")
-    assert buzon.enviados[0][1] == "Tu staking en lium SN51 ya vale 500 €"
+    assert buzon.enviados[0][1] == "Se ha cumplido tu alerta de staking"
 
 
 def test_alerta_de_cartera_cada_15_minutos(repo):
@@ -105,7 +107,7 @@ def test_alerta_de_cartera_cada_15_minutos(repo):
     servicio.actualizar_mercado(repo, prov.cliente(), buzon, None, AHORA, sin_espera)
     assert prov.llamadas == []  # No toca en esta ejecución
     servicio.actualizar_mercado(repo, prov.cliente(), buzon, None, CARTERA, sin_espera)
-    assert buzon.enviados[0][1] == "Tu cartera ha alcanzado los 2.000 €"
+    assert buzon.enviados[0][1] == "Se ha cumplido tu alerta de cartera"
     assert repo.cartera == {}  # Avisada: sale del índice
 
 
