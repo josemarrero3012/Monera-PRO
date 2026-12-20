@@ -80,7 +80,7 @@ import kotlin.math.abs
 fun ResumenScreen(
     guardados: List<ResumenSemanal>,
     amigos: List<Amigo>,
-    generar: suspend () -> ResumenSemanal,
+    generar: suspend () -> ResumenSemanal?,
     onVerNovedades: () -> Unit,
     onVolver: () -> Unit,
     operaciones: List<OperacionEntity> = emptyList(),
@@ -93,10 +93,11 @@ fun ResumenScreen(
     onHistorial: (() -> Unit)? = null,
     onOperacionClick: ((Int) -> Unit)? = null
 ) {
-    var lista by remember { mutableStateOf(guardados) }
-    var indice by remember { mutableIntStateOf(guardados.lastIndex) }
-    var cargando by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
+    // Todo el estado depende de la lista guardada, que es de una cuenta: si cambia la sesión, se empieza de cero
+    var lista by remember(guardados) { mutableStateOf(guardados) }
+    var indice by remember(guardados) { mutableIntStateOf(guardados.lastIndex) }
+    var cargando by remember(guardados) { mutableStateOf(true) }
+    LaunchedEffect(guardados) {
         val actual = runCatching { generar() }.getOrNull()
         if (actual != null) {
             lista = (lista.filter { it.semana != actual.semana } + actual).sortedBy { it.semana }

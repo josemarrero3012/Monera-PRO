@@ -44,40 +44,129 @@ data class ResumenSemanal(
     val porIA: Boolean
 )
 
+/** Dónde se guardan los resúmenes. En la app, SharedPreferences; en las pruebas, un mapa en memoria. */
+interface AlmacenResumenes {
+    fun leer(clave: String): String?
+    fun escribir(clave: String, valor: String)
+    fun borrar(clave: String)
+}
+
+/** Escribe el texto del resumen de una semana. Devuelve null si no puede (sin conexión, sin IA activada…). */
+fun interface RedactorResumen {
+    suspend fun redactar(semana: Long, etiqueta: String, datos: DatosSemana): ResumenSemanal?
+}
+
 /**
  * Resumen semanal de tu cartera y de lo que comparten tus amigos.
  * Lo redacta Gemini con Firebase AI Logic; si no está disponible (sin conexión o sin activar en la consola),
- * se escribe uno automático con los mismos datos. Se guarda uno por semana en el móvil.
+ * se escribe uno automático con los mismos datos. Se guardan los de las últimas 8 semanas en el móvil,
+ * **por separado para cada cuenta** (clave `resumenes_{uid}`), para que dos cuentas en el mismo móvil
+ * no vean los resúmenes de la otra.
+ *
+ * @param sesionActual uid de la cuenta con la sesión abierta en este momento, o null sin sesión.
  */
-class ResumenRepository(context: Context) {
+class ResumenRepository(
+    private val almacen: AlmacenResumenes,
+    private val sesionActual: () -> String?,
+    private val redactor: RedactorResumen = RedactorGemini()
+) {
 
-    private val prefs = context.getSharedPreferences("resumenes_monera", Context.MODE_PRIVATE)
+    constructor(context: Context, sesionActual: () -> String?) :
+        this(AlmacenPreferencias(context), sesionActual)
+
     private val gson = Gson()
 
-    fun guardados(): List<ResumenSemanal> {
-        val json = prefs.getString(CLAVE, null) ?: return emptyList()
+    init {
+        // Antes había una sola lista para todo el móvil, sin saber de qué cuenta era cada resumen.
+        // No se puede asignar a nadie con seguridad, así que se borra: el de esta semana se vuelve a escribir.
+        almacen.borrar(CLAVE_ANTIGUA)
+    }
+
+    /** Resúmenes guardados de una cuenta, del más antiguo al más reciente. */
+    fun guardados(uid: String): List<ResumenSemanal> {
+        val json = almacen.leer(clave(uid)) ?: return emptyList()
         return runCatching {
             gson.fromJson<List<ResumenSemanal>>(json, object : TypeToken<List<ResumenSemanal>>() {}.type)
         }.getOrNull().orEmpty().sortedBy { it.semana }
     }
 
-    private fun guardar(resumen: ResumenSemanal) {
-        val lista = (guardados().filter { it.semana != resumen.semana } + resumen).sortedBy { it.semana }.takeLast(8)
-        prefs.edit().putString(CLAVE, gson.toJson(lista)).apply()
+    private fun guardar(uid: String, resumen: ResumenSemanal) {
+        val lista = (guardados(uid).filter { it.semana != resumen.semana } + resumen).sortedBy { it.semana }.takeLast(8)
+        almacen.escribir(clave(uid), gson.toJson(lista))
     }
 
-    /** El resumen de esta semana: el guardado si ya existe y lo escribió la IA; si no, se genera. */
-    suspend fun deEstaSemana(datos: DatosSemana, ahora: Long = System.currentTimeMillis()): ResumenSemanal {
+    /**
+     * El resumen de esta semana de la cuenta [uid]: el guardado si ya existe y lo escribió la IA; si no, se genera.
+     * Devuelve null si [uid] no es la cuenta con la sesión abierta, también cuando la sesión cambia mientras
+     * se escribe: en ese caso el resultado se descarta y no se guarda en ninguna cuenta.
+     */
+    suspend fun deEstaSemana(uid: String, datos: DatosSemana, ahora: Long = System.currentTimeMillis()): ResumenSemanal? {
+        if (sesionActual() != uid) return null
         val semana = semanaDe(ahora)
-        guardados().find { it.semana == semana && it.porIA }?.let { return it }
+        guardados(uid).find { it.semana == semana && it.porIA }?.let { return it }
         val etiqueta = etiquetaSemana(ahora)
-        val resumen = runCatching { conIA(semana, etiqueta, datos) }.getOrNull()
+        val resumen = runCatching { redactor.redactar(semana, etiqueta, datos) }.getOrNull()
             ?: automatico(semana, etiqueta, datos)
-        guardar(resumen)
+        if (sesionActual() != uid) return null
+        guardar(uid, resumen)
         return resumen
     }
 
-    private suspend fun conIA(semana: Long, etiqueta: String, d: DatosSemana): ResumenSemanal? {
+    private fun automatico(semana: Long, etiqueta: String, d: DatosSemana): ResumenSemanal {
+        val es = Locale.forLanguageTag("es-ES")
+        val tuSemana = buildString {
+            when {
+                d.cambioPorcentaje == null -> append("Aún no hay datos suficientes para ver cómo ha ido tu cartera esta semana.")
+                d.cambioPorcentaje >= 0 -> append("Sin contar lo que aportaste, tu cartera ha subido un ${"%.1f".format(es, d.cambioPorcentaje)} % esta semana.")
+                else -> append("Sin contar lo que aportaste, tu cartera ha bajado un ${"%.1f".format(es, -d.cambioPorcentaje)} % esta semana.")
+            }
+            append(" ")
+            append(if (d.operaciones.isEmpty()) "No has hecho ninguna operación." else "Has hecho ${d.operaciones.size} ${if (d.operaciones.size == 1) "operación" else "operaciones"}.")
+            d.estilo?.let { append(" Tu estilo sigue siendo ${it.etiqueta}.") }
+        }
+        val principal = d.composicion.firstOrNull()
+        val pregunta = when {
+            principal != null && principal.porcentaje >= 60 ->
+                "El ${principal.porcentaje} % de tu cartera está en ${principal.criptomoneda?.nombre ?: principal.cripto}. ¿Es el reparto que quieres o ha crecido solo?"
+            d.rachaSemanas >= 2 -> "Llevas ${d.rachaSemanas} semanas seguidas comprando. ¿Sigues el plan que te marcaste?"
+            else -> "¿Qué te gustaría que hubiera cambiado en tu cartera dentro de un mes?"
+        }
+        val amigos = d.hechosAmigos.take(3).map { LineaAmigo(it.uid, "${it.nombre} ${it.hecho}.") }
+        return ResumenSemanal(semana, etiqueta, d.cambioPorcentaje, d.cambioEuros, tuSemana, amigos, pregunta, porIA = false)
+    }
+
+    private fun etiquetaSemana(ahora: Long): String {
+        val zona = TimeZone.getDefault()
+        val lunes = (semanaDe(ahora) * 7 - 3) * 24L * 60 * 60 * 1000 - zona.getOffset(ahora)
+        val domingo = lunes + 6 * 24L * 60 * 60 * 1000
+        val es = Locale.forLanguageTag("es-ES")
+        val dia = SimpleDateFormat("d", es)
+        val diaMes = SimpleDateFormat("d MMM", es)
+        val mismoMes = SimpleDateFormat("MM", es).let { it.format(Date(lunes)) == it.format(Date(domingo)) }
+        return (if (mismoMes) dia.format(Date(lunes)) else diaMes.format(Date(lunes))) + " – " + diaMes.format(Date(domingo))
+    }
+
+    private fun clave(uid: String) = "${PREFIJO_CLAVE}$uid"
+
+    private companion object {
+        const val CLAVE_ANTIGUA = "resumenes"
+        const val PREFIJO_CLAVE = "resumenes_"
+    }
+}
+
+/** Resúmenes en SharedPreferences. El archivo se excluye de las copias de seguridad (ver res/xml). */
+private class AlmacenPreferencias(context: Context) : AlmacenResumenes {
+    private val prefs = context.getSharedPreferences("resumenes_monera", Context.MODE_PRIVATE)
+    override fun leer(clave: String): String? = prefs.getString(clave, null)
+    override fun escribir(clave: String, valor: String) = prefs.edit().putString(clave, valor).apply()
+    override fun borrar(clave: String) = prefs.edit().remove(clave).apply()
+}
+
+/** Redacta el resumen con Gemini (Firebase AI Logic). */
+class RedactorGemini : RedactorResumen {
+
+    override suspend fun redactar(semana: Long, etiqueta: String, datos: DatosSemana): ResumenSemanal? {
+        val d = datos
         val modelo = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
             modelName = MODELO,
             generationConfig = generationConfig {
@@ -129,42 +218,7 @@ class ResumenRepository(context: Context) {
         appendLine("En \"amigos\" pon como mucho 3 frases, solo sobre los hechos de arriba; si no hay hechos, una lista vacía.")
     }
 
-    private fun automatico(semana: Long, etiqueta: String, d: DatosSemana): ResumenSemanal {
-        val es = Locale.forLanguageTag("es-ES")
-        val tuSemana = buildString {
-            when {
-                d.cambioPorcentaje == null -> append("Aún no hay datos suficientes para ver cómo ha ido tu cartera esta semana.")
-                d.cambioPorcentaje >= 0 -> append("Sin contar lo que aportaste, tu cartera ha subido un ${"%.1f".format(es, d.cambioPorcentaje)} % esta semana.")
-                else -> append("Sin contar lo que aportaste, tu cartera ha bajado un ${"%.1f".format(es, -d.cambioPorcentaje)} % esta semana.")
-            }
-            append(" ")
-            append(if (d.operaciones.isEmpty()) "No has hecho ninguna operación." else "Has hecho ${d.operaciones.size} ${if (d.operaciones.size == 1) "operación" else "operaciones"}.")
-            d.estilo?.let { append(" Tu estilo sigue siendo ${it.etiqueta}.") }
-        }
-        val principal = d.composicion.firstOrNull()
-        val pregunta = when {
-            principal != null && principal.porcentaje >= 60 ->
-                "El ${principal.porcentaje} % de tu cartera está en ${principal.criptomoneda?.nombre ?: principal.cripto}. ¿Es el reparto que quieres o ha crecido solo?"
-            d.rachaSemanas >= 2 -> "Llevas ${d.rachaSemanas} semanas seguidas comprando. ¿Sigues el plan que te marcaste?"
-            else -> "¿Qué te gustaría que hubiera cambiado en tu cartera dentro de un mes?"
-        }
-        val amigos = d.hechosAmigos.take(3).map { LineaAmigo(it.uid, "${it.nombre} ${it.hecho}.") }
-        return ResumenSemanal(semana, etiqueta, d.cambioPorcentaje, d.cambioEuros, tuSemana, amigos, pregunta, porIA = false)
-    }
-
-    private fun etiquetaSemana(ahora: Long): String {
-        val zona = TimeZone.getDefault()
-        val lunes = (semanaDe(ahora) * 7 - 3) * 24L * 60 * 60 * 1000 - zona.getOffset(ahora)
-        val domingo = lunes + 6 * 24L * 60 * 60 * 1000
-        val es = Locale.forLanguageTag("es-ES")
-        val dia = SimpleDateFormat("d", es)
-        val diaMes = SimpleDateFormat("d MMM", es)
-        val mismoMes = SimpleDateFormat("MM", es).let { it.format(Date(lunes)) == it.format(Date(domingo)) }
-        return (if (mismoMes) dia.format(Date(lunes)) else diaMes.format(Date(lunes))) + " – " + diaMes.format(Date(domingo))
-    }
-
     private companion object {
-        const val CLAVE = "resumenes"
         const val MODELO = "gemini-3.5-flash"
     }
 }

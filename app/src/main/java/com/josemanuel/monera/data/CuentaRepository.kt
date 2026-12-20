@@ -12,8 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Datos del usuario con la sesión abierta. */
-data class Usuario(val nombre: String, val email: String)
+/** Datos del usuario con la sesión abierta. [uid] es el identificador estable de la cuenta en Firebase. */
+data class Usuario(val uid: String, val nombre: String, val email: String)
 
 /** Resultado de registrarse o iniciar sesión. */
 sealed interface ResultadoCuenta {
@@ -37,6 +37,9 @@ class CuentaRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance
     }
 
     fun haySesion(): Boolean = auth.currentUser != null
+
+    /** uid de la cuenta con la sesión abierta ahora mismo, o null. Se lee de Firebase en cada llamada. */
+    fun uidActual(): String? = auth.currentUser?.uid
 
     /** Crea la cuenta. El nombre, el usuario y el avatar se piden después, en el formulario de perfil. */
     suspend fun registrar(email: String, contrasena: String): ResultadoCuenta =
@@ -72,7 +75,7 @@ class CuentaRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance
         else -> ERROR_GENERICO
     }
 
-    private fun FirebaseUser.aUsuario() = Usuario(nombre = displayName.orEmpty(), email = email.orEmpty())
+    private fun FirebaseUser.aUsuario() = Usuario(uid = uid, nombre = displayName.orEmpty(), email = email.orEmpty())
 
     private companion object {
         const val ERROR_GENERICO = "No se ha podido completar. Inténtalo de nuevo"

@@ -6,8 +6,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="database" path="mercado.db" />
+        <exclude domain="sharedpref" path="resumenes_monera.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="database" path="mercado.db" />
+        <exclude domain="sharedpref" path="resumenes_monera.xml" />
     </device-transfer>
 </data-extraction-rules>

@@ -60,7 +60,8 @@ class MoneraApplication : Application() {
     }
 
     val resumenes: ResumenRepository by lazy {
-        ResumenRepository(this)
+        // Cada cuenta tiene sus resúmenes; un resultado que llega tras cambiar de sesión se descarta
+        ResumenRepository(this, sesionActual = { cuentas.uidActual() })
     }
 
     /** Posiciones en staking (Earn), guardadas en Firestore. */
