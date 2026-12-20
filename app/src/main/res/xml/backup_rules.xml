@@ -11,6 +11,7 @@
     <exclude domain="database" path="." />
     <!-- Resúmenes semanales: texto privado de cada cuenta. Se vuelven a escribir, no hace falta copiarlos -->
     <exclude domain="sharedpref" path="resumenes_monera.xml" />
+    <exclude domain="sharedpref" path="cambios_monera.xml" />
     <!--
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>

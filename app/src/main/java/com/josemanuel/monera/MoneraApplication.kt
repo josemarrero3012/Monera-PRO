@@ -6,6 +6,7 @@ import com.josemanuel.monera.data.remote.CacheMercado
 import com.josemanuel.monera.data.remote.MercadoDb
 import com.josemanuel.monera.data.remote.RedMercado
 import com.josemanuel.monera.data.CuentaRepository
+import com.josemanuel.monera.data.AlmacenCambiosPreferencias
 import com.josemanuel.monera.data.OperacionRepository
 import com.josemanuel.monera.data.PerfilRepository
 import com.josemanuel.monera.data.PreferenciasRepository
@@ -30,7 +31,7 @@ class MoneraApplication : Application() {
 
     /** Operaciones de la cuenta con la sesión abierta, guardadas en Firestore. */
     val repositorio: OperacionRepository by lazy {
-        OperacionRepository()
+        OperacionRepository(AlmacenCambiosPreferencias(this))
     }
 
     val redMercado by lazy { RedMercado(this) }

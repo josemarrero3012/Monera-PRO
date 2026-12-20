@@ -9,9 +9,11 @@
     <cloud-backup>
         <exclude domain="database" path="." />
         <exclude domain="sharedpref" path="resumenes_monera.xml" />
+        <exclude domain="sharedpref" path="cambios_monera.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="database" path="." />
         <exclude domain="sharedpref" path="resumenes_monera.xml" />
+        <exclude domain="sharedpref" path="cambios_monera.xml" />
     </device-transfer>
 </data-extraction-rules>

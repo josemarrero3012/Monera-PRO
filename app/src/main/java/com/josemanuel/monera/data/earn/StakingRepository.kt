@@ -1,6 +1,8 @@
 package com.josemanuel.monera.data.earn
 
 import android.util.Log
+import com.josemanuel.monera.data.EstadoCarga
+import com.josemanuel.monera.data.estadoCarga
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -58,7 +60,8 @@ class StakingRepository(
                 return@addSnapshotListener
             }
             _stakings.value = snap.documents.mapNotNull { it.aStaking() }.sortedByDescending { it.fechaInicio }
-            _cargados.value = true
+            // B1: una caché vacía no significa que no haya stakings (pausaría alertas o dejaría la cartera a medias)
+            if (estadoCarga(snap.metadata.isFromCache, snap.isEmpty) == EstadoCarga.LISTA) _cargados.value = true
         }
     }
 
