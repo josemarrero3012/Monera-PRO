@@ -24,3 +24,6 @@ backend/functions/venv/
 # Pruebas de reglas (Node)
 node_modules/
 backend/tests/rules/*.log
+
+# Kotlin 2.x
+.kotlin/

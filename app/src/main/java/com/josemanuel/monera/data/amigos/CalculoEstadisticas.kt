@@ -4,6 +4,7 @@ import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.FECHA_DESCONOCIDA
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.Posicion
+import com.josemanuel.monera.data.rendimientoTotal
 import java.util.Calendar
 import java.util.TimeZone
 import kotlin.math.floor
@@ -96,15 +97,8 @@ fun calcularRacha(operaciones: List<OperacionEntity>, ahora: Long = System.curre
 }
 
 /** Rendimiento total en %: (valor actual + lo recuperado en ventas − lo invertido) / lo invertido. */
-fun calcularRendimiento(operaciones: List<OperacionEntity>, posiciones: List<Posicion>): Double? {
-    val balance = MotorFinanciero.balance(operaciones)
-    if (!balance.baseConocida || operaciones.groupBy { it.nombreCriptomoneda.uppercase() }.values.any {
-            !MotorFinanciero.coste(it).ventasCompletas
-        }) return null
-    val base = MotorFinanciero.suma(balance.aportado, balance.saldosIniciales)
-    val resultado = MotorFinanciero.suma(MotorFinanciero.suma(MotorFinanciero.patrimonio(posiciones), balance.recuperado), -base)
-    return MotorFinanciero.porcentaje(resultado, base)
-}
+fun calcularRendimiento(operaciones: List<OperacionEntity>, posiciones: List<Posicion>): Double? =
+    rendimientoTotal(operaciones, posiciones)
 
 fun calcularEstadisticas(
     operaciones: List<OperacionEntity>,

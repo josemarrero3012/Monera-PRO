@@ -43,6 +43,9 @@ android {
 }
 
 dependencies {
+    // Lógica financiera común con iOS (cálculos, valoración de la cartera)
+    implementation(project(":shared"))
+
     implementation("androidx.room:room-runtime:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
     // Firebase Authentication para el inicio de sesión y el registro con correo y contraseña

@@ -28,3 +28,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Monera"
 include(":app")
+include(":shared")
