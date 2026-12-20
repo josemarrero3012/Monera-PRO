@@ -87,7 +87,11 @@ jobs:
           cd iosApp && xcodegen generate
 
       - name: Enlazar Firebase al proyecto de Xcode
-        run: XCODEPROJ_PATH="$PWD/iosApp/Monera.xcodeproj" ./gradlew :composeApp:integrateLinkagePackage --stacktrace
+        run: |
+          XCODEPROJ_PATH="$PWD/iosApp/Monera.xcodeproj" GRADLE_PROJECT_PATH=:composeApp \
+            ./gradlew :composeApp:integrateEmbedAndSign :composeApp:integrateLinkagePackage --stacktrace
+          grep -n "shellScript\|XCLocalSwiftPackageReference\|XCSwiftPackageProductDependency\|productName" \
+            iosApp/Monera.xcodeproj/project.pbxproj | cut -c1-200
 
       - name: Compilar la app de iPhone (simulador, sin firmar)
         shell: bash  # con pipefail: si xcodebuild falla, el paso falla aunque se recorte la salida
@@ -95,7 +99,7 @@ jobs:
           cp .github/ci/GoogleService-Info-ficticio.plist iosApp/Monera/GoogleService-Info.plist
           xcodebuild -project iosApp/Monera.xcodeproj -scheme Monera -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build | tail -50
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -v '^\s*$' | grep -iE 'error|Undefined|resolv|package|BUILD' | head -80
 
       - name: Proyecto de Xcode generado
         if: always()
