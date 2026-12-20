@@ -8,13 +8,18 @@ log = logging.getLogger(__name__)
 _CADUCADO = ("UNREGISTERED", "INVALID_ARGUMENT", "SENDER_ID_MISMATCH")
 
 
+def mensaje_datos(titulo: str, cuerpo: str, datos: dict) -> dict[str, str]:
+    """Contenido del aviso. Va solo en «data» para que la app lo muestre ella misma: así comprueba que es de la
+    cuenta con la sesión abierta y respeta «ocultar importes» antes de enseñar nada."""
+    return {k: str(v) for k, v in datos.items()} | {"titulo": titulo, "cuerpo": cuerpo}
+
+
 def enviar(tokens: list[str], titulo: str, cuerpo: str, datos: dict) -> list[str]:
     """Envía a todos los dispositivos del usuario. Devuelve los tokens que FCM da por caducados."""
     mensaje = messaging.MulticastMessage(
         tokens=tokens,
-        notification=messaging.Notification(title=titulo, body=cuerpo),
-        data={k: str(v) for k, v in datos.items()},
-        android=messaging.AndroidConfig(priority="high", notification=messaging.AndroidNotification(channel_id="alertas")),
+        data=mensaje_datos(titulo, cuerpo, datos),
+        android=messaging.AndroidConfig(priority="high"),
     )
     respuesta = messaging.send_each_for_multicast(mensaje)
     caducados = []

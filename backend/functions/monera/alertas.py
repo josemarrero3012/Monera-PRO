@@ -118,10 +118,27 @@ def evaluar(alerta: Alerta, valor: Decimal | None) -> Resultado:
     return Resultado()
 
 
+# Las alertas que dependen de lo que tiene el usuario: su aviso no lleva importes ni activos (A4 del plan),
+# porque la notificación se ve en la pantalla de bloqueo. El detalle está dentro de la app.
+PERSONALES = {
+    PRECIO_MEDIO: "Se ha cumplido tu alerta de precio medio",
+    STAKING: "Se ha cumplido tu alerta de staking",
+    CARTERA: "Se ha cumplido tu alerta de cartera",
+}
+
+
 def texto_aviso(alerta: Alerta, valor: Decimal) -> tuple[str, str]:
-    """Título y cuerpo de la notificación, con el estilo de las maquetas aprobadas."""
+    """Título y cuerpo de la notificación.
+
+    Las de precio y variación hablan solo del mercado, que es público. Las personales usan un texto genérico.
+    """
     arriba = alerta.direccion == ARRIBA
     ahora = f"Ahora está a {euros(valor)}."
+    if alerta.tipo in PERSONALES:
+        cuerpo = "Abre Monera para ver el detalle."
+        if alerta.una_vez:
+            cuerpo += " La alerta queda en pausa."
+        return PERSONALES[alerta.tipo], cuerpo
     if alerta.tipo == PRECIO:
         titulo = f"{alerta.nombre} ha superado los {euros(alerta.umbral)}" if arriba \
             else f"{alerta.nombre} ha bajado de {euros(alerta.umbral)}"

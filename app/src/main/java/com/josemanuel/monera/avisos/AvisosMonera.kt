@@ -20,6 +20,21 @@ const val CANAL_ALERTAS = "alertas"
 /** Extra del intent con el id de la alerta que avisó; al tocar la notificación se abre «Mis alertas». */
 const val EXTRA_ALERTA = "alerta"
 
+/** Extra del intent con el uid de la cuenta a la que va el aviso. */
+const val EXTRA_UID = "uid"
+
+/**
+ * Qué enseñar de un aviso, o null si no hay que enseñarlo.
+ * - Solo se muestra si es de la cuenta con la sesión abierta. Los avisos antiguos no dicen de quién son:
+ *   se muestran si hay sesión.
+ * - Con «ocultar importes» activado, el texto es genérico aunque la alerta sea de precio.
+ */
+fun textoAviso(titulo: String, cuerpo: String, destino: String?, sesion: String?, ocultos: Boolean): Pair<String, String>? {
+    if (sesion == null) return null
+    if (!destino.isNullOrEmpty() && destino != sesion) return null
+    return if (ocultos) "Se ha cumplido una de tus alertas" to "Abre Monera para ver el detalle." else titulo to cuerpo
+}
+
 fun crearCanalAlertas(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val canal = NotificationChannel(CANAL_ALERTAS, "Alertas de precio", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -39,19 +54,30 @@ class MoneraMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(mensaje: RemoteMessage) {
-        val aviso = mensaje.notification ?: return
+        // El backend manda el aviso solo en «data» para que llegue aquí también con la app cerrada; los avisos
+        // anteriores traían «notification»
+        val app = application as MoneraApplication
+        val titulo = mensaje.data["titulo"] ?: mensaje.notification?.title ?: return
+        val cuerpo = mensaje.data["cuerpo"] ?: mensaje.notification?.body.orEmpty()
+        val destino = mensaje.data[EXTRA_UID]
+        val (tituloVisible, cuerpoVisible) = textoAviso(
+            titulo, cuerpo, destino, app.cuentas.uidActual(), app.preferencias.importesOcultos.value
+        ) ?: return
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(EXTRA_ALERTA, mensaje.data[EXTRA_ALERTA].orEmpty())
+            putExtra(EXTRA_UID, destino.orEmpty())
         }
         val abrir = PendingIntent.getActivity(
             this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notificacion = NotificationCompat.Builder(this, CANAL_ALERTAS)
             .setSmallIcon(R.drawable.ic_notificacion)
-            .setContentTitle(aviso.title)
-            .setContentText(aviso.body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(aviso.body))
+            .setContentTitle(tituloVisible)
+            .setContentText(cuerpoVisible)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(cuerpoVisible))
+            // En la pantalla de bloqueo, solo «Monera» hasta desbloquear
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(abrir)
