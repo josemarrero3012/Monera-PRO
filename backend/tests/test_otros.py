@@ -6,11 +6,12 @@ from pathlib import Path
 from monera import facturacion
 from monera.catalogo import CATALOGO
 
-KOTLIN = Path(__file__).resolve().parents[2] / "app/src/main/java/com/josemanuel/monera/data/Criptomoneda.kt"
+# Catálogo común de Android e iOS (módulo shared)
+KOTLIN = Path(__file__).resolve().parents[2] / "shared/src/commonMain/kotlin/com/josemanuel/monera/data/FichaCripto.kt"
 
 
 def test_catalogo_igual_que_la_app():
-    ids = re.findall(r'^\s+[A-Z0-9_]+\("[^"]+", "[^"]+", Color\(0x[0-9A-F]+\), "([^"]+)"', KOTLIN.read_text(), re.M)
+    ids = re.findall(r'^\s+[A-Z0-9_]+\("[^"]+", "[^"]+", 0x[0-9A-F]+, "([^"]+)"\)', KOTLIN.read_text(), re.M)
     assert ids and tuple(ids) == CATALOGO
 
 
