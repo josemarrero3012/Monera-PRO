@@ -1,9 +1,7 @@
-# Proyecto de Xcode de la app de iPhone, descrito para XcodeGen (brew install xcodegen; xcodegen en esta carpeta).
+# Proyecto de Xcode de la app de iPhone, descrito para XcodeGen. Pasos en iosApp/README.md.
 # La interfaz y la lógica están en Kotlin (módulo :composeApp); aquí solo está el arranque en Swift.
 # Firebase para iOS llega como paquete Swift local (KotlinMultiplatformLinkedPackage) que genera Gradle
-# a partir de las dependencias de Kotlin. Tras generar el proyecto, créalo o actualízalo con:
-#   XCODEPROJ_PATH="$PWD/Monera.xcodeproj" GRADLE_PROJECT_PATH=:composeApp ../gradlew -p .. \
-#     :composeApp:integrateLinkagePackage
+# a partir de las dependencias de Kotlin (las librerías de GitLive declaran el SDK de Firebase).
 name: Monera
 options:
   bundleIdPrefix: com.josemanuel
