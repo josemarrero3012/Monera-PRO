@@ -95,8 +95,17 @@ class ResumenRepository(
         almacen.escribir(clave(uid), gson.toJson(lista))
     }
 
+    /** Si la cuenta [uid] ha elegido que la IA redacte su resumen. Desactivado mientras no lo active. */
+    fun usaIA(uid: String): Boolean = almacen.leer(claveIA(uid)) == "1"
+
+    fun cambiarUsoIA(uid: String, activar: Boolean) {
+        if (sesionActual() != uid) return
+        almacen.escribir(claveIA(uid), if (activar) "1" else "0")
+    }
+
     /**
      * El resumen de esta semana de la cuenta [uid]: el guardado si ya existe y lo escribió la IA; si no, se genera.
+     * Sin la IA activada se escribe en el móvil y no sale ningún dato. Con ella, solo sale lo de [DatosParaIA].
      * Devuelve null si [uid] no es la cuenta con la sesión abierta, también cuando la sesión cambia mientras
      * se escribe: en ese caso el resultado se descarta y no se guarda en ninguna cuenta.
      */
@@ -105,8 +114,12 @@ class ResumenRepository(
         val semana = semanaDe(ahora)
         guardados(uid).find { it.semana == semana && it.porIA }?.let { return it }
         val etiqueta = etiquetaSemana(ahora)
-        val resumen = runCatching { redactor.redactar(semana, etiqueta, datos) }.getOrNull()
-            ?: automatico(semana, etiqueta, datos)
+        val conIA = if (usaIA(uid)) {
+            val preparados = DatosParaIA.preparar(datos)
+            runCatching { redactor.redactar(semana, etiqueta, preparados.datos) }.getOrNull()
+                ?.let { DatosParaIA.restaurar(it, preparados, datos) }
+        } else null
+        val resumen = conIA ?: automatico(semana, etiqueta, datos)
         if (sesionActual() != uid) return null
         guardar(uid, resumen)
         return resumen
@@ -147,6 +160,7 @@ class ResumenRepository(
     }
 
     private fun clave(uid: String) = "${PREFIJO_CLAVE}$uid"
+    private fun claveIA(uid: String) = "ia_$uid"
 
     private companion object {
         const val CLAVE_ANTIGUA = "resumenes"
@@ -194,13 +208,14 @@ class RedactorGemini : RedactorResumen {
         appendLine("Escribe el resumen semanal del usuario en español de España, tuteando, cercano y breve.")
         appendLine("Reglas: usa solo los datos de abajo, no inventes cifras ni noticias, no des consejos de inversión")
         appendLine("ni recomiendes comprar o vender. Nada de rankings ni de comparar quién gana más con sus amigos.")
-        appendLine("De los amigos no hables nunca de dinero: solo de sus hábitos e ideas.")
+        appendLine("De los amigos no hables nunca de dinero: solo de sus hábitos e ideas. Nómbralos tal cual aparecen (Amigo 1, Amigo 2…).")
+        appendLine("No escribas importes en euros.")
         appendLine()
         appendLine("DATOS DEL USUARIO")
         d.cambioPorcentaje?.let { appendLine("- Rentabilidad de su cartera esta semana, sin contar el dinero que añadió: ${"%.1f".format(Locale.US, it)} %") }
-        d.cambioEuros?.let { appendLine("- Resultado de mercado en euros (ganancia o pérdida, sin aportaciones): ${"%.0f".format(Locale.US, it)} €") }
-        d.aportacion?.takeIf { kotlin.math.abs(it) >= 1 }?.let {
-            appendLine("- Dinero que añadió (+) o retiró (−) esta semana: ${"%.0f".format(Locale.US, it)} €. NO es ganancia: no lo presentes como tal.")
+        // Sin importes: solo se indica si añadió o retiró dinero (DatosParaIA ya ha quitado las cantidades)
+        d.aportacion?.let {
+            appendLine("- Esta semana ${if (it > 0) "añadió" else "retiró"} dinero de su cartera. NO es ganancia ni pérdida: no lo presentes como tal.")
         }
         appendLine("- Operaciones de esta semana: ${d.operaciones.ifEmpty { listOf("ninguna") }.joinToString("; ")}")
         appendLine("- Composición: ${d.composicion.joinToString(", ") { "${it.criptomoneda?.nombre ?: it.cripto} ${it.porcentaje} %" }.ifEmpty { "sin criptos" }}")

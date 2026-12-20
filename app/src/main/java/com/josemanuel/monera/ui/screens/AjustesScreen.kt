@@ -47,7 +47,10 @@ fun AjustesScreen(
     onModoOscuroChange: (Boolean) -> Unit,
     tema: TemaMonera,
     onTemaClick: () -> Unit,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    /** Redactar el resumen semanal con IA: null sin sesión. */
+    resumenConIA: Boolean? = null,
+    onResumenConIA: (Boolean) -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         BarraSuperior(titulo = "Ajustes", onVolver = onVolver)
@@ -112,6 +115,7 @@ fun AjustesScreen(
                 )
                 OpcionApariencia(texto = "Modo oscuro", seleccionada = modoOscuro) { onModoOscuroChange(true) }
             }
+            if (resumenConIA != null) ResumenIA(resumenConIA, onResumenConIA)
             Almacenamiento(cache, permitirMovil, onMovil)
         }
     }
@@ -119,6 +123,28 @@ fun AjustesScreen(
 
 internal fun fechaMercado(fecha: Long): String =
     java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(fecha))
+
+@Composable
+private fun ResumenIA(activada: Boolean, onCambio: (Boolean) -> Unit) {
+    Text("Resumen semanal", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp))
+    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Redactarlo con IA (Gemini)", Modifier.weight(1f))
+                Switch(checked = activada, onCheckedChange = onCambio)
+            }
+            Text(
+                if (activada) "Se envían a Google tus porcentajes, el reparto de tu cartera, tu estilo, tu racha, tu experiencia y tu objetivo. " +
+                    "No se envían importes en euros, ni los nombres de tus amigos ni sus tesis."
+                else "Desactivado: el resumen se escribe en tu móvil y no sale ningún dato.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+    }
+}
 
 @Composable
 private fun Almacenamiento(cache: CacheMercado, permitirMovil: Boolean, onMovil: (Boolean) -> Unit) {

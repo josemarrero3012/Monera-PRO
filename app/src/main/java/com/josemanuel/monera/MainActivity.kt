@@ -194,6 +194,10 @@ fun MoneraApp(
     val estadoCuenta by cuentaViewModel.uiState.collectAsStateWithLifecycle()
     val usuarioActual by cuentaViewModel.usuarioActual.collectAsStateWithLifecycle()
     val estadoPerfil by app.perfiles.estado.collectAsStateWithLifecycle()
+    // Redactar el resumen con IA: lo elige cada cuenta y está desactivado mientras no lo active
+    var resumenConIA by remember(usuarioActual?.uid) {
+        mutableStateOf(usuarioActual?.uid?.let(app.resumenes::usaIA) ?: false)
+    }
     val destinoInicial = remember {
         if (cuentaViewModel.haySesion()) Ruta.InicioScreen.path else Ruta.IniciarSesionScreen.path
     }
@@ -752,6 +756,7 @@ fun MoneraApp(
                         actualizado = actualizadoMercado,
                         historicos = historicos,
                         onCargarHistoricos = mercadoViewModel::cargarHistoricos,
+                        iaActivada = resumenConIA,
                         onHistorial = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
                         onOperacionClick = { id -> navController.navigate(Ruta.DetalleScreen.crearRuta(id)) }
                     )
@@ -770,7 +775,14 @@ fun MoneraApp(
                         onModoOscuroChange = onModoOscuroChange,
                         tema = temaActual,
                         onTemaClick = { navController.navigate(Ruta.ElegirTemaScreen.crearRuta()) },
-                        onVolver = volver
+                        onVolver = volver,
+                        resumenConIA = usuarioActual?.let { resumenConIA },
+                        onResumenConIA = { activar ->
+                            usuarioActual?.uid?.let { uid ->
+                                app.resumenes.cambiarUsoIA(uid, activar)
+                                resumenConIA = app.resumenes.usaIA(uid)
+                            }
+                        }
                     )
                 }
 
