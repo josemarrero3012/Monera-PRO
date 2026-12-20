@@ -3,6 +3,7 @@ package com.josemanuel.monera
 import com.josemanuel.monera.avisos.textoAviso
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** A4 del plan maestro: un aviso solo se enseña a la cuenta a la que va, y sin importes si están ocultos. */
@@ -30,7 +31,7 @@ class AvisosPrivadosTest {
     @Test
     fun conImportesOcultosElTextoEsGenerico() {
         val (t, c) = textoAviso(titulo, cuerpo, destino = "ana", sesion = "ana", ocultos = true)!!
-        assert(!t.contains("€") && !c.contains("€") && !t.contains("Bitcoin"))
+        assertTrue(!t.contains("€") && !c.contains("€") && !t.contains("Bitcoin"))
     }
 
     @Test
