@@ -61,6 +61,9 @@ class AmigosRepository(
         escuchasAmigo.values.flatten().forEach { it.remove() }
         escuchasAmigo.clear()
         datosAmigos.clear()
+        // Perfiles y fotos de los amigos y solicitudes de la cuenta anterior: la nueva no debe heredarlos
+        perfiles.clear()
+        fotos.clear()
         ultimaPublicacion = null
         _configCargada.value = false
         _config.value = ConfigAmigos()
@@ -128,7 +131,10 @@ class AmigosRepository(
     }
 
     private fun cargarPerfil(otro: String) {
+        val sesion = uid
         db.collection(USUARIOS).document(otro).get().addOnSuccessListener { doc ->
+            // Llega tarde, cuando ya hay otra cuenta: no se mezcla con la suya
+            if (uid != sesion) return@addOnSuccessListener
             val p = doc.aPerfil() ?: return@addOnSuccessListener
             perfiles[otro] = p
             _recibidas.value = _recibidas.value.map { if (it.uid == otro) it.copy(perfil = p) else it }
@@ -137,8 +143,10 @@ class AmigosRepository(
     }
 
     private fun cargarFoto(otro: String) {
+        val sesion = uid
         fotos[otro] = null
         db.collection(FOTOS).document(otro).get().addOnSuccessListener { doc ->
+            if (uid != sesion) return@addOnSuccessListener
             val bytes = doc.getBlob("jpeg")?.toBytes() ?: return@addOnSuccessListener
             val foto = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             fotos[otro] = foto
@@ -155,11 +163,13 @@ class AmigosRepository(
         val otro = db.collection(NOMBRES).document(usuario).get().esperar().getString("uid") ?: return null
         val doc = db.collection(USUARIOS).document(otro).get().esperar()
         val perfil = doc.aPerfil() ?: return null
-        perfiles[otro] = perfil
         val foto = if (perfil.avatar == Perfil.AVATAR_FOTO) {
             db.collection(FOTOS).document(otro).get().esperar().getBlob("jpeg")?.toBytes()
                 ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
         } else null
+        // Si la sesión ha cambiado mientras se buscaba, el resultado ya no es de esta cuenta
+        if (uid != yo) return null
+        perfiles[otro] = perfil
         val relacion = when {
             otro == yo -> Relacion.TU
             otro in datosAmigos -> Relacion.AMIGO
