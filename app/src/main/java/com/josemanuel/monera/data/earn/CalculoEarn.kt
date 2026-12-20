@@ -90,7 +90,10 @@ fun precioStakingEn(
     }
 }
 
-/** Valor de lo que estaba en staking en un instante (el último punto, con el precio actual). */
+/**
+ * Valor de lo que estaba en staking en un instante (el último punto, con el precio actual).
+ * null si falta el precio de alguno: un precio ausente no es cero (B3).
+ */
 fun valorEnStakingEnInstante(
     stakings: List<Staking>,
     precios: PreciosEarn,
@@ -98,11 +101,11 @@ fun valorEnStakingEnInstante(
     esUltimo: Boolean,
     actualizado: Long,
     precioEn: (idCoinGecko: String, instante: Long) -> Double?
-): Double = stakings.sumaDecimal { s ->
+): Double? = stakings.sumaDecimal { s ->
     val activo = s.fechaInicio <= instante && (s.fechaRetiro == null || instante < s.fechaRetiro)
     if (!activo) return@sumaDecimal 0.0
     val precio = if (esUltimo) precios.precio(s) else precioStakingEn(s, precios, instante, actualizado, precioEn)
-    MotorFinanciero.producto(s.cantidad, precio ?: 0.0)
+    MotorFinanciero.producto(s.cantidad, precio ?: return null)
 }
 
 /**

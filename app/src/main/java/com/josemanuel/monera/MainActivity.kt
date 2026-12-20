@@ -85,6 +85,8 @@ import com.josemanuel.monera.viewmodel.EarnViewModel
 import com.josemanuel.monera.viewmodel.EarnViewModelFactory
 import com.josemanuel.monera.ui.screens.datosSemana
 import com.josemanuel.monera.data.calcularPosiciones
+import com.josemanuel.monera.data.posiciones
+import com.josemanuel.monera.data.valorarCartera
 import com.josemanuel.monera.data.amigos.calcularEstadisticas
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.CrearPerfilScreen
@@ -256,6 +258,8 @@ fun MoneraApp(
     val subnets by earnViewModel.subnets.collectAsStateWithLifecycle()
     val alphaEnTao by earnViewModel.alphaEnTao.collectAsStateWithLifecycle()
     val preciosEarn = remember(monedas, subnets, alphaEnTao) { PreciosEarn(monedas, subnets, alphaEnTao) }
+    // La valoración única (B3), la misma que calcula Cartera
+    val valoracion = remember(listaOperaciones, stakings, monedas, preciosEarn) { valorarCartera(listaOperaciones, stakings, monedas, preciosEarn) }
     LaunchedEffect(stakings) {
         earnViewModel.vigilarSubnets(stakings.filter { it.tipo == TipoStaking.SUBNET && it.activo }.mapNotNull { it.netuid })
     }
@@ -446,16 +450,14 @@ fun MoneraApp(
                         onStakingClick = { navController.navigate(Ruta.DetalleStakingScreen.crearRuta(it.id)) },
                         onNuevoStaking = { navController.navigate(Ruta.NuevoStakingScreen.path) },
                         onContacto = { navController.navigate(Ruta.ContactoScreen.crearRuta(staking = true)) },
-                        posicionesCartera = remember(listaOperaciones, stakings, monedas) { calcularPosiciones(listaOperaciones + ajustesCartera(stakings), monedas) },
+                        valoracion = valoracion,
                         onCriptoClick = { navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(it.name)) }
                     )
                 }
 
                 composable(Ruta.NuevoStakingScreen.path) {
                     // Unidades de cada cripto en la cartera (sin lo que ya está en staking)
-                    val unidadesCartera = remember(listaOperaciones, stakings, monedas) {
-                        calcularPosiciones(listaOperaciones + ajustesCartera(stakings), monedas)
-                    }
+                    val unidadesCartera = valoracion.posiciones
                     NuevoStakingScreen(
                         precios = preciosEarn,
                         unidadesEnCartera = { cripto -> unidadesCartera.find { it.cripto == cripto }?.unidades ?: 0.0 },
