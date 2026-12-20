@@ -27,9 +27,6 @@ fun calcularPosiciones(
     monedas: List<MonedaMercado>
 ): List<Posicion> = valorarPosiciones(operaciones, ::claveCartera, precioMercadoDe(monedas)).map(::comoPosicion)
 
-private fun claveCartera(op: OperacionEntity): String =
-    Criptomoneda.desdeNombreGuardado(op.nombreCriptomoneda)?.name ?: op.nombreCriptomoneda.uppercase()
-
 private fun precioMercadoDe(monedas: List<MonedaMercado>): (String) -> Double? = { clave ->
     val cripto = Criptomoneda.desdeNombreGuardado(clave)
     monedas.find { it.id == cripto?.idCoinGecko }?.precioActual

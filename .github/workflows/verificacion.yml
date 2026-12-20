@@ -74,12 +74,47 @@ jobs:
       - name: Framework para iPhone
         run: ./gradlew :shared:linkDebugFrameworkIosArm64 --stacktrace
 
+      # App de iPhone: Kotlin (composeApp) y proyecto de Xcode (XcodeGen), con Firebase por Swift Package Manager
+      - name: Versión de Xcode
+        run: xcodebuild -version
+
+      - name: Pruebas de la app de iPhone en el simulador
+        run: ./gradlew :composeApp:iosSimulatorArm64Test --stacktrace
+
+      - name: Proyecto de Xcode
+        run: |
+          brew install xcodegen
+          cd iosApp && xcodegen generate
+
+      - name: Enlazar Firebase al proyecto de Xcode
+        run: XCODEPROJ_PATH="$PWD/iosApp/Monera.xcodeproj" ./gradlew :composeApp:integrateLinkagePackage --stacktrace
+
+      - name: Compilar la app de iPhone (simulador, sin firmar)
+        shell: bash  # con pipefail: si xcodebuild falla, el paso falla aunque se recorte la salida
+        run: |
+          cp .github/ci/GoogleService-Info-ficticio.plist iosApp/Monera/GoogleService-Info.plist
+          xcodebuild -project iosApp/Monera.xcodeproj -scheme Monera -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -50
+
+      - name: Proyecto de Xcode generado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: proyecto-ios
+          path: |
+            iosApp/
+            !iosApp/Monera/GoogleService-Info.plist
+          if-no-files-found: ignore
+
       - name: Informes de pruebas
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: informes-ios
-          path: shared/build/reports/tests/
+          path: |
+            shared/build/reports/tests/
+            composeApp/build/reports/tests/
           if-no-files-found: ignore
 
   backend:

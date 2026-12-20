@@ -1,0 +1,5 @@
+# Claves de Firebase de la app de iOS: se descargan de la consola y no se suben
+Monera/GoogleService-Info.plist
+xcuserdata/
+*.xcuserstate
+build/
