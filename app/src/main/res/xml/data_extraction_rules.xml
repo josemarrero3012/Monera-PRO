@@ -3,13 +3,15 @@
    See https://developer.android.com/about/versions/12/backup-restore#xml-changes
    for details.
 -->
+<!-- Fuera: bases de datos (caché de mercado y copia local de Firestore con los datos de la última cuenta)
+     y resúmenes semanales, que son de cada cuenta -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="database" path="mercado.db" />
+        <exclude domain="database" path="." />
         <exclude domain="sharedpref" path="resumenes_monera.xml" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="database" path="mercado.db" />
+        <exclude domain="database" path="." />
         <exclude domain="sharedpref" path="resumenes_monera.xml" />
     </device-transfer>
 </data-extraction-rules>

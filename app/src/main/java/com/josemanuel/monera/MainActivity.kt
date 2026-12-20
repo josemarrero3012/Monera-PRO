@@ -587,6 +587,8 @@ fun MoneraApp(
                             scope.launch {
                                 app.dispositivos.olvidar()
                                 cuentaViewModel.cerrarSesion()
+                                // La última foto hecha con la cámara para el avatar no debe quedar para la siguiente cuenta
+                                java.io.File(app.cacheDir, "fotos").deleteRecursively()
                             }
                             navController.navigate(Ruta.IniciarSesionScreen.path) {
                                 popUpTo(navController.graph.id) { inclusive = true }
