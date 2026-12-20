@@ -103,7 +103,11 @@ jobs:
             CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1
           estado=$?
           set -e
-          grep -nE 'error:|Undefined symbol|ld: ' xcodebuild.log | head -60 || true
+          grep -nE 'error:|ld: ' xcodebuild.log | head -40 || true
+          # Lista completa de símbolos sin resolver y de qué librería los pide
+          sed -n '/Undefined symbols/,/symbol(s) not found/p' xcodebuild.log | grep '"' | sort -u || true
+          # Qué librerías de Firebase llegan al enlazado final
+          grep -oE '[A-Za-z_]*Firebase[A-Za-z_]*\.(o|a|framework)' xcodebuild.log | sort | uniq -c | sort -rn | head -40 || true
           tail -25 xcodebuild.log
           exit $estado
 
