@@ -11,6 +11,9 @@ import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.TipoStaking
 import com.josemanuel.monera.data.earn.valorEnStakingEnInstante
 import com.josemanuel.monera.data.evolucionPatrimonio
+import com.josemanuel.monera.data.posicionesConEarn
+import com.josemanuel.monera.data.valorarCartera
+import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.remote.MonedaMercado
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,5 +70,16 @@ class ValoracionCarteraAppTest {
         val puntos = evolucionPatrimonio(listOf(compraBtc), listOf(btc), { _, _ -> 90000.0 }, 0L, 100L, 5,
             valorExtra = { t, _ -> if (t >= 50L) null else 0.0 })
         assertTrue(puntos.isEmpty())
+    }
+
+    @Test
+    fun loQueCompartesConAmigosSumaEarnASuCripto() {
+        val tao = MonedaMercado("bittensor", "TAO", "Bittensor", "", 100.0, 0.0)
+        val precios = PreciosEarn(monedas = listOf(btc, tao), alphaEnTao = mapOf(51 to 0.1))
+        val stakings = listOf(subnetSinId)
+        val v = valorarCartera(listOf(compraBtc), stakings, precios.monedas, precios)
+        val posiciones = posicionesConEarn(v, stakings, precios)
+        assertEquals(900.0, posiciones.first { it.cripto == Criptomoneda.BITCOIN }.valor, 1e-9)
+        assertEquals(200.0, posiciones.first { it.cripto == Criptomoneda.BITTENSOR }.valor, 1e-9)
     }
 }
