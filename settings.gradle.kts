@@ -12,9 +12,7 @@ pluginManagement {
     }
 }
 plugins {
-    /*La versión de KSP tiene que responder con mi versión de kotlin = "2.2.10"
-    Pude comprobar la versión en el archivo en "gradle/libs.versions.toml"
-     */
+    // KSP 2.3.x ya no va atada a la versión de Kotlin (la de Kotlin está en gradle/libs.versions.toml)
 
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
