@@ -1,13 +1,17 @@
 # Proyecto de Xcode de la app de iPhone, descrito para XcodeGen (brew install xcodegen; xcodegen en esta carpeta).
 # La interfaz y la lógica están en Kotlin (módulo :composeApp); aquí solo está el arranque en Swift.
-# Después de generar, Gradle añade la fase que compila Kotlin y el paquete con Firebase para iOS:
+# Firebase para iOS llega como paquete Swift local (KotlinMultiplatformLinkedPackage) que genera Gradle
+# a partir de las dependencias de Kotlin. Tras generar el proyecto, créalo o actualízalo con:
 #   XCODEPROJ_PATH="$PWD/Monera.xcodeproj" GRADLE_PROJECT_PATH=:composeApp ../gradlew -p .. \
-#     :composeApp:integrateEmbedAndSign :composeApp:integrateLinkagePackage
+#     :composeApp:integrateLinkagePackage
 name: Monera
 options:
   bundleIdPrefix: com.josemanuel
   deploymentTarget:
     iOS: "16.0"
+packages:
+  KotlinMultiplatformLinkedPackage:
+    path: KotlinMultiplatformLinkedPackage
 settings:
   base:
     MARKETING_VERSION: "0.1"
@@ -18,6 +22,17 @@ targets:
     platform: iOS
     sources:
       - path: Monera
+    dependencies:
+      - package: KotlinMultiplatformLinkedPackage
+    preBuildScripts:
+      - name: Compilar Kotlin
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "YES" = "$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED" ]; then
+            echo "Kotlin lo compila el IDE"; exit 0
+          fi
+          cd "$SRCROOT/.."
+          ./gradlew :composeApp:embedAndSignAppleFrameworkForXcode
     info:
       path: Monera/Info.plist
       properties:
@@ -33,3 +48,5 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         # Kotlin solo compila para iPhone y simulador en Apple Silicon (arm64), como tu Mac
         "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+        FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        OTHER_LDFLAGS: $(inherited) -framework ComposeApp

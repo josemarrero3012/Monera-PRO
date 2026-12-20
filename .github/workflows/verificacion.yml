@@ -86,12 +86,16 @@ jobs:
           brew install xcodegen
           cd iosApp && xcodegen generate
 
-      - name: Enlazar Firebase al proyecto de Xcode
+      - name: Paquete de Firebase para Xcode
         run: |
           XCODEPROJ_PATH="$PWD/iosApp/Monera.xcodeproj" GRADLE_PROJECT_PATH=:composeApp \
-            ./gradlew :composeApp:integrateEmbedAndSign :composeApp:integrateLinkagePackage --stacktrace
-          grep -n "shellScript\|XCLocalSwiftPackageReference\|XCSwiftPackageProductDependency\|productName" \
-            iosApp/Monera.xcodeproj/project.pbxproj | cut -c1-200
+            ./gradlew :composeApp:integrateLinkagePackage --stacktrace
+          ls iosApp/KotlinMultiplatformLinkedPackage
+          # Con el paquete ya en disco, XcodeGen vuelve a generar el proyecto tal como lo describe project.yml
+          (cd iosApp && xcodegen generate)
+          # Diagnóstico: cómo queda enlazado el paquete en el objetivo
+          grep -n "KotlinMultiplatformLinkedPackage\|Frameworks \*/\|packageProductDependencies\|shellScript" \
+            iosApp/Monera.xcodeproj/project.pbxproj | cut -c1-160
 
       - name: Compilar la app de iPhone (simulador, sin firmar)
         run: |
