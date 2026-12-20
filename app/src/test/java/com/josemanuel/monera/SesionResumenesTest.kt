@@ -54,8 +54,16 @@ class SesionResumenesTest {
     private var sesion: String? = ANA
     private val almacen = AlmacenEnMemoria()
 
-    private fun repositorio(redactor: RedactorResumen = RedactorCentinela { sesion }) =
-        ResumenRepository(almacen, { sesion }, redactor)
+    /** Repositorio con la IA activada para ana y berto, como si los dos la hubieran elegido. */
+    private fun repositorio(redactor: RedactorResumen = RedactorCentinela { sesion }): ResumenRepository {
+        val repo = ResumenRepository(almacen, { sesion }, redactor)
+        val antes = sesion
+        listOf(ANA, BERTO).forEach { sesion = it; repo.cambiarUsoIA(it, true) }
+        sesion = antes
+        return repo
+    }
+
+    private fun textosGuardados() = almacen.datos.filterKeys { it.startsWith("resumenes") }
 
     private fun textos(lista: List<ResumenSemanal>) = lista.joinToString(" | ") { it.tuSemana + " " + it.pregunta }
 
@@ -123,7 +131,7 @@ class SesionResumenesTest {
         liberar.complete(Unit)
 
         assertNull("El resultado tardío no se entrega", pendiente.await())
-        assertTrue(almacen.datos.isEmpty())
+        assertTrue(textosGuardados().isEmpty())
         assertTrue(repo.guardados(BERTO).isEmpty())
         sesion = ANA
         assertTrue("Tampoco se guarda para Ana: ya no era su sesión", repo.guardados(ANA).isEmpty())
@@ -153,7 +161,7 @@ class SesionResumenesTest {
 
         assertNull(repo.deEstaSemana(BERTO, datos, ahora))
         assertEquals(0, redactor.llamadas)
-        assertTrue(almacen.datos.isEmpty())
+        assertTrue(textosGuardados().isEmpty())
     }
 
     private companion object {

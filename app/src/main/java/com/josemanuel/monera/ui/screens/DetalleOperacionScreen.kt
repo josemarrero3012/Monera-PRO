@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.sinFecha
+import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.Medidas
@@ -178,17 +179,17 @@ fun CabeceraDetalle(operacion: OperacionEntity) {
         // En el saldo inicial lo principal son las unidades; debajo, su coste
         Text(
             text = if (operacion.esSaldoInicial) {
-                "${formatearUnidades(operacion.totalUnidades)} $simbolo"
+                privado("${formatearUnidades(operacion.totalUnidades)} $simbolo", " $simbolo")
             } else {
-                formatearEuros(operacion.importeEuros)
+                privado(formatearEuros(operacion.importeEuros))
             },
             style = EstilosMonera.cifra
         )
         Text(
             text = if (operacion.esSaldoInicial) {
-                "Coste: ${formatearEuros(operacion.importeEuros)}"
+                "Coste: ${privado(formatearEuros(operacion.importeEuros))}"
             } else {
-                "$signoUnidades${formatearUnidades(operacion.totalUnidades)} $simbolo"
+                privado("$signoUnidades${formatearUnidades(operacion.totalUnidades)} $simbolo", " $simbolo")
             },
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -212,15 +213,15 @@ fun TarjetaDetalle(operacion: OperacionEntity) {
                 valor = formatearPrecio(operacion.precioUnidad)
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            FilaDato("Unidades", "${formatearUnidades(operacion.totalUnidades)} $simbolo")
+            FilaDato("Unidades", privado("${formatearUnidades(operacion.totalUnidades)} $simbolo", " $simbolo"))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             FilaDato("Fecha", if (operacion.sinFecha()) "Sin fecha" else formatearFecha(operacion.fecha))
             // Comisión y nota, si se indicaron (las operaciones antiguas no las tienen)
             if (operacion.comisionEuros > 0) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FilaDato("Comisión", formatearEuros(operacion.comisionEuros))
+                FilaDato("Comisión", privado(formatearEuros(operacion.comisionEuros)))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FilaDato(if (operacion.esVenta) "Recibido" else "Total pagado", formatearEuros(operacion.importeNeto))
+                FilaDato(if (operacion.esVenta) "Recibido" else "Total pagado", privado(formatearEuros(operacion.importeNeto)))
             }
             operacion.nota?.let {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

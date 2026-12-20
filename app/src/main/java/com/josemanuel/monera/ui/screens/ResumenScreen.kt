@@ -90,6 +90,8 @@ fun ResumenScreen(
     actualizado: Long = System.currentTimeMillis(),
     historicos: Map<String, EstadoHistorico> = emptyMap(),
     onCargarHistoricos: suspend (ids: Collection<String>, dias: Int) -> Unit = { _, _ -> },
+    /** Si la cuenta ha activado la redacción con IA en Ajustes. */
+    iaActivada: Boolean = false,
     onHistorial: (() -> Unit)? = null,
     onOperacionClick: ((Int) -> Unit)? = null
 ) {
@@ -234,8 +236,11 @@ fun ResumenScreen(
             )
 
             Text(
-                if (resumen.porIA) "Se genera cada semana con tus operaciones y lo que tus amigos comparten contigo. La IA puede equivocarse: revisa los datos antes de decidir nada."
-                else "Este resumen se ha escrito automáticamente porque la IA no estaba disponible. Vuelve a abrirlo más tarde para que lo redacte la IA.",
+                when {
+                    resumen.porIA -> "Lo ha redactado la IA con porcentajes y hábitos, sin importes ni nombres de tus amigos. La IA puede equivocarse: revisa los datos antes de decidir nada."
+                    iaActivada -> "Este resumen se ha escrito en tu móvil porque la IA no estaba disponible. Vuelve a abrirlo más tarde para que lo redacte la IA."
+                    else -> "Escrito en tu móvil con tus datos: no sale nada hacia ningún servicio de IA. Puedes activar la redacción con IA en Ajustes."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
