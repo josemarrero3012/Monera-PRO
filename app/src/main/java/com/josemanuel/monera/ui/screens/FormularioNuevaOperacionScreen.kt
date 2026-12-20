@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -89,10 +90,18 @@ import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.components.colorPanelHoja
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.theme.EstilosMonera
+import com.josemanuel.monera.data.AvisoRevision
+import com.josemanuel.monera.data.BorradorOperacion
+import com.josemanuel.monera.data.EntradaDecimal
+import com.josemanuel.monera.data.EntradaOperacion
+import com.josemanuel.monera.data.Revision
+import com.josemanuel.monera.data.TipoEntrada
+import com.josemanuel.monera.data.revisar
 import com.josemanuel.monera.viewmodel.OperacionViewModel
 import com.josemanuel.monera.viewmodel.ResultadoGuardado
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import kotlin.random.Random
 import java.util.Locale
 import java.util.TimeZone
 
@@ -168,14 +177,26 @@ fun FormularioNuevaOperacion(
     }
     var nota by rememberSaveable { mutableStateOf(editando?.nota.orEmpty()) }
     var extrasAbiertos by rememberSaveable { mutableStateOf(comision.isNotEmpty() || nota.isNotEmpty()) }
-    var revisando by rememberSaveable { mutableStateOf(false) }
+    // B2: lo que se enseña en la revisión queda congelado aquí y es lo que se guarda
+    var borrador by remember { mutableStateOf<BorradorOperacion?>(null) }
+    // Id estable del alta: tocar dos veces «Confirmar» escribe el mismo documento, no dos
+    val idBorrador = rememberSaveable { Random.nextInt(1, Int.MAX_VALUE) }
+    // Cripto a la que pertenece el precio escrito: al cambiar de cripto ese precio deja de valer
+    var criptoDelPrecio by rememberSaveable { mutableStateOf(criptoSeleccionada) }
 
     val esVenta = tipo == TipoOperacion.VENTA
     val esSaldo = tipo == TipoOperacion.SALDO_INICIAL
     val precioMercado = monedas.find { it.id == criptoSeleccionada.idCoinGecko }?.precioActual
 
-    // Rellena el precio con el de mercado mientras el usuario no lo haya cambiado a mano
+    // Rellena el precio con el de mercado mientras el usuario no lo haya cambiado a mano.
+    // Un precio (o precio medio) escrito para otra cripto no se arrastra a la nueva.
+    // Durante la revisión no se toca nada: lo revisado está congelado en el borrador.
     LaunchedEffect(criptoSeleccionada, precioMercado) {
+        if (criptoSeleccionada != criptoDelPrecio) {
+            criptoDelPrecio = criptoSeleccionada
+            precioEditado = false
+            precioMedio = ""
+        }
         if (!precioEditado) {
             precioUnidad = precioMercado?.let { formatearDecimalEditable(it) } ?: ""
         }
@@ -210,6 +231,42 @@ fun FormularioNuevaOperacion(
             .coerceAtLeast(0.0)
     }
 
+    // Al editar, si no se toca ninguna cifra (solo la nota, la fecha o la comisión) se conservan
+    // importe, precio y unidades exactos: no se recalculan desde los euros (C07)
+    val textosIniciales = remember {
+        listOf(importeEuros, precioUnidad, cantidadSaldo, precioMedio)
+    }
+    val cifrasTocadas = editando == null || enUnidades || criptoSeleccionada != criptoEditada ||
+        listOf(importeEuros, precioUnidad, cantidadSaldo, precioMedio) != textosIniciales ||
+        (editando.esVenta != esVenta) || (editando.esSaldoInicial != esSaldo)
+
+    fun abrirRevision() {
+        val entrada = EntradaOperacion(
+            cripto = criptoSeleccionada.name,
+            tipo = when (tipo) {
+                TipoOperacion.COMPRA -> TipoEntrada.COMPRA
+                TipoOperacion.VENTA -> TipoEntrada.VENTA
+                TipoOperacion.SALDO_INICIAL -> TipoEntrada.SALDO_INICIAL
+            },
+            cantidad = if (esSaldo) cantidadSaldoNumero else if (enUnidades) leerNumero(unidadesTexto) else leerNumero(importeEuros),
+            enUnidades = !esSaldo && enUnidades,
+            // Un precio medio escrito pero ilegible cuenta como inválido (-1), no como «sin indicar»
+            precio = if (esSaldo) (if (precioMedio.isBlank()) null else precioMedioNumero ?: -1.0) else precioNumero,
+            precioManual = esSaldo || precioEditado,
+            fecha = fecha,
+            comision = if (esSaldo) 0.0 else comisionNumero,
+            nota = if (esSaldo) "" else nota,
+            precioMercado = precioMercado,
+            textos = if (esSaldo) listOf(cantidadSaldo, precioMedio) else listOf(if (enUnidades) unidadesTexto else importeEuros, precioUnidad, comision)
+        )
+        val ahora = System.currentTimeMillis()
+        val mismas = operaciones.filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == criptoSeleccionada && it.id != editando?.id }
+        when (val r = revisar(entrada, idBorrador, ahora, finDelDia(ahora), editando, cifrasTocadas, mismas)) {
+            is Revision.Lista -> borrador = r.borrador
+            is Revision.Errores -> onAviso(Aviso("No se puede guardar todavía", r.errores.joinToString(" · "), esError = true))
+        }
+    }
+
     /** El aviso llega cuando responde el servidor (o a los 3 s, si no hay conexión): B1. */
     fun avisoAlTerminar(titulo: String, detalle: String): (ResultadoGuardado) -> Unit = { resultado ->
         onAviso(
@@ -221,65 +278,19 @@ fun FormularioNuevaOperacion(
         )
     }
 
-    fun guardar() {
-        if (esSaldo) {
-            val unidades = cantidadSaldoNumero
-            if (unidades == null || unidades <= 0.0 || !(unidades * (precioMedioNumero ?: precioMercado ?: 0.0)).isFinite() || (precioMedio.isNotBlank() && (precioMedioNumero == null || precioMedioNumero <= 0.0))) {
-                onAviso(Aviso("No se ha podido guardar", "Revisa la cantidad y el precio medio", esError = true))
-                return
-            }
-            viewModel.insertarSaldoInicial(
-                nombreCriptomoneda = criptoSeleccionada.name,
-                unidades = unidades,
-                precioMedio = precioMedioNumero,
-                precioMercado = precioMercado,
-                fecha = fecha,
-                id = editando?.id ?: 0,
-                onResultado = avisoAlTerminar(
-                    if (editando != null) "Cambios guardados" else "Saldo inicial guardado",
-                    "${formatearUnidades(unidades)} ${criptoSeleccionada.simbolo}"
-                )
-            )
-            onGuardada()
-        } else if (importeNumero == null || !importeNumero.isFinite() || importeNumero <= 0.0 || precioNumero == null || precioNumero <= 0.0 || unidadesOperacion == null || !unidadesOperacion.isFinite() || unidadesOperacion <= 0.0) {
-            onAviso(Aviso("No se ha podido guardar", "Revisa el importe y el precio", esError = true))
-        } else if (comisionNumero == null || comisionNumero < 0.0 || (esVenta && comisionNumero > importeNumero)) {
-            onAviso(Aviso("No se ha podido guardar", "Revisa la comisión", esError = true))
-        } else {
-            val alTerminar = avisoAlTerminar(
-                if (editando != null) "Cambios guardados" else "Operación guardada",
-                "${if (esVenta) "Venta" else "Compra"} de " +
-                    "${formatearUnidades(unidadesOperacion)} ${criptoSeleccionada.simbolo} · " +
-                    formatearEuros(importeNumero)
-            )
-            if (editando != null) {
-                viewModel.actualizarOperacion(
-                    id = editando.id,
-                    nombreCriptomoneda = criptoSeleccionada.name,
-                    importeEuros = importeNumero,
-                    precioUnidad = precioNumero,
-                    fecha = fecha ?: System.currentTimeMillis(),
-                    esVenta = esVenta,
-                    comisionEuros = comisionNumero,
-                    unidadesIndicadas = unidadesOperacion,
-                    nota = nota,
-                    onResultado = alTerminar
-                )
-            } else {
-                viewModel.insertarOperacion(
-                    nombreCriptomoneda = criptoSeleccionada.name,
-                    importeEuros = importeNumero,
-                    precioUnidad = precioNumero,
-                    fecha = fecha ?: System.currentTimeMillis(),
-                    esVenta = esVenta,
-                    comisionEuros = comisionNumero,
-                    unidadesIndicadas = unidadesOperacion,
-                    nota = nota,
-                    onResultado = alTerminar
-                )
-            }
-            onGuardada()
+    /** Guarda exactamente lo revisado. */
+    fun guardar(revisado: BorradorOperacion) {
+        val op = revisado.operacion
+        val cripto = Criptomoneda.desdeNombreGuardado(op.nombreCriptomoneda)
+        val simbolo = cripto?.simbolo ?: op.nombreCriptomoneda
+        val (titulo, detalle) = when {
+            op.esSaldoInicial -> (if (editando != null) "Cambios guardados" else "Saldo inicial guardado") to
+                "${formatearUnidades(op.totalUnidades)} $simbolo"
+            else -> (if (editando != null) "Cambios guardados" else "Operación guardada") to
+                "${if (op.esVenta) "Venta" else "Compra"} de ${formatearUnidades(op.totalUnidades)} $simbolo · ${formatearEuros(op.importeEuros)}"
         }
+        viewModel.guardar(op, onResultado = avisoAlTerminar(titulo, detalle))
+        onGuardada()
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -527,7 +538,7 @@ fun FormularioNuevaOperacion(
                     tipo == TipoOperacion.VENTA -> "Revisar venta"
                     else -> "Revisar saldo inicial"
                 },
-                onClick = { revisando = true },
+                onClick = ::abrirRevision,
                 icono = Icons.Default.Check,
                 activo = formularioValido,
                 modifier = Modifier.weight(1f)
@@ -535,48 +546,55 @@ fun FormularioNuevaOperacion(
         }
     }
 
-    if (revisando) {
-        HojaInferior(titulo = if (editando != null) "Revisa los cambios" else "Revisa la operación", onCerrar = { revisando = false }) {
+    borrador?.let { revisado ->
+        val op = revisado.operacion
+        val cripto = Criptomoneda.desdeNombreGuardado(op.nombreCriptomoneda)
+        val simbolo = cripto?.simbolo ?: op.nombreCriptomoneda
+        HojaInferior(titulo = if (editando != null) "Revisa los cambios" else "Revisa la operación", onCerrar = { borrador = null }) {
             Panel(color = colorPanelHoja()) {
-                FilaPar("Tipo", tipo.etiqueta.let { if (esSaldo) it else if (esVenta) "Venta" else "Compra" })
+                FilaPar("Tipo", if (op.esSaldoInicial) "Saldo inicial" else if (op.esVenta) "Venta" else "Compra")
                 Divisor()
-                FilaPar("Criptomoneda", "${criptoSeleccionada.nombre} · ${criptoSeleccionada.simbolo}")
+                FilaPar("Criptomoneda", cripto?.let { "${it.nombre} · ${it.simbolo}" } ?: op.nombreCriptomoneda)
                 Divisor()
-                if (esSaldo) {
-                    FilaPar("Cantidad", "${formatearUnidades(cantidadSaldoNumero ?: 0.0)} ${criptoSeleccionada.simbolo}")
+                if (op.esSaldoInicial) {
+                    FilaPar("Cantidad", "${formatearUnidades(op.totalUnidades)} $simbolo")
                     Divisor()
-                    FilaPar("Precio medio", precioMedioNumero?.let { formatearPrecio(it) } ?: "El de hoy")
+                    FilaPar("Precio medio", if (op.precioMedioConocido) formatearPrecio(op.precioUnidad) else "El de hoy (${formatearPrecio(op.precioUnidad)})")
                 } else {
-                    FilaPar("Importe", formatearEuros(importeNumero ?: 0.0))
+                    FilaPar("Importe", formatearEuros(op.importeEuros))
                     Divisor()
-                    FilaPar("Precio por unidad", precioNumero?.let { formatearPrecio(it) } ?: "—")
+                    FilaPar("Precio por unidad", formatearPrecio(op.precioUnidad))
                     Divisor()
-                    FilaPar("Unidades", "${formatearUnidades(unidadesOperacion ?: 0.0)} ${criptoSeleccionada.simbolo}")
-                    val fee = comisionNumero ?: 0.0
-                    if (fee > 0) {
+                    FilaPar("Unidades", "${formatearUnidades(op.totalUnidades)} $simbolo")
+                    if (op.comisionEuros > 0) {
                         Divisor()
-                        FilaPar("Comisión", formatearEuros(fee))
+                        FilaPar("Comisión", formatearEuros(op.comisionEuros))
                     }
                     Divisor()
                     // Lo que sale de tu bolsillo en una compra, o lo que recibes en una venta
-                    FilaPar(
-                        if (esVenta) "Recibes" else "Total",
-                        formatearEuros(MotorFinanciero.neto(importeNumero ?: 0.0, fee, esVenta))
-                    )
+                    FilaPar(if (op.esVenta) "Recibes" else "Total", formatearEuros(op.importeNeto))
                 }
                 Divisor()
-                FilaPar("Fecha", fecha?.let { formatearFecha(it) } ?: if (esSaldo) "Sin fecha" else "Hoy")
-                if (!esSaldo && nota.isNotBlank()) {
+                FilaPar("Fecha", if (op.sinFecha()) "Sin fecha" else formatearFecha(op.fecha))
+                op.nota?.let {
                     Divisor()
-                    FilaPar("Nota", nota.trim())
+                    FilaPar("Nota", it)
                 }
+            }
+            revisado.avisos.forEach { aviso ->
+                Spacer(modifier = Modifier.height(8.dp))
+                AvisoSuave(aviso.texto, error = aviso != AvisoRevision.SALDO_SIN_PRECIO)
             }
             Spacer(modifier = Modifier.height(16.dp))
             BotonPrincipal(
-                texto = if (editando != null) "Guardar cambios" else "Confirmar y guardar",
+                texto = when {
+                    AvisoRevision.PRECIO_DE_HOY in revisado.avisos -> "Guardar con el precio de hoy"
+                    editando != null -> "Guardar cambios"
+                    else -> "Confirmar y guardar"
+                },
                 onClick = {
-                    revisando = false
-                    guardar()
+                    borrador = null
+                    guardar(revisado)
                 },
                 icono = Icons.Default.Check,
                 modifier = Modifier.fillMaxWidth()
@@ -586,7 +604,9 @@ fun FormularioNuevaOperacion(
 
     if (mostrarCalendario) {
         val estadoCalendario = rememberDatePickerState(
-            initialSelectedDateMillis = fecha ?: System.currentTimeMillis()
+            initialSelectedDateMillis = fecha ?: System.currentTimeMillis(),
+            // Solo operaciones ya hechas: no se pueden elegir días futuros (C08)
+            selectableDates = HastaHoy
         )
         DatePickerDialog(
             onDismissRequest = { mostrarCalendario = false },
@@ -612,6 +632,25 @@ fun FormularioNuevaOperacion(
         }
     }
 }
+
+/** Días seleccionables en el calendario: hasta hoy (el calendario trabaja en medianoches UTC). */
+@OptIn(ExperimentalMaterial3Api::class)
+private object HastaHoy : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+        val hoy = Calendar.getInstance()
+        val elegido = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcTimeMillis }
+        return elegido.get(Calendar.YEAR) < hoy.get(Calendar.YEAR) ||
+            (elegido.get(Calendar.YEAR) == hoy.get(Calendar.YEAR) && elegido.get(Calendar.DAY_OF_YEAR) <= hoy.get(Calendar.DAY_OF_YEAR))
+    }
+
+    override fun isSelectableYear(year: Int): Boolean = year <= Calendar.getInstance().get(Calendar.YEAR)
+}
+
+/** Último milisegundo del día local de [instante]. */
+internal fun finDelDia(instante: Long): Long = Calendar.getInstance().apply {
+    timeInMillis = instante
+    set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999)
+}.timeInMillis
 
 /** Redondea unidades a 18 decimales para mostrarlas en el campo sin ruido de coma flotante. */
 private fun redondearUnidades(valor: Double): Double =
@@ -917,21 +956,8 @@ internal fun fechaLocalDesdeCalendario(utc: Long): Long? {
     return if (esHoy) null else local.timeInMillis
 }
 
-/** Lee un número escrito por el usuario: admite coma decimal y puntos de miles ("2.000,5"). */
-internal fun leerNumero(texto: String): Double? {
-    val limpio = texto.trim().replace(" ", "")
-    if (limpio.isEmpty()) return null
-    val normalizado = if (limpio.contains(',')) {
-        limpio.replace(".", "").replace(',', '.')
-    } else if (limpio.startsWith("0.")) {
-        limpio
-    } else if (limpio.count { it == '.' } > 1 || Regex("""^\d{1,3}(\.\d{3})+$""").matches(limpio)) {
-        limpio.replace(".", "")
-    } else {
-        limpio
-    }
-    return normalizado.toBigDecimalOrNull()?.toDouble()?.takeIf { it.isFinite() && it >= 0.0 }
-}
+/** Lee un número escrito por el usuario: admite coma decimal y puntos de miles ("2.000,5"). Ver EntradaDecimal. */
+internal fun leerNumero(texto: String): Double? = EntradaDecimal.leer(texto)
 
 /** Cantidad de cripto con coma decimal, sin separador de miles y sin ceros sobrantes, para poder editarla. */
 private fun formatearUnidadesEditable(valor: Double): String =

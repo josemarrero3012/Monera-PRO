@@ -1,13 +1,11 @@
 package com.josemanuel.monera.viewmodel
 
-import com.josemanuel.monera.data.MotorFinanciero
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.tasks.Task
 import com.josemanuel.monera.data.CambioOperacion
 import com.josemanuel.monera.data.EstadoCarga
 import com.josemanuel.monera.data.EstadoSync
-import com.josemanuel.monera.data.FECHA_DESCONOCIDA
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.OperacionRepository
 import kotlinx.coroutines.flow.Flow
@@ -73,61 +71,12 @@ class OperacionViewModel(private val repositorio: OperacionRepository) : ViewMod
 
     fun descartar(cambio: CambioOperacion) = repositorio.descartar(cambio)
 
-    fun insertarOperacion(nombreCriptomoneda: String, importeEuros: Double, precioUnidad: Double, fecha: Long, esVenta: Boolean, comisionEuros: Double = 0.0, nota: String? = null, unidadesIndicadas: Double? = null, onResultado: (ResultadoGuardado) -> Unit = {}) {
-        viewModelScope.launch {
-            val calculoTotalUnidades = unidadesIndicadas ?: MotorFinanciero.unidades(importeEuros, precioUnidad)
-            val nuevaOperacion = OperacionEntity(
-                nombreCriptomoneda = nombreCriptomoneda,
-                importeEuros = importeEuros,
-                precioUnidad = precioUnidad,
-                fecha = fecha,
-                esVenta = esVenta,
-                totalUnidades = calculoTotalUnidades,
-                comisionEuros = comisionEuros,
-                nota = nota?.trim()?.takeIf { it.isNotEmpty() }
-            )
-            onResultado(repositorio.insertar(nuevaOperacion).resultado())
-        }
-    }
-
     /**
-     * Guarda un saldo inicial: unidades que el usuario ya tenía. Si no indica el precio medio,
-     * se toma el precio de mercado de este momento como coste de referencia.
+     * Guarda exactamente la operación revisada (B2). Lleva su id desde la revisión, así que
+     * repetir la llamada escribe el mismo documento en lugar de crear otro.
      */
-    fun insertarSaldoInicial(nombreCriptomoneda: String, unidades: Double, precioMedio: Double?, precioMercado: Double?, fecha: Long?, id: Int = 0, onResultado: (ResultadoGuardado) -> Unit = {}) {
-        viewModelScope.launch {
-            val precio = precioMedio ?: precioMercado ?: 0.0
-            val saldo = OperacionEntity(
-                id = id,
-                nombreCriptomoneda = nombreCriptomoneda,
-                importeEuros = MotorFinanciero.producto(unidades, precio),
-                precioUnidad = precio,
-                fecha = fecha ?: FECHA_DESCONOCIDA,
-                esVenta = false,
-                totalUnidades = unidades,
-                esSaldoInicial = true,
-                precioMedioConocido = precioMedio != null
-            )
-            onResultado(repositorio.insertar(saldo).resultado())
-        }
-    }
-
-    fun actualizarOperacion(id: Int, nombreCriptomoneda: String, importeEuros: Double, precioUnidad: Double, fecha: Long, esVenta: Boolean, comisionEuros: Double = 0.0, nota: String? = null, unidadesIndicadas: Double? = null, onResultado: (ResultadoGuardado) -> Unit = {}) {
-        viewModelScope.launch {
-            val calculoTotalUnidades = unidadesIndicadas ?: MotorFinanciero.unidades(importeEuros, precioUnidad)
-            val operacionEditada = OperacionEntity(
-                id = id,
-                nombreCriptomoneda = nombreCriptomoneda,
-                importeEuros = importeEuros,
-                precioUnidad = precioUnidad,
-                fecha = fecha,
-                esVenta = esVenta,
-                totalUnidades = calculoTotalUnidades,
-                comisionEuros = comisionEuros,
-                nota = nota?.trim()?.takeIf { it.isNotEmpty() }
-            )
-            onResultado(repositorio.actualizar(operacionEditada).resultado())
-        }
+    fun guardar(operacion: OperacionEntity, onResultado: (ResultadoGuardado) -> Unit = {}) {
+        viewModelScope.launch { onResultado(repositorio.insertar(operacion).resultado()) }
     }
 
     fun eliminarOperacion(operacion: OperacionEntity) {
