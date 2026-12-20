@@ -63,14 +63,14 @@ object MotorFinanciero {
     fun unidadesNetas(operaciones: List<OperacionEntity>): Double =
         operaciones.sumaDecimal { if (it.esVenta) -it.totalUnidades else it.totalUnidades }
 
-    /** Para fechas iguales se incorporan primero los saldos y compras. El id desempata las ventas. */
+    /** Para fechas iguales se incorporan primero los saldos y compras. Después, el orden de alta (B4). */
     fun coste(operaciones: List<OperacionEntity>): CostePosicion {
         var unidades = DECIMAL_CERO
         var coste = DECIMAL_CERO
         var realizada = DECIMAL_CERO
         var conocida = true
         var ventasConocidas = true
-        val orden = compareBy<OperacionEntity>({ it.fecha }, { it.esVenta }, { it.id })
+        val orden = compareBy<OperacionEntity>({ it.fecha }, { it.esVenta }).then(ORDEN_ALTA)
         for (op in operaciones.sortedWith(orden)) {
             val cantidad = op.totalUnidades.decimal()
             if (cantidad.signo() <= 0) continue

@@ -37,10 +37,13 @@ data class CambioOperacion(
     val motivo: String? = null,
     val instante: Long = 0
 ) {
-    val id: Int get() = operacion.id
+    val id: String get() = operacion.id
 }
 
 const val MOTIVO_SIN_CONFIRMAR = "El servidor no lo ha aceptado"
+
+/** B4: otro móvil (o una versión antigua de la app) cambió la operación antes; reintentar guarda la tuya encima. */
+const val MOTIVO_CONFLICTO = "Se cambió en otro dispositivo"
 
 /**
  * Concilia los cambios pendientes con una lectura **del servidor** (no de la caché).
@@ -55,10 +58,10 @@ const val MOTIVO_SIN_CONFIRMAR = "El servidor no lo ha aceptado"
  * - Los rechazados se quedan hasta que el usuario decide (reintentar o descartar).
  */
 fun conciliar(
-    cambios: Map<Int, CambioOperacion>,
-    servidor: Map<Int, OperacionEntity>,
-    conEscrituraLocal: Set<Int>
-): Map<Int, CambioOperacion> = cambios.mapNotNull { (id, cambio) ->
+    cambios: Map<String, CambioOperacion>,
+    servidor: Map<String, OperacionEntity>,
+    conEscrituraLocal: Set<String>
+): Map<String, CambioOperacion> = cambios.mapNotNull { (id, cambio) ->
     when {
         cambio.estado == EstadoCambio.RECHAZADO -> id to cambio
         id in conEscrituraLocal -> id to cambio
@@ -69,7 +72,7 @@ fun conciliar(
 }.toMap()
 
 /** Estado visible de cada operación que no está simplemente confirmada. */
-fun estadosSync(cambios: Map<Int, CambioOperacion>, conEscrituraLocal: Set<Int>): Map<Int, EstadoSync> {
+fun estadosSync(cambios: Map<String, CambioOperacion>, conEscrituraLocal: Set<String>): Map<String, EstadoSync> {
     val estados = conEscrituraLocal.associateWith { EstadoSync.PENDIENTE }.toMutableMap()
     for ((id, cambio) in cambios) {
         estados[id] = if (cambio.estado == EstadoCambio.RECHAZADO) EstadoSync.RECHAZADA else EstadoSync.PENDIENTE
@@ -78,13 +81,13 @@ fun estadosSync(cambios: Map<Int, CambioOperacion>, conEscrituraLocal: Set<Int>)
 }
 
 /** Registra un cambio nuevo; sustituye al anterior del mismo id (el último intento es el que cuenta). */
-fun Map<Int, CambioOperacion>.registrar(cambio: CambioOperacion): Map<Int, CambioOperacion> = this + (cambio.id to cambio)
+fun Map<String, CambioOperacion>.registrar(cambio: CambioOperacion): Map<String, CambioOperacion> = this + (cambio.id to cambio)
 
 private fun CambioOperacion.mismoIntento(otro: CambioOperacion) =
     tipo == otro.tipo && operacion == otro.operacion && anterior == otro.anterior && instante == otro.instante
 
 /** El servidor aceptó [cambio]: se olvida, salvo que ya haya otro intento más nuevo para el mismo id. */
-fun Map<Int, CambioOperacion>.confirmar(cambio: CambioOperacion): Map<Int, CambioOperacion> {
+fun Map<String, CambioOperacion>.confirmar(cambio: CambioOperacion): Map<String, CambioOperacion> {
     val actual = this[cambio.id] ?: return this
     return if (actual.mismoIntento(cambio)) this - cambio.id else this
 }
@@ -93,7 +96,7 @@ fun Map<Int, CambioOperacion>.confirmar(cambio: CambioOperacion): Map<Int, Cambi
  * El servidor rechazó [cambio]: queda rechazado con su borrador, también si ya se había dado por bueno.
  * Si entretanto hay otro intento más nuevo para el mismo id, manda ese.
  */
-fun Map<Int, CambioOperacion>.rechazar(cambio: CambioOperacion, motivo: String): Map<Int, CambioOperacion> {
+fun Map<String, CambioOperacion>.rechazar(cambio: CambioOperacion, motivo: String): Map<String, CambioOperacion> {
     val actual = this[cambio.id]
     if (actual != null && !actual.mismoIntento(cambio)) return this
     return this + (cambio.id to cambio.copy(estado = EstadoCambio.RECHAZADO, motivo = motivo))

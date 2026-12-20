@@ -130,6 +130,22 @@ describe('Operaciones, staking, alertas y dispositivos: solo su dueño', () => {
     await assertFails(setDoc(doc(ana(), 'usuarios/ana/operaciones/2'), sinTipo));
   });
 
+  it('B4: una operación nueva entra con la revisión 1 (o sin revisión, como las apps antiguas)', async () => {
+    await assertSucceeds(setDoc(doc(ana(), 'usuarios/ana/operaciones/aB3dE5fG7hI9jK1lM3nO'), { ...operacion, revision: 1, creada: 5 }));
+    await assertFails(setDoc(doc(ana(), 'usuarios/ana/operaciones/otra'), { ...operacion, revision: 4 }));
+    await assertFails(setDoc(doc(ana(), 'usuarios/ana/operaciones/otra'), { ...operacion, revision: 1, creada: 'hoy' }));
+  });
+
+  it('B4: solo se acepta la revisión siguiente; una edición sobre una versión vieja se rechaza', async () => {
+    const ruta = 'usuarios/ana/operaciones/1'; // Antigua: sin revisión
+    await assertFails(setDoc(doc(ana(), ruta), { ...operacion, nota: 'sin revisión' }));
+    await assertSucceeds(setDoc(doc(ana(), ruta), { ...operacion, revision: 1 }));
+    // Otro móvil que aún veía la versión antigua intenta guardar también la 1: se rechaza
+    await assertFails(setDoc(doc(ana(), ruta), { ...operacion, revision: 1, nota: 'otro móvil' }));
+    await assertSucceeds(setDoc(doc(ana(), ruta), { ...operacion, revision: 2, nota: 'tras ver el cambio' }));
+    await assertFails(setDoc(doc(ana(), ruta), { ...operacion, revision: 4 }));
+  });
+
   it('un staking con un tipo desconocido se rechaza', async () => {
     await assertSucceeds(setDoc(doc(ana(), 'usuarios/ana/staking/2'), { ...staking, tipo: 'SUBNET' }));
     await assertFails(setDoc(doc(ana(), 'usuarios/ana/staking/3'), { ...staking, tipo: 'OTRO' }));

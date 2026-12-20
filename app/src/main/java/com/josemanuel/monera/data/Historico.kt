@@ -115,7 +115,7 @@ fun evolucionPatrimonio(
     if (hasta <= desde || puntos < 2) return emptyList()
     val porCripto = operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.name ?: it.nombreCriptomoneda.uppercase() }.values.map { ops ->
         val cripto = Criptomoneda.desdeNombreGuardado(ops.first().nombreCriptomoneda)
-        val ordenadas = ops.sortedBy { it.fecha }
+        val ordenadas = ops.sortedWith(ORDEN_CRONOLOGICO)
         var indice = 0
         var saldo = java.math.BigDecimal.ZERO
         // Los instantes son crecientes. Cada operación se incorpora al saldo una sola vez.

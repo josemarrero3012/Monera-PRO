@@ -574,16 +574,16 @@ fun MoneraApp(
                             nullable = true
                             defaultValue = null
                         },
-                        navArgument("editar") { type = NavType.IntType; defaultValue = -1 }
+                        navArgument("editar") { type = NavType.StringType; defaultValue = "" }
                     )
                 ) { backStackEntry ->
                     val criptoInicial = backStackEntry.arguments?.getString("cripto")
                         ?.let { Criptomoneda.desdeNombreGuardado(it) }
-                    val idEditar = backStackEntry.arguments?.getInt("editar") ?: -1
+                    val idEditar = backStackEntry.arguments?.getString("editar").orEmpty()
                     val operacionEditar = listaOperaciones.find { it.id == idEditar }
 
                     // Al editar se espera a tener la operación, para que el formulario salga relleno
-                    if (idEditar == -1 || operacionEditar != null) {
+                    if (idEditar.isEmpty() || operacionEditar != null) {
                         FormularioNuevaOperacion(
                             viewModel = viewModel,
                             criptoInicial = criptoInicial,
@@ -829,9 +829,9 @@ fun MoneraApp(
 
                 composable(
                     route = Ruta.DetalleScreen.path,
-                    arguments = listOf(navArgument("operacionId") { type = NavType.IntType })
+                    arguments = listOf(navArgument("operacionId") { type = NavType.StringType })
                 ) { backStackEntry ->
-                    val id = backStackEntry.arguments?.getInt("operacionId") ?: 0
+                    val id = backStackEntry.arguments?.getString("operacionId").orEmpty()
                     val detalleViewModel: DetalleOperacionViewModel =
                         viewModel(factory = DetalleOperacionViewModelFactory(app.repositorio))
 

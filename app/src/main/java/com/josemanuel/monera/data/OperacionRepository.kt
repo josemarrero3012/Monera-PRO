@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
-import kotlin.random.Random
 
 /**
  * Operaciones del usuario en Cloud Firestore: usuarios/{uid}/operaciones/{id}.
@@ -43,12 +42,12 @@ class OperacionRepository(
     val carga: StateFlow<EstadoCarga> = _carga.asStateFlow()
 
     /** Cambios sin resolver de la cuenta con sesión: pendientes y rechazados. */
-    private val _cambios = MutableStateFlow<Map<Int, CambioOperacion>>(emptyMap())
-    private val _conEscrituraLocal = MutableStateFlow<Set<Int>>(emptySet())
+    private val _cambios = MutableStateFlow<Map<String, CambioOperacion>>(emptyMap())
+    private val _conEscrituraLocal = MutableStateFlow<Set<String>>(emptySet())
 
     /** Operaciones que no están simplemente subidas: pendientes de subir o rechazadas. */
-    private val _estados = MutableStateFlow<Map<Int, EstadoSync>>(emptyMap())
-    val estados: StateFlow<Map<Int, EstadoSync>> = _estados.asStateFlow()
+    private val _estados = MutableStateFlow<Map<String, EstadoSync>>(emptyMap())
+    val estados: StateFlow<Map<String, EstadoSync>> = _estados.asStateFlow()
 
     /** Cambios que el servidor no aceptó, con lo que escribió el usuario, hasta que decida qué hacer. */
     private val _rechazados = MutableStateFlow<List<CambioOperacion>>(emptyList())
@@ -82,9 +81,8 @@ class OperacionRepository(
                 return@addSnapshotListener
             }
             val operaciones = snap.documents.mapNotNull { it.aOperacion() }
-            _operaciones.value = operaciones.sortedByDescending { it.fecha }
-            _conEscrituraLocal.value = snap.documents.filter { it.metadata.hasPendingWrites() }
-                .mapNotNull { it.id.toIntOrNull() }.toSet()
+            _operaciones.value = operaciones.sortedWith(ORDEN_CRONOLOGICO.reversed())
+            _conEscrituraLocal.value = snap.documents.filter { it.metadata.hasPendingWrites() }.map { it.id }.toSet()
             // Una caché vacía no significa que la cuenta no tenga operaciones: se espera al servidor
             _carga.value = estadoCarga(snap.metadata.isFromCache, snap.isEmpty)
             if (_carga.value == EstadoCarga.LISTA) _cargadas.value = true
@@ -98,11 +96,11 @@ class OperacionRepository(
     }
 
     /**
-     * Guarda una operación nueva (id 0) o reemplaza la que tenga el mismo id.
+     * Guarda una operación nueva (sin id) o reemplaza la que tenga el mismo id.
      * Devuelve la tarea de Firestore, que acaba cuando el servidor responde (null sin sesión).
      */
     fun insertar(operacion: OperacionEntity): Task<Void>? {
-        val conId = if (operacion.id == 0) operacion.copy(id = Random.nextInt(1, Int.MAX_VALUE)) else operacion
+        val conId = if (operacion.id.isBlank()) operacion.copy(id = nuevoIdOperacion()) else operacion
         return guardar(conId)
     }
 
@@ -114,7 +112,7 @@ class OperacionRepository(
         val anterior = _operaciones.value.find { it.id == operacion.id } ?: operacion
         val cambio = CambioOperacion(TipoCambio.BORRAR, anterior, anterior = anterior, instante = System.currentTimeMillis())
         cambiarCambios(_cambios.value.registrar(cambio))
-        return seguir(actual, cambio, coleccion(actual).document(operacion.id.toString()).delete())
+        return seguir(actual, cambio, coleccion(actual).document(operacion.id).delete())
     }
 
     /** Vuelve a intentar un cambio rechazado con lo que escribió el usuario. */
@@ -129,16 +127,19 @@ class OperacionRepository(
         if (_cambios.value[cambio.id]?.estado == EstadoCambio.RECHAZADO) cambiarCambios(_cambios.value - cambio.id)
     }
 
-    fun abrirDetalle(id: Int): Flow<OperacionEntity?> =
+    fun abrirDetalle(id: String): Flow<OperacionEntity?> =
         todasLasOperaciones.map { lista -> lista.find { it.id == id } }
 
     private fun guardar(operacion: OperacionEntity): Task<Void>? {
         val actual = uid ?: return null
         val anterior = _operaciones.value.find { it.id == operacion.id }
+        // B4: se escribe la revisión siguiente a la que ve este móvil; si otro ya la guardó, las reglas la rechazan
+        val ahora = System.currentTimeMillis()
+        val nueva = OperacionCodec.siguiente(operacion, anterior, ahora)
         // Se apunta antes de escribir: la copia local cambia en cuanto se llama a set
-        val cambio = CambioOperacion(TipoCambio.GUARDAR, operacion, anterior, instante = System.currentTimeMillis())
+        val cambio = CambioOperacion(TipoCambio.GUARDAR, nueva, anterior, instante = ahora)
         cambiarCambios(_cambios.value.registrar(cambio))
-        return seguir(actual, cambio, coleccion(actual).document(operacion.id.toString()).set(operacion.aMapa()))
+        return seguir(actual, cambio, coleccion(actual).document(nueva.id).set(OperacionCodec.codificar(nueva)))
     }
 
     /** Apunta cómo acaba la escritura, siempre que siga abierta la misma cuenta. */
@@ -149,16 +150,19 @@ class OperacionRepository(
         }
         .addOnFailureListener { error ->
             Log.w(TAG, "El servidor no aceptó el cambio de la operación", error)
-            val motivo = motivo(error)
+            val motivo = motivo(cambio, error)
             if (uid == cuenta) cambiarCambios(_cambios.value.rechazar(cambio, motivo))
             else almacen?.let { a -> a.escribir(cuenta, a.leer(cuenta).associateBy { it.id }.rechazar(cambio, motivo).values) }
         }
 
-    private fun motivo(error: Exception): String =
-        if ((error as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) MOTIVO_SIN_CONFIRMAR
-        else "No se ha podido subir"
+    private fun motivo(cambio: CambioOperacion, error: Exception): String = when {
+        (error as? FirebaseFirestoreException)?.code != FirebaseFirestoreException.Code.PERMISSION_DENIED -> "No se ha podido subir"
+        // Una edición rechazada casi siempre es porque otro móvil la cambió antes (revisión ocupada)
+        cambio.tipo == TipoCambio.GUARDAR && cambio.anterior != null -> MOTIVO_CONFLICTO
+        else -> MOTIVO_SIN_CONFIRMAR
+    }
 
-    private fun cambiarCambios(nuevos: Map<Int, CambioOperacion>, guardar: Boolean = true) {
+    private fun cambiarCambios(nuevos: Map<String, CambioOperacion>, guardar: Boolean = true) {
         _cambios.value = nuevos
         if (guardar) uid?.let { almacen?.escribir(it, nuevos.values) }
         recalcularEstados()
@@ -171,37 +175,7 @@ class OperacionRepository(
 
     private fun coleccion(uid: String) = db.collection(USUARIOS).document(uid).collection(OPERACIONES)
 
-    private fun OperacionEntity.aMapa(): Map<String, Any> = mapOf(
-        "nombreCriptomoneda" to nombreCriptomoneda,
-        "importeEuros" to importeEuros,
-        "precioUnidad" to precioUnidad,
-        "fecha" to fecha,
-        "esVenta" to esVenta,
-        "totalUnidades" to totalUnidades,
-        "esSaldoInicial" to esSaldoInicial,
-        "precioMedioConocido" to precioMedioConocido,
-        "comisionEuros" to comisionEuros,
-        // La nota solo se guarda si hay texto (Firestore no admite null en un mapa de Any)
-        "nota" to (nota ?: "")
-    )
-
-    private fun DocumentSnapshot.aOperacion(): OperacionEntity? {
-        val id = id.toIntOrNull() ?: return null
-        return OperacionEntity(
-            id = id,
-            nombreCriptomoneda = getString("nombreCriptomoneda") ?: return null,
-            importeEuros = getDouble("importeEuros")?.takeIf { it.isFinite() && it >= 0 } ?: return null,
-            precioUnidad = getDouble("precioUnidad")?.takeIf { it.isFinite() && it >= 0 } ?: return null,
-            fecha = getLong("fecha") ?: return null,
-            esVenta = getBoolean("esVenta") ?: false,
-            totalUnidades = getDouble("totalUnidades")?.takeIf { it.isFinite() && it >= 0 } ?: return null,
-            esSaldoInicial = getBoolean("esSaldoInicial") ?: false,
-            precioMedioConocido = getBoolean("precioMedioConocido") ?: true,
-            // Campos nuevos del rediseño: las operaciones guardadas antes no los tienen y se leen como 0 y sin nota
-            comisionEuros = (getDouble("comisionEuros") ?: 0.0).takeIf { it.isFinite() && it >= 0 } ?: return null,
-            nota = getString("nota")?.takeIf { it.isNotBlank() }
-        )
-    }
+    private fun DocumentSnapshot.aOperacion(): OperacionEntity? = OperacionCodec.decodificar(id, data.orEmpty())
 
     private companion object {
         const val TAG = "OperacionRepository"
