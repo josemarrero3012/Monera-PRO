@@ -18,7 +18,12 @@
   Hasta entonces, las claves `subnet-N` no tienen precio y esas alertas simplemente no se evalúan.
 - Al recalcular, la app actualiza las posiciones de las alertas de cartera existentes con las claves nuevas.
 
-## Pendiente (siguientes pasos de B3)
-- Serie del patrimonio por instante: `valorEnStakingEnInstante` aún suma 0 si falta el precio de un staking (C16).
-- Earn, detalle de cripto, Amigos y Resumen todavía calculan su parte por su cuenta.
+## Segunda parte
+- Earn recibe la misma `ValoracionCartera` (total, parcial y % del patrimonio iguales que en Cartera).
+- Gráfica del patrimonio: si falta el precio de un staking en un instante, no hay gráfica (antes contaba 0, C16).
+- Amigos: lo que compartes (reparto, meses, rendimiento) sale de la misma valoración, con Earn sumado a la cripto
+  de la que sale (una subnet, a TAO). No se publica mientras falte el precio de algo en Earn.
+
+## Pendiente
 - C11: verificar con datos reales la unidad del precio alpha leído por RPC.
+- Detalle de cripto aún calcula su parte por su cuenta.

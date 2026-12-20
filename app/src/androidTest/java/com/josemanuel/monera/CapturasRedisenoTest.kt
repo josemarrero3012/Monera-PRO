@@ -31,7 +31,6 @@ import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.TipoStaking
-import com.josemanuel.monera.data.earn.ajustesCartera
 import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.ColorAvatar
@@ -198,7 +197,7 @@ class CapturasRedisenoTest {
     @Test fun earn() = capturar("6_earn") {
         EarnScreen(
             stakings, PreciosEarn(monedas), {}, {}, {}, {},
-            posicionesCartera = com.josemanuel.monera.data.calcularPosiciones(operaciones + ajustesCartera(stakings), monedas)
+            valoracion = com.josemanuel.monera.data.valorarCartera(operaciones, stakings, monedas, PreciosEarn(monedas))
         )
     }
 

@@ -56,3 +56,23 @@ fun valorarCartera(
     precioMercado = precioMercadoDe(monedas),
     earn = stakings.filter { it.activo }.map { ActivoEarn(clave = it.simbolo, unidades = it.cantidad, precio = precios.precio(it)) }
 )
+
+/**
+ * Lo que tienes de cada cripto contando Earn, para lo que compartes con tus amigos (reparto, meses, rendimiento):
+ * el staking suma su valor a la cripto de la que sale (una subnet, a TAO). Solo importa el valor, así que las
+ * unidades se expresan al precio de esa cripto. Lo que está en Earn sin precio no suma (ver [ValoracionCartera.earnCompleto]).
+ */
+fun posicionesConEarn(valoracion: ValoracionCartera, stakings: List<Staking>, precios: PreciosEarn): List<Posicion> {
+    val valorEarn = stakings.filter { it.activo }.mapNotNull { s -> s.criptoCartera?.let { c -> precios.valor(s)?.let { c to it } } }
+        .groupBy({ it.first }, { it.second })
+    val disponibles = valoracion.posiciones
+    val juntas = disponibles.map { p ->
+        val extra = p.cripto?.let { valorEarn[it] }.orEmpty().sumaDecimal { it }
+        if (extra <= 0 || p.precio <= 0) p else p.copy(unidades = MotorFinanciero.suma(p.valor, extra) / p.precio)
+    }
+    val soloEnEarn = valorEarn.filterKeys { c -> disponibles.none { it.cripto == c } }.mapNotNull { (cripto, valores) ->
+        val precio = precios.monedas.find { it.id == cripto.idCoinGecko }?.precioActual?.takeIf { it > 0 } ?: return@mapNotNull null
+        Posicion(cripto, cripto.name, valores.sumaDecimal { it } / precio, precio)
+    }
+    return juntas + soloEnEarn
+}

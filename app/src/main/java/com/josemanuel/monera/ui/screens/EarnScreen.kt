@@ -48,6 +48,8 @@ import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.TipoStaking
 import com.josemanuel.monera.data.earn.valorEnStaking
+import com.josemanuel.monera.data.ValoracionCartera
+import com.josemanuel.monera.data.posiciones
 import com.josemanuel.monera.ui.components.CabeceraPantalla
 import com.josemanuel.monera.ui.components.Divisor
 import com.josemanuel.monera.ui.components.FilaActivo
@@ -80,15 +82,16 @@ fun EarnScreen(
     onStakingClick: (Staking) -> Unit,
     onNuevoStaking: () -> Unit,
     onContacto: () -> Unit,
-    /** Posiciones de la cartera sin lo que está en staking, para el desglose por cripto y el % del patrimonio. */
-    posicionesCartera: List<Posicion> = emptyList(),
+    /** La valoración única de la app (B3): lo disponible, lo que está en Earn y lo que falta por valorar. */
+    valoracion: ValoracionCartera = ValoracionCartera(emptyList(), emptyList()),
     onCriptoClick: ((Criptomoneda) -> Unit)? = null
 ) {
     val activos = stakings.filter { it.activo }.sortedByDescending { precios.valor(it) ?: 0.0 }
     val retirados = stakings.filter { !it.activo }.sortedByDescending { it.fechaRetiro }
-    val total = valorEnStaking(stakings, precios)
-    val parcial = activos.any { precios.precio(it) == null }
-    val patrimonio = com.josemanuel.monera.data.MotorFinanciero.patrimonio(posicionesCartera, total)
+    val posicionesCartera = valoracion.posiciones
+    val total = valoracion.valorEarn
+    val parcial = !valoracion.earnCompleto
+    val patrimonio = valoracion.total
     var pestana by rememberSaveable { mutableIntStateOf(0) }
     val margen = margenPantalla()
 

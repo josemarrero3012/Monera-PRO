@@ -108,7 +108,8 @@ fun evolucionPatrimonio(
     desde: Long,
     hasta: Long,
     puntos: Int = 120,
-    valorExtra: (instante: Long, esUltimo: Boolean) -> Double = { _, _ -> 0.0 },
+    /** null si no se puede valorar en ese instante: entonces no hay gráfica, como con un precio de la cartera. */
+    valorExtra: (instante: Long, esUltimo: Boolean) -> Double? = { _, _ -> 0.0 },
     precioActualAlFinal: Boolean = true
 ): List<PuntoEvolucion> {
     if (hasta <= desde || puntos < 2) return emptyList()
@@ -131,7 +132,7 @@ fun evolucionPatrimonio(
         val esUltimo = i == puntos - 1
         val actualAlFinal = esUltimo && precioActualAlFinal
         val instante = if (esUltimo) hasta else desde + ((hasta - desde) * (i / (puntos - 1.0))).toLong()
-        var cartera = valorExtra(instante, actualAlFinal).decimal()
+        var cartera = (valorExtra(instante, actualAlFinal) ?: return emptyList()).decimal()
         for ((cripto, moneda, saldoEn) in porCripto) {
             val unidades = saldoEn(instante)
             if (unidades.signum() <= 0) continue

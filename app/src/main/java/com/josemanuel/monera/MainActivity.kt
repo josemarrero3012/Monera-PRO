@@ -84,7 +84,9 @@ import com.josemanuel.monera.data.earn.ajustesCartera
 import com.josemanuel.monera.viewmodel.EarnViewModel
 import com.josemanuel.monera.viewmodel.EarnViewModelFactory
 import com.josemanuel.monera.ui.screens.datosSemana
-import com.josemanuel.monera.data.calcularPosiciones
+import com.josemanuel.monera.data.posiciones
+import com.josemanuel.monera.data.valorarCartera
+import com.josemanuel.monera.data.posicionesConEarn
 import com.josemanuel.monera.data.amigos.calcularEstadisticas
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.CrearPerfilScreen
@@ -222,17 +224,6 @@ fun MoneraApp(
     val configCargada by amigosRepo.configCargada.collectAsStateWithLifecycle()
     val amigos by amigosRepo.amigos.collectAsStateWithLifecycle()
     val solicitudesRecibidas by amigosRepo.recibidas.collectAsStateWithLifecycle()
-    val posiciones = remember(listaOperaciones, monedas) { calcularPosiciones(listaOperaciones, monedas) }
-    val estadisticas = remember(listaOperaciones, posiciones) { calcularEstadisticas(listaOperaciones, posiciones) }
-    val perfilListo = estadoPerfil is EstadoPerfil.Listo
-    LaunchedEffect(estadisticas, configAmigos, configCargada, perfilListo, operacionesCargadas, monedas.isNotEmpty(), avisoMercado) {
-        // Sin precios de mercado los porcentajes serían de coste, no de valor: se espera a tenerlos.
-        // Tampoco se publica hasta tener las operaciones de la cuenta, para no subir una cartera vacía al arrancar
-        if (perfilListo && configCargada && operacionesCargadas && ((monedas.isNotEmpty() && avisoMercado == null) || listaOperaciones.isEmpty())) {
-            amigosRepo.publicar(estadisticas)
-        }
-    }
-
     // Earn: posiciones en staking y precios de las subnets de Bittensor
     val earnViewModel: EarnViewModel = viewModel(factory = EarnViewModelFactory(app.subnets))
     val avisoEarn by earnViewModel.aviso.collectAsStateWithLifecycle()
@@ -256,6 +247,19 @@ fun MoneraApp(
     val subnets by earnViewModel.subnets.collectAsStateWithLifecycle()
     val alphaEnTao by earnViewModel.alphaEnTao.collectAsStateWithLifecycle()
     val preciosEarn = remember(monedas, subnets, alphaEnTao) { PreciosEarn(monedas, subnets, alphaEnTao) }
+    // La valoración única (B3), la misma que calcula Cartera
+    val valoracion = remember(listaOperaciones, stakings, monedas, preciosEarn) { valorarCartera(listaOperaciones, stakings, monedas, preciosEarn) }
+    // Lo que compartes sale de la misma valoración que Cartera, con Earn sumado a su cripto (B3)
+    val posiciones = remember(valoracion, stakings, preciosEarn) { posicionesConEarn(valoracion, stakings, preciosEarn) }
+    val estadisticas = remember(listaOperaciones, posiciones) { calcularEstadisticas(listaOperaciones, posiciones) }
+    val perfilListo = estadoPerfil is EstadoPerfil.Listo
+    LaunchedEffect(estadisticas, configAmigos, configCargada, perfilListo, operacionesCargadas, monedas.isNotEmpty(), avisoMercado, valoracion.earnCompleto) {
+        // Sin precios de mercado los porcentajes serían de coste, no de valor: se espera a tenerlos.
+        // Tampoco se publica hasta tener las operaciones de la cuenta, para no subir una cartera vacía al arrancar
+        if (perfilListo && configCargada && operacionesCargadas && ((monedas.isNotEmpty() && avisoMercado == null && valoracion.earnCompleto) || listaOperaciones.isEmpty())) {
+            amigosRepo.publicar(estadisticas)
+        }
+    }
     LaunchedEffect(stakings) {
         earnViewModel.vigilarSubnets(stakings.filter { it.tipo == TipoStaking.SUBNET && it.activo }.mapNotNull { it.netuid })
     }
@@ -446,16 +450,14 @@ fun MoneraApp(
                         onStakingClick = { navController.navigate(Ruta.DetalleStakingScreen.crearRuta(it.id)) },
                         onNuevoStaking = { navController.navigate(Ruta.NuevoStakingScreen.path) },
                         onContacto = { navController.navigate(Ruta.ContactoScreen.crearRuta(staking = true)) },
-                        posicionesCartera = remember(listaOperaciones, stakings, monedas) { calcularPosiciones(listaOperaciones + ajustesCartera(stakings), monedas) },
+                        valoracion = valoracion,
                         onCriptoClick = { navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(it.name)) }
                     )
                 }
 
                 composable(Ruta.NuevoStakingScreen.path) {
                     // Unidades de cada cripto en la cartera (sin lo que ya está en staking)
-                    val unidadesCartera = remember(listaOperaciones, stakings, monedas) {
-                        calcularPosiciones(listaOperaciones + ajustesCartera(stakings), monedas)
-                    }
+                    val unidadesCartera = valoracion.posiciones
                     NuevoStakingScreen(
                         precios = preciosEarn,
                         unidadesEnCartera = { cripto -> unidadesCartera.find { it.cripto == cripto }?.unidades ?: 0.0 },
