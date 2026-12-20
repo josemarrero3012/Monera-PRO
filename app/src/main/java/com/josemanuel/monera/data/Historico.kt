@@ -94,9 +94,6 @@ fun List<Double>.ultimasHoras(horas: Int = 24): List<Double> {
     return takeLast(n)
 }
 
-/** Un punto de la evolución del patrimonio. */
-data class PuntoEvolucion(val instante: Long, val valor: Double)
-
 /**
  * Evolución del patrimonio entre [desde] y [hasta] en [puntos] instantes.
  * Para cada instante usa las unidades que el usuario tenía entonces y el precio que da [precioEn].
@@ -176,29 +173,6 @@ fun flujosDeCaja(
         }
         op.fecha to flujo
     }
-
-/**
- * Cómo se explica el cambio del patrimonio en un periodo: lo que había, lo que aportaste (neto)
- * y el resultado de mercado. La rentabilidad usa el método de Dietz modificado: cada aportación
- * pesa según el tiempo que ha estado invertida, así una compra de ayer no infla ni hunde el porcentaje.
- */
-data class DesgloseVariacion(
-    val inicial: Double,
-    val final: Double,
-    val aportacion: Double,
-    val desde: Long,
-    val hasta: Long,
-    private val base: Double
-) {
-    val variacion: Double get() = MotorFinanciero.suma(final, -inicial)
-    val resultado: Double get() = MotorFinanciero.suma(variacion, -aportacion)
-
-    /** Rentabilidad del periodo en %, o null si no había nada invertido con lo que compararla. */
-    val rentabilidad: Double? get() = MotorFinanciero.porcentaje(resultado, base)
-}
-
-fun desgloseVariacion(serie: List<PuntoEvolucion>, flujos: List<Pair<Long, Double>>): DesgloseVariacion? =
-    MotorFinanciero.variacion(serie, flujos)
 
 /** Inicio real de un periodo: no antes de la primera operación (ni de la primera fecha con datos). */
 fun inicioPeriodo(periodo: PeriodoGrafica, ahora: Long, primera: Long?, primerDato: Long? = null): Long =

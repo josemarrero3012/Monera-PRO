@@ -1,14 +1,15 @@
 package com.josemanuel.monera.data
 
-import java.math.BigDecimal
-import java.math.MathContext
-import java.math.RoundingMode
+/*
+ * La frontera con Firestore y la interfaz sigue siendo Double. No se redondean los importes a céntimos al sumar.
+ * Las operaciones con Decimal están en Decimal.kt (BigDecimal en Android, NSDecimalNumber en iOS).
+ */
 
-/** La frontera con Firestore y Compose sigue siendo Double. No se redondean los importes a céntimos al sumar. */
-internal fun Double.decimal(): BigDecimal = BigDecimal.valueOf(this)
-internal fun BigDecimal.entre(divisor: BigDecimal): BigDecimal = divide(divisor, MathContext.DECIMAL128)
-internal inline fun <T> Iterable<T>.sumaDecimal(valor: (T) -> Double): Double =
-    fold(BigDecimal.ZERO) { total, elemento -> total + valor(elemento).decimal() }.toDouble()
+/** Algo con unidades y precio que suma al patrimonio (una posición de la cartera). */
+interface ConValor {
+    val unidades: Double
+    val precio: Double
+}
 
 data class BalanceOperaciones(
     val aportado: Double,
@@ -20,26 +21,26 @@ data class BalanceOperaciones(
 )
 
 object MotorFinanciero {
-    fun producto(a: Double, b: Double) = (a.decimal() * b.decimal()).toDouble()
-    fun suma(a: Double, b: Double) = (a.decimal() + b.decimal()).toDouble()
+    fun producto(a: Double, b: Double) = (a.decimal() * b.decimal()).doble()
+    fun suma(a: Double, b: Double) = (a.decimal() + b.decimal()).doble()
     fun unidades(importe: Double, precio: Double): Double {
         require(precio > 0 && importe >= 0)
-        return importe.decimal().divide(precio.decimal(), 18, RoundingMode.HALF_EVEN).toDouble()
+        return importe.decimal().entre(precio.decimal(), 18).doble()
     }
 
     fun porcentaje(resultado: Double, base: Double): Double? =
-        if (base > 0) (resultado.decimal() * 100.toBigDecimal()).entre(base.decimal()).toDouble() else null
+        if (base > 0) (resultado.decimal() * 100L.decimal()).entre(base.decimal()).doble() else null
 
     fun neto(importe: Double, comision: Double, venta: Boolean) = suma(importe, if (venta) -comision else comision)
 
-    internal fun flujo(op: OperacionEntity) =
+    fun flujo(op: OperacionEntity): Decimal =
         op.importeEuros.decimal() + (if (op.esVenta) -op.comisionEuros else op.comisionEuros).decimal()
 
     fun balance(operaciones: List<OperacionEntity>): BalanceOperaciones {
-        var compras = BigDecimal.ZERO
-        var ventas = BigDecimal.ZERO
-        var comisiones = BigDecimal.ZERO
-        var inicial = BigDecimal.ZERO
+        var compras = DECIMAL_CERO
+        var ventas = DECIMAL_CERO
+        var comisiones = DECIMAL_CERO
+        var inicial = DECIMAL_CERO
         var conocido = true
         for (op in operaciones) {
             when {
@@ -52,43 +53,43 @@ object MotorFinanciero {
             }
             comisiones += op.comisionEuros.decimal()
         }
-        return BalanceOperaciones(compras.toDouble(), ventas.toDouble(), (compras - ventas).toDouble(),
-            comisiones.toDouble(), inicial.toDouble(), conocido)
+        return BalanceOperaciones(compras.doble(), ventas.doble(), (compras - ventas).doble(),
+            comisiones.doble(), inicial.doble(), conocido)
     }
 
-    fun patrimonio(posiciones: List<Posicion>, earn: Double = 0.0): Double =
-        posiciones.fold(earn.decimal()) { total, p -> total + p.unidades.decimal() * p.precio.decimal() }.toDouble()
+    fun patrimonio(posiciones: List<ConValor>, earn: Double = 0.0): Double =
+        posiciones.fold(earn.decimal()) { total, p -> total + p.unidades.decimal() * p.precio.decimal() }.doble()
 
     fun unidadesNetas(operaciones: List<OperacionEntity>): Double =
         operaciones.sumaDecimal { if (it.esVenta) -it.totalUnidades else it.totalUnidades }
 
     /** Para fechas iguales se incorporan primero los saldos y compras. El id desempata las ventas. */
     fun coste(operaciones: List<OperacionEntity>): CostePosicion {
-        var unidades = BigDecimal.ZERO
-        var coste = BigDecimal.ZERO
-        var realizada = BigDecimal.ZERO
+        var unidades = DECIMAL_CERO
+        var coste = DECIMAL_CERO
+        var realizada = DECIMAL_CERO
         var conocida = true
         var ventasConocidas = true
         val orden = compareBy<OperacionEntity>({ it.fecha }, { it.esVenta }, { it.id })
         for (op in operaciones.sortedWith(orden)) {
             val cantidad = op.totalUnidades.decimal()
-            if (cantidad.signum() <= 0) continue
+            if (cantidad.signo() <= 0) continue
             if (!op.esVenta) {
                 unidades += cantidad
                 coste += if (op.esSaldoInicial) op.importeEuros.decimal() else flujo(op)
                 if (op.esSaldoInicial && (!op.precioMedioConocido || op.importeEuros <= 0)) conocida = false
                 continue
             }
-            val vendidas = cantidad.min(unidades)
+            val vendidas = menor(cantidad, unidades)
             if (vendidas < cantidad || !conocida) ventasConocidas = false
-            if (vendidas.signum() == 0) continue
-            val base = if (vendidas == unidades) coste else (coste * vendidas).entre(unidades)
+            if (vendidas.signo() == 0) continue
+            val base = if (vendidas.compareTo(unidades) == 0) coste else (coste * vendidas).entre(unidades)
             realizada += (flujo(op) * vendidas).entre(cantidad) - base
             coste -= base
             unidades -= vendidas
-            if (unidades.signum() == 0) conocida = true
+            if (unidades.signo() == 0) conocida = true
         }
-        return CostePosicion(unidades.toDouble(), coste.toDouble(), realizada.toDouble(),
+        return CostePosicion(unidades.doble(), coste.doble(), realizada.doble(),
             operaciones.any { it.esVenta }, conocida, ventasConocidas)
     }
 
@@ -97,14 +98,14 @@ object MotorFinanciero {
         val inicio = serie.first()
         val fin = serie.last()
         if (fin.instante <= inicio.instante) return null
-        var aportacion = BigDecimal.ZERO
-        var ponderada = BigDecimal.ZERO
+        var aportacion = DECIMAL_CERO
+        var ponderada = DECIMAL_CERO
         for ((t, importe) in flujos) {
             if (t <= inicio.instante || t > fin.instante) continue
             aportacion += importe.decimal()
-            ponderada += importe.decimal() * (fin.instante - t).toBigDecimal()
+            ponderada += importe.decimal() * (fin.instante - t).decimal()
         }
-        val base = inicio.valor.decimal() + ponderada.entre((fin.instante - inicio.instante).toBigDecimal())
-        return DesgloseVariacion(inicio.valor, fin.valor, aportacion.toDouble(), inicio.instante, fin.instante, base.toDouble())
+        val base = inicio.valor.decimal() + ponderada.entre((fin.instante - inicio.instante).decimal())
+        return DesgloseVariacion(inicio.valor, fin.valor, aportacion.doble(), inicio.instante, fin.instante, base.doble())
     }
 }
