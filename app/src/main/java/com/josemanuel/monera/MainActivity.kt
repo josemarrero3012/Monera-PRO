@@ -200,6 +200,8 @@ fun MoneraApp(
 
     val listaOperaciones by viewModel.listaOperaciones.collectAsStateWithLifecycle()
     val operacionesCargadas by viewModel.operacionesCargadas.collectAsStateWithLifecycle()
+    val cargaOperaciones by viewModel.carga.collectAsStateWithLifecycle()
+    val cambiosRechazados by viewModel.rechazados.collectAsStateWithLifecycle()
 
     // Cuenta del usuario: sin sesión abierta la app empieza en la pantalla de inicio de sesión
     val cuentaViewModel: CuentaViewModel = viewModel(factory = CuentaViewModelFactory(app.cuentas))
@@ -430,7 +432,9 @@ fun MoneraApp(
                         verPeso = verPeso,
                         onCambiarVerPeso = app.preferencias::cambiarVerPeso,
                         alertasActivas = alertas.count { it.vigilando },
-                        onAlertasClick = { navController.navigate(Ruta.AlertasScreen.path) }
+                        onAlertasClick = { navController.navigate(Ruta.AlertasScreen.path) },
+                        cargaOperaciones = cargaOperaciones,
+                        cambiosRechazados = cambiosRechazados.size
                     )
                 }
 

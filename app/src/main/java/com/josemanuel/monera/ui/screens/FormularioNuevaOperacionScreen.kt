@@ -90,6 +90,7 @@ import com.josemanuel.monera.ui.components.colorPanelHoja
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.viewmodel.OperacionViewModel
+import com.josemanuel.monera.viewmodel.ResultadoGuardado
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
@@ -209,6 +210,17 @@ fun FormularioNuevaOperacion(
             .coerceAtLeast(0.0)
     }
 
+    /** El aviso llega cuando responde el servidor (o a los 3 s, si no hay conexión): B1. */
+    fun avisoAlTerminar(titulo: String, detalle: String): (ResultadoGuardado) -> Unit = { resultado ->
+        onAviso(
+            when (resultado) {
+                ResultadoGuardado.SUBIDO -> Aviso(titulo, detalle)
+                ResultadoGuardado.EN_EL_MOVIL -> Aviso("Guardado sin conexión", "Se subirá cuando vuelva la red · $detalle")
+                ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido guardar", "Lo tienes en Mis operaciones para reintentarlo", esError = true)
+            }
+        )
+    }
+
     fun guardar() {
         if (esSaldo) {
             val unidades = cantidadSaldoNumero
@@ -222,15 +234,24 @@ fun FormularioNuevaOperacion(
                 precioMedio = precioMedioNumero,
                 precioMercado = precioMercado,
                 fecha = fecha,
-                id = editando?.id ?: 0
+                id = editando?.id ?: 0,
+                onResultado = avisoAlTerminar(
+                    if (editando != null) "Cambios guardados" else "Saldo inicial guardado",
+                    "${formatearUnidades(unidades)} ${criptoSeleccionada.simbolo}"
+                )
             )
-            onAviso(Aviso(if (editando != null) "Cambios guardados" else "Saldo inicial guardado", "${formatearUnidades(unidades)} ${criptoSeleccionada.simbolo}"))
             onGuardada()
         } else if (importeNumero == null || !importeNumero.isFinite() || importeNumero <= 0.0 || precioNumero == null || precioNumero <= 0.0 || unidadesOperacion == null || !unidadesOperacion.isFinite() || unidadesOperacion <= 0.0) {
             onAviso(Aviso("No se ha podido guardar", "Revisa el importe y el precio", esError = true))
         } else if (comisionNumero == null || comisionNumero < 0.0 || (esVenta && comisionNumero > importeNumero)) {
             onAviso(Aviso("No se ha podido guardar", "Revisa la comisión", esError = true))
         } else {
+            val alTerminar = avisoAlTerminar(
+                if (editando != null) "Cambios guardados" else "Operación guardada",
+                "${if (esVenta) "Venta" else "Compra"} de " +
+                    "${formatearUnidades(unidadesOperacion)} ${criptoSeleccionada.simbolo} · " +
+                    formatearEuros(importeNumero)
+            )
             if (editando != null) {
                 viewModel.actualizarOperacion(
                     id = editando.id,
@@ -241,7 +262,8 @@ fun FormularioNuevaOperacion(
                     esVenta = esVenta,
                     comisionEuros = comisionNumero,
                     unidadesIndicadas = unidadesOperacion,
-                    nota = nota
+                    nota = nota,
+                    onResultado = alTerminar
                 )
             } else {
                 viewModel.insertarOperacion(
@@ -252,17 +274,10 @@ fun FormularioNuevaOperacion(
                     esVenta = esVenta,
                     comisionEuros = comisionNumero,
                     unidadesIndicadas = unidadesOperacion,
-                    nota = nota
+                    nota = nota,
+                    onResultado = alTerminar
                 )
             }
-            onAviso(
-                Aviso(
-                    if (editando != null) "Cambios guardados" else "Operación guardada",
-                    "${if (esVenta) "Venta" else "Compra"} de " +
-                        "${formatearUnidades(unidadesOperacion)} ${criptoSeleccionada.simbolo} · " +
-                        formatearEuros(importeNumero)
-                )
-            )
             onGuardada()
         }
     }

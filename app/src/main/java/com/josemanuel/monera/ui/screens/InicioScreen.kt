@@ -95,6 +95,7 @@ import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.LocalTemaMonera
 import com.josemanuel.monera.ui.theme.coloresMonera
+import com.josemanuel.monera.data.EstadoCarga
 import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.MercadoUiState
 import java.text.SimpleDateFormat
@@ -125,7 +126,11 @@ fun InicioScreen(
     verPeso: Boolean = false,
     onCambiarVerPeso: () -> Unit = {},
     alertasActivas: Int = 0,
-    onAlertasClick: (() -> Unit)? = null
+    onAlertasClick: (() -> Unit)? = null,
+    /** Cargando, lista o error de las operaciones: sin operaciones aún no se invita a la primera compra. */
+    cargaOperaciones: EstadoCarga = EstadoCarga.LISTA,
+    /** Cambios que el servidor no aceptó (B1); se revisan en el historial. */
+    cambiosRechazados: Int = 0
 ) {
     val exito = estadoMercado as? MercadoUiState.Exito
     val monedas = exito?.monedas.orEmpty()
@@ -190,6 +195,12 @@ fun InicioScreen(
                 TarjetaEarn(activos = activosEarn, valor = valorEarn.takeIf { exito != null && stakings.none { s -> s.activo && preciosEarn.precio(s) == null } }, onClick = onEarnClick)
             }
 
+            if (cambiosRechazados > 0) {
+                item(key = "rechazados") {
+                    EnlaceCambiosRechazados(cambiosRechazados, onHistorialClick, modifier = Modifier.padding(top = 12.dp))
+                }
+            }
+
             item {
                 TituloBloque(
                     texto = "Mis activos",
@@ -203,7 +214,8 @@ fun InicioScreen(
             if (posiciones.isEmpty()) {
                 item {
                     Text(
-                        text = "Aún no tienes criptomonedas. Registra tu primera compra con «Nueva operación».",
+                        text = textoCarga(cargaOperaciones, "tu cartera")
+                            ?: "Aún no tienes criptomonedas. Registra tu primera compra con «Nueva operación».",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 3.dp, vertical = 8.dp)

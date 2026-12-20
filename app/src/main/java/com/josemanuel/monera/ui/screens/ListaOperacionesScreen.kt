@@ -70,6 +70,9 @@ import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.MoneraTheme
 import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.viewmodel.OperacionViewModel
+import com.josemanuel.monera.data.CambioOperacion
+import com.josemanuel.monera.data.EstadoCarga
+import com.josemanuel.monera.data.EstadoSync
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
@@ -92,7 +95,17 @@ fun PantallaPrincipal(
     criptoInicial: Criptomoneda? = null
 ) {
     val operaciones by viewModel.listaOperaciones.collectAsStateWithLifecycle()
-    ListaOperaciones(operaciones, onOperacionClick, onNuevaOperacionClick, onVolver, criptoInicial)
+    val estados by viewModel.estados.collectAsStateWithLifecycle()
+    val rechazados by viewModel.rechazados.collectAsStateWithLifecycle()
+    val carga by viewModel.carga.collectAsStateWithLifecycle()
+    ListaOperaciones(
+        operaciones, onOperacionClick, onNuevaOperacionClick, onVolver, criptoInicial,
+        estados = estados,
+        rechazados = rechazados,
+        carga = carga,
+        onReintentar = { viewModel.reintentar(it) },
+        onDescartar = viewModel::descartar
+    )
 }
 
 /**
@@ -105,7 +118,12 @@ fun ListaOperaciones(
     onOperacionClick: (Int) -> Unit,
     onNuevaOperacionClick: () -> Unit,
     onVolver: (() -> Unit)? = null,
-    criptoInicial: Criptomoneda? = null
+    criptoInicial: Criptomoneda? = null,
+    estados: Map<Int, EstadoSync> = emptyMap(),
+    rechazados: List<CambioOperacion> = emptyList(),
+    carga: EstadoCarga = EstadoCarga.LISTA,
+    onReintentar: (CambioOperacion) -> Unit = {},
+    onDescartar: (CambioOperacion) -> Unit = {}
 ) {
     var filtro by rememberSaveable { mutableStateOf(FiltroOperaciones.TODAS) }
     var cripto by rememberSaveable { mutableStateOf(criptoInicial) }
@@ -117,9 +135,26 @@ fun ListaOperaciones(
             if (operaciones.isNotEmpty()) BotonIcono(IconosMonera.Filtros, "Filtrar por criptomoneda", { eligiendoCripto = true })
         }
 
+        // Los cambios rechazados van arriba aunque la lista esté vacía (un alta rechazada no está en ella)
+        AvisoCambiosRechazados(
+            rechazados = rechazados,
+            onReintentar = onReintentar,
+            onDescartar = onDescartar,
+            modifier = Modifier.padding(start = margen, end = margen, bottom = 10.dp)
+        )
+
         if (operaciones.isEmpty()) {
             Box(modifier = Modifier.weight(1f)) {
-                EstadoVacio(onNuevaOperacionClick = onNuevaOperacionClick)
+                val cargando = textoCarga(carga, "tus operaciones")
+                if (cargando != null) {
+                    Text(
+                        text = cargando,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = margen, vertical = 16.dp)
+                    )
+                } else {
+                    EstadoVacio(onNuevaOperacionClick = onNuevaOperacionClick)
+                }
             }
         } else {
 
@@ -174,7 +209,7 @@ fun ListaOperaciones(
                         Panel {
                             opsDelMes.forEachIndexed { i, operacion ->
                                 if (i > 0) Divisor()
-                                TarjetaOperacion(operacion = operacion, onClick = { onOperacionClick(operacion.id) })
+                                TarjetaOperacion(operacion = operacion, onClick = { onOperacionClick(operacion.id) }, estado = estados[operacion.id])
                             }
                         }
                     }
@@ -435,7 +470,7 @@ fun EstadoVacio(onNuevaOperacionClick: () -> Unit) {
 
 /** Fila compacta de una operación: logo, nombre, tipo y fecha, y a la derecha el importe y las unidades. */
 @Composable
-fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}) {
+fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}, estado: EstadoSync? = null) {
     val criptomoneda = buscarCripto(operacion.nombreCriptomoneda)
     val nombre = criptomoneda?.nombre ?: operacion.nombreCriptomoneda
     val simbolo = criptomoneda?.simbolo ?: ""
@@ -469,6 +504,7 @@ fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            EtiquetaEstadoSync(estado)
         }
         Column(horizontalAlignment = Alignment.End) {
             // El saldo inicial no mueve dinero: se muestran las unidades y su precio medio
