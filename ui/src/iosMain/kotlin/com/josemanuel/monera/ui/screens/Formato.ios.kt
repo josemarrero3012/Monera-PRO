@@ -7,14 +7,19 @@ import platform.Foundation.NSNumberFormatterDecimalStyle
 import platform.Foundation.NSNumberFormatterRoundHalfEven
 import platform.Foundation.NSNumberFormatterRoundHalfUp
 
-/** Formateador español con separador de miles siempre (también en números de 4 cifras, como Java). */
+/**
+ * Formato español con separador de miles también en números de 4 cifras, como Java en Android.
+ * Con el locale es_ES, iOS no agrupa «1500» (regla de CLDR), así que se parte de en_US_POSIX
+ * y se ponen a mano los separadores españoles.
+ */
 private fun formateador(minDecimales: Int, maxDecimales: Int, redondeoBancario: Boolean, miles: Boolean = true) = NSNumberFormatter().apply {
-    locale = NSLocale(localeIdentifier = "es_ES")
+    locale = NSLocale(localeIdentifier = "en_US_POSIX")
     numberStyle = NSNumberFormatterDecimalStyle
     usesGroupingSeparator = miles
     groupingSeparator = "."
     decimalSeparator = ","
     groupingSize = 3u
+    minusSign = "-"
     minimumFractionDigits = minDecimales.toULong()
     maximumFractionDigits = maxDecimales.toULong()
     roundingMode = if (redondeoBancario) NSNumberFormatterRoundHalfEven else NSNumberFormatterRoundHalfUp
