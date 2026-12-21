@@ -95,7 +95,7 @@ class MotorFinancieroTest {
             val semana = calcularSemanaCartera(listOf(compra), listOf(s), precios, monedas, hoy, emptyMap(), inicio, hoy)
             assertEquals(3.0, semana.desglose!!.resultado, 0.0)
             assertEquals(3.0, semana.porActivo.single().resultado, 0.0)
-            assertEquals(if (devolver) 0.0 else -33.0, semana.desglose.aportacion, 0.0)
+            assertEquals(if (devolver) 0.0 else -33.0, semana.desglose!!.aportacion, 0.0)
         }
     }
 
