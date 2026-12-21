@@ -16,6 +16,7 @@ import com.josemanuel.monera.ui.screens.EarnScreen
 import com.josemanuel.monera.ui.screens.NuevoStakingScreen
 import com.josemanuel.monera.ui.screens.DetalleStakingScreen
 import com.josemanuel.monera.ui.screens.formatearUnidades
+import com.josemanuel.monera.data.posiciones
 import com.josemanuel.monera.ui.screens.ListaOperaciones
 import com.josemanuel.monera.ui.screens.DetalleOperacion
 import com.josemanuel.monera.ui.components.CabeceraPantalla
