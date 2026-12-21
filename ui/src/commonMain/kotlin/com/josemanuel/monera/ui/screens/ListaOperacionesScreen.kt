@@ -43,10 +43,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.ORDEN_CRONOLOGICO
@@ -71,43 +69,14 @@ import com.josemanuel.monera.ui.components.BotonIcono
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.MoneraTheme
 import com.josemanuel.monera.ui.theme.coloresMonera
-import com.josemanuel.monera.viewmodel.OperacionViewModel
 import com.josemanuel.monera.data.CambioOperacion
 import com.josemanuel.monera.data.EstadoCarga
 import com.josemanuel.monera.data.EstadoSync
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 enum class FiltroOperaciones(val etiqueta: String) {
     TODAS("Todas"),
     COMPRAS("Compras"),
     VENTAS("Ventas")
-}
-
-/** Mis operaciones, leyendo la lista del ViewModel. */
-@Composable
-fun PantallaPrincipal(
-    viewModel: OperacionViewModel,
-    onOperacionClick: (String) -> Unit,
-    onNuevaOperacionClick: () -> Unit,
-    onVolver: (() -> Unit)? = null,
-    criptoInicial: Criptomoneda? = null
-) {
-    val operaciones by viewModel.listaOperaciones.collectAsStateWithLifecycle()
-    val estados by viewModel.estados.collectAsStateWithLifecycle()
-    val rechazados by viewModel.rechazados.collectAsStateWithLifecycle()
-    val carga by viewModel.carga.collectAsStateWithLifecycle()
-    ListaOperaciones(
-        operaciones, onOperacionClick, onNuevaOperacionClick, onVolver, criptoInicial,
-        estados = estados,
-        rechazados = rechazados,
-        carga = carga,
-        onReintentar = { viewModel.reintentar(it) },
-        onDescartar = viewModel::descartar
-    )
 }
 
 /**
@@ -561,40 +530,6 @@ fun textoPrecioSaldo(operacion: OperacionEntity): String = when {
     else -> "a ${formatearEuros(operacion.precioUnidad)} al registrar"
 }
 
-fun formatearFechaCorta(fecha: Long): String {
-    val formato = SimpleDateFormat("dd MMM", Locale.forLanguageTag("es-ES"))
-    return formato.format(Date(fecha))
-}
+fun formatearFechaCorta(fecha: Long): String = formatearFechaPatron(fecha, "dd MMM")
 
-fun formatearMes(fecha: Long): String {
-    val formato = SimpleDateFormat("MMMM yyyy", Locale.forLanguageTag("es-ES"))
-    return formato.format(Date(fecha))
-}
-
-
-@Preview(showBackground = true)
-@Composable
-fun ListaOperacionesPreview() {
-    MoneraTheme {
-        Surface {
-            ListaOperaciones(
-                operaciones = listOf(
-                    OperacionEntity(id = "1", nombreCriptomoneda = "BITCOIN", importeEuros = 100.0, precioUnidad = 50000.0,
-                        fecha = 0L, esVenta = false, totalUnidades = 0.002),
-                    OperacionEntity(id = "2", nombreCriptomoneda = "ETHEREUM", importeEuros = 40.0, precioUnidad = 2000.0,
-                        fecha = 0L, esVenta = true, totalUnidades = 0.02)
-                ),
-                onOperacionClick = {},
-                onNuevaOperacionClick = {}
-            )
-        }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun EstadoVacioPreview() {
-    MoneraTheme {
-        Surface { EstadoVacio(onNuevaOperacionClick = {}) }
-    }
-}
+fun formatearMes(fecha: Long): String = formatearFechaPatron(fecha, "MMMM yyyy")

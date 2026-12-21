@@ -77,3 +77,18 @@ suspend fun guardarOperacion(uid: String, operacion: OperacionEntity, actuales: 
         ResultadoGuardado.RECHAZADO
     }
 }
+
+/** Borra la operación de usuarios/{uid}/operaciones; sin red, Firestore la borra al volver la conexión. */
+suspend fun eliminarOperacion(uid: String, operacion: OperacionEntity): ResultadoGuardado {
+    val documento = Firebase.firestore.collection("usuarios").document(uid).collection("operaciones").document(operacion.id)
+    return try {
+        withTimeout(ESPERA_SERVIDOR_MS) { documento.delete() }
+        ResultadoGuardado.SUBIDO
+    } catch (e: TimeoutCancellationException) {
+        ResultadoGuardado.EN_EL_MOVIL
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        ResultadoGuardado.RECHAZADO
+    }
+}

@@ -49,11 +49,11 @@ import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.TipoStaking
 import com.josemanuel.monera.ui.screens.LogoCripto
 import com.josemanuel.monera.ui.theme.coloresMonera
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
+import com.josemanuel.monera.ui.screens.ahoraMs
+import com.josemanuel.monera.ui.screens.diaLocal
+import com.josemanuel.monera.ui.screens.esHoy
+import com.josemanuel.monera.ui.screens.formatearFechaPatron
+import com.josemanuel.monera.ui.screens.instanteLocal
 
 /** Logo de un staking: el de la cripto o, en una subnet, el de TAO con el número de la subnet. */
 @Composable
@@ -222,36 +222,17 @@ fun CasillaTexto(texto: String, marcada: Boolean, onCambio: (Boolean) -> Unit) {
     }
 }
 
-private val localeEs = Locale.forLanguageTag("es-ES")
-
 /** Día en formato corto: «20 sep 2026». */
-fun formatearDia(fecha: Long): String =
-    SimpleDateFormat("d MMM yyyy", localeEs).format(Date(fecha)).replace(".", "")
+fun formatearDia(fecha: Long): String = formatearFechaPatron(fecha, "d MMM yyyy").replace(".", "")
 
 /** Días enteros entre dos instantes. */
 fun diasEntre(desde: Long, hasta: Long): Long = ((hasta - desde) / 86_400_000L).coerceAtLeast(0)
 
-fun esHoy(fecha: Long): Boolean {
-    val a = Calendar.getInstance().apply { timeInMillis = fecha }
-    val b = Calendar.getInstance()
-    return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
-}
-
 /** El calendario trabaja con la medianoche UTC del día; se convierte desde y hacia la hora local. */
-private fun aMedianocheUtc(local: Long): Long {
-    val l = Calendar.getInstance().apply { timeInMillis = local }
-    return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-        clear()
-        set(l.get(Calendar.YEAR), l.get(Calendar.MONTH), l.get(Calendar.DAY_OF_MONTH))
-    }.timeInMillis
-}
+private fun aMedianocheUtc(local: Long): Long = diaLocal(local) * 86_400_000L
 
 /** Día elegido en el calendario: si es hoy, la hora actual; si no, las 12:00 de ese día en hora local. */
 private fun desdeMedianocheUtc(utc: Long): Long {
-    val u = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utc }
-    val local = Calendar.getInstance().apply {
-        clear()
-        set(u.get(Calendar.YEAR), u.get(Calendar.MONTH), u.get(Calendar.DAY_OF_MONTH), 12, 0)
-    }
-    return if (esHoy(local.timeInMillis)) System.currentTimeMillis() else local.timeInMillis
+    val local = instanteLocal(utc.floorDiv(86_400_000L), 12 * 3_600_000L)
+    return if (esHoy(local)) ahoraMs() else local
 }
