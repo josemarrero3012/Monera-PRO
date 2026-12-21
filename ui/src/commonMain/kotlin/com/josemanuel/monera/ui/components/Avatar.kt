@@ -1,6 +1,5 @@
 package com.josemanuel.monera.ui.components
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,7 +21,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -33,8 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.josemanuel.monera.data.Perfil
-import com.josemanuel.monera.data.EstadoPerfil
 
 /** Estilos de los avatares antiguos: negro con naranja, naranja con negro, o gris claro (oscuro en modo oscuro). */
 enum class EstiloAvatar { NEGRO, NARANJA, NEUTRO }
@@ -109,24 +106,8 @@ sealed interface Avatar {
         val color: ColorAvatar = ColorAvatar.PREDETERMINADO,
         val fondo: FondoAvatar = FondoAvatar.PREDETERMINADO
     ) : Avatar
-    data class Foto(val bitmap: Bitmap) : Avatar
+    data class Foto(val imagen: ImageBitmap) : Avatar
 }
-
-/** Avatar de un perfil: su foto (si se ha cargado), su dibujo con sus colores, un avatar antiguo o sus iniciales. */
-fun Perfil.aAvatar(foto: Bitmap?): Avatar = when {
-    avatar == Perfil.AVATAR_FOTO && foto != null -> Avatar.Foto(foto)
-    else -> DibujoAvatar.desdeId(avatar)?.let {
-        Avatar.Dibujo(it, ColorAvatar.desdeId(avatarColor), FondoAvatar.desdeId(avatarFondo))
-    } ?: AvatarMonera.desdeId(avatar)?.let { Avatar.Predefinido(it) } ?: Avatar.Iniciales
-}
-
-/** Avatar del perfil guardado; si aún no hay perfil, un círculo vacío con las iniciales. */
-fun EstadoPerfil.avatar(): Avatar = when (this) {
-    is EstadoPerfil.Listo -> perfil.aAvatar(foto)
-    else -> Avatar.Iniciales
-}
-
-fun EstadoPerfil.iniciales(): String = (this as? EstadoPerfil.Listo)?.perfil?.iniciales.orEmpty()
 
 private val NegroAvatar = Color(0xFF111418)
 private val NaranjaAvatar = Color(0xFFFF9A3D)
@@ -160,7 +141,7 @@ fun CirculoAvatar(
     ) {
         when (avatar) {
             is Avatar.Foto -> Image(
-                bitmap = remember(avatar.bitmap) { avatar.bitmap.asImageBitmap() },
+                bitmap = avatar.imagen,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

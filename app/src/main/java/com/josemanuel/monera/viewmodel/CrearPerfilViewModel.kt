@@ -1,5 +1,6 @@
 package com.josemanuel.monera.viewmodel
 
+import androidx.compose.ui.graphics.asImageBitmap
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -225,7 +226,7 @@ class CrearPerfilViewModel(
                 _uiState.update { it.copy(procesandoFoto = false, error = "No se ha podido leer la foto") }
             } else {
                 fotoNueva = jpeg
-                _uiState.update { it.copy(procesandoFoto = false, avatar = Avatar.Foto(bitmap)) }
+                _uiState.update { it.copy(procesandoFoto = false, avatar = Avatar.Foto(bitmap.asImageBitmap())) }
             }
         }
     }

@@ -3,6 +3,8 @@ package com.josemanuel.monera.ui.screens
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDecimalNumber
+import platform.Foundation.NSDecimalNumberHandler
+import platform.Foundation.NSRoundingMode
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.timeIntervalSince1970
 import platform.Foundation.NSLocale
@@ -33,13 +35,38 @@ private fun formateador(minDecimales: Int, maxDecimales: Int, redondeoBancario: 
 private fun decimal(valor: Double) = NSDecimalNumber(string = valor.toString())
 
 private val euros = formateador(2, 2, redondeoBancario = true)
-private val unidades = formateador(0, 18, redondeoBancario = true)
 
 actual fun formatearEuros(importe: Double): String =
     (euros.stringFromNumber(decimal(importe)) ?: importe.toString()) + " €"
 
-actual fun formatearUnidades(cantidad: Double): String =
-    unidades.stringFromNumber(decimal(cantidad)) ?: cantidad.toString()
+/**
+ * Unidades con todos sus decimales (hasta 18), como DecimalFormat en Android. NSNumberFormatter pasa por Double
+ * y se queda en 15 cifras significativas, así que se redondea con NSDecimalNumber y se agrupa a mano.
+ */
+actual fun formatearUnidades(cantidad: Double): String {
+    if (!cantidad.isFinite()) return cantidad.toString()
+    val redondeo = NSDecimalNumberHandler(
+        roundingMode = NSRoundingMode.NSRoundBankers,
+        scale = 18.toShort(),
+        raiseOnExactness = false,
+        raiseOnOverflow = false,
+        raiseOnUnderflow = false,
+        raiseOnDivideByZero = false
+    )
+    val plano = decimal(cantidad).decimalNumberByRoundingAccordingToBehavior(redondeo).stringValue
+    return agruparUnidades(plano)
+}
+
+/** «-1234.5» → «-1.234,5»: miles con punto y decimales con coma, sin tocar las cifras. */
+internal fun agruparUnidades(plano: String): String {
+    val negativo = plano.startsWith("-")
+    val sinSigno = plano.removePrefix("-")
+    val entera = sinSigno.substringBefore('.')
+    val decimales = sinSigno.substringAfter('.', "").trimEnd('0')
+    val miles = entera.reversed().chunked(3).joinToString(".").reversed()
+    val numero = if (decimales.isEmpty()) miles else "$miles,$decimales"
+    return if (negativo && numero.any { it in '1'..'9' }) "-$numero" else numero
+}
 
 actual fun formatearNumero(valor: Double, decimales: Int, miles: Boolean): String =
     formateador(decimales, decimales, redondeoBancario = false, miles = miles).stringFromNumber(decimal(valor)) ?: valor.toString()

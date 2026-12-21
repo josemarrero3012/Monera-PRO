@@ -29,3 +29,19 @@ actual val Outfit: FontFamily = run {
         }
     )
 }
+
+/** Roboto (fuente variable) desde los recursos de Compose, para que el texto mida lo mismo que en Android. */
+@OptIn(ExperimentalResourceApi::class)
+actual val FuenteTexto: FontFamily? = run {
+    val datos = runBlocking { Res.readBytes("font/roboto.ttf") }
+    FontFamily(
+        PESOS_TEXTO.map { peso ->
+            Font(
+                identity = "Roboto-$peso",
+                data = datos,
+                weight = FontWeight(peso),
+                variationSettings = FontVariation.Settings(FontVariation.weight(peso))
+            )
+        }
+    )
+}

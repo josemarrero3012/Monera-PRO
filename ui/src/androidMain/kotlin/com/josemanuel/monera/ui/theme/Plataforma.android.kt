@@ -30,3 +30,6 @@ actual val Outfit: FontFamily = FontFamily(
         )
     }
 )
+
+/** Android ya usa Roboto como letra del sistema. */
+actual val FuenteTexto: FontFamily? = null

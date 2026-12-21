@@ -1,6 +1,17 @@
 package com.josemanuel.monera.app
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.draw.clip
+import com.josemanuel.monera.ui.components.Avatar
+import com.josemanuel.monera.ui.components.CirculoAvatar
+import com.josemanuel.monera.ui.components.Medidas
+import com.josemanuel.monera.ui.screens.ElegirTemaScreen
+import com.josemanuel.monera.ui.theme.TemaMonera
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -60,12 +70,75 @@ import kotlinx.coroutines.launch
 /** Punto de entrada de la app de iPhone: si no hay sesión, entrar; si la hay, la Cartera. Mismo tema que Android. */
 @Composable
 fun AppMonera() {
-    MoneraTheme(darkTheme = isSystemInDarkTheme()) {
+    var tema by remember { mutableStateOf(TemaMonera.desdeId(temaGuardado())) }
+    MoneraTheme(darkTheme = isSystemInDarkTheme(), tema = tema) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val auth = remember { Firebase.auth }
             val usuario by auth.authStateChanged.collectAsState(auth.currentUser)
             val uid = usuario?.uid
-            if (uid == null) PantallaEntrar() else PantallaCartera(uid)
+            if (uid == null) {
+                PantallaEntrar()
+            } else {
+                PantallaPrincipal(uid, tema, onCambiarTema = { elegido ->
+                    tema = elegido
+                    guardarTema(elegido.name)
+                })
+            }
+        }
+    }
+}
+
+/** Con sesión: la Cartera y, desde el avatar, el tema y salir. */
+@Composable
+private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (TemaMonera) -> Unit) {
+    var eligiendoTema by remember { mutableStateOf(false) }
+    val perfil by remember(uid) { perfilDe(uid) }.collectAsState(null)
+    val scope = rememberCoroutineScope()
+    if (eligiendoTema) {
+        Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
+            ElegirTemaScreen(
+                temaActual = tema,
+                bienvenida = false,
+                onElegir = { elegido ->
+                    onCambiarTema(elegido)
+                    eligiendoTema = false
+                },
+                onVolver = { eligiendoTema = false }
+            )
+        }
+    } else {
+        PantallaCartera(uid) {
+            MenuPerfil(
+                perfil = perfil,
+                onTema = { eligiendoTema = true },
+                onSalir = { scope.launch { runCatching { Firebase.auth.signOut() } } }
+            )
+        }
+    }
+}
+
+/** Avatar de la esquina, como en Android; en el iPhone abre un menú con el tema y salir. */
+@Composable
+private fun MenuPerfil(perfil: PerfilCabecera?, onTema: () -> Unit, onSalir: () -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    Box {
+        CirculoAvatar(
+            avatar = perfil?.avatar ?: Avatar.Iniciales,
+            iniciales = perfil?.iniciales.orEmpty(),
+            tamano = Medidas.avatarCabecera,
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClickLabel = "Perfil y ajustes") { abierto = true }
+        )
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            DropdownMenuItem(text = { Text("Cambiar tema") }, onClick = {
+                abierto = false
+                onTema()
+            })
+            DropdownMenuItem(text = { Text("Salir") }, onClick = {
+                abierto = false
+                onSalir()
+            })
         }
     }
 }
@@ -122,7 +195,7 @@ private fun PantallaEntrar() {
  * precios de CoinGecko cada minuto, subnets cada 3 minutos e históricos bajo demanda.
  */
 @Composable
-private fun PantallaCartera(uid: String) {
+private fun PantallaCartera(uid: String, iconoPerfil: @Composable () -> Unit) {
     val operaciones by remember(uid) { operacionesDe(uid) }.collectAsState(null)
     val stakings by remember(uid) { stakingsDe(uid) }.collectAsState(emptyList())
     val mercado = remember { Mercado() }
@@ -131,7 +204,6 @@ private fun PantallaCartera(uid: String) {
     var alphaEnTao by remember { mutableStateOf(emptyMap<Int, Double>()) }
     var historicos by remember { mutableStateOf(emptyMap<String, EstadoHistorico>()) }
     var revision by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(revision) {
         while (true) {
@@ -172,9 +244,7 @@ private fun PantallaCartera(uid: String) {
             InicioScreen(
                 operaciones = operaciones.orEmpty(),
                 estadoMercado = estado,
-                iconoPerfil = {
-                    TextButton(onClick = { scope.launch { runCatching { Firebase.auth.signOut() } } }) { Text("Salir") }
-                },
+                iconoPerfil = iconoPerfil,
                 onBuscarClick = {},
                 onNuevaOperacionClick = {},
                 onCriptoClick = {},
