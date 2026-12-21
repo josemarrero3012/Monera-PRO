@@ -1,6 +1,5 @@
 package com.josemanuel.monera.ui.components
 
-import android.graphics.Bitmap
 import com.josemanuel.monera.data.color
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -38,18 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.data.Criptomoneda
-import com.josemanuel.monera.data.Perfil
+import com.josemanuel.monera.ui.screens.ahoraMs
+import com.josemanuel.monera.ui.screens.formatearFechaPatron
 import com.josemanuel.monera.data.amigos.PorcentajeCripto
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-
-/** Avatar de otra persona a partir de su perfil público. */
-@Composable
-fun AvatarDe(perfil: Perfil?, foto: Bitmap?, tamano: Dp, modifier: Modifier = Modifier) {
-    val avatar = perfil?.aAvatar(foto) ?: Avatar.Iniciales
-    CirculoAvatar(avatar = avatar, iniciales = perfil?.iniciales.orEmpty(), tamano = tamano, modifier = modifier)
-}
 
 /** Color de la cripto, salvo las casi negras (XRP, Stellar…), que usan el color del texto para verse en modo oscuro. */
 @Composable
@@ -154,10 +144,9 @@ fun BarraComposicion(composicion: List<PorcentajeCripto>, modifier: Modifier = M
     }
 }
 
-private val es = Locale.forLanguageTag("es-ES")
 
 /** "Hace 2 horas", "Ayer", "Hace 5 días" o la fecha. */
-fun haceCuanto(fecha: Long, ahora: Long = System.currentTimeMillis()): String {
+fun haceCuanto(fecha: Long, ahora: Long = ahoraMs()): String {
     val minutos = (ahora - fecha) / 60_000
     return when {
         minutos < 1 -> "Ahora mismo"
@@ -165,20 +154,24 @@ fun haceCuanto(fecha: Long, ahora: Long = System.currentTimeMillis()): String {
         minutos < 24 * 60 -> (minutos / 60).let { if (it == 1L) "Hace 1 hora" else "Hace $it horas" }
         minutos < 48 * 60 -> "Ayer"
         minutos < 7 * 24 * 60 -> "Hace ${minutos / (24 * 60)} días"
-        else -> SimpleDateFormat("d MMM", es).format(Date(fecha))
+        else -> formatearFechaPatron(fecha, "d MMM")
     }
 }
 
-fun nombreMes(fecha: Long): String = SimpleDateFormat("MMMM", es).format(Date(fecha))
+fun nombreMes(fecha: Long): String = formatearFechaPatron(fecha, "MMMM")
 
-/** Nombre del día de la semana de [java.util.Calendar.DAY_OF_WEEK], en minúscula: "lunes". */
+
+
+/**
+ * Nombre del día de la semana, en minúscula: "lunes". [dia] va como el DAY_OF_WEEK de java.util.Calendar
+ * (1 = domingo, 2 = lunes… 7 = sábado), que es como lo publica Android en estadisticas/{uid}.
+ */
 fun nombreDia(dia: Int): String = when (dia) {
-    java.util.Calendar.MONDAY -> "lunes"
-    java.util.Calendar.TUESDAY -> "martes"
-    java.util.Calendar.WEDNESDAY -> "miércoles"
-    java.util.Calendar.THURSDAY -> "jueves"
-    java.util.Calendar.FRIDAY -> "viernes"
-    java.util.Calendar.SATURDAY -> "sábado"
+    2 -> "lunes"
+    3 -> "martes"
+    4 -> "miércoles"
+    5 -> "jueves"
+    6 -> "viernes"
+    7 -> "sábado"
     else -> "domingo"
 }
-

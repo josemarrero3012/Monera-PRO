@@ -66,6 +66,7 @@ import com.josemanuel.monera.ui.components.iniciales
 import com.josemanuel.monera.ui.components.BarraSuperior
 import com.josemanuel.monera.ui.navigation.Ruta
 import com.josemanuel.monera.ui.screens.AjustesScreen
+import com.josemanuel.monera.ui.screens.AlmacenamientoMercado
 import com.josemanuel.monera.ui.screens.AmigoPerfilScreen
 import com.josemanuel.monera.ui.screens.AmigosScreen
 import com.josemanuel.monera.ui.screens.PrivacidadScreen
@@ -609,7 +610,9 @@ fun MoneraApp(
                 composable(Ruta.PerfilScreen.path) {
                     val temaActual by app.preferencias.tema.collectAsStateWithLifecycle()
                     PerfilScreen(
-                        estadoPerfil = estadoPerfil,
+                        perfil = (estadoPerfil as? EstadoPerfil.Listo)?.perfil,
+                        avatar = estadoPerfil.avatar(),
+                        iniciales = estadoPerfil.iniciales(),
                         onEditarPerfil = { navController.navigate(Ruta.EditarPerfilScreen.path) },
                         operaciones = listaOperaciones,
                         onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
@@ -795,12 +798,6 @@ fun MoneraApp(
                 composable(Ruta.AjustesScreen.path) {
                     val temaActual by app.preferencias.tema.collectAsStateWithLifecycle()
                     AjustesScreen(
-                        cache = app.cacheMercado,
-                        permitirMovil = permitirMovil,
-                        onMovil = {
-                            app.redMercado.permitirMovil = it
-                            permitirMovil = it
-                        },
                         modoOscuro = modoOscuro,
                         onModoOscuroChange = onModoOscuroChange,
                         tema = temaActual,
@@ -812,6 +809,16 @@ fun MoneraApp(
                                 app.resumenes.cambiarUsoIA(uid, activar)
                                 resumenConIA = app.resumenes.usaIA(uid)
                             }
+                        },
+                        extra = {
+                            AlmacenamientoMercado(
+                                cache = app.cacheMercado,
+                                permitirMovil = permitirMovil,
+                                onMovil = {
+                                    app.redMercado.permitirMovil = it
+                                    permitirMovil = it
+                                }
+                            )
                         }
                     )
                 }

@@ -2,15 +2,21 @@ package com.josemanuel.monera.app
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.ui.draw.clip
 import com.josemanuel.monera.ui.components.Avatar
-import com.josemanuel.monera.ui.components.CirculoAvatar
-import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.screens.ElegirTemaScreen
+import com.josemanuel.monera.ui.screens.PerfilScreen
+import com.josemanuel.monera.ui.screens.AjustesScreen
+import com.josemanuel.monera.ui.screens.PrivacidadScreen
+import com.josemanuel.monera.ui.screens.AmigosScreen
+import com.josemanuel.monera.ui.screens.AmigoPerfilScreen
+import com.josemanuel.monera.ui.screens.IconoPerfil
+import com.josemanuel.monera.data.amigos.calcularEstadisticas
+import com.josemanuel.monera.data.posicionesConEarn
+import androidx.compose.runtime.DisposableEffect
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
 import com.josemanuel.monera.ui.screens.EarnScreen
 import com.josemanuel.monera.ui.screens.AlertasScreen
@@ -81,7 +87,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun AppMonera() {
     var tema by remember { mutableStateOf(TemaMonera.desdeId(temaGuardado())) }
-    MoneraTheme(darkTheme = isSystemInDarkTheme(), tema = tema) {
+    // Como Android: el modo oscuro se elige en el perfil; mientras no se toque, se sigue al iPhone
+    var modoOscuroElegido by remember { mutableStateOf(modoOscuroGuardado()) }
+    val modoOscuro = modoOscuroElegido ?: isSystemInDarkTheme()
+    MoneraTheme(darkTheme = modoOscuro, tema = tema) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val auth = remember { Firebase.auth }
             val usuario by auth.authStateChanged.collectAsState(auth.currentUser)
@@ -89,10 +98,18 @@ fun AppMonera() {
             if (uid == null) {
                 PantallaEntrar()
             } else {
-                PantallaPrincipal(uid, tema, onCambiarTema = { elegido ->
-                    tema = elegido
-                    guardarTema(elegido.name)
-                })
+                PantallaPrincipal(
+                    uid, tema,
+                    onCambiarTema = { elegido ->
+                        tema = elegido
+                        guardarTema(elegido.name)
+                    },
+                    modoOscuro = modoOscuro,
+                    onModoOscuroChange = { activo ->
+                        modoOscuroElegido = activo
+                        guardarModoOscuro(activo)
+                    }
+                )
             }
         }
     }
@@ -115,11 +132,23 @@ private sealed interface Pantalla {
     data class NuevaAlerta(val cripto: Criptomoneda? = null, val staking: String? = null) : Pantalla
     data object NuevoStaking : Pantalla
     data class DetalleStaking(val id: String) : Pantalla
+    data object Perfil : Pantalla
+    data object Ajustes : Pantalla
+    data object Privacidad : Pantalla
+    /** Amigos; la pestaña 1 es la de solicitudes. */
+    data class Amigos(val pestana: Int = 0) : Pantalla
+    data class AmigoPerfil(val uid: String) : Pantalla
 }
 
 /** Con sesión: la Cartera y lo que se abre desde ella (buscar, detalle de cada cripto, tema). */
 @Composable
-private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (TemaMonera) -> Unit) {
+private fun PantallaPrincipal(
+    uid: String,
+    tema: TemaMonera,
+    onCambiarTema: (TemaMonera) -> Unit,
+    modoOscuro: Boolean,
+    onModoOscuroChange: (Boolean) -> Unit
+) {
     var pila by remember(uid) { mutableStateOf(listOf<Pantalla>(Pantalla.Cartera)) }
     val abrir: (Pantalla) -> Unit = { pila = pila + it }
     val volver: () -> Unit = { if (pila.size > 1) pila = pila.dropLast(1) }
@@ -130,6 +159,22 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
     val alertas by remember(uid) { alertasDe(uid) }.collectAsState(emptyList())
     var avisoPushDado by remember(uid) { mutableStateOf(false) }
     val mostrarAviso: (Aviso) -> Unit = { aviso -> scope.launch { avisos.mostrarAviso(aviso) } }
+    // Amigos vive lo que dura la sesión de esta cuenta: al salir se cierran sus escuchas
+    val alcanceAmigos = remember(uid) { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
+    DisposableEffect(alcanceAmigos) { onDispose { alcanceAmigos.cancel() } }
+    val amigosIphone = remember(uid) { AmigosIphone(uid, alcanceAmigos) }
+    val amigos by amigosIphone.amigos.collectAsState()
+    val recibidas by amigosIphone.recibidas.collectAsState()
+    val configAmigos by amigosIphone.config.collectAsState()
+    val configCargada by amigosIphone.configCargada.collectAsState()
+    // Lo que compartes sale de la misma valoración que Cartera, con Earn sumado a su cripto (B3), como en Android
+    val estadisticas = remember(datos.operaciones, datos.stakings, datos.monedas, datos.subnets, datos.alphaEnTao) {
+        val operaciones = datos.operaciones.orEmpty()
+        val precios = datos.preciosEarn
+        val valoracion = valorarCartera(operaciones, datos.stakings, datos.monedas, precios)
+        calcularEstadisticas(operaciones, posicionesConEarn(valoracion, datos.stakings, precios))
+    }
+    val noDisponible: (String) -> Unit = { que -> mostrarAviso(Aviso(que, "De momento, solo desde la app de Android")) }
 
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalRecarga provides datos.recarga) {
@@ -145,10 +190,10 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
                         alertasActivas = alertas.count { it.vigilando },
                         onAlertas = { abrir(Pantalla.Alertas) }
                     ) {
-                        MenuPerfil(
-                            perfil = perfil,
-                            onTema = { abrir(Pantalla.Tema) },
-                            onSalir = { scope.launch { runCatching { Firebase.auth.signOut() } } }
+                        IconoPerfil(
+                            avatar = perfil?.avatar ?: Avatar.Iniciales,
+                            iniciales = perfil?.iniciales.orEmpty(),
+                            onClick = { abrir(Pantalla.Perfil) }
                         )
                     }
                 }
@@ -365,6 +410,101 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
                         error = if (operaciones != null && operaciones.none { it.id == pantalla.id }) "Operación no encontrada" else null
                     )
                 }
+                Pantalla.Perfil -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    PerfilScreen(
+                        perfil = perfil?.perfil,
+                        avatar = perfil?.avatar ?: Avatar.Iniciales,
+                        iniciales = perfil?.iniciales.orEmpty(),
+                        onEditarPerfil = { noDisponible("Editar perfil") },
+                        operaciones = datos.operaciones.orEmpty(),
+                        onOperacionesClick = { abrir(Pantalla.Historial(null)) },
+                        onAjustesClick = { abrir(Pantalla.Ajustes) },
+                        onCerrarSesion = { scope.launch { runCatching { Firebase.auth.signOut() } } },
+                        estilo = estadisticas.estilo,
+                        solicitudesPendientes = recibidas.size,
+                        privacidadNueva = configCargada && !configAmigos.privacidadVista,
+                        onAmigosClick = { abrir(Pantalla.Amigos()) },
+                        onPrivacidadClick = { abrir(Pantalla.Privacidad) },
+                        onResumenClick = { noDisponible("Resumen semanal") },
+                        onContactoClick = { noDisponible("Contacto") },
+                        onVolver = volver,
+                        onCambiarAvatar = { dibujo, color, fondo ->
+                            scope.launch {
+                                try {
+                                    cambiarAvatar(uid, dibujo, color, fondo)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    mostrarAviso(Aviso("No se ha podido guardar el avatar", "Revisa tu conexión", esError = true))
+                                }
+                            }
+                        },
+                        stakingsActivos = datos.stakings.count { it.activo },
+                        siguiendo = configAmigos.watchlist.size,
+                        onEarnClick = { abrir(Pantalla.Earn) },
+                        onSiguiendoClick = { abrir(Pantalla.Buscar) },
+                        numeroAmigos = amigos.size,
+                        nombreTema = if (modoOscuro) "Oscuro" else tema.nombre,
+                        onTemaClick = { abrir(Pantalla.Tema) },
+                        modoOscuro = modoOscuro,
+                        onModoOscuroChange = onModoOscuroChange
+                    )
+                }
+                Pantalla.Ajustes -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    AjustesScreen(
+                        modoOscuro = modoOscuro,
+                        onModoOscuroChange = onModoOscuroChange,
+                        tema = tema,
+                        onTemaClick = { abrir(Pantalla.Tema) },
+                        onVolver = volver
+                    )
+                }
+                Pantalla.Privacidad -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    LaunchedEffect(configCargada) {
+                        if (configCargada && !configAmigos.privacidadVista) {
+                            amigosIphone.cambiarConfig { it.copy(privacidadVista = true) }
+                        }
+                    }
+                    PrivacidadScreen(
+                        config = configAmigos,
+                        estadisticas = estadisticas,
+                        onCambio = amigosIphone::cambiarConfig,
+                        onVolver = volver
+                    )
+                }
+                is Pantalla.Amigos -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                    AmigosScreen(
+                        amigos = amigos,
+                        recibidas = recibidas,
+                        pestanaInicial = pantalla.pestana,
+                        onBuscar = amigosIphone::buscar,
+                        onEnviar = amigosIphone::enviarSolicitud,
+                        onAceptar = amigosIphone::aceptar,
+                        onRechazar = amigosIphone::rechazar,
+                        onAmigoClick = { abrir(Pantalla.AmigoPerfil(it)) },
+                        onVolver = volver,
+                        onMensaje = { mostrarAviso(Aviso(it, esError = true)) }
+                    )
+                }
+                is Pantalla.AmigoPerfil -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    AmigoPerfilScreen(
+                        amigo = amigos.find { it.uid == pantalla.uid },
+                        onVolver = volver,
+                        onYSi = { noDisponible("¿Y si…?") },
+                        onEliminar = {
+                            scope.launch {
+                                try {
+                                    amigosIphone.eliminarAmigo(pantalla.uid)
+                                    volver()
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    mostrarAviso(Aviso("No se ha podido eliminar", "Revisa tu conexión", esError = true))
+                                }
+                            }
+                        }
+                    )
+                }
             }
         }
         // Los avisos salen arriba, como en Android, para no tapar los botones de abajo
@@ -377,32 +517,6 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         )
-    }
-}
-
-/** Avatar de la esquina, como en Android; en el iPhone abre un menú con el tema y salir. */
-@Composable
-private fun MenuPerfil(perfil: PerfilCabecera?, onTema: () -> Unit, onSalir: () -> Unit) {
-    var abierto by remember { mutableStateOf(false) }
-    Box {
-        CirculoAvatar(
-            avatar = perfil?.avatar ?: Avatar.Iniciales,
-            iniciales = perfil?.iniciales.orEmpty(),
-            tamano = Medidas.avatarCabecera,
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClickLabel = "Perfil y ajustes") { abierto = true }
-        )
-        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            DropdownMenuItem(text = { Text("Cambiar tema") }, onClick = {
-                abierto = false
-                onTema()
-            })
-            DropdownMenuItem(text = { Text("Salir") }, onClick = {
-                abierto = false
-                onSalir()
-            })
-        }
     }
 }
 

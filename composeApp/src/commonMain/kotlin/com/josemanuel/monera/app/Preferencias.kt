@@ -4,3 +4,8 @@ package com.josemanuel.monera.app
 expect fun temaGuardado(): String?
 
 expect fun guardarTema(id: String)
+
+/** Modo oscuro elegido en el perfil; null si aún no se ha tocado (se sigue al sistema). */
+expect fun modoOscuroGuardado(): Boolean?
+
+expect fun guardarModoOscuro(activo: Boolean)

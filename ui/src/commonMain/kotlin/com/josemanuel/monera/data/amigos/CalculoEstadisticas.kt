@@ -5,8 +5,8 @@ import com.josemanuel.monera.data.FECHA_DESCONOCIDA
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.Posicion
 import com.josemanuel.monera.data.rendimientoTotal
-import java.util.Calendar
-import java.util.TimeZone
+import com.josemanuel.monera.ui.screens.ahoraMs
+import com.josemanuel.monera.ui.screens.desfaseHorarioMs
 import kotlin.math.floor
 
 private const val DIA_MS = 24L * 60 * 60 * 1000
@@ -30,7 +30,7 @@ fun calcularComposicion(posiciones: List<Posicion>): List<PorcentajeCripto> {
 }
 
 /** Activo si vende o mueve mucho la cartera; Holder si compra y mantiene. */
-fun calcularEstilo(operaciones: List<OperacionEntity>, ahora: Long = System.currentTimeMillis()): EstiloInversor? {
+fun calcularEstilo(operaciones: List<OperacionEntity>, ahora: Long = ahoraMs()): EstiloInversor? {
     val reales = operaciones.filter { !it.esSaldoInicial }
     if (operaciones.isEmpty()) return null
     val ventas90 = reales.count { it.esVenta && it.fecha >= ahora - 90 * DIA_MS }
@@ -42,7 +42,7 @@ fun calcularEstilo(operaciones: List<OperacionEntity>, ahora: Long = System.curr
 fun calcularMesesMedios(
     operaciones: List<OperacionEntity>,
     posiciones: List<Posicion>,
-    ahora: Long = System.currentTimeMillis()
+    ahora: Long = ahoraMs()
 ): Int? {
     var sumaPeso = 0.0
     var sumaEdad = 0.0
@@ -62,10 +62,17 @@ fun calcularMesesMedios(
 }
 
 /** Número de semana (que empieza en lunes, hora local) de un instante. */
-fun semanaDe(instante: Long, zona: TimeZone = TimeZone.getDefault()): Long {
-    val local = instante + zona.getOffset(instante)
+fun semanaDe(instante: Long): Long {
+    val local = instante + desfaseHorarioMs(instante)
     // El 1 de enero de 1970 fue jueves: se desplaza para que las semanas empiecen en lunes
-    return Math.floorDiv(local + 3 * DIA_MS, SEMANA_MS)
+    return (local + 3 * DIA_MS).floorDiv(SEMANA_MS)
+}
+
+/** Día de la semana (hora local) como el DAY_OF_WEEK de java.util.Calendar: 1 = domingo, 2 = lunes… 7 = sábado. */
+fun diaDeLaSemana(instante: Long): Int {
+    val dia = (instante + desfaseHorarioMs(instante)).floorDiv(DIA_MS)
+    // El día 0 (1 de enero de 1970) fue jueves, que es el 5
+    return (dia + 4).mod(7) + 1
 }
 
 data class Racha(val semanas: Int, val historial: List<Boolean>, val diaHabitual: Int?, val inicio: Long?)
@@ -74,7 +81,7 @@ data class Racha(val semanas: Int, val historial: List<Boolean>, val diaHabitual
  * Semanas seguidas con al menos una compra (sin contar saldos iniciales).
  * Si esta semana aún no ha comprado, la racha cuenta hasta la semana pasada.
  */
-fun calcularRacha(operaciones: List<OperacionEntity>, ahora: Long = System.currentTimeMillis()): Racha {
+fun calcularRacha(operaciones: List<OperacionEntity>, ahora: Long = ahoraMs()): Racha {
     val compras = operaciones.filter { !it.esVenta && !it.esSaldoInicial && it.fecha > 0 }
     val semanasConCompra = compras.map { semanaDe(it.fecha) }.toSet()
     val actual = semanaDe(ahora)
@@ -89,7 +96,7 @@ fun calcularRacha(operaciones: List<OperacionEntity>, ahora: Long = System.curre
         val desde = semana + 1
         val enRacha = compras.filter { semanaDe(it.fecha) >= desde }
         inicio = enRacha.minOfOrNull { it.fecha }
-        val dias = enRacha.map { Calendar.getInstance().apply { timeInMillis = it.fecha }.get(Calendar.DAY_OF_WEEK) }
+        val dias = enRacha.map { diaDeLaSemana(it.fecha) }
         val (masComun, veces) = dias.groupingBy { it }.eachCount().maxByOrNull { it.value }?.toPair() ?: (0 to 0)
         if (racha >= 2 && veces >= racha * 0.7) dia = masComun
     }
@@ -103,7 +110,7 @@ fun calcularRendimiento(operaciones: List<OperacionEntity>, posiciones: List<Pos
 fun calcularEstadisticas(
     operaciones: List<OperacionEntity>,
     posiciones: List<Posicion>,
-    ahora: Long = System.currentTimeMillis()
+    ahora: Long = ahoraMs()
 ): EstadisticasCalculadas {
     val racha = calcularRacha(operaciones, ahora)
     return EstadisticasCalculadas(

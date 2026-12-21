@@ -1,7 +1,8 @@
 package com.josemanuel.monera.data.amigos
 
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -43,7 +44,7 @@ class AmigosRepository(
     private val escuchasAmigo = mutableMapOf<String, List<ListenerRegistration>>()
     private val datosAmigos = linkedMapOf<String, Amigo>()
     private val perfiles = mutableMapOf<String, Perfil>()
-    private val fotos = mutableMapOf<String, Bitmap?>()
+    private val fotos = mutableMapOf<String, ImageBitmap?>()
     private var ultimaPublicacion: Map<String, Any?>? = null
 
     /** Hasta saber tus ajustes reales no se publica nada, para no enseñar de más si eres privado. */
@@ -149,7 +150,7 @@ class AmigosRepository(
         db.collection(FOTOS).document(otro).get().addOnSuccessListener { doc ->
             if (uid != sesion) return@addOnSuccessListener
             val bytes = doc.getBlob("jpeg")?.toBytes() ?: return@addOnSuccessListener
-            val foto = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            val foto = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
             fotos[otro] = foto
             actualizarAmigo(otro) { it.copy(foto = foto) }
             _recibidas.value = _recibidas.value.map { if (it.uid == otro) it.copy(foto = foto) else it }
@@ -166,7 +167,7 @@ class AmigosRepository(
         val perfil = doc.aPerfil() ?: return null
         val foto = if (perfil.avatar == Perfil.AVATAR_FOTO) {
             db.collection(FOTOS).document(otro).get().esperar().getBlob("jpeg")?.toBytes()
-                ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+                ?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
         } else null
         // Si la sesión ha cambiado mientras se buscaba, el resultado ya no es de esta cuenta
         if (uid != yo) return null
@@ -218,16 +219,7 @@ class AmigosRepository(
         val yo = uid ?: return
         if (!_configCargada.value) return
         val antes = _config.value
-        var despues = cambio(antes)
-        val ahora = System.currentTimeMillis()
-        val nuevas = mutableListOf<Novedad>()
-        (despues.watchlist - antes.watchlist.toSet()).forEach { nuevas += Novedad(Novedad.WATCHLIST, ahora, cripto = it) }
-        despues.tesis.forEach { (cripto, texto) ->
-            if (texto.isNotBlank() && antes.tesis[cripto] != texto) nuevas += Novedad(Novedad.TESIS, ahora, cripto, texto)
-        }
-        if (nuevas.isNotEmpty()) despues = despues.copy(novedades = recortar(despues.novedades.filterNot { n ->
-            nuevas.any { it.tipo == n.tipo && it.cripto == n.cripto }
-        } + nuevas, ahora))
+        val despues = conNovedadesDelCambio(antes, cambio(antes), System.currentTimeMillis())
         _config.value = despues
         val retirar = Retirada.camposARetirar(antes, despues)
         if (retirar.isEmpty()) {
@@ -271,7 +263,7 @@ class AmigosRepository(
             // El primer estilo se apunta sin fecha visible para poder detectar cambios después
             nuevas += Novedad(Novedad.ESTILO, 0L, estilo = estilo)
         }
-        if (nuevas.isNotEmpty()) cambiarConfig { it.copy(novedades = recortar(it.novedades + nuevas, ahora)) }
+        if (nuevas.isNotEmpty()) cambiarConfig { it.copy(novedades = recortarNovedades(it.novedades + nuevas, ahora)) }
 
         val datos = construirPublicacion(_config.value, calculadas)
         if (datos == ultimaPublicacion) return
@@ -304,12 +296,6 @@ class AmigosRepository(
             .filter { it.tipo != Novedad.TESIS || (it.cripto in enCartera && config.tesis[it.cripto] == it.texto) }
             .map { it.aMapa() }
         return base
-    }
-
-    private fun recortar(novedades: List<Novedad>, ahora: Long): List<Novedad> {
-        val ultimoEstilo = novedades.lastOrNull { it.tipo == Novedad.ESTILO }
-        val recientes = novedades.filter { it.fecha >= ahora - 30L * 24 * 60 * 60 * 1000 }.takeLast(15)
-        return if (ultimoEstilo != null && ultimoEstilo !in recientes) listOf(ultimoEstilo) + recientes else recientes
     }
 
     // ---- Conversión desde y hacia Firestore ----
