@@ -13,6 +13,9 @@ import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.screens.ElegirTemaScreen
 import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
 import com.josemanuel.monera.ui.screens.EarnScreen
+import com.josemanuel.monera.ui.screens.NuevoStakingScreen
+import com.josemanuel.monera.ui.screens.DetalleStakingScreen
+import com.josemanuel.monera.ui.screens.formatearUnidades
 import com.josemanuel.monera.ui.screens.ListaOperaciones
 import com.josemanuel.monera.ui.screens.DetalleOperacion
 import com.josemanuel.monera.ui.components.CabeceraPantalla
@@ -101,6 +104,8 @@ private sealed interface Pantalla {
     /** Mis operaciones, filtradas por una cripto si se abre desde su detalle. */
     data class Historial(val cripto: Criptomoneda?) : Pantalla
     data class DetalleOperacion(val id: String) : Pantalla
+    data object NuevoStaking : Pantalla
+    data class DetalleStaking(val id: String) : Pantalla
 }
 
 /** Con sesión: la Cartera y lo que se abre desde ella (buscar, detalle de cada cripto, tema). */
@@ -199,14 +204,61 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
                         stakings = datos.stakings,
                         precios = preciosEarn,
                         onVolver = volver,
-                        // Añadir, editar o retirar staking, de momento, solo desde Android
-                        onStakingClick = {},
-                        onNuevoStaking = { mostrarAviso(Aviso("De momento, desde Android", "Añadir staking llegará pronto al iPhone")) },
-                        onContacto = {},
+                        onStakingClick = { abrir(Pantalla.DetalleStaking(it.id)) },
+                        onNuevoStaking = { abrir(Pantalla.NuevoStaking) },
+                        // Contactar con el desarrollador, de momento, solo desde Android
+                        onContacto = { mostrarAviso(Aviso("De momento, desde Android", "El contacto llegará pronto al iPhone")) },
                         valoracion = remember(operaciones, datos.stakings, datos.monedas, preciosEarn) {
                             valorarCartera(operaciones, datos.stakings, datos.monedas, preciosEarn)
                         },
                         onCriptoClick = { abrir(Pantalla.Detalle(it)) }
+                    )
+                }
+                Pantalla.NuevoStaking -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                    val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
+                    val operaciones = datos.operaciones.orEmpty()
+                    // Unidades de cada cripto en la cartera, sin lo que ya está en staking (como Android)
+                    val unidadesCartera = remember(operaciones, datos.stakings, datos.monedas, preciosEarn) {
+                        valorarCartera(operaciones, datos.stakings, datos.monedas, preciosEarn).posiciones
+                    }
+                    NuevoStakingScreen(
+                        precios = preciosEarn,
+                        unidadesEnCartera = { cripto -> unidadesCartera.find { it.cripto == cripto }?.unidades ?: 0.0 },
+                        onVigilarSubnet = { netuid -> scope.launch { datos.leerAlphas(setOf(netuid)) } },
+                        onGuardar = { staking ->
+                            scope.launch {
+                                mostrarAviso(
+                                    avisoStaking(guardarStaking(uid, staking), "Staking guardado", "${formatearUnidades(staking.cantidad)} ${staking.simbolo}")
+                                )
+                            }
+                            volver()
+                        },
+                        onVolver = volver,
+                        onContacto = { mostrarAviso(Aviso("De momento, desde Android", "El contacto llegará pronto al iPhone")) },
+                        onAviso = mostrarAviso
+                    )
+                }
+                is Pantalla.DetalleStaking -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
+                    val staking = datos.stakings.find { it.id == pantalla.id }
+                    DetalleStakingScreen(
+                        staking = staking,
+                        precios = preciosEarn,
+                        onVolver = volver,
+                        onRetirar = { fecha, recibida, devolver ->
+                            staking?.let { s ->
+                                scope.launch {
+                                    mostrarAviso(avisoStaking(retirarStaking(uid, s, fecha, recibida, devolver), "Staking retirado", s.nombre))
+                                }
+                            }
+                        },
+                        onEliminar = {
+                            scope.launch {
+                                mostrarAviso(avisoStaking(eliminarStaking(uid, pantalla.id), "Staking eliminado", staking?.nombre))
+                            }
+                            volver()
+                        },
+                        onAviso = mostrarAviso
                     )
                 }
                 is Pantalla.Historial -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -358,3 +410,10 @@ internal fun valorar(operaciones: List<OperacionEntity>, precios: Map<String, Do
         precioMercado = { clave -> FichaCripto.entries.find { it.name == clave }?.let { precios[it.idCoinGecko] } },
         earn = emptyList()
     )
+
+/** El aviso al acabar de guardar un staking, como en Android, con el caso sin conexión (B1). */
+private fun avisoStaking(resultado: ResultadoGuardado, titulo: String, detalle: String?): Aviso = when (resultado) {
+    ResultadoGuardado.SUBIDO -> Aviso(titulo, detalle)
+    ResultadoGuardado.EN_EL_MOVIL -> Aviso("Guardado sin conexión", "Se subirá cuando vuelva la red")
+    ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido guardar el staking", esError = true)
+}
