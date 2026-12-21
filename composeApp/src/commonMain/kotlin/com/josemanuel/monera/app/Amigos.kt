@@ -3,6 +3,7 @@ package com.josemanuel.monera.app
 import androidx.compose.ui.graphics.ImageBitmap
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.serialization.setData
 import com.josemanuel.monera.data.Perfil
 import com.josemanuel.monera.data.amigos.Amigo
 import com.josemanuel.monera.data.amigos.ConfigAmigos
@@ -149,7 +150,7 @@ class AmigosIphone(private val uid: String, private val scope: CoroutineScope) {
     suspend fun enviarSolicitud(otro: String) {
         if (recibidas.value.any { it.uid == otro }) return aceptar(otro)
         db.compat.collection(SOLICITUDES).document("${uid}_$otro")
-            .set(mapOf("de" to uid, "para" to otro, "creada" to FieldValue.serverTimestamp()))
+            .setData(mapOf<String, Any>("de" to uid, "para" to otro, "creada" to FieldValue.serverTimestamp()))
             .await()
     }
 
@@ -158,8 +159,8 @@ class AmigosIphone(private val uid: String, private val scope: CoroutineScope) {
         val c = db.compat
         val desde = mapOf("desde" to FieldValue.serverTimestamp())
         c.batch()
-            .set(c.collection(USUARIOS).document(uid).collection(AMIGOS).document(otro), desde)
-            .set(c.collection(USUARIOS).document(otro).collection(AMIGOS).document(uid), desde)
+            .setData(c.collection(USUARIOS).document(uid).collection(AMIGOS).document(otro), desde)
+            .setData(c.collection(USUARIOS).document(otro).collection(AMIGOS).document(uid), desde)
             .delete(c.collection(SOLICITUDES).document("${otro}_$uid"))
             .commit().await()
     }
@@ -190,13 +191,13 @@ class AmigosIphone(private val uid: String, private val scope: CoroutineScope) {
         scope.launch {
             runCatching {
                 if (retirar.isEmpty()) {
-                    c.collection(CONFIG).document(uid).set(despues.aMapa()).await()
+                    c.collection(CONFIG).document(uid).setData(despues.aMapa()).await()
                 } else {
                     val retirada = retirar.associateWith<String, Any> { FieldValue.delete() } +
                         mapOf("nivel" to despues.nivel.id, "actualizado" to FieldValue.serverTimestamp())
                     c.batch()
-                        .set(c.collection(CONFIG).document(uid), despues.aMapa())
-                        .set(c.collection(ESTADISTICAS).document(uid), retirada, SetOptions.merge())
+                        .setData(c.collection(CONFIG).document(uid), despues.aMapa())
+                        .setData(c.collection(ESTADISTICAS).document(uid), retirada, SetOptions.merge())
                         .commit().await()
                 }
             }
