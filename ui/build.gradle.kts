@@ -13,7 +13,12 @@ plugins {
 kotlin {
     android {
         namespace = "com.josemanuel.monera.ui"
-        compileSdk = 37
+        // Compose 1.13 (androidx) exige compilar contra Android 37.1 o posterior, como :app
+        compileSdk {
+            version = release(37) {
+                minorApiLevel = 2
+            }
+        }
         minSdk = 24
 
         // Fuente y logos de las criptos (composeResources) también en Android
