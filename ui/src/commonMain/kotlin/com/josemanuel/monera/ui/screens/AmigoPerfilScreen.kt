@@ -254,10 +254,13 @@ fun TarjetaRacha(e: EstadisticasAmigo) {
                     )
                 }
             }
+            // Sin smart cast entre módulos: se copian a locales
+            val dia = e.diaHabitual
+            val inicio = e.inicioRacha
             val texto = when {
                 e.rachaSemanas == 0 -> "Esta racha se ha cortado"
-                e.diaHabitual != null && e.inicioRacha != null -> "Compra cada ${nombreDia(e.diaHabitual)} desde ${nombreMes(e.inicioRacha)}"
-                e.inicioRacha != null -> "Compra cada semana desde ${nombreMes(e.inicioRacha)}"
+                dia != null && inicio != null -> "Compra cada ${nombreDia(dia)} desde ${nombreMes(inicio)}"
+                inicio != null -> "Compra cada semana desde ${nombreMes(inicio)}"
                 else -> "Últimas 16 semanas"
             }
             Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
