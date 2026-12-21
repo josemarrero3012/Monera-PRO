@@ -24,3 +24,16 @@ actual fun Decimal.doble(): Double = toDouble()
 actual fun Decimal.redondear(decimales: Int): Decimal = setScale(decimales, RoundingMode.HALF_EVEN)
 
 actual fun Decimal.textoPlano(): String = stripTrailingZeros().toPlainString()
+
+actual fun decimalDeTexto(texto: String): Decimal? = texto.toBigDecimalOrNull()
+
+actual fun Decimal.redondearArriba(decimales: Int): Decimal = setScale(decimales, RoundingMode.HALF_UP)
+
+actual fun Decimal.cifrasSignificativas(cifras: Int): Decimal =
+    round(MathContext(cifras, RoundingMode.HALF_UP)).stripTrailingZeros()
+
+actual fun Decimal.absoluto(): Decimal = abs()
+
+actual fun Decimal.decimalesUsados(): Int = stripTrailingZeros().scale()
+
+actual fun Decimal.textoExacto(): String = toPlainString()

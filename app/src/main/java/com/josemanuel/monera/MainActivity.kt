@@ -699,7 +699,8 @@ fun MoneraApp(
                         onEliminar = { alerta ->
                             app.alertas.eliminar(alerta.id)
                             mostrarAviso(Aviso("Alerta borrada", tituloAlerta(alerta)))
-                        }
+                        },
+                        permisoAvisos = { PermisoAvisos() }
                     )
                 }
 

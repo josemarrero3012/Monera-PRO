@@ -10,7 +10,10 @@ import com.josemanuel.monera.data.valorarCartera
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.TipoStaking
-import java.math.BigDecimal
+import com.josemanuel.monera.data.Decimal
+import com.josemanuel.monera.data.DECIMAL_CERO
+import com.josemanuel.monera.data.decimal
+import com.josemanuel.monera.data.plus
 
 /**
  * Lo que las pantallas de alertas necesitan de tu cartera ahora mismo: precios, precio medio de cada cripto,
@@ -39,7 +42,7 @@ class DatosAlertas(
      * Nada se queda fuera: lo que CoinGecko no cotiza va con una clave que el servidor sabe valorar por la cadena
      * («subnet-51») o que no puede valorar, y entonces no evalúa la alerta. Así nunca avisa con la cartera a medias.
      */
-    val posicionesCartera: Map<String, BigDecimal> = posicionesParaServidor(posiciones, this.stakings)
+    val posicionesCartera: Map<String, Decimal> = posicionesParaServidor(posiciones, this.stakings)
 
     /** false si algo no tiene cotización en ningún sitio: el servidor no evaluará las alertas de cartera. */
     val servidorPuedeValorarla: Boolean = posicionesCartera.keys.none { it.startsWith(SIN_COTIZACION) }
@@ -65,17 +68,17 @@ class DatosAlertas(
     /** Alertas que dependen de tus datos y han cambiado (precio medio nuevo, staking con más alpha…). */
     fun recalcular(alertas: List<Alerta>): List<Alerta> = alertasARecalcular(
         alertas = alertas,
-        precioMedio = { id -> Criptomoneda.desdeIdCoinGecko(id)?.let(::precioMedio)?.let { BigDecimal.valueOf(it) } },
-        unidadesStaking = { id -> staking(id)?.cantidad?.let { BigDecimal.valueOf(it) } },
+        precioMedio = { id -> Criptomoneda.desdeIdCoinGecko(id)?.let(::precioMedio)?.decimal() },
+        unidadesStaking = { id -> staking(id)?.cantidad?.decimal() },
         posicionesCartera = posicionesCartera
     )
 }
 
 /** Clave con la que el servidor vigila cada activo de una alerta de cartera (ver [DatosAlertas.posicionesCartera]). */
-fun posicionesParaServidor(posiciones: List<Posicion>, stakings: List<Staking>): Map<String, BigDecimal> = buildMap {
+fun posicionesParaServidor(posiciones: List<Posicion>, stakings: List<Staking>): Map<String, Decimal> = buildMap {
     fun sumar(id: String, unidades: Double) {
         if (unidades <= 0) return
-        put(id, (get(id) ?: BigDecimal.ZERO) + BigDecimal.valueOf(unidades))
+        put(id, (get(id) ?: DECIMAL_CERO) + unidades.decimal())
     }
     posiciones.forEach { sumar(it.cripto?.idCoinGecko ?: "$SIN_COTIZACION${it.nombreGuardado.lowercase()}", it.unidades) }
     stakings.filter { it.activo }.forEach { s ->

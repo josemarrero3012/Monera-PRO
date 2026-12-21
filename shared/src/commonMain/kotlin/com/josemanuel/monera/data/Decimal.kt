@@ -38,3 +38,20 @@ expect fun Decimal.redondear(decimales: Int): Decimal
 
 /** El número sin exponente ni ceros sobrantes, con punto decimal: «0.00001», «1500». */
 expect fun Decimal.textoPlano(): String
+
+/** Lee un número escrito con punto decimal («1299.60», «0.00001»); null si no lo es. */
+expect fun decimalDeTexto(texto: String): Decimal?
+
+/** Redondea a [decimales] cifras tras la coma, con el medio hacia arriba (HALF_UP). */
+expect fun Decimal.redondearArriba(decimales: Int): Decimal
+
+/** Redondea a [cifras] cifras significativas (HALF_UP), sin ceros sobrantes: 0.000123456789 → 0.00012345679 con 8. */
+expect fun Decimal.cifrasSignificativas(cifras: Int): Decimal
+
+expect fun Decimal.absoluto(): Decimal
+
+/** Cifras tras la coma sin contar los ceros del final: 60000 → 0 (o menos), 1299.60 → 1, 0.0005 → 4. */
+expect fun Decimal.decimalesUsados(): Int
+
+/** El número exacto con punto decimal y sin exponente, conservando su escala en Android: «1299.60». */
+expect fun Decimal.textoExacto(): String
