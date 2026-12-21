@@ -30,6 +30,11 @@ class FormatoTest {
         assertEquals("0,00242515", formatearUnidades(0.00242515))
         assertEquals("1.500", formatearUnidades(1500.0))
         assertEquals("969,00564155", formatearUnidades(969.00564155))
+        // Todas las cifras del Double, como Android (NSNumberFormatter se quedaba en 15)
+        assertEquals("969,0056415478615", formatearUnidades(969.0056415478615))
+        assertEquals("1.117,7976434245365", formatearUnidades(1117.7976434245365))
+        assertEquals("0,00001", formatearUnidades(0.00001))
+        assertEquals("-2,5", formatearUnidades(-2.5))
     }
 
     @Test

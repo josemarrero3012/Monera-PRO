@@ -1,35 +1,40 @@
 package com.josemanuel.monera.app
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.draw.clip
+import com.josemanuel.monera.ui.components.Avatar
+import com.josemanuel.monera.ui.components.CirculoAvatar
+import com.josemanuel.monera.ui.components.Medidas
+import com.josemanuel.monera.ui.screens.ElegirTemaScreen
+import com.josemanuel.monera.ui.screens.IniciarSesionScreen
+import com.josemanuel.monera.viewmodel.CuentaUiState
+import dev.gitlive.firebase.FirebaseNetworkException
+import dev.gitlive.firebase.auth.FirebaseAuthInvalidCredentialsException
+import dev.gitlive.firebase.auth.FirebaseAuthInvalidUserException
+import androidx.compose.foundation.layout.imePadding
+import com.josemanuel.monera.ui.theme.TemaMonera
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.data.EstadoCarga
 import com.josemanuel.monera.data.FichaCripto
 import com.josemanuel.monera.data.OperacionEntity
@@ -39,14 +44,10 @@ import com.josemanuel.monera.data.valorarCartera
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.SubnetMercado
 import com.josemanuel.monera.data.earn.TipoStaking
-import com.josemanuel.monera.ui.components.AvisoSuave
-import com.josemanuel.monera.ui.components.BotonPrincipal
-import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.screens.InicioScreen
 import com.josemanuel.monera.ui.screens.LocalRecarga
 import com.josemanuel.monera.ui.screens.RecargaMercado
 import com.josemanuel.monera.ui.screens.ahoraMs
-import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.MoneraTheme
 import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.MercadoUiState
@@ -60,61 +61,115 @@ import kotlinx.coroutines.launch
 /** Punto de entrada de la app de iPhone: si no hay sesión, entrar; si la hay, la Cartera. Mismo tema que Android. */
 @Composable
 fun AppMonera() {
-    MoneraTheme(darkTheme = isSystemInDarkTheme()) {
+    var tema by remember { mutableStateOf(TemaMonera.desdeId(temaGuardado())) }
+    MoneraTheme(darkTheme = isSystemInDarkTheme(), tema = tema) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val auth = remember { Firebase.auth }
             val usuario by auth.authStateChanged.collectAsState(auth.currentUser)
             val uid = usuario?.uid
-            if (uid == null) PantallaEntrar() else PantallaCartera(uid)
+            if (uid == null) {
+                PantallaEntrar()
+            } else {
+                PantallaPrincipal(uid, tema, onCambiarTema = { elegido ->
+                    tema = elegido
+                    guardarTema(elegido.name)
+                })
+            }
         }
     }
 }
 
+/** Con sesión: la Cartera y, desde el avatar, el tema y salir. */
+@Composable
+private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (TemaMonera) -> Unit) {
+    var eligiendoTema by remember { mutableStateOf(false) }
+    val perfil by remember(uid) { perfilDe(uid) }.collectAsState(null)
+    val scope = rememberCoroutineScope()
+    if (eligiendoTema) {
+        Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
+            ElegirTemaScreen(
+                temaActual = tema,
+                bienvenida = false,
+                onElegir = { elegido ->
+                    onCambiarTema(elegido)
+                    eligiendoTema = false
+                },
+                onVolver = { eligiendoTema = false }
+            )
+        }
+    } else {
+        PantallaCartera(uid) {
+            MenuPerfil(
+                perfil = perfil,
+                onTema = { eligiendoTema = true },
+                onSalir = { scope.launch { runCatching { Firebase.auth.signOut() } } }
+            )
+        }
+    }
+}
+
+/** Avatar de la esquina, como en Android; en el iPhone abre un menú con el tema y salir. */
+@Composable
+private fun MenuPerfil(perfil: PerfilCabecera?, onTema: () -> Unit, onSalir: () -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    Box {
+        CirculoAvatar(
+            avatar = perfil?.avatar ?: Avatar.Iniciales,
+            iniciales = perfil?.iniciales.orEmpty(),
+            tamano = Medidas.avatarCabecera,
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClickLabel = "Perfil y ajustes") { abierto = true }
+        )
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            DropdownMenuItem(text = { Text("Cambiar tema") }, onClick = {
+                abierto = false
+                onTema()
+            })
+            DropdownMenuItem(text = { Text("Salir") }, onClick = {
+                abierto = false
+                onSalir()
+            })
+        }
+    }
+}
+
+/** La misma pantalla de entrar que Android. Crear cuenta, de momento, solo desde Android. */
 @Composable
 private fun PantallaEntrar() {
-    var email by remember { mutableStateOf("") }
-    var contrasena by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var entrando by remember { mutableStateOf(false) }
+    var estado by remember { mutableStateOf(CuentaUiState()) }
     val scope = rememberCoroutineScope()
-
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = margenPantalla()),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text("Monera", style = EstilosMonera.cifra, color = MaterialTheme.colorScheme.primary)
-        Text("Entra con tu cuenta de Monera", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(24.dp))
-        OutlinedTextField(
-            value = email, onValueChange = { email = it }, label = { Text("Correo") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = contrasena, onValueChange = { contrasena = it }, label = { Text("Contraseña") }, singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth()
-        )
-        error?.let {
-            Spacer(Modifier.height(10.dp))
-            AvisoSuave(it, error = true)
-        }
-        Spacer(Modifier.height(20.dp))
-        BotonPrincipal(
-            texto = if (entrando) "Entrando…" else "Entrar",
-            onClick = {
-                entrando = true
-                error = null
-                scope.launch {
-                    runCatching { Firebase.auth.signInWithEmailAndPassword(email.trim(), contrasena) }
-                        .onFailure { error = "No se ha podido entrar. Revisa el correo y la contraseña." }
-                    entrando = false
+    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+        IniciarSesionScreen(
+            estado = estado,
+            onIniciarSesion = { email, contrasena ->
+                if (email.isBlank() || contrasena.isEmpty()) {
+                    estado = CuentaUiState(error = "Escribe tu correo y tu contraseña")
+                } else {
+                    estado = CuentaUiState(cargando = true)
+                    scope.launch {
+                        estado = try {
+                            Firebase.auth.signInWithEmailAndPassword(email.trim(), contrasena)
+                            CuentaUiState()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            CuentaUiState(error = mensajeError(e))
+                        }
+                    }
                 }
             },
-            icono = null,
-            activo = !entrando && email.isNotBlank() && contrasena.isNotEmpty()
+            onIrARegistro = null,
+            onCambioCampo = { if (estado.error != null) estado = estado.copy(error = null) }
         )
     }
+}
+
+/** Los mismos mensajes que Android (CuentaRepository). */
+private fun mensajeError(e: Exception): String = when (e) {
+    is FirebaseAuthInvalidUserException, is FirebaseAuthInvalidCredentialsException -> "Correo o contraseña incorrectos"
+    is FirebaseNetworkException -> "No hay conexión a internet. Inténtalo de nuevo"
+    else -> "No se ha podido entrar. Inténtalo de nuevo"
 }
 
 /**
@@ -122,7 +177,7 @@ private fun PantallaEntrar() {
  * precios de CoinGecko cada minuto, subnets cada 3 minutos e históricos bajo demanda.
  */
 @Composable
-private fun PantallaCartera(uid: String) {
+private fun PantallaCartera(uid: String, iconoPerfil: @Composable () -> Unit) {
     val operaciones by remember(uid) { operacionesDe(uid) }.collectAsState(null)
     val stakings by remember(uid) { stakingsDe(uid) }.collectAsState(emptyList())
     val mercado = remember { Mercado() }
@@ -131,7 +186,6 @@ private fun PantallaCartera(uid: String) {
     var alphaEnTao by remember { mutableStateOf(emptyMap<Int, Double>()) }
     var historicos by remember { mutableStateOf(emptyMap<String, EstadoHistorico>()) }
     var revision by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(revision) {
         while (true) {
@@ -172,9 +226,7 @@ private fun PantallaCartera(uid: String) {
             InicioScreen(
                 operaciones = operaciones.orEmpty(),
                 estadoMercado = estado,
-                iconoPerfil = {
-                    TextButton(onClick = { scope.launch { runCatching { Firebase.auth.signOut() } } }) { Text("Salir") }
-                },
+                iconoPerfil = iconoPerfil,
                 onBuscarClick = {},
                 onNuevaOperacionClick = {},
                 onCriptoClick = {},

@@ -12,6 +12,15 @@ import androidx.compose.ui.unit.sp
  */
 expect val Outfit: FontFamily
 
+/**
+ * Letra del texto normal. En Android es la del sistema (Roboto): null deja la de siempre.
+ * En iOS es Roboto, la misma que en Android, para que los textos midan igual (la del sistema, SF, es más ancha).
+ */
+expect val FuenteTexto: FontFamily?
+
+/** Grosores de Roboto que usa la app en iOS. */
+internal val PESOS_TEXTO = listOf(400, 500, 600, 700)
+
 /** Grosores de Outfit que usa la app. */
 internal val PESOS_OUTFIT = listOf(200, 260, 300, 400, 500, 550, 600)
 
@@ -44,13 +53,13 @@ object EstilosMonera {
     val valorPar = valor.copy(fontSize = 15.5.sp, lineHeight = 20.sp)
 
     /** Texto secundario bajo un nombre (unidades, fecha, símbolo…). */
-    val sub = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp)
+    val sub = TextStyle(fontFamily = FuenteTexto, fontSize = 12.5.sp, lineHeight = 17.sp)
 
     /** Etiqueta superior de una tarjeta destacada («Patrimonio total»). */
-    val antetitulo = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+    val antetitulo = TextStyle(fontFamily = FuenteTexto, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
 
     /** Texto de los botones principales. */
-    val boton = TextStyle(fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+    val boton = TextStyle(fontFamily = FuenteTexto, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
 }
 
 val Typography = Typography(
@@ -83,3 +92,32 @@ val Typography = Typography(
         letterSpacing = (-0.3).sp
     )
 )
+
+/** Pone [FuenteTexto] en los estilos que usan la letra del sistema. */
+private fun TextStyle.conFuenteTexto(): TextStyle {
+    val fuente = FuenteTexto ?: return this
+    return if (fontFamily == null || fontFamily == FontFamily.Default) copy(fontFamily = fuente) else this
+}
+
+/** [Typography] con la letra de texto de cada plataforma (la que usa MoneraTheme). */
+internal val TipografiaMonera: Typography by lazy {
+    with(Typography) {
+        copy(
+            displayLarge = displayLarge.conFuenteTexto(),
+            displayMedium = displayMedium.conFuenteTexto(),
+            displaySmall = displaySmall.conFuenteTexto(),
+            headlineLarge = headlineLarge.conFuenteTexto(),
+            headlineMedium = headlineMedium.conFuenteTexto(),
+            headlineSmall = headlineSmall.conFuenteTexto(),
+            titleLarge = titleLarge.conFuenteTexto(),
+            titleMedium = titleMedium.conFuenteTexto(),
+            titleSmall = titleSmall.conFuenteTexto(),
+            bodyLarge = bodyLarge.conFuenteTexto(),
+            bodyMedium = bodyMedium.conFuenteTexto(),
+            bodySmall = bodySmall.conFuenteTexto(),
+            labelLarge = labelLarge.conFuenteTexto(),
+            labelMedium = labelMedium.conFuenteTexto(),
+            labelSmall = labelSmall.conFuenteTexto()
+        )
+    }
+}

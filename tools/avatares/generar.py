@@ -1,6 +1,6 @@
 """
 Convierte los PNG de los avatares de Monera en dibujos vectoriales por capas y genera
-app/src/main/java/com/josemanuel/monera/ui/components/DibujosAvatar.kt.
+ui/src/commonMain/kotlin/com/josemanuel/monera/ui/components/DibujosAvatar.kt.
 
 Uso:  pip install numpy scipy pillow potracer
       python tools/avatares/generar.py <carpeta con avatar_*.png> [cima.png]
@@ -106,7 +106,7 @@ def main():
         png = cima if clave == 'cima' else os.path.join(carpeta, f'avatar_{clave}.png')
         m = capas(png)
         paths[clave] = {k: trazar(m[k], 6 if k == 'tinta' else 12) for k in CAPAS}
-    destino = os.path.join(os.path.dirname(__file__), '../../app/src/main/java/com/josemanuel/monera/ui/components/DibujosAvatar.kt')
+    destino = os.path.join(os.path.dirname(__file__), '../../ui/src/commonMain/kotlin/com/josemanuel/monera/ui/components/DibujosAvatar.kt')
     with open(destino, 'w') as f:
         f.write(kotlin(paths))
 

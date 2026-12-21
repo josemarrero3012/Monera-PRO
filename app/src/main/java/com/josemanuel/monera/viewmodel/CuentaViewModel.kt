@@ -14,10 +14,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Estado de los formularios de inicio de sesión y registro. */
-data class CuentaUiState(
-    val cargando: Boolean = false,
-    val error: String? = null
-)
 
 class CuentaViewModel(private val repositorio: CuentaRepository) : ViewModel() {
 

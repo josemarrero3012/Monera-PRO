@@ -176,7 +176,7 @@ fun MoneraTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
+            typography = TipografiaMonera,
             content = content
         )
     }
