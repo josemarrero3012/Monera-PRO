@@ -7,7 +7,7 @@ package com.josemanuel.monera.data.amigos
  * añadió o retiró dinero, sin cantidad), ni nombres ni identificadores de amigos (pasan a «Amigo 1», «Amigo 2»…),
  * ni el texto de sus tesis. Al volver, los alias se sustituyen otra vez por los nombres en el móvil.
  */
-internal object DatosParaIA {
+object DatosParaIA {
 
     /** Datos ya acotados y la tabla para deshacer los alias: alias de uid → (uid real, nombre real). */
     data class Preparados(val datos: DatosSemana, val alias: Map<String, Pair<String, String>>)

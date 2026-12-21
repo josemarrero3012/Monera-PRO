@@ -9,3 +9,6 @@ expect fun guardarTema(id: String)
 expect fun modoOscuroGuardado(): Boolean?
 
 expect fun guardarModoOscuro(activo: Boolean)
+
+/** Dónde guarda el iPhone los resúmenes semanales de cada cuenta (como SharedPreferences en Android). */
+expect fun almacenResumenes(): com.josemanuel.monera.data.amigos.AlmacenResumenes

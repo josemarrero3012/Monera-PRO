@@ -14,3 +14,12 @@ actual fun modoOscuroGuardado(): Boolean? = NSUserDefaults.standardUserDefaults.
 }
 
 actual fun guardarModoOscuro(activo: Boolean) = NSUserDefaults.standardUserDefaults.setBool(activo, forKey = CLAVE_MODO_OSCURO)
+
+/** Resúmenes en NSUserDefaults, con claves propias (resumenes_monera.*) para no mezclarse con otras preferencias. */
+actual fun almacenResumenes(): com.josemanuel.monera.data.amigos.AlmacenResumenes =
+    object : com.josemanuel.monera.data.amigos.AlmacenResumenes {
+        private val preferencias = NSUserDefaults.standardUserDefaults
+        override fun leer(clave: String): String? = preferencias.stringForKey("resumenes_monera.$clave")
+        override fun escribir(clave: String, valor: String) = preferencias.setObject(valor, forKey = "resumenes_monera.$clave")
+        override fun borrar(clave: String) = preferencias.removeObjectForKey("resumenes_monera.$clave")
+    }

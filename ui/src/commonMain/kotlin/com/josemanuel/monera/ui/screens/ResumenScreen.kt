@@ -87,7 +87,7 @@ fun ResumenScreen(
     stakings: List<Staking> = emptyList(),
     preciosEarn: PreciosEarn = PreciosEarn(),
     monedas: List<MonedaMercado> = emptyList(),
-    actualizado: Long = System.currentTimeMillis(),
+    actualizado: Long = ahoraMs(),
     historicos: Map<String, EstadoHistorico> = emptyMap(),
     onCargarHistoricos: suspend (ids: Collection<String>, dias: Int) -> Unit = { _, _ -> },
     /** Si la cuenta ha activado la redacción con IA en Ajustes. */

@@ -21,7 +21,7 @@ fun datosSemana(
     amigos: List<Amigo>,
     config: ConfigAmigos,
     perfil: Perfil?,
-    ahora: Long = System.currentTimeMillis(),
+    ahora: Long = ahoraMs(),
     /** La semana ya calculada (con Earn), que separa lo aportado del resultado; y desde cuándo cuenta. */
     semana: SemanaCartera? = null,
     inicio: Long = ahora - SIETE_DIAS_MS
