@@ -1,6 +1,7 @@
 package com.josemanuel.monera.ui.components
 
 import android.graphics.Bitmap
+import com.josemanuel.monera.data.color
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
