@@ -11,6 +11,17 @@ import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.screens.ElegirTemaScreen
+import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
+import com.josemanuel.monera.ui.components.Aviso
+import com.josemanuel.monera.ui.components.AvisoHost
+import com.josemanuel.monera.ui.components.mostrarAviso
+import com.josemanuel.monera.data.earn.ajustesCartera
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
 import com.josemanuel.monera.data.Criptomoneda
@@ -78,6 +89,8 @@ private sealed interface Pantalla {
     data object Buscar : Pantalla
     data class Detalle(val cripto: Criptomoneda) : Pantalla
     data object Tema : Pantalla
+    /** Nueva operación, con la cripto ya elegida si se abre desde su detalle. */
+    data class NuevaOperacion(val cripto: Criptomoneda?) : Pantalla
 }
 
 /** Con sesión: la Cartera y lo que se abre desde ella (buscar, detalle de cada cripto, tema). */
@@ -89,59 +102,93 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
     val datos = rememberDatosMonera(uid)
     val perfil by remember(uid) { perfilDe(uid) }.collectAsState(null)
     val scope = rememberCoroutineScope()
+    val avisos = remember { SnackbarHostState() }
+    val mostrarAviso: (Aviso) -> Unit = { aviso -> scope.launch { avisos.mostrarAviso(aviso) } }
 
-    CompositionLocalProvider(LocalRecarga provides datos.recarga) {
-        when (val pantalla = pila.last()) {
-            Pantalla.Cartera -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                PantallaCartera(datos, onBuscar = { abrir(Pantalla.Buscar) }, onCripto = { abrir(Pantalla.Detalle(it)) }) {
-                    MenuPerfil(
-                        perfil = perfil,
-                        onTema = { abrir(Pantalla.Tema) },
-                        onSalir = { scope.launch { runCatching { Firebase.auth.signOut() } } }
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalRecarga provides datos.recarga) {
+            when (val pantalla = pila.last()) {
+                Pantalla.Cartera -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    PantallaCartera(
+                        datos,
+                        onBuscar = { abrir(Pantalla.Buscar) },
+                        onCripto = { abrir(Pantalla.Detalle(it)) },
+                        onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) }
+                    ) {
+                        MenuPerfil(
+                            perfil = perfil,
+                            onTema = { abrir(Pantalla.Tema) },
+                            onSalir = { scope.launch { runCatching { Firebase.auth.signOut() } } }
+                        )
+                    }
+                }
+                Pantalla.Buscar -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                    val operaciones = datos.operaciones.orEmpty()
+                    BuscarCriptoScreen(
+                        estado = datos.estado,
+                        onReintentar = datos::reintentar,
+                        onVolver = volver,
+                        onCriptoClick = { abrir(Pantalla.Detalle(it)) },
+                        // Como Android: las criptos de las que aún tienes unidades
+                        enCartera = remember(operaciones) {
+                            operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.name }
+                                .filter { (nombre, ops) -> nombre != null && ops.sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades } > 0 }
+                                .keys.filterNotNull()
+                        }
+                    )
+                }
+                is Pantalla.Detalle -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    DetalleCriptoScreen(
+                        cripto = pantalla.cripto,
+                        moneda = datos.monedas.find { it.id == pantalla.cripto.idCoinGecko },
+                        operaciones = datos.operaciones.orEmpty(),
+                        onVolver = volver,
+                        onOperar = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
+                        stakings = datos.stakings,
+                        preciosGuardados = (datos.estado as? MercadoUiState.Exito)?.aviso != null,
+                        actualizado = datos.actualizado,
+                        historicos = datos.historicos,
+                        onCargarHistorico = { id, dias -> datos.cargarHistoricos(listOf(id), dias) }
+                    )
+                }
+                Pantalla.Tema -> Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
+                    ElegirTemaScreen(
+                        temaActual = tema,
+                        bienvenida = false,
+                        onElegir = { elegido ->
+                            onCambiarTema(elegido)
+                            volver()
+                        },
+                        onVolver = volver
+                    )
+                }
+                is Pantalla.NuevaOperacion -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                    val operaciones = datos.operaciones.orEmpty()
+                    FormularioNuevaOperacion(
+                        onGuardar = { operacion, alAcabar ->
+                            scope.launch { alAcabar(guardarOperacion(uid, operacion, operaciones)) }
+                        },
+                        criptoInicial = pantalla.cripto,
+                        monedas = datos.monedas,
+                        onVolver = volver,
+                        // Como Android: tras guardar se vuelve a la Cartera
+                        onGuardada = { pila = listOf(Pantalla.Cartera) },
+                        onAviso = mostrarAviso,
+                        operaciones = operaciones + ajustesCartera(datos.stakings)
                     )
                 }
             }
-            Pantalla.Buscar -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-                val operaciones = datos.operaciones.orEmpty()
-                BuscarCriptoScreen(
-                    estado = datos.estado,
-                    onReintentar = datos::reintentar,
-                    onVolver = volver,
-                    onCriptoClick = { abrir(Pantalla.Detalle(it)) },
-                    // Como Android: las criptos de las que aún tienes unidades
-                    enCartera = remember(operaciones) {
-                        operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.name }
-                            .filter { (nombre, ops) -> nombre != null && ops.sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades } > 0 }
-                            .keys.filterNotNull()
-                    }
-                )
-            }
-            is Pantalla.Detalle -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                DetalleCriptoScreen(
-                    cripto = pantalla.cripto,
-                    moneda = datos.monedas.find { it.id == pantalla.cripto.idCoinGecko },
-                    operaciones = datos.operaciones.orEmpty(),
-                    onVolver = volver,
-                    onOperar = {},
-                    stakings = datos.stakings,
-                    preciosGuardados = (datos.estado as? MercadoUiState.Exito)?.aviso != null,
-                    actualizado = datos.actualizado,
-                    historicos = datos.historicos,
-                    onCargarHistorico = { id, dias -> datos.cargarHistoricos(listOf(id), dias) }
-                )
-            }
-            Pantalla.Tema -> Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
-                ElegirTemaScreen(
-                    temaActual = tema,
-                    bienvenida = false,
-                    onElegir = { elegido ->
-                        onCambiarTema(elegido)
-                        volver()
-                    },
-                    onVolver = volver
-                )
-            }
         }
+        // Los avisos salen arriba, como en Android, para no tapar los botones de abajo
+        AvisoHost(
+            estado = avisos,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .safeDrawingPadding()
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+        )
     }
 }
 
@@ -215,6 +262,7 @@ private fun PantallaCartera(
     datos: DatosMonera,
     onBuscar: () -> Unit,
     onCripto: (Criptomoneda) -> Unit,
+    onNuevaOperacion: () -> Unit,
     iconoPerfil: @Composable () -> Unit
 ) {
     val operaciones = datos.operaciones
@@ -224,7 +272,7 @@ private fun PantallaCartera(
         estadoMercado = datos.estado,
         iconoPerfil = iconoPerfil,
         onBuscarClick = onBuscar,
-        onNuevaOperacionClick = {},
+        onNuevaOperacionClick = onNuevaOperacion,
         onCriptoClick = onCripto,
         stakings = datos.stakings,
         preciosEarn = preciosEarn,

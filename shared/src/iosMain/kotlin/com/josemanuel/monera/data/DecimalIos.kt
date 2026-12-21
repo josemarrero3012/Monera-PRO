@@ -52,3 +52,9 @@ actual fun Decimal.entre(divisor: Decimal, decimales: Int): Decimal =
 actual fun Decimal.signo(): Int = compareTo(DECIMAL_CERO).coerceIn(-1, 1)
 
 actual fun Decimal.doble(): Double = numero.stringValue.toDouble()
+
+actual fun Decimal.redondear(decimales: Int): Decimal =
+    Decimal(numero.decimalNumberByRoundingAccordingToBehavior(reglas(decimales.toShort())))
+
+// stringValue ya sale sin exponente ni ceros a la derecha
+actual fun Decimal.textoPlano(): String = numero.stringValue
