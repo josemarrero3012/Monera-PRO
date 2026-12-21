@@ -2,6 +2,7 @@ package com.josemanuel.monera.ui.screens
 
 import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.sumaDecimal
+import com.josemanuel.monera.data.Perfil
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,13 +61,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.josemanuel.monera.R
-import com.josemanuel.monera.data.EstadoPerfil
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.BotonIcono
@@ -86,10 +84,8 @@ import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.components.SeccionDesplegable
 import com.josemanuel.monera.ui.components.TarjetaDestacada
 import com.josemanuel.monera.ui.components.TituloBloque
-import com.josemanuel.monera.ui.components.avatar
 import com.josemanuel.monera.ui.components.colorCarril
 import com.josemanuel.monera.ui.components.colorPanel
-import com.josemanuel.monera.ui.components.iniciales
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.theme.EstilosMonera
@@ -102,7 +98,11 @@ import com.josemanuel.monera.ui.theme.coloresMonera
  */
 @Composable
 fun PerfilScreen(
-    estadoPerfil: EstadoPerfil = EstadoPerfil.Cargando,
+    /** El perfil, o null mientras se carga. */
+    perfil: Perfil? = null,
+    /** Avatar ya resuelto (la foto la pone cada app). */
+    avatar: Avatar = Avatar.Iniciales,
+    iniciales: String = "",
     onEditarPerfil: () -> Unit = {},
     operaciones: List<OperacionEntity> = emptyList(),
     onOperacionesClick: () -> Unit = {},
@@ -155,15 +155,14 @@ fun PerfilScreen(
                 .padding(start = margen, end = margen, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            val perfil = (estadoPerfil as? EstadoPerfil.Listo)?.perfil
             val experiencia = Experiencia.desdeId(perfil?.experiencia)
 
             // Avatar centrado; el lápiz abre la personalización rápida
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Box {
                     CirculoAvatar(
-                        avatar = estadoPerfil.avatar(),
-                        iniciales = estadoPerfil.iniciales(),
+                        avatar = avatar,
+                        iniciales = iniciales,
                         tamano = 84.dp,
                         modifier = Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
                     )
@@ -288,8 +287,8 @@ fun PerfilScreen(
 
     if (editandoAvatar && onCambiarAvatar != null) {
         HojaAvatar(
-            actual = estadoPerfil.avatar(),
-            iniciales = estadoPerfil.iniciales(),
+            actual = avatar,
+            iniciales = iniciales,
             onGuardar = { d, c, f ->
                 onCambiarAvatar(d.id, c.id, f.id)
                 editandoAvatar = false

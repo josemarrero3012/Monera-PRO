@@ -291,7 +291,7 @@ private fun Tesis(e: EstadisticasAmigo) {
 private fun Watchlist(e: EstadisticasAmigo) {
     val lista = e.watchlist ?: return
     if (lista.isEmpty()) return
-    val recientes = e.novedades.filter { it.tipo == "watchlist" && it.fecha > System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000 }
+    val recientes = e.novedades.filter { it.tipo == "watchlist" && it.fecha > ahoraMs() - 7L * 24 * 60 * 60 * 1000 }
         .mapNotNull { it.cripto }.toSet()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Está siguiendo", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)

@@ -30,23 +30,6 @@ import kotlinx.coroutines.withContext
 import java.text.Normalizer
 
 /** Opciones del paso 3. El id es lo que se guarda en Firestore. */
-enum class Moneda(val id: String, val etiqueta: String) { EUR("EUR", "€ Euro"), USD("USD", "$ Dólar") }
-
-enum class Experiencia(val id: String, val etiqueta: String) {
-    PRINCIPIANTE("principiante", "Principiante"),
-    INTERMEDIO("intermedio", "Intermedio"),
-    AVANZADO("avanzado", "Avanzado");
-
-    companion object {
-        fun desdeId(id: String?) = entries.find { it.id == id }
-    }
-}
-
-enum class Objetivo(val id: String, val etiqueta: String) {
-    AHORRO("ahorro", "Ahorro a largo plazo"),
-    TRADING("trading", "Trading"),
-    SEGUIMIENTO("seguimiento", "Solo seguimiento")
-}
 
 /** Comprobación del nombre de usuario mientras se escribe. */
 sealed interface EstadoUsuario {
@@ -97,7 +80,7 @@ class CrearPerfilViewModel(
 
     private val _uiState = MutableStateFlow(
         perfilInicial?.let { perfil ->
-            val avatar = perfil.aAvatar(fotoInicial)
+            val avatar = perfil.aAvatar(fotoInicial?.asImageBitmap())
             val dibujo = avatar as? Avatar.Dibujo
             CrearPerfilUiState(
                 esEdicion = true,

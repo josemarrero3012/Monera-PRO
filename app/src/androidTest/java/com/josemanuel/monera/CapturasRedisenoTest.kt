@@ -222,14 +222,14 @@ class CapturasRedisenoTest {
 
     @Test fun perfil() = capturar("8_perfil") {
         PerfilScreen(
-            estadoPerfil = EstadoPerfil.Listo(perfil), operaciones = operaciones, onVolver = {},
+            perfil = perfil, iniciales = perfil.iniciales, operaciones = operaciones, onVolver = {},
             onCambiarAvatar = { _, _, _ -> }, stakingsActivos = 1, siguiendo = 2, numeroAmigos = 3,
             nombreTema = "Melocotón", onTemaClick = {}, onModoOscuroChange = {}, solicitudesPendientes = 1
         )
     }
     @Test fun perfilOscuro() = capturar("8_perfil_oscuro", oscuro = true) {
         PerfilScreen(
-            estadoPerfil = EstadoPerfil.Listo(perfil), operaciones = operaciones, onVolver = {},
+            perfil = perfil, iniciales = perfil.iniciales, operaciones = operaciones, onVolver = {},
             onCambiarAvatar = { _, _, _ -> }, stakingsActivos = 1, siguiendo = 2, numeroAmigos = 3,
             nombreTema = "Oscuro", onTemaClick = {}, modoOscuro = true, onModoOscuroChange = {}
         )
