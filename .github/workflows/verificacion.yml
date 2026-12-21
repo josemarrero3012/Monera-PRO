@@ -74,12 +74,68 @@ jobs:
       - name: Framework para iPhone
         run: ./gradlew :shared:linkDebugFrameworkIosArm64 --stacktrace
 
+      # App de iPhone: Kotlin (composeApp) y proyecto de Xcode (XcodeGen), con Firebase por Swift Package Manager
+      - name: Versión de Xcode
+        run: xcodebuild -version
+
+      - name: Pruebas de la app de iPhone en el simulador
+        run: ./gradlew :composeApp:iosSimulatorArm64Test --stacktrace
+
+      - name: Proyecto de Xcode
+        run: |
+          brew install xcodegen
+          # XcodeGen exige que exista la carpeta del paquete; Gradle la rellena en el paso siguiente
+          mkdir -p iosApp/KotlinMultiplatformLinkedPackage
+          cd iosApp && xcodegen generate
+
+      - name: Paquete de Firebase para Xcode
+        run: |
+          XCODEPROJ_PATH="$PWD/iosApp/Monera.xcodeproj" GRADLE_PROJECT_PATH=:composeApp \
+            ./gradlew :composeApp:integrateLinkagePackage --stacktrace
+          ls iosApp/KotlinMultiplatformLinkedPackage
+          # Con el paquete ya en disco, XcodeGen vuelve a generar el proyecto tal como lo describe project.yml
+          (cd iosApp && xcodegen generate)
+          # Diagnóstico: cómo queda enlazado el paquete en el objetivo
+          grep -n "KotlinMultiplatformLinkedPackage\|Frameworks \*/\|packageProductDependencies\|shellScript" \
+            iosApp/Monera.xcodeproj/project.pbxproj | cut -c1-160
+
+      - name: Compilar la app de iPhone (simulador, sin firmar)
+        run: |
+          cp .github/ci/GoogleService-Info-ficticio.plist iosApp/Monera/GoogleService-Info.plist
+          # La salida completa va a un fichero (se sube con los informes); aquí solo errores y el final.
+          set +e
+          xcodebuild -project iosApp/Monera.xcodeproj -scheme Monera -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1
+          estado=$?
+          set -e
+          grep -nE 'error:|ld: ' xcodebuild.log | head -40 || true
+          # Lista completa de símbolos sin resolver y de qué librería los pide
+          sed -n '/Undefined symbols/,/symbol(s) not found/p' xcodebuild.log | grep '"' | sort -u || true
+          # Qué librerías de Firebase llegan al enlazado final
+          grep -oE '[A-Za-z_]*Firebase[A-Za-z_]*\.(o|a|framework)' xcodebuild.log | sort | uniq -c | sort -rn | head -40 || true
+          tail -25 xcodebuild.log
+          exit $estado
+
+      - name: Proyecto de Xcode generado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: proyecto-ios
+          path: |
+            iosApp/
+            !iosApp/Monera/GoogleService-Info.plist
+          if-no-files-found: ignore
+
       - name: Informes de pruebas
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: informes-ios
-          path: shared/build/reports/tests/
+          path: |
+            shared/build/reports/tests/
+            composeApp/build/reports/tests/
+            xcodebuild.log
           if-no-files-found: ignore
 
   backend:
