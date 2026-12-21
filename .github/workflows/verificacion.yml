@@ -48,6 +48,7 @@ jobs:
           path: |
             app/build/reports/tests/
             shared/build/reports/tests/
+            ui/build/reports/tests/
           if-no-files-found: ignore
 
   ios:
@@ -134,6 +135,7 @@ jobs:
           name: informes-ios
           path: |
             shared/build/reports/tests/
+            ui/build/reports/tests/
             composeApp/build/reports/tests/
             xcodebuild.log
           if-no-files-found: ignore

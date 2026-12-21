@@ -1,10 +1,8 @@
 package com.josemanuel.monera.ui.theme
 
-import android.os.Build
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -12,7 +10,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
     primary = NaranjaPrimarioOscuro,
@@ -151,6 +148,10 @@ private fun coloresClaros(tema: TemaMonera) = ColoresMoneraClaro.copy(
     sobreBotonNaranja = Color.White
 )
 
+/** Colores del fondo de pantalla del sistema (Android 12+). null donde no existen, como en iPhone. */
+@Composable
+internal expect fun esquemaDinamico(oscuro: Boolean): ColorScheme?
+
 /** Tema elegido en Personalización. Es null en modo oscuro, que no usa temas. */
 val LocalTemaMonera = staticCompositionLocalOf<TemaMonera?> { null }
 
@@ -161,11 +162,9 @@ fun MoneraTheme(
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
+    val dinamico = if (dynamicColor) esquemaDinamico(darkTheme) else null
     val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
+        dinamico != null -> dinamico
 
         darkTheme -> DarkColorScheme
         else -> esquemaClaro(tema)

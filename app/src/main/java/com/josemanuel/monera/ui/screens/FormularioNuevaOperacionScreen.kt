@@ -967,14 +967,4 @@ private fun formatearUnidadesEditable(valor: Double): String =
 internal fun formatearDecimalEditable(valor: Double): String = formatearUnidadesEditable(valor)
 
 @Composable
-fun LogoCripto(cripto: Criptomoneda, tamano: Dp = 32.dp) {
-    Image(
-        painter = painterResource(id = cripto.icono),
-        contentDescription = cripto.nombre,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier
-            .size(tamano)
-            .clip(CircleShape)
-            .background(Color.White)
-    )
-}
+fun LogoCripto(cripto: Criptomoneda, tamano: Dp = 32.dp) = LogoCripto(cripto.ficha, tamano)

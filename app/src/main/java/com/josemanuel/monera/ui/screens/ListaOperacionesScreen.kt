@@ -563,14 +563,6 @@ fun textoPrecioSaldo(operacion: OperacionEntity): String = when {
 fun buscarCripto(nombreGuardado: String): Criptomoneda? =
     Criptomoneda.desdeNombreGuardado(nombreGuardado)
 
-fun formatearEuros(importe: Double): String =
-    String.format(Locale.forLanguageTag("es-ES"), "%,.2f €", java.math.BigDecimal.valueOf(importe).setScale(2, java.math.RoundingMode.HALF_EVEN))
-
-fun formatearUnidades(cantidad: Double): String {
-    val simbolos = DecimalFormatSymbols(Locale.forLanguageTag("es-ES"))
-    return DecimalFormat("#,##0.##################", simbolos).format(java.math.BigDecimal.valueOf(cantidad))
-}
-
 fun formatearFecha(fecha: Long): String {
     val formato = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
     return formato.format(Date(fecha))

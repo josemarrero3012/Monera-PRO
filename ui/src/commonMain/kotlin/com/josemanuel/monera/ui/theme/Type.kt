@@ -5,18 +5,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontVariation
-import com.josemanuel.monera.R
 
-private fun outfit(peso: Int) = Font(
-    R.font.outfit,
-    weight = FontWeight(peso),
-    variationSettings = FontVariation.Settings(FontVariation.weight(peso))
-)
+/**
+ * Outfit: cifras grandes y finas y títulos. Es una fuente variable (en Android 7 se ve con un solo grosor).
+ * Cada plataforma la carga a su manera: Android desde sus recursos e iOS desde los de Compose.
+ */
+expect val Outfit: FontFamily
 
-/** Outfit: cifras grandes y finas y títulos. Es una fuente variable (en Android 7 se ve con un solo grosor). */
-val Outfit = FontFamily(outfit(200), outfit(260), outfit(300), outfit(400), outfit(500), outfit(550), outfit(600))
+/** Grosores de Outfit que usa la app. */
+internal val PESOS_OUTFIT = listOf(200, 260, 300, 400, 500, 550, 600)
 
 /** Estilos del rediseño (medidas de las maquetas aprobadas). Las cifras usan números tabulares para que no bailen. */
 object EstilosMonera {

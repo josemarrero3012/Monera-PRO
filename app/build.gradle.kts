@@ -45,6 +45,8 @@ android {
 dependencies {
     // Lógica financiera común con iOS (cálculos, valoración de la cartera)
     implementation(project(":shared"))
+    // Interfaz común con el iPhone (tema, componentes, formatos y logos de las criptos)
+    implementation(project(":ui"))
 
     implementation("androidx.room:room-runtime:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")

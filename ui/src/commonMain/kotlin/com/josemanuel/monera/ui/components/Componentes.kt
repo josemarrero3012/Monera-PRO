@@ -45,7 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.ui.theme.coloresMonera
-import java.util.Locale
+import com.josemanuel.monera.ui.screens.formatearNumero
 import kotlin.math.abs
 
 /** Cabecera común de las pantallas secundarias: flecha de volver y título grande. */
@@ -248,7 +248,7 @@ fun TextoVariacion(
     val sube = porcentaje >= 0
     Text(
         text = (if (sube) "▲ " else "▼ ") +
-            String.format(Locale.forLanguageTag("es-ES"), "%.2f %%", abs(porcentaje)),
+            formatearNumero(abs(porcentaje), 2, miles = false) + " %",
         color = if (sube) coloresMonera.ganancia else coloresMonera.perdida,
         style = estilo,
         fontWeight = FontWeight.Bold,
