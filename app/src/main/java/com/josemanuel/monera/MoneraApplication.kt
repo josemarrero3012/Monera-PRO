@@ -15,6 +15,7 @@ import com.josemanuel.monera.data.alertas.AlertasRepository
 import com.josemanuel.monera.data.alertas.DispositivosRepository
 import com.josemanuel.monera.avisos.crearCanalAlertas
 import com.josemanuel.monera.data.amigos.ResumenRepository
+import com.josemanuel.monera.data.amigos.resumenesAndroid
 import com.josemanuel.monera.data.contacto.ContactoRepository
 import com.josemanuel.monera.data.earn.StakingRepository
 import com.josemanuel.monera.data.earn.SubnetRepository
@@ -62,7 +63,7 @@ class MoneraApplication : Application() {
 
     val resumenes: ResumenRepository by lazy {
         // Cada cuenta tiene sus resúmenes; un resultado que llega tras cambiar de sesión se descarta
-        ResumenRepository(this, sesionActual = { cuentas.uidActual() })
+        resumenesAndroid(this, sesionActual = { cuentas.uidActual() })
     }
 
     /** Posiciones en staking (Earn), guardadas en Firestore. */

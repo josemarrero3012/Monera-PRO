@@ -10,6 +10,13 @@ import com.josemanuel.monera.ui.screens.PrivacidadScreen
 import com.josemanuel.monera.ui.screens.AmigosScreen
 import com.josemanuel.monera.ui.screens.AmigoPerfilScreen
 import com.josemanuel.monera.ui.screens.IconoPerfil
+import com.josemanuel.monera.ui.screens.ResumenScreen
+import com.josemanuel.monera.ui.screens.datosSemana
+import com.josemanuel.monera.ui.screens.inicioSemana
+import com.josemanuel.monera.ui.screens.calcularSemanaCartera
+import com.josemanuel.monera.ui.screens.ahoraMs
+import com.josemanuel.monera.data.amigos.ResumenRepository
+import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.data.amigos.calcularEstadisticas
 import com.josemanuel.monera.data.posicionesConEarn
 import androidx.compose.runtime.DisposableEffect
@@ -135,9 +142,10 @@ private sealed interface Pantalla {
     data object Perfil : Pantalla
     data object Ajustes : Pantalla
     data object Privacidad : Pantalla
-    /** Amigos; la pestaña 1 es la de solicitudes. */
+    /** Amigos; la pestaña 1 es la de novedades. */
     data class Amigos(val pestana: Int = 0) : Pantalla
     data class AmigoPerfil(val uid: String) : Pantalla
+    data object Resumen : Pantalla
 }
 
 /** Con sesión: la Cartera y lo que se abre desde ella (buscar, detalle de cada cripto, tema). */
@@ -174,6 +182,8 @@ private fun PantallaPrincipal(
         val valoracion = valorarCartera(operaciones, datos.stakings, datos.monedas, precios)
         calcularEstadisticas(operaciones, posicionesConEarn(valoracion, datos.stakings, precios))
     }
+    // Resúmenes de esta cuenta, guardados en el iPhone; sin IA (Gemini solo está en Android)
+    val resumenes = remember { ResumenRepository(almacenResumenes(), { Firebase.auth.currentUser?.uid }) }
     val noDisponible: (String) -> Unit = { que -> mostrarAviso(Aviso(que, "De momento, solo desde la app de Android")) }
 
     Box(Modifier.fillMaxSize()) {
@@ -188,7 +198,8 @@ private fun PantallaPrincipal(
                         onEarn = { abrir(Pantalla.Earn) },
                         onHistorial = { abrir(Pantalla.Historial(null)) },
                         alertasActivas = alertas.count { it.vigilando },
-                        onAlertas = { abrir(Pantalla.Alertas) }
+                        onAlertas = { abrir(Pantalla.Alertas) },
+                        onResumen = { abrir(Pantalla.Resumen) }
                     ) {
                         IconoPerfil(
                             avatar = perfil?.avatar ?: Avatar.Iniciales,
@@ -425,7 +436,7 @@ private fun PantallaPrincipal(
                         privacidadNueva = configCargada && !configAmigos.privacidadVista,
                         onAmigosClick = { abrir(Pantalla.Amigos()) },
                         onPrivacidadClick = { abrir(Pantalla.Privacidad) },
-                        onResumenClick = { noDisponible("Resumen semanal") },
+                        onResumenClick = { abrir(Pantalla.Resumen) },
                         onContactoClick = { noDisponible("Contacto") },
                         onVolver = volver,
                         onCambiarAvatar = { dibujo, color, fondo ->
@@ -505,6 +516,41 @@ private fun PantallaPrincipal(
                         }
                     )
                 }
+                Pantalla.Resumen -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    val operaciones = datos.operaciones.orEmpty()
+                    ResumenScreen(
+                        guardados = remember(uid) { resumenes.guardados(uid) },
+                        amigos = amigos,
+                        generar = {
+                            // La semana en curso (desde el lunes), con lo aportado separado del resultado, como Android
+                            val ahora = ahoraMs()
+                            val lunes = inicioSemana(semanaDe(ahora))
+                            val semana = calcularSemanaCartera(
+                                operaciones, datos.stakings, datos.preciosEarn, datos.monedas, datos.actualizado,
+                                datos.historicos, lunes, minOf(ahora, datos.actualizado)
+                            )
+                            resumenes.deEstaSemana(
+                                uid,
+                                datosSemana(
+                                    operaciones, estadisticas, amigos, configAmigos, perfil?.perfil,
+                                    ahora = ahora, semana = semana, inicio = lunes
+                                )
+                            )
+                        },
+                        onVerNovedades = { abrir(Pantalla.Amigos(pestana = 1)) },
+                        onVolver = volver,
+                        operaciones = operaciones,
+                        stakings = datos.stakings,
+                        preciosEarn = datos.preciosEarn,
+                        monedas = datos.monedas,
+                        actualizado = datos.actualizado,
+                        historicos = datos.historicos,
+                        onCargarHistoricos = { ids, dias -> datos.cargarHistoricos(ids, dias) },
+                        iaActivada = false,
+                        onHistorial = { abrir(Pantalla.Historial(null)) },
+                        onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) }
+                    )
+                }
             }
         }
         // Los avisos salen arriba, como en Android, para no tapar los botones de abajo
@@ -569,6 +615,7 @@ private fun PantallaCartera(
     onHistorial: () -> Unit,
     alertasActivas: Int,
     onAlertas: () -> Unit,
+    onResumen: () -> Unit,
     iconoPerfil: @Composable () -> Unit
 ) {
     val operaciones = datos.operaciones
@@ -581,6 +628,7 @@ private fun PantallaCartera(
         onNuevaOperacionClick = onNuevaOperacion,
         onEarnClick = onEarn,
         onHistorialClick = onHistorial,
+        onResumenClick = onResumen,
         alertasActivas = alertasActivas,
         onAlertasClick = onAlertas,
         onCriptoClick = onCripto,

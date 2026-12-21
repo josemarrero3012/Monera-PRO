@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 /*
@@ -43,6 +44,8 @@ kotlin {
             api(libs.cmp.material3)
             api(libs.cmp.material.icons.core)
             api(libs.cmp.components.resources)
+            // Resúmenes semanales guardados en el móvil (JSON)
+            implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
