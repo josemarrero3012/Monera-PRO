@@ -59,7 +59,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -98,12 +97,12 @@ import com.josemanuel.monera.data.EntradaOperacion
 import com.josemanuel.monera.data.Revision
 import com.josemanuel.monera.data.TipoEntrada
 import com.josemanuel.monera.data.revisar
-import com.josemanuel.monera.viewmodel.OperacionViewModel
 import com.josemanuel.monera.viewmodel.ResultadoGuardado
 import kotlinx.coroutines.launch
-import java.util.Calendar
-import java.util.Locale
-import java.util.TimeZone
+import com.josemanuel.monera.data.decimal
+import com.josemanuel.monera.data.doble
+import com.josemanuel.monera.data.redondear
+import com.josemanuel.monera.data.textoPlano
 
 /** Tipos de operación que se pueden registrar en el formulario. */
 enum class TipoOperacion(val etiqueta: String) {
@@ -122,7 +121,8 @@ private val IMPORTES_RAPIDOS = listOf(50, 100, 250, 500)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormularioNuevaOperacion(
-    viewModel: OperacionViewModel,
+    /** Guarda la operación revisada y avisa de cómo acabó (en Android, OperacionViewModel.guardar). */
+    onGuardar: (OperacionEntity, (ResultadoGuardado) -> Unit) -> Unit,
     criptoInicial: Criptomoneda?,
     monedas: List<MonedaMercado>,
     onVolver: () -> Unit,
@@ -259,7 +259,7 @@ fun FormularioNuevaOperacion(
             precioMercado = precioMercado,
             textos = if (esSaldo) listOf(cantidadSaldo, precioMedio) else listOf(if (enUnidades) unidadesTexto else importeEuros, precioUnidad, comision)
         )
-        val ahora = System.currentTimeMillis()
+        val ahora = ahoraMs()
         val mismas = operaciones.filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == criptoSeleccionada && it.id != editando?.id }
         when (val r = revisar(entrada, idBorrador, ahora, finDelDia(ahora), editando, cifrasTocadas, mismas)) {
             is Revision.Lista -> borrador = r.borrador
@@ -289,7 +289,7 @@ fun FormularioNuevaOperacion(
             else -> (if (editando != null) "Cambios guardados" else "Operación guardada") to
                 "${if (op.esVenta) "Venta" else "Compra"} de ${formatearUnidades(op.totalUnidades)} $simbolo · ${formatearEuros(op.importeEuros)}"
         }
-        viewModel.guardar(op, onResultado = avisoAlTerminar(titulo, detalle))
+        onGuardar(op, avisoAlTerminar(titulo, detalle))
         onGuardada()
     }
 
@@ -604,7 +604,7 @@ fun FormularioNuevaOperacion(
 
     if (mostrarCalendario) {
         val estadoCalendario = rememberDatePickerState(
-            initialSelectedDateMillis = fecha ?: System.currentTimeMillis(),
+            initialSelectedDateMillis = fecha ?: ahoraMs(),
             // Solo operaciones ya hechas: no se pueden elegir días futuros (C08)
             selectableDates = HastaHoy
         )
@@ -636,25 +636,15 @@ fun FormularioNuevaOperacion(
 /** Días seleccionables en el calendario: hasta hoy (el calendario trabaja en medianoches UTC). */
 @OptIn(ExperimentalMaterial3Api::class)
 private object HastaHoy : SelectableDates {
-    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-        val hoy = Calendar.getInstance()
-        val elegido = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcTimeMillis }
-        return elegido.get(Calendar.YEAR) < hoy.get(Calendar.YEAR) ||
-            (elegido.get(Calendar.YEAR) == hoy.get(Calendar.YEAR) && elegido.get(Calendar.DAY_OF_YEAR) <= hoy.get(Calendar.DAY_OF_YEAR))
-    }
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+        utcTimeMillis.floorDiv(86_400_000L) <= diaLocal(ahoraMs())
 
-    override fun isSelectableYear(year: Int): Boolean = year <= Calendar.getInstance().get(Calendar.YEAR)
+    override fun isSelectableYear(year: Int): Boolean = year <= formatearFechaPatron(ahoraMs(), "yyyy").toInt()
 }
-
-/** Último milisegundo del día local de [instante]. */
-internal fun finDelDia(instante: Long): Long = Calendar.getInstance().apply {
-    timeInMillis = instante
-    set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999)
-}.timeInMillis
 
 /** Redondea unidades a 18 decimales para mostrarlas en el campo sin ruido de coma flotante. */
 private fun redondearUnidades(valor: Double): Double =
-    java.math.BigDecimal.valueOf(valor).setScale(18, java.math.RoundingMode.HALF_EVEN).toDouble()
+    valor.decimal().redondear(18).doble()
 
 /** Píldora de importe rápido (50 €, 100 €…). */
 @Composable
@@ -699,7 +689,7 @@ private fun CampoPequeno(valor: String, onValorChange: (String) -> Unit, vacio: 
 
 /** Etiqueta pequeña que marca un campo como opcional. */
 @Composable
-internal fun EtiquetaOpcional() {
+fun EtiquetaOpcional() {
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = colorCarril(),
@@ -753,7 +743,7 @@ private fun CampoImporte(valor: String, onValorChange: (String) -> Unit, sufijo:
 /** Fila con la cripto elegida; al pulsarla sube una hoja inferior con buscador y la lista de criptomonedas. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SelectorCripto(
+fun SelectorCripto(
     seleccionada: Criptomoneda,
     precioMercado: Double?,
     onSeleccion: (Criptomoneda) -> Unit
@@ -812,7 +802,7 @@ internal fun SelectorCripto(
 
 /** Contenido de la hoja: título, buscador por nombre o símbolo y la lista filtrada. */
 @Composable
-internal fun HojaSeleccionCripto(
+fun HojaSeleccionCripto(
     seleccionada: Criptomoneda,
     onSeleccion: (Criptomoneda) -> Unit
 ) {
@@ -940,29 +930,13 @@ private fun FilaCriptoHoja(cripto: Criptomoneda, elegida: Boolean, onClick: () -
 }
 
 
-/**
- * El calendario devuelve la medianoche UTC del día elegido. Se pasa a la medianoche local de ese día;
- * si es hoy se devuelve null para guardar la hora actual, como hacía el formulario original.
- */
-internal fun fechaLocalDesdeCalendario(utc: Long): Long? {
-    val dia = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utc }
-    val local = Calendar.getInstance().apply {
-        clear()
-        set(dia.get(Calendar.YEAR), dia.get(Calendar.MONTH), dia.get(Calendar.DAY_OF_MONTH))
-    }
-    val hoy = Calendar.getInstance()
-    val esHoy = local.get(Calendar.YEAR) == hoy.get(Calendar.YEAR) &&
-        local.get(Calendar.DAY_OF_YEAR) == hoy.get(Calendar.DAY_OF_YEAR)
-    return if (esHoy) null else local.timeInMillis
-}
-
 /** Lee un número escrito por el usuario: admite coma decimal y puntos de miles ("2.000,5"). Ver EntradaDecimal. */
-internal fun leerNumero(texto: String): Double? = EntradaDecimal.leer(texto)
+fun leerNumero(texto: String): Double? = EntradaDecimal.leer(texto)
 
 /** Cantidad de cripto con coma decimal, sin separador de miles y sin ceros sobrantes, para poder editarla. */
 private fun formatearUnidadesEditable(valor: Double): String =
-    java.math.BigDecimal(valor.toString()).stripTrailingZeros().toPlainString().replace('.', ',')
+    valor.decimal().textoPlano().replace('.', ',')
 
 /** Número con coma decimal y sin separador de miles, para poder editarlo. */
-internal fun formatearDecimalEditable(valor: Double): String = formatearUnidadesEditable(valor)
+fun formatearDecimalEditable(valor: Double): String = formatearUnidadesEditable(valor)
 

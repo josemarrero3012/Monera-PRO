@@ -20,3 +20,7 @@ actual fun Decimal.entre(divisor: Decimal, decimales: Int): Decimal = divide(div
 
 actual fun Decimal.signo(): Int = signum()
 actual fun Decimal.doble(): Double = toDouble()
+
+actual fun Decimal.redondear(decimales: Int): Decimal = setScale(decimales, RoundingMode.HALF_EVEN)
+
+actual fun Decimal.textoPlano(): String = stripTrailingZeros().toPlainString()

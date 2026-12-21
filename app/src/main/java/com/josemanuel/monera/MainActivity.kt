@@ -590,7 +590,7 @@ fun MoneraApp(
                     // Al editar se espera a tener la operación, para que el formulario salga relleno
                     if (idEditar.isEmpty() || operacionEditar != null) {
                         FormularioNuevaOperacion(
-                            viewModel = viewModel,
+                            onGuardar = { operacion, alAcabar -> viewModel.guardar(operacion, alAcabar) },
                             criptoInicial = criptoInicial,
                             monedas = monedas,
                             onVolver = volver,

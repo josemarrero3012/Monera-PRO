@@ -32,3 +32,9 @@ fun menor(a: Decimal, b: Decimal): Decimal = if (a <= b) a else b
 
 inline fun <T> Iterable<T>.sumaDecimal(valor: (T) -> Double): Double =
     fold(DECIMAL_CERO) { total, elemento -> total + valor(elemento).decimal() }.doble()
+
+/** Redondea a [decimales] cifras tras la coma, al par (HALF_EVEN). */
+expect fun Decimal.redondear(decimales: Int): Decimal
+
+/** El número sin exponente ni ceros sobrantes, con punto decimal: «0.00001», «1500». */
+expect fun Decimal.textoPlano(): String

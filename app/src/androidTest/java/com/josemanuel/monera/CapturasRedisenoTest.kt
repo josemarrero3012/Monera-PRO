@@ -186,7 +186,7 @@ class CapturasRedisenoTest {
 
     @Test fun formulario() = capturar("4_nueva_operacion") {
         com.josemanuel.monera.ui.screens.FormularioNuevaOperacion(
-            viewModel = com.josemanuel.monera.viewmodel.OperacionViewModel(com.josemanuel.monera.data.OperacionRepository()),
+            onGuardar = { _, _ -> },
             criptoInicial = Criptomoneda.BITCOIN, monedas = monedas, onVolver = {}, onGuardada = {}, operaciones = operaciones
         )
     }

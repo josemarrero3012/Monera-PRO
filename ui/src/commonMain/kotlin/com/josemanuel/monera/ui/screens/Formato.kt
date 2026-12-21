@@ -20,3 +20,31 @@ fun fechaMercado(fecha: Long): String = formatearFechaPatron(fecha, "dd/MM/yyyy 
 
 fun buscarCripto(nombreGuardado: String): com.josemanuel.monera.data.Criptomoneda? =
     com.josemanuel.monera.data.Criptomoneda.desdeNombreGuardado(nombreGuardado)
+
+/** Diferencia de la hora del teléfono con UTC en [instante], en milisegundos (cambia con el horario de verano). */
+expect fun desfaseHorarioMs(instante: Long): Long
+
+private const val DIA_MS = 86_400_000L
+
+/** Número de día (desde el 1/1/1970) del día local de [instante]. */
+fun diaLocal(instante: Long): Long = (instante + desfaseHorarioMs(instante)).floorDiv(DIA_MS)
+
+/** Medianoche local del día [dia] (contado como en [diaLocal]). */
+private fun medianocheLocal(dia: Long): Long {
+    val utc = dia * DIA_MS
+    // El desfase de la medianoche local se aproxima con el del instante UTC y se corrige una vez
+    val aprox = utc - desfaseHorarioMs(utc)
+    return utc - desfaseHorarioMs(aprox)
+}
+
+/** Último milisegundo del día local de [instante]. */
+fun finDelDia(instante: Long): Long = medianocheLocal(diaLocal(instante) + 1) - 1
+
+/**
+ * El calendario devuelve la medianoche UTC del día elegido. Se pasa a la medianoche local de ese día;
+ * si es hoy se devuelve null para guardar la hora actual, como hacía el formulario original.
+ */
+fun fechaLocalDesdeCalendario(utc: Long, ahora: Long = ahoraMs()): Long? {
+    val dia = utc.floorDiv(DIA_MS)
+    return if (dia == diaLocal(ahora)) null else medianocheLocal(dia)
+}

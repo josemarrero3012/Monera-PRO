@@ -77,3 +77,6 @@ actual fun formatearFechaPatron(instante: Long, patron: String): String = NSDate
     locale = NSLocale(localeIdentifier = "es_ES")
     dateFormat = patron
 }.stringFromDate(NSDate.dateWithTimeIntervalSince1970(instante / 1000.0))
+
+actual fun desfaseHorarioMs(instante: Long): Long =
+    platform.Foundation.NSTimeZone.localTimeZone.secondsFromGMTForDate(NSDate.dateWithTimeIntervalSince1970(instante / 1000.0)) * 1000L

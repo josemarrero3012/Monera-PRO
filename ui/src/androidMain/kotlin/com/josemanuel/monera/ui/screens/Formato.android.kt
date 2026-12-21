@@ -21,3 +21,5 @@ actual fun ahoraMs(): Long = System.currentTimeMillis()
 
 actual fun formatearFechaPatron(instante: Long, patron: String): String =
     java.text.SimpleDateFormat(patron, ES).format(java.util.Date(instante))
+
+actual fun desfaseHorarioMs(instante: Long): Long = java.util.TimeZone.getDefault().getOffset(instante).toLong()
