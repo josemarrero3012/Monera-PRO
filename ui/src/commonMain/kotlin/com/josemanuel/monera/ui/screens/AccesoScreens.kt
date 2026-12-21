@@ -218,10 +218,10 @@ private fun PlantillaAcceso(
             content = campos
         )
 
-        if (estado.error != null) {
+        estado.error?.let { error ->
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = estado.error,
+                text = error,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.fillMaxWidth()
