@@ -29,7 +29,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.sinFecha
 import com.josemanuel.monera.ui.components.privado
@@ -48,20 +46,17 @@ import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import androidx.compose.ui.text.style.TextAlign
-import com.josemanuel.monera.viewmodel.DetalleOperacionViewModel
-import com.josemanuel.monera.viewmodel.DetalleUiState
 
 @Composable
-fun DetalleOperacionScreen(
-    operacionId: String,
-    viewModel: DetalleOperacionViewModel,
+fun DetalleOperacion(
+    /** La operación; null mientras se carga. */
+    operacion: OperacionEntity?,
     onVolver: () -> Unit,
-    onEditar: (String) -> Unit
+    onEditar: (String) -> Unit,
+    onEliminar: (OperacionEntity) -> Unit,
+    /** Error al cargarla, en lugar de la operación. */
+    error: String? = null
 ) {
-    LaunchedEffect(operacionId) { viewModel.cargarDetalle(operacionId) }
-
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
     var mostrarDialogo by remember { mutableStateOf(false) }
 
     Column(
@@ -70,19 +65,19 @@ fun DetalleOperacionScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp)
     ) {
-        when (val state = uiState) {
-            is DetalleUiState.Cargando -> {
+        when {
+            error != null -> {
+                Text(text = error, color = MaterialTheme.colorScheme.error)
+            }
+
+            operacion == null -> {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
 
-            is DetalleUiState.Error -> {
-                Text(text = state.mensaje, color = MaterialTheme.colorScheme.error)
-            }
-
-            is DetalleUiState.Exito -> {
-                val op = state.operacion
+            else -> {
+                val op = operacion
 
                 CabeceraDetalle(operacion = op)
 
@@ -134,7 +129,7 @@ fun DetalleOperacionScreen(
                         confirmButton = {
                             TextButton(onClick = {
                                 mostrarDialogo = false
-                                viewModel.eliminar(op)
+                                onEliminar(op)
                                 onVolver()
                             }) {
                                 Text("Eliminar", color = MaterialTheme.colorScheme.error)

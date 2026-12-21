@@ -232,7 +232,7 @@ fun EarnScreen(
 }
 
 private fun formatearPorcentajeCorto(valor: Double): String =
-    String.format(java.util.Locale.forLanguageTag("es-ES"), if (valor < 10) "%.1f %%" else "%.0f %%", valor)
+    formatearNumero(valor, if (valor < 10) 1 else 0) + " %"
 
 @Composable
 private fun RepartoPatrimonio(earn: Double, patrimonio: Double) {

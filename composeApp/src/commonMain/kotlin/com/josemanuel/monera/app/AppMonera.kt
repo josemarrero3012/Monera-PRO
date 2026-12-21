@@ -12,6 +12,12 @@ import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.screens.ElegirTemaScreen
 import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
+import com.josemanuel.monera.ui.screens.EarnScreen
+import com.josemanuel.monera.ui.screens.ListaOperaciones
+import com.josemanuel.monera.ui.screens.DetalleOperacion
+import com.josemanuel.monera.ui.components.CabeceraPantalla
+import com.josemanuel.monera.viewmodel.ResultadoGuardado
+import androidx.compose.foundation.layout.Column
 import com.josemanuel.monera.ui.components.Aviso
 import com.josemanuel.monera.ui.components.AvisoHost
 import com.josemanuel.monera.ui.components.mostrarAviso
@@ -90,7 +96,11 @@ private sealed interface Pantalla {
     data class Detalle(val cripto: Criptomoneda) : Pantalla
     data object Tema : Pantalla
     /** Nueva operación, con la cripto ya elegida si se abre desde su detalle. */
-    data class NuevaOperacion(val cripto: Criptomoneda?) : Pantalla
+    data class NuevaOperacion(val cripto: Criptomoneda?, val editar: String? = null) : Pantalla
+    data object Earn : Pantalla
+    /** Mis operaciones, filtradas por una cripto si se abre desde su detalle. */
+    data class Historial(val cripto: Criptomoneda?) : Pantalla
+    data class DetalleOperacion(val id: String) : Pantalla
 }
 
 /** Con sesión: la Cartera y lo que se abre desde ella (buscar, detalle de cada cripto, tema). */
@@ -113,7 +123,9 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
                         datos,
                         onBuscar = { abrir(Pantalla.Buscar) },
                         onCripto = { abrir(Pantalla.Detalle(it)) },
-                        onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) }
+                        onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) },
+                        onEarn = { abrir(Pantalla.Earn) },
+                        onHistorial = { abrir(Pantalla.Historial(null)) }
                     ) {
                         MenuPerfil(
                             perfil = perfil,
@@ -144,6 +156,7 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
                         operaciones = datos.operaciones.orEmpty(),
                         onVolver = volver,
                         onOperar = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
+                        onHistorial = { abrir(Pantalla.Historial(pantalla.cripto)) },
                         stakings = datos.stakings,
                         preciosGuardados = (datos.estado as? MercadoUiState.Exito)?.aviso != null,
                         actualizado = datos.actualizado,
@@ -164,6 +177,7 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
                 }
                 is Pantalla.NuevaOperacion -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
                     val operaciones = datos.operaciones.orEmpty()
+                    val editar = pantalla.editar?.let { id -> operaciones.find { it.id == id } }
                     FormularioNuevaOperacion(
                         onGuardar = { operacion, alAcabar ->
                             scope.launch { alAcabar(guardarOperacion(uid, operacion, operaciones)) }
@@ -172,9 +186,59 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
                         monedas = datos.monedas,
                         onVolver = volver,
                         // Como Android: tras guardar se vuelve a la Cartera
-                        onGuardada = { pila = listOf(Pantalla.Cartera) },
+                        onGuardada = { if (editar != null) volver() else pila = listOf(Pantalla.Cartera) },
                         onAviso = mostrarAviso,
+                        operacionEditar = editar,
                         operaciones = operaciones + ajustesCartera(datos.stakings)
+                    )
+                }
+                Pantalla.Earn -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
+                    val operaciones = datos.operaciones.orEmpty()
+                    EarnScreen(
+                        stakings = datos.stakings,
+                        precios = preciosEarn,
+                        onVolver = volver,
+                        // Añadir, editar o retirar staking, de momento, solo desde Android
+                        onStakingClick = {},
+                        onNuevoStaking = { mostrarAviso(Aviso("De momento, desde Android", "Añadir staking llegará pronto al iPhone")) },
+                        onContacto = {},
+                        valoracion = remember(operaciones, datos.stakings, datos.monedas, preciosEarn) {
+                            valorarCartera(operaciones, datos.stakings, datos.monedas, preciosEarn)
+                        },
+                        onCriptoClick = { abrir(Pantalla.Detalle(it)) }
+                    )
+                }
+                is Pantalla.Historial -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    ListaOperaciones(
+                        operaciones = datos.operaciones.orEmpty(),
+                        onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) },
+                        onNuevaOperacionClick = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
+                        onVolver = volver,
+                        criptoInicial = pantalla.cripto,
+                        carga = if (datos.operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA
+                    )
+                }
+                is Pantalla.DetalleOperacion -> Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    CabeceraPantalla(titulo = "Detalle", onVolver = volver)
+                    val operaciones = datos.operaciones
+                    DetalleOperacion(
+                        operacion = operaciones?.find { it.id == pantalla.id },
+                        onVolver = volver,
+                        onEditar = { id -> abrir(Pantalla.NuevaOperacion(null, editar = id)) },
+                        onEliminar = { op ->
+                            scope.launch {
+                                val r = eliminarOperacion(uid, op)
+                                mostrarAviso(
+                                    when (r) {
+                                        ResultadoGuardado.SUBIDO -> Aviso("Operación eliminada")
+                                        ResultadoGuardado.EN_EL_MOVIL -> Aviso("Eliminada sin conexión", "Se borrará también en tu cuenta cuando vuelva la red")
+                                        ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido eliminar", esError = true)
+                                    }
+                                )
+                            }
+                        },
+                        error = if (operaciones != null && operaciones.none { it.id == pantalla.id }) "Operación no encontrada" else null
                     )
                 }
             }
@@ -263,6 +327,8 @@ private fun PantallaCartera(
     onBuscar: () -> Unit,
     onCripto: (Criptomoneda) -> Unit,
     onNuevaOperacion: () -> Unit,
+    onEarn: () -> Unit,
+    onHistorial: () -> Unit,
     iconoPerfil: @Composable () -> Unit
 ) {
     val operaciones = datos.operaciones
@@ -273,6 +339,8 @@ private fun PantallaCartera(
         iconoPerfil = iconoPerfil,
         onBuscarClick = onBuscar,
         onNuevaOperacionClick = onNuevaOperacion,
+        onEarnClick = onEarn,
+        onHistorialClick = onHistorial,
         onCriptoClick = onCripto,
         stakings = datos.stakings,
         preciosEarn = preciosEarn,

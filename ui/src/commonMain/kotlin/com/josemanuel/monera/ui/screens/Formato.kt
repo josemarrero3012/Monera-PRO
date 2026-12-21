@@ -29,13 +29,18 @@ private const val DIA_MS = 86_400_000L
 /** Número de día (desde el 1/1/1970) del día local de [instante]. */
 fun diaLocal(instante: Long): Long = (instante + desfaseHorarioMs(instante)).floorDiv(DIA_MS)
 
-/** Medianoche local del día [dia] (contado como en [diaLocal]). */
-private fun medianocheLocal(dia: Long): Long {
-    val utc = dia * DIA_MS
-    // El desfase de la medianoche local se aproxima con el del instante UTC y se corrige una vez
+/** Instante local del día [dia] (contado como en [diaLocal]) a [msDelDia] de su medianoche: 0 es la medianoche. */
+fun instanteLocal(dia: Long, msDelDia: Long = 0): Long {
+    val utc = dia * DIA_MS + msDelDia
+    // El desfase de esa hora local se aproxima con el del instante UTC y se corrige una vez
     val aprox = utc - desfaseHorarioMs(utc)
     return utc - desfaseHorarioMs(aprox)
 }
+
+private fun medianocheLocal(dia: Long): Long = instanteLocal(dia)
+
+/** true si [fecha] cae en el día de hoy del teléfono. */
+fun esHoy(fecha: Long, ahora: Long = ahoraMs()): Boolean = diaLocal(fecha) == diaLocal(ahora)
 
 /** Último milisegundo del día local de [instante]. */
 fun finDelDia(instante: Long): Long = medianocheLocal(diaLocal(instante) + 1) - 1
