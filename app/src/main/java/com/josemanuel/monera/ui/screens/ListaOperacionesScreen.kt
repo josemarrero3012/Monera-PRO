@@ -561,11 +561,6 @@ fun textoPrecioSaldo(operacion: OperacionEntity): String = when {
     else -> "a ${formatearEuros(operacion.precioUnidad)} al registrar"
 }
 
-fun formatearFecha(fecha: Long): String {
-    val formato = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-    return formato.format(Date(fecha))
-}
-
 fun formatearFechaCorta(fecha: Long): String {
     val formato = SimpleDateFormat("dd MMM", Locale.forLanguageTag("es-ES"))
     return formato.format(Date(fecha))

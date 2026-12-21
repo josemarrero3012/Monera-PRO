@@ -48,3 +48,6 @@ fun fechaLocalDesdeCalendario(utc: Long, ahora: Long = ahoraMs()): Long? {
     val dia = utc.floorDiv(DIA_MS)
     return if (dia == diaLocal(ahora)) null else medianocheLocal(dia)
 }
+
+/** Fecha de una operación: «21/12/2026». */
+fun formatearFecha(fecha: Long): String = formatearFechaPatron(fecha, "dd/MM/yyyy")
