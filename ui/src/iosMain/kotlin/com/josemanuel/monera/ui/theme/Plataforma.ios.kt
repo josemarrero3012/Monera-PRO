@@ -1,0 +1,31 @@
+package com.josemanuel.monera.ui.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.platform.Font
+import com.josemanuel.monera.ui.recursos.Res
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+
+/** iOS no tiene colores dinámicos del sistema: siempre el tema de Monera. */
+@Composable
+internal actual fun esquemaDinamico(oscuro: Boolean): ColorScheme? = null
+
+/** En iOS la fuente se lee una vez del paquete de la app (recursos de Compose). */
+@OptIn(ExperimentalResourceApi::class)
+actual val Outfit: FontFamily = run {
+    val datos = runBlocking { Res.readBytes("font/outfit.ttf") }
+    FontFamily(
+        PESOS_OUTFIT.map { peso ->
+            Font(
+                identity = "Outfit-$peso",
+                data = datos,
+                weight = FontWeight(peso),
+                variationSettings = FontVariation.Settings(FontVariation.weight(peso))
+            )
+        }
+    )
+}

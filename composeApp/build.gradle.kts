@@ -8,7 +8,7 @@ plugins {
 /*
  * La app de iPhone, con Compose Multiplatform. Usa la misma lógica que Android (módulo :shared),
  * Firebase con el SDK multiplataforma de GitLive y Ktor para los precios de CoinGecko.
- * Las pantallas pasarán aquí poco a poco para que Android e iOS compartan la interfaz.
+ * La interfaz (tema, componentes, logos) viene del módulo :ui, el mismo que usa Android.
  */
 kotlin {
     listOf(iosArm64(), iosSimulatorArm64()).forEach { objetivo ->
@@ -21,11 +21,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(project(":shared"))
-            implementation(libs.cmp.runtime)
-            implementation(libs.cmp.foundation)
-            implementation(libs.cmp.ui)
-            implementation(libs.cmp.material3)
+            // Tema, componentes y formatos comunes con Android (trae :shared y Compose Multiplatform)
+            implementation(project(":ui"))
             implementation(libs.gitlive.firebase.auth)
             implementation(libs.gitlive.firebase.firestore)
             implementation(libs.ktor.client.core)

@@ -55,7 +55,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -65,12 +66,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.josemanuel.monera.data.Criptomoneda
+import com.josemanuel.monera.data.FichaCripto
+import com.josemanuel.monera.ui.screens.LogoCripto
+import com.josemanuel.monera.ui.screens.formatearEuros
+import com.josemanuel.monera.ui.screens.formatearNumero
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.LocalTemaMonera
 import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.ui.theme.fondoDestacado
-import java.util.Locale
 import kotlin.math.abs
 
 /* ───────────────────────── Medidas y colores del rediseño ───────────────────────── */
@@ -88,7 +91,8 @@ object Medidas {
 /** true en móviles muy estrechos (menos de 360 dp): márgenes y cifras algo menores, como en las maquetas. */
 @Composable
 @ReadOnlyComposable
-fun pantallaEstrecha(): Boolean = LocalConfiguration.current.screenWidthDp < 360
+fun pantallaEstrecha(): Boolean =
+    with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < 360.dp
 
 @Composable
 @ReadOnlyComposable
@@ -117,17 +121,15 @@ fun privado(texto: String, sufijo: String = " €"): String = if (LocalImportesO
 
 /* ───────────────────────── Formato ───────────────────────── */
 
-private val ES = Locale.forLanguageTag("es-ES")
-
 /** Signo de una cifra con el menos tipográfico: «+» o «−». */
 fun signo(valor: Double): String = if (valor < 0) "−" else "+"
 
 /** Importe con signo, p. ej. «+386,40 €» o «−8,20 €». */
-fun eurosConSigno(valor: Double): String = signo(valor) + com.josemanuel.monera.ui.screens.formatearEuros(abs(valor))
+fun eurosConSigno(valor: Double): String = signo(valor) + formatearEuros(abs(valor))
 
 /** Porcentaje con signo, p. ej. «+3,19 %». */
 fun porcentajeConSigno(valor: Double, decimales: Int = 2): String =
-    signo(valor) + String.format(ES, "%,.${decimales}f %%", abs(valor))
+    signo(valor) + formatearNumero(abs(valor), decimales) + " %"
 
 @Composable
 @ReadOnlyComposable
@@ -469,9 +471,9 @@ fun FilaActivo(
 
 /** Logo de una cripto o, si no se conoce, un círculo gris. */
 @Composable
-fun LogoActivo(cripto: Criptomoneda?, tamano: Dp = 36.dp) {
+fun LogoActivo(cripto: FichaCripto?, tamano: Dp = 36.dp) {
     if (cripto != null) {
-        com.josemanuel.monera.ui.screens.LogoCripto(cripto = cripto, tamano = tamano)
+        LogoCripto(cripto = cripto, tamano = tamano)
     } else {
         Box(modifier = Modifier.size(tamano).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant))
     }

@@ -2,6 +2,9 @@ package com.josemanuel.monera.app
 
 import com.josemanuel.monera.data.EstadoValoracion
 import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.ui.components.porcentajeConSigno
+import com.josemanuel.monera.ui.screens.formatearEuros
+import com.josemanuel.monera.ui.screens.formatearUnidades
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -12,12 +15,21 @@ class FormatoTest {
         assertEquals("0,00 €", formatearEuros(0.0))
         assertEquals("-12,30 €", formatearEuros(-12.3))
         assertEquals("1.000.000,00 €", formatearEuros(1_000_000.0))
+        // Redondeo bancario, como BigDecimal.HALF_EVEN en Android
+        assertEquals("0,12 €", formatearEuros(0.125))
+    }
+
+    @Test
+    fun porcentajes_con_signo_tipografico() {
+        assertEquals("+3,19 %", porcentajeConSigno(3.19))
+        assertEquals("−4,04 %", porcentajeConSigno(-4.04))
     }
 
     @Test
     fun unidades_sin_ceros_de_mas() {
         assertEquals("0,00242515", formatearUnidades(0.00242515))
         assertEquals("1.500", formatearUnidades(1500.0))
+        assertEquals("969,00564155", formatearUnidades(969.00564155))
     }
 
     @Test
