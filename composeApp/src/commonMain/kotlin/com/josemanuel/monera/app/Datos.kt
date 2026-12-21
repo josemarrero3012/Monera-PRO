@@ -1,0 +1,116 @@
+package com.josemanuel.monera.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.earn.PreciosEarn
+import com.josemanuel.monera.data.earn.Staking
+import com.josemanuel.monera.data.earn.SubnetMercado
+import com.josemanuel.monera.data.earn.TipoStaking
+import com.josemanuel.monera.data.remote.MonedaMercado
+import com.josemanuel.monera.ui.screens.RecargaMercado
+import com.josemanuel.monera.ui.screens.ahoraMs
+import com.josemanuel.monera.viewmodel.EstadoHistorico
+import com.josemanuel.monera.viewmodel.MercadoUiState
+import com.josemanuel.monera.viewmodel.claveHistorico
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.catch
+
+/**
+ * Lo que comparten las pantallas del iPhone (el papel de los ViewModel de Android):
+ * operaciones y Earn de Firestore, precios cada minuto, subnets cada 3 minutos e históricos bajo demanda.
+ */
+class DatosMonera internal constructor(private val mercado: Mercado) {
+    var operaciones by mutableStateOf<List<OperacionEntity>?>(null)
+        internal set
+    var stakings by mutableStateOf(emptyList<Staking>())
+        internal set
+    var estado by mutableStateOf<MercadoUiState>(MercadoUiState.Cargando)
+        internal set
+    var subnets by mutableStateOf(emptyList<SubnetMercado>())
+        internal set
+    var alphaEnTao by mutableStateOf(emptyMap<Int, Double>())
+        internal set
+    var historicos by mutableStateOf(emptyMap<String, EstadoHistorico>())
+        private set
+    var revision by mutableIntStateOf(0)
+        private set
+
+    val monedas: List<MonedaMercado> get() = (estado as? MercadoUiState.Exito)?.monedas.orEmpty()
+    val actualizado: Long get() = (estado as? MercadoUiState.Exito)?.actualizado ?: ahoraMs()
+    val preciosEarn: PreciosEarn get() = PreciosEarn(monedas, subnets, alphaEnTao)
+
+    val recarga: RecargaMercado
+        get() = RecargaMercado(
+            revision = revision,
+            avisoVisible = estado is MercadoUiState.Error || (estado as? MercadoUiState.Exito)?.aviso != null,
+            reintentar = ::reintentar
+        )
+
+    fun reintentar() {
+        revision++
+    }
+
+    /** Como MercadoViewModel.cargarHistoricos: marca Cargando lo que falta y publica cada serie al llegar. */
+    suspend fun cargarHistoricos(ids: Collection<String>, dias: Int) {
+        val claves = ids.distinct().associateWith { claveHistorico(it, dias) }
+        historicos = historicos + claves.values
+            .filter { historicos[it] !is EstadoHistorico.Listo }.associateWith { EstadoHistorico.Cargando }
+        for ((id, clave) in claves) {
+            val nuevo = try {
+                EstadoHistorico.Listo(mercado.grafica(id, dias))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                EstadoHistorico.Error
+            }
+            historicos = historicos + (clave to nuevo)
+        }
+    }
+
+    internal suspend fun refrescarPrecios() {
+        while (true) {
+            try {
+                estado = MercadoUiState.Exito(mercado.monedas(), ahoraMs())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                estado = (estado as? MercadoUiState.Exito)?.copy(aviso = "Sin conexión con el mercado")
+                    ?: MercadoUiState.Error("No se han podido cargar los precios")
+            }
+            delay(60_000)
+        }
+    }
+
+    internal suspend fun refrescarSubnets() {
+        while (true) {
+            runCatching { mercado.subnets() }.onSuccess { if (it.isNotEmpty()) subnets = it }
+            delay(if (subnets.isEmpty()) 30_000L else 180_000L)
+        }
+    }
+
+    /** Subnets en staking que CoinGecko no cotiza: su precio en TAO se lee del nodo de Bittensor. */
+    internal suspend fun leerAlphas(netuids: Set<Int>) {
+        netuids.forEach { netuid -> mercado.alphaEnTao(netuid)?.let { alphaEnTao = alphaEnTao + (netuid to it) } }
+    }
+}
+
+@Composable
+fun rememberDatosMonera(uid: String): DatosMonera {
+    val datos = remember(uid) { DatosMonera(Mercado()) }
+    LaunchedEffect(datos) { operacionesDe(uid).catch { }.collect { datos.operaciones = it } }
+    LaunchedEffect(datos) { stakingsDe(uid).catch { }.collect { datos.stakings = it } }
+
+    LaunchedEffect(datos, datos.revision) { datos.refrescarPrecios() }
+    LaunchedEffect(datos, datos.revision) { datos.refrescarSubnets() }
+    val sinCotizar = datos.stakings.filter { it.tipo == TipoStaking.SUBNET }.mapNotNull { it.netuid }.toSet() -
+        datos.subnets.map { it.netuid }.toSet()
+    LaunchedEffect(sinCotizar, datos.revision) { datos.leerAlphas(sinCotizar) }
+    return datos
+}

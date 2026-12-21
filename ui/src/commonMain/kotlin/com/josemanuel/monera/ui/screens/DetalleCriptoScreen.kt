@@ -75,7 +75,6 @@ import com.josemanuel.monera.ui.theme.LocalTemaMonera
 import com.josemanuel.monera.ui.components.IndicadorActualizado
 import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.claveHistorico
-import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -93,7 +92,7 @@ fun DetalleCriptoScreen(
     onSeguir: (() -> Unit)? = null,
     stakings: List<Staking> = emptyList(),
     preciosGuardados: Boolean = false,
-    actualizado: Long = System.currentTimeMillis(),
+    actualizado: Long = ahoraMs(),
     historicos: Map<String, EstadoHistorico> = emptyMap(),
     onCargarHistorico: suspend (idCoinGecko: String, dias: Int) -> Unit = { _, _ -> },
     onHistorial: (() -> Unit)? = null,
@@ -429,12 +428,11 @@ private fun RangoDia(minimo: Double, maximo: Double, actual: Double) {
 
 /** Abrevia cifras grandes: 1,23 bill. € / 4,56 mil M € / 7,89 M €. */
 fun formatearCifraGrande(valor: Double, conEuro: Boolean = true): String {
-    val es = Locale.forLanguageTag("es-ES")
     val texto = when {
-        valor >= 1e12 -> String.format(es, "%,.2f bill.", valor / 1e12)
-        valor >= 1e9 -> String.format(es, "%,.2f mil M", valor / 1e9)
-        valor >= 1e6 -> String.format(es, "%,.2f M", valor / 1e6)
-        else -> String.format(es, "%,.0f", valor)
+        valor >= 1e12 -> formatearNumero(valor / 1e12, 2) + " bill."
+        valor >= 1e9 -> formatearNumero(valor / 1e9, 2) + " mil M"
+        valor >= 1e6 -> formatearNumero(valor / 1e6, 2) + " M"
+        else -> formatearNumero(valor, 0)
     }
     return if (conEuro) "$texto €" else texto
 }

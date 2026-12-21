@@ -11,6 +11,9 @@ import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.screens.ElegirTemaScreen
+import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
+import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
+import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.ui.screens.IniciarSesionScreen
 import com.josemanuel.monera.viewmodel.CuentaUiState
 import dev.gitlive.firebase.FirebaseNetworkException
@@ -26,11 +29,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,21 +42,13 @@ import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.ValoracionCartera
 import com.josemanuel.monera.data.claveCartera
 import com.josemanuel.monera.data.valorarCartera
-import com.josemanuel.monera.data.earn.PreciosEarn
-import com.josemanuel.monera.data.earn.SubnetMercado
-import com.josemanuel.monera.data.earn.TipoStaking
 import com.josemanuel.monera.ui.screens.InicioScreen
 import com.josemanuel.monera.ui.screens.LocalRecarga
-import com.josemanuel.monera.ui.screens.RecargaMercado
-import com.josemanuel.monera.ui.screens.ahoraMs
 import com.josemanuel.monera.ui.theme.MoneraTheme
-import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.MercadoUiState
-import com.josemanuel.monera.viewmodel.claveHistorico
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Punto de entrada de la app de iPhone: si no hay sesión, entrar; si la hay, la Cartera. Mismo tema que Android. */
@@ -79,31 +72,75 @@ fun AppMonera() {
     }
 }
 
-/** Con sesión: la Cartera y, desde el avatar, el tema y salir. */
+/** Pantallas del iPhone con sesión abierta; la última de la pila es la que se ve. */
+private sealed interface Pantalla {
+    data object Cartera : Pantalla
+    data object Buscar : Pantalla
+    data class Detalle(val cripto: Criptomoneda) : Pantalla
+    data object Tema : Pantalla
+}
+
+/** Con sesión: la Cartera y lo que se abre desde ella (buscar, detalle de cada cripto, tema). */
 @Composable
 private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (TemaMonera) -> Unit) {
-    var eligiendoTema by remember { mutableStateOf(false) }
+    var pila by remember(uid) { mutableStateOf(listOf<Pantalla>(Pantalla.Cartera)) }
+    val abrir: (Pantalla) -> Unit = { pila = pila + it }
+    val volver: () -> Unit = { if (pila.size > 1) pila = pila.dropLast(1) }
+    val datos = rememberDatosMonera(uid)
     val perfil by remember(uid) { perfilDe(uid) }.collectAsState(null)
     val scope = rememberCoroutineScope()
-    if (eligiendoTema) {
-        Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
-            ElegirTemaScreen(
-                temaActual = tema,
-                bienvenida = false,
-                onElegir = { elegido ->
-                    onCambiarTema(elegido)
-                    eligiendoTema = false
-                },
-                onVolver = { eligiendoTema = false }
-            )
-        }
-    } else {
-        PantallaCartera(uid) {
-            MenuPerfil(
-                perfil = perfil,
-                onTema = { eligiendoTema = true },
-                onSalir = { scope.launch { runCatching { Firebase.auth.signOut() } } }
-            )
+
+    CompositionLocalProvider(LocalRecarga provides datos.recarga) {
+        when (val pantalla = pila.last()) {
+            Pantalla.Cartera -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                PantallaCartera(datos, onBuscar = { abrir(Pantalla.Buscar) }, onCripto = { abrir(Pantalla.Detalle(it)) }) {
+                    MenuPerfil(
+                        perfil = perfil,
+                        onTema = { abrir(Pantalla.Tema) },
+                        onSalir = { scope.launch { runCatching { Firebase.auth.signOut() } } }
+                    )
+                }
+            }
+            Pantalla.Buscar -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                val operaciones = datos.operaciones.orEmpty()
+                BuscarCriptoScreen(
+                    estado = datos.estado,
+                    onReintentar = datos::reintentar,
+                    onVolver = volver,
+                    onCriptoClick = { abrir(Pantalla.Detalle(it)) },
+                    // Como Android: las criptos de las que aún tienes unidades
+                    enCartera = remember(operaciones) {
+                        operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.name }
+                            .filter { (nombre, ops) -> nombre != null && ops.sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades } > 0 }
+                            .keys.filterNotNull()
+                    }
+                )
+            }
+            is Pantalla.Detalle -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                DetalleCriptoScreen(
+                    cripto = pantalla.cripto,
+                    moneda = datos.monedas.find { it.id == pantalla.cripto.idCoinGecko },
+                    operaciones = datos.operaciones.orEmpty(),
+                    onVolver = volver,
+                    onOperar = {},
+                    stakings = datos.stakings,
+                    preciosGuardados = (datos.estado as? MercadoUiState.Exito)?.aviso != null,
+                    actualizado = datos.actualizado,
+                    historicos = datos.historicos,
+                    onCargarHistorico = { id, dias -> datos.cargarHistoricos(listOf(id), dias) }
+                )
+            }
+            Pantalla.Tema -> Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
+                ElegirTemaScreen(
+                    temaActual = tema,
+                    bienvenida = false,
+                    onElegir = { elegido ->
+                        onCambiarTema(elegido)
+                        volver()
+                    },
+                    onVolver = volver
+                )
+            }
         }
     }
 }
@@ -172,86 +209,29 @@ private fun mensajeError(e: Exception): String = when (e) {
     else -> "No se ha podido entrar. Inténtalo de nuevo"
 }
 
-/**
- * La Cartera de Android (InicioScreen, en :ui) con los datos del iPhone: operaciones y Earn de Firestore,
- * precios de CoinGecko cada minuto, subnets cada 3 minutos e históricos bajo demanda.
- */
+/** La Cartera de Android (InicioScreen, en :ui) con los datos del iPhone. */
 @Composable
-private fun PantallaCartera(uid: String, iconoPerfil: @Composable () -> Unit) {
-    val operaciones by remember(uid) { operacionesDe(uid) }.collectAsState(null)
-    val stakings by remember(uid) { stakingsDe(uid) }.collectAsState(emptyList())
-    val mercado = remember { Mercado() }
-    var estado by remember { mutableStateOf<MercadoUiState>(MercadoUiState.Cargando) }
-    var subnets by remember { mutableStateOf(emptyList<SubnetMercado>()) }
-    var alphaEnTao by remember { mutableStateOf(emptyMap<Int, Double>()) }
-    var historicos by remember { mutableStateOf(emptyMap<String, EstadoHistorico>()) }
-    var revision by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(revision) {
-        while (true) {
-            try {
-                estado = MercadoUiState.Exito(mercado.monedas(), ahoraMs())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                estado = (estado as? MercadoUiState.Exito)?.copy(aviso = "Sin conexión con el mercado")
-                    ?: MercadoUiState.Error("No se han podido cargar los precios")
-            }
-            delay(60_000)
-        }
-    }
-    LaunchedEffect(revision) {
-        while (true) {
-            runCatching { mercado.subnets() }.onSuccess { if (it.isNotEmpty()) subnets = it }
-            delay(if (subnets.isEmpty()) 30_000L else 180_000L)
-        }
-    }
-    // Subnets en staking que CoinGecko no cotiza: su precio en TAO se lee del nodo de Bittensor
-    val sinCotizar = stakings.filter { it.tipo == TipoStaking.SUBNET }.mapNotNull { it.netuid }.toSet() -
-        subnets.map { it.netuid }.toSet()
-    LaunchedEffect(sinCotizar, revision) {
-        sinCotizar.forEach { netuid -> mercado.alphaEnTao(netuid)?.let { alphaEnTao = alphaEnTao + (netuid to it) } }
-    }
-
-    val monedas = (estado as? MercadoUiState.Exito)?.monedas.orEmpty()
-    val preciosEarn = remember(monedas, subnets, alphaEnTao) { PreciosEarn(monedas, subnets, alphaEnTao) }
-    val recarga = RecargaMercado(
-        revision = revision,
-        avisoVisible = estado is MercadoUiState.Error || (estado as? MercadoUiState.Exito)?.aviso != null,
-        reintentar = { revision++ }
+private fun PantallaCartera(
+    datos: DatosMonera,
+    onBuscar: () -> Unit,
+    onCripto: (Criptomoneda) -> Unit,
+    iconoPerfil: @Composable () -> Unit
+) {
+    val operaciones = datos.operaciones
+    val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
+    InicioScreen(
+        operaciones = operaciones.orEmpty(),
+        estadoMercado = datos.estado,
+        iconoPerfil = iconoPerfil,
+        onBuscarClick = onBuscar,
+        onNuevaOperacionClick = {},
+        onCriptoClick = onCripto,
+        stakings = datos.stakings,
+        preciosEarn = preciosEarn,
+        historicos = datos.historicos,
+        onCargarHistoricos = datos::cargarHistoricos,
+        cargaOperaciones = if (operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA
     )
-
-    Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-        CompositionLocalProvider(LocalRecarga provides recarga) {
-            InicioScreen(
-                operaciones = operaciones.orEmpty(),
-                estadoMercado = estado,
-                iconoPerfil = iconoPerfil,
-                onBuscarClick = {},
-                onNuevaOperacionClick = {},
-                onCriptoClick = {},
-                stakings = stakings,
-                preciosEarn = preciosEarn,
-                historicos = historicos,
-                onCargarHistoricos = { ids, dias ->
-                    val claves = ids.associateWith { claveHistorico(it, dias) }
-                    historicos = historicos + claves.values
-                        .filter { historicos[it] !is EstadoHistorico.Listo }.associateWith { EstadoHistorico.Cargando }
-                    for ((id, clave) in claves) {
-                        val nuevo = try {
-                            EstadoHistorico.Listo(mercado.grafica(id, dias))
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            EstadoHistorico.Error
-                        }
-                        historicos = historicos + (clave to nuevo)
-                    }
-                },
-                cargaOperaciones = if (operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA
-            )
-        }
-    }
 }
 
 /** La valoración común (B3) sin Earn, con precios por id de CoinGecko; la usan las pruebas. */
