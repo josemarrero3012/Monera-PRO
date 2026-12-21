@@ -152,7 +152,5 @@ fun revisar(
     return Revision.Lista(BorradorOperacion(operacion, avisos))
 }
 
-private const val DIA_MS = 24L * 60 * 60 * 1000
-
 /** true si [fecha] cae antes del día de hoy (hoy empieza un día antes de [finDeHoy]). */
 private fun esDiaAnterior(fecha: Long, finDeHoy: Long) = fecha <= finDeHoy - DIA_MS

@@ -219,3 +219,16 @@ private fun diasDesdeCivil(ano: Long, mes: Int, dia: Int): Long {
     val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
     return era * 146_097 + doe - 719_468
 }
+
+/** Día UTC de un instante en formato ISO («2026-12-21»), para las APIs de tipos de cambio. */
+fun fechaIsoUtc(instante: Long): String {
+    val (a, m, d) = civilDesdeDias(instante.floorDiv(86_400_000L))
+    return "$a-${m.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}"
+}
+
+/** «2026-12-21» → días desde 1970 (UTC), o null si no es una fecha ISO. */
+fun diaDesdeIsoUtc(fecha: String): Long? {
+    val partes = fecha.split("-").mapNotNull { it.toIntOrNull() }
+    if (partes.size != 3) return null
+    return diasDesdeCivil(partes[0].toLong(), partes[1], partes[2])
+}

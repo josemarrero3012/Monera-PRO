@@ -24,4 +24,11 @@ class CalendarioTest {
     fun periodo_de_cinco_anos() {
         assertEquals(1640091900000, PeriodoGrafica.CINCO_ANOS.inicio(1797858300000))
     }
+
+    @Test
+    fun fechas_iso_utc() {
+        assertEquals("2026-12-21", fechaIsoUtc(1797858300000))
+        assertEquals(1797858300000 / 86_400_000, diaDesdeIsoUtc("2026-12-21"))
+        assertEquals("1967-03-01", fechaIsoUtc(-89596800000))
+    }
 }
