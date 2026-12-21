@@ -121,9 +121,6 @@ fun AjustesScreen(
     }
 }
 
-internal fun fechaMercado(fecha: Long): String =
-    java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(fecha))
-
 @Composable
 private fun ResumenIA(activada: Boolean, onCambio: (Boolean) -> Unit) {
     Text("Resumen semanal", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,

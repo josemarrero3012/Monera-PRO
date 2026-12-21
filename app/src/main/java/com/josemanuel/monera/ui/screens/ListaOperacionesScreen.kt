@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.color
 import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.sumaDecimal
 import androidx.compose.foundation.background
@@ -559,9 +560,6 @@ fun textoPrecioSaldo(operacion: OperacionEntity): String = when {
     operacion.precioMedioConocido -> "media ${formatearEuros(operacion.precioUnidad)}"
     else -> "a ${formatearEuros(operacion.precioUnidad)} al registrar"
 }
-
-fun buscarCripto(nombreGuardado: String): Criptomoneda? =
-    Criptomoneda.desdeNombreGuardado(nombreGuardado)
 
 fun formatearFecha(fecha: Long): String {
     val formato = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())

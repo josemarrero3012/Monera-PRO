@@ -16,3 +16,8 @@ actual fun formatearUnidades(cantidad: Double): String =
 
 actual fun formatearNumero(valor: Double, decimales: Int, miles: Boolean): String =
     String.format(ES, if (miles) "%,.${decimales}f" else "%.${decimales}f", valor)
+
+actual fun ahoraMs(): Long = System.currentTimeMillis()
+
+actual fun formatearFechaPatron(instante: Long, patron: String): String =
+    java.text.SimpleDateFormat(patron, ES).format(java.util.Date(instante))

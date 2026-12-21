@@ -18,12 +18,7 @@ enum class PeriodoGrafica(val etiqueta: String, val dias: Int) {
     ANO("1 año", 365),
     CINCO_ANOS("5 años", 1827);
 
-    fun inicio(hasta: Long): Long = if (this == CINCO_ANOS) {
-        java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC")).apply {
-            timeInMillis = hasta
-            add(java.util.Calendar.YEAR, -5)
-        }.timeInMillis
-    } else hasta - duracion
+    fun inicio(hasta: Long): Long = if (this == CINCO_ANOS) restarAnosUtc(hasta, 5) else hasta - duracion
 
     val duracion: Long get() = dias * DIA_MS
 
@@ -117,9 +112,9 @@ fun evolucionPatrimonio(
         val cripto = Criptomoneda.desdeNombreGuardado(ops.first().nombreCriptomoneda)
         val ordenadas = ops.sortedWith(ORDEN_CRONOLOGICO)
         var indice = 0
-        var saldo = java.math.BigDecimal.ZERO
+        var saldo = DECIMAL_CERO
         // Los instantes son crecientes. Cada operación se incorpora al saldo una sola vez.
-        val saldoEn: (Long) -> java.math.BigDecimal = { t ->
+        val saldoEn: (Long) -> Decimal = { t ->
             while (indice < ordenadas.size && ordenadas[indice].fecha <= t) {
                 val op = ordenadas[indice++]
                 saldo += (if (op.esVenta) -op.totalUnidades else op.totalUnidades).decimal()
@@ -135,12 +130,12 @@ fun evolucionPatrimonio(
         var cartera = (valorExtra(instante, actualAlFinal) ?: return emptyList()).decimal()
         for ((cripto, moneda, saldoEn) in porCripto) {
             val unidades = saldoEn(instante)
-            if (unidades.signum() <= 0) continue
+            if (unidades.signo() <= 0) continue
             val precio = if (actualAlFinal) moneda?.precioActual else cripto?.let { precioEn(it.idCoinGecko, instante) }
             if (precio == null || precio <= 0 || !precio.isFinite()) return emptyList()
             cartera += unidades * precio.decimal()
         }
-        PuntoEvolucion(instante, cartera.toDouble())
+        PuntoEvolucion(instante, cartera.doble())
     }
 }
 
@@ -178,3 +173,49 @@ fun flujosDeCaja(
 /** Inicio real de un periodo: no antes de la primera operación (ni de la primera fecha con datos). */
 fun inicioPeriodo(periodo: PeriodoGrafica, ahora: Long, primera: Long?, primerDato: Long? = null): Long =
     max(max(periodo.inicio(ahora), primera ?: ahora), primerDato ?: Long.MIN_VALUE).let { min(it, ahora) }
+
+/**
+ * El mismo instante [anos] años antes en el calendario UTC, como GregorianCalendar.add(YEAR, -n):
+ * el 29 de febrero pasa al 28 si el año de destino no es bisiesto.
+ */
+internal fun restarAnosUtc(instante: Long, anos: Int): Long {
+    val diaMs = 86_400_000L
+    val dias = instante.floorDiv(diaMs)
+    val resto = instante - dias * diaMs
+    val (a, m, d) = civilDesdeDias(dias)
+    val anoDestino = a - anos
+    val dia = minOf(d, diasDelMes(anoDestino, m))
+    return diasDesdeCivil(anoDestino, m, dia) * diaMs + resto
+}
+
+private fun esBisiesto(a: Long) = (a % 4 == 0L && a % 100 != 0L) || a % 400 == 0L
+
+private fun diasDelMes(a: Long, m: Int) = when (m) {
+    2 -> if (esBisiesto(a)) 29 else 28
+    4, 6, 9, 11 -> 30
+    else -> 31
+}
+
+/** Días desde 1970-01-01 → (año, mes, día). Algoritmo de H. Hinnant. */
+private fun civilDesdeDias(diasEpoch: Long): Triple<Long, Int, Int> {
+    val z = diasEpoch + 719_468
+    val era = (if (z >= 0) z else z - 146_096) / 146_097
+    val doe = z - era * 146_097
+    val yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365
+    val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    val mp = (5 * doy + 2) / 153
+    val d = (doy - (153 * mp + 2) / 5 + 1).toInt()
+    val m = (if (mp < 10) mp + 3 else mp - 9).toInt()
+    return Triple(yoe + era * 400 + if (m <= 2) 1 else 0, m, d)
+}
+
+/** (año, mes, día) → días desde 1970-01-01. */
+private fun diasDesdeCivil(ano: Long, mes: Int, dia: Int): Long {
+    val y = if (mes <= 2) ano - 1 else ano
+    val era = (if (y >= 0) y else y - 399) / 400
+    val yoe = y - era * 400
+    val mp = if (mes > 2) mes - 3 else mes + 9
+    val doy = (153 * mp + 2) / 5 + dia - 1
+    val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+    return era * 146_097 + doe - 719_468
+}

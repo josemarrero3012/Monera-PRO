@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.color
 import com.josemanuel.monera.ui.components.BotonPrincipal
 
 import androidx.compose.foundation.BorderStroke

@@ -1,6 +1,10 @@
 package com.josemanuel.monera.ui.screens
 
+import platform.Foundation.NSDate
+import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDecimalNumber
+import platform.Foundation.dateWithTimeIntervalSince1970
+import platform.Foundation.timeIntervalSince1970
 import platform.Foundation.NSLocale
 import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
@@ -39,3 +43,10 @@ actual fun formatearUnidades(cantidad: Double): String =
 
 actual fun formatearNumero(valor: Double, decimales: Int, miles: Boolean): String =
     formateador(decimales, decimales, redondeoBancario = false, miles = miles).stringFromNumber(decimal(valor)) ?: valor.toString()
+
+actual fun ahoraMs(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
+
+actual fun formatearFechaPatron(instante: Long, patron: String): String = NSDateFormatter().apply {
+    locale = NSLocale(localeIdentifier = "es_ES")
+    dateFormat = patron
+}.stringFromDate(NSDate.dateWithTimeIntervalSince1970(instante / 1000.0))

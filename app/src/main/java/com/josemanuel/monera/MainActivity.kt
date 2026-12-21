@@ -98,6 +98,7 @@ import com.josemanuel.monera.ui.screens.DetalleOperacionScreen
 import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
 import com.josemanuel.monera.ui.screens.IniciarSesionScreen
 import com.josemanuel.monera.ui.screens.InicioScreen
+import com.josemanuel.monera.ui.screens.IconoPerfil
 import com.josemanuel.monera.ui.screens.PantallaPrincipal
 import com.josemanuel.monera.ui.screens.PerfilScreen
 import com.josemanuel.monera.ui.screens.RegistroScreen
@@ -414,11 +415,15 @@ fun MoneraApp(
 
                 composable(Ruta.InicioScreen.path) {
                     InicioScreen(
-                        avatar = estadoPerfil.avatar(),
-                        iniciales = estadoPerfil.iniciales(),
+                        iconoPerfil = {
+                            IconoPerfil(
+                                avatar = estadoPerfil.avatar(),
+                                iniciales = estadoPerfil.iniciales(),
+                                onClick = { navController.navigate(Ruta.PerfilScreen.path) }
+                            )
+                        },
                         operaciones = listaOperaciones,
                         estadoMercado = estadoMercado,
-                        onPerfilClick = { navController.navigate(Ruta.PerfilScreen.path) },
                         onBuscarClick = { navController.navigate(Ruta.BuscarCriptoScreen.path) },
                         onNuevaOperacionClick = {
                             navController.navigate(Ruta.FormularioNuevaOperacionScreen.crearRuta())
