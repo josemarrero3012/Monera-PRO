@@ -52,7 +52,6 @@ import com.josemanuel.monera.ui.components.porcentajeConSigno
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.viewmodel.MercadoUiState
-import java.util.Locale
 
 private val FILTROS = listOf("Todas", "Siguiendo", "En cartera")
 
@@ -256,5 +255,5 @@ fun formatearPrecio(precio: Double): String {
         precio >= 0.01 -> 4
         else -> 8
     }
-    return String.format(Locale.forLanguageTag("es-ES"), "%,.${decimales}f €", java.math.BigDecimal.valueOf(precio).setScale(decimales, java.math.RoundingMode.HALF_EVEN))
+    return formatearNumero(precio, decimales) + " €"
 }
