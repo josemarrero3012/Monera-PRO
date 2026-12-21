@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -50,14 +49,17 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.josemanuel.monera.R
+import com.josemanuel.monera.ui.recursos.Res
+import com.josemanuel.monera.ui.recursos.logo_monera
+import org.jetbrains.compose.resources.painterResource
 import com.josemanuel.monera.viewmodel.CuentaUiState
 
 @Composable
 fun IniciarSesionScreen(
     estado: CuentaUiState,
     onIniciarSesion: (email: String, contrasena: String) -> Unit,
-    onIrARegistro: () -> Unit,
+    /** null si esta app aún no permite crear cuentas (iOS): no se enseña el enlace. */
+    onIrARegistro: (() -> Unit)?,
     onCambioCampo: () -> Unit
 ) {
     var email by rememberSaveable { mutableStateOf("") }
@@ -168,7 +170,7 @@ private fun PlantillaAcceso(
     onBoton: () -> Unit,
     textoCambio: String,
     accionCambio: String,
-    onCambio: () -> Unit,
+    onCambio: (() -> Unit)?,
     campos: @Composable ColumnScope.() -> Unit
 ) {
     Column(
@@ -189,7 +191,7 @@ private fun PlantillaAcceso(
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
         ) {
             Image(
-                painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                painter = painterResource(Res.drawable.logo_monera),
                 contentDescription = "Logo de Monera",
                 modifier = Modifier.requiredSize(132.dp)
             )
@@ -254,8 +256,7 @@ private fun PlantillaAcceso(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (onCambio != null) Row(modifier = Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = textoCambio,
                 style = MaterialTheme.typography.bodyMedium,
