@@ -122,7 +122,7 @@ fun DetalleStakingScreen(
                 } else {
                     Dato("Plataforma", staking.plataforma ?: "Sin indicar")
                 }
-                val hasta = staking.fechaRetiro ?: System.currentTimeMillis()
+                val hasta = staking.fechaRetiro ?: ahoraMs()
                 Dato("Desde", "${formatearDia(staking.fechaInicio)} · ${diasEntre(staking.fechaInicio, hasta)} días")
                 if (staking.salidaCartera > 0) {
                     Dato(
@@ -219,7 +219,7 @@ private fun HojaRetirada(
 ) {
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val alcance = rememberCoroutineScope()
-    var fecha by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
+    var fecha by rememberSaveable { mutableLongStateOf(ahoraMs()) }
     var recibida by rememberSaveable { mutableStateOf("") }
     var devolver by rememberSaveable { mutableStateOf(true) }
     val simboloRecibido = staking.criptoCartera?.simbolo.orEmpty()

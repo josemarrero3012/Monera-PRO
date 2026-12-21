@@ -171,11 +171,6 @@ fun haceCuanto(fecha: Long, ahora: Long = System.currentTimeMillis()): String {
 
 fun nombreMes(fecha: Long): String = SimpleDateFormat("MMMM", es).format(Date(fecha))
 
-fun formatearPorcentaje(valor: Double, conSigno: Boolean = true): String {
-    val texto = String.format(es, "%.1f %%", kotlin.math.abs(valor))
-    return if (!conSigno) texto else (if (valor >= 0) "+" else "−") + texto
-}
-
 /** Nombre del día de la semana de [java.util.Calendar.DAY_OF_WEEK], en minúscula: "lunes". */
 fun nombreDia(dia: Int): String = when (dia) {
     java.util.Calendar.MONDAY -> "lunes"

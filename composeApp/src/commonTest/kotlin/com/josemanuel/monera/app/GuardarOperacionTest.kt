@@ -41,3 +41,18 @@ class GuardarOperacionTest {
         assertEquals(diaLocal(ahora) - 1, diaLocal(ayer))
     }
 }
+
+class GuardarStakingTest {
+    @Test
+    fun el_documento_de_staking_lleva_los_campos_de_android() {
+        val s = com.josemanuel.monera.data.earn.Staking(
+            tipo = com.josemanuel.monera.data.earn.TipoStaking.SUBNET, netuid = 51, nombreSubnet = "lium",
+            cantidad = 12.5, fechaInicio = 1_797_858_300_000, salidaCartera = 2.0, taoAportados = 2.0
+        )
+        val doc = DocumentoStaking.de(s)
+        assertEquals("SUBNET", doc.tipo)
+        assertEquals(51L, doc.netuid)
+        assertNull(doc.cripto)
+        assertNull(doc.fechaRetiro)
+    }
+}

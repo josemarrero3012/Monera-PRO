@@ -86,7 +86,7 @@ fun NuevoStakingScreen(
     var plataforma by rememberSaveable { mutableStateOf("") }
     var taoAportados by rememberSaveable { mutableStateOf("") }
     var sacarDeCartera by rememberSaveable { mutableStateOf(true) }
-    var fecha by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
+    var fecha by rememberSaveable { mutableLongStateOf(ahoraMs()) }
     var netuid by rememberSaveable { mutableStateOf<Int?>(null) }
     var nombreSubnet by rememberSaveable { mutableStateOf<String?>(null) }
     var idSubnet by rememberSaveable { mutableStateOf<String?>(null) }
