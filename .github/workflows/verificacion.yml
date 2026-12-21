@@ -189,3 +189,18 @@ jobs:
 
       - name: Pruebas de reglas
         run: npm test
+
+  web:
+    name: Web · cálculos y coherencia con la app
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Pruebas
+        working-directory: web
+        run: npm test
