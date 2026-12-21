@@ -1,6 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
 import platform.Foundation.NSDate
+import platform.Foundation.NSTimeZone
+import platform.Foundation.localTimeZone
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDecimalNumber
 import platform.Foundation.NSDecimalNumberHandler
@@ -79,4 +81,4 @@ actual fun formatearFechaPatron(instante: Long, patron: String): String = NSDate
 }.stringFromDate(NSDate.dateWithTimeIntervalSince1970(instante / 1000.0))
 
 actual fun desfaseHorarioMs(instante: Long): Long =
-    platform.Foundation.NSTimeZone.localTimeZone.secondsFromGMTForDate(NSDate.dateWithTimeIntervalSince1970(instante / 1000.0)) * 1000L
+    NSTimeZone.localTimeZone.secondsFromGMTForDate(NSDate.dateWithTimeIntervalSince1970(instante / 1000.0)) * 1000L
