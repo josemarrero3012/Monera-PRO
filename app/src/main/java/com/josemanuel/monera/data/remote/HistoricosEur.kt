@@ -15,7 +15,6 @@ internal data class MuestraUsd(val timestamp: Long, val price: Double)
 internal data class ActivoUsd(val prices: List<MuestraUsd>)
 internal data class RespuestaUsd(val coins: Map<String, ActivoUsd>)
 internal data class CambiosDto(val rates: Map<String, Map<String, Double>>)
-internal data class CambioDiario(val dia: Long, val euros: Double)
 
 internal interface HistoricosApi {
     @GET("https://api.frankfurter.dev/v1/{inicio}..?base=USD&symbols=EUR")
@@ -28,28 +27,6 @@ internal interface HistoricosApi {
 private val api by lazy {
     Retrofit.Builder().baseUrl("https://coins.llama.fi/")
         .addConverterFactory(GsonConverterFactory.create()).build().create(HistoricosApi::class.java)
-}
-
-internal class CambioEur(tasas: Array<CambioDiario>) {
-    private val dias = tasas.asList()
-    // El fin de semana se usa la última publicación anterior, nunca un cambio futuro.
-    fun convertir(usd: Double, instante: Long): Double? {
-        val dia = instante / DIA_MS
-        val indice = dias.binarySearchBy(dia) { it.dia }
-        val cambio = dias.getOrNull(if (indice >= 0) indice else -indice - 2) ?: return null
-        if (dia - cambio.dia > 7 || !usd.isFinite() || usd <= 0) return null
-        return usd * cambio.euros
-    }
-
-    // CoinGecko devuelve la sparkline en USD incluso con vs_currency=eur.
-    // Se conserva la separación entre muestras y el precio actual en EUR se trata por separado.
-    fun semana(usd: List<Double>, fecha: Long): List<Double> {
-        if (usd.size < 2) return emptyList()
-        return usd.mapIndexed { i, precio ->
-            convertir(precio, fecha - (usd.lastIndex - i) * 7 * DIA_MS / usd.lastIndex)
-                ?: return emptyList()
-        }
-    }
 }
 
 internal suspend fun CacheMercado.cambioEur(largo: Boolean = false): CambioEur {

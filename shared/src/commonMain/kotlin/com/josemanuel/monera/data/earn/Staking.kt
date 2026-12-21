@@ -56,3 +56,13 @@ data class Staking(
         get() = if (tipo == TipoStaking.SUBNET) "${nombreSubnet ?: "Subnet $netuid"} · $simbolo"
         else criptomoneda?.nombre ?: cripto.orEmpty()
 }
+
+/** Token alpha de una subnet de Bittensor con su precio de mercado en euros. */
+data class SubnetMercado(
+    val netuid: Int,
+    val idCoinGecko: String,
+    val nombre: String,
+    val precio: Double,
+    /** Precios horarios de los últimos 7 días, del más antiguo al más reciente. */
+    val evolucion7d: List<Double> = emptyList()
+)

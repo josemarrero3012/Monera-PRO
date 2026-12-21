@@ -4,6 +4,9 @@ import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.sumaDecimal
 import com.josemanuel.monera.data.decimal
 import com.josemanuel.monera.data.entre
+import com.josemanuel.monera.data.doble
+import com.josemanuel.monera.data.minus
+import com.josemanuel.monera.data.times
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.SIETE_DIAS_MS
@@ -128,7 +131,7 @@ fun flujosStaking(
                 s.salidaCartera <= 0 -> s.cantidad
                 principal == null || principal <= s.salidaCartera -> 0.0
                 else -> (s.cantidad.decimal() * (principal.decimal() - s.salidaCartera.decimal()))
-                    .entre(principal.decimal()).toDouble()
+                    .entre(principal.decimal()).doble()
             }
             if (externo > 0) precioStakingEn(s, precios, s.fechaInicio, actualizado, precioEn)?.let {
                 add(s.fechaInicio to MotorFinanciero.producto(externo, it))

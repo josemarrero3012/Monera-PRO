@@ -59,11 +59,9 @@ import com.josemanuel.monera.data.valorarCartera
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.ultimasHoras
-import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.BotonIcono
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
-import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.ui.components.Divisor
 import com.josemanuel.monera.ui.components.EnlaceAccion
 import com.josemanuel.monera.ui.components.FilaActivo
@@ -98,9 +96,6 @@ import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.data.EstadoCarga
 import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.MercadoUiState
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Cartera: patrimonio total (con Earn) y su evolución por periodos, acceso a Earn y los activos.
@@ -110,9 +105,8 @@ import java.util.Locale
 fun InicioScreen(
     operaciones: List<OperacionEntity>,
     estadoMercado: MercadoUiState,
-    avatar: Avatar,
-    iniciales: String,
-    onPerfilClick: () -> Unit,
+    /** Avatar del perfil arriba a la derecha (cada app pone el suyo: en Android abre el perfil). */
+    iconoPerfil: @Composable () -> Unit,
     onBuscarClick: () -> Unit,
     onNuevaOperacionClick: () -> Unit,
     onCriptoClick: (Criptomoneda) -> Unit,
@@ -134,7 +128,7 @@ fun InicioScreen(
 ) {
     val exito = estadoMercado as? MercadoUiState.Exito
     val monedas = exito?.monedas.orEmpty()
-    val actualizado = exito?.actualizado ?: System.currentTimeMillis()
+    val actualizado = exito?.actualizado ?: ahoraMs()
     val ocultos = LocalImportesOcultos.current
 
     // Lo que está en staking sale de la cartera (si el usuario lo marcó) y se suma aparte, como Earn
@@ -157,7 +151,7 @@ fun InicioScreen(
     val grafica = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo, exito?.aviso) {
         when (estadoMercado) {
             is MercadoUiState.Exito -> calcularGraficaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo,
-                ahora = if (estadoMercado.aviso == null) System.currentTimeMillis() else actualizado)
+                ahora = if (estadoMercado.aviso == null) ahoraMs() else actualizado)
             is MercadoUiState.Cargando -> GraficaCartera(emptyList(), null, EstadoGrafica.CARGANDO, false)
             is MercadoUiState.Error -> GraficaCartera(emptyList(), null, EstadoGrafica.SIN_DATOS, false)
         }
@@ -168,7 +162,7 @@ fun InicioScreen(
         CabeceraPantalla(titulo = "Cartera", onVolver = null, grande = true) {
             BotonIcono(IconosMonera.Historial, "Mis operaciones", onHistorialClick)
             if (onAlertasClick != null) CampanaAlertas(alertasActivas, onAlertasClick)
-            IconoPerfil(avatar = avatar, iniciales = iniciales, onClick = onPerfilClick)
+            iconoPerfil()
         }
 
         LazyColumn(
@@ -274,19 +268,6 @@ private fun CampanaAlertas(activas: Int, onClick: () -> Unit) {
             Icon(IconosMonera.Campana, contentDescription = null, modifier = Modifier.size(22.dp))
         }
     }
-}
-
-/** Icono de perfil de la esquina superior derecha: abre el perfil y, desde ahí, los ajustes. */
-@Composable
-fun IconoPerfil(avatar: Avatar, iniciales: String, onClick: () -> Unit) {
-    CirculoAvatar(
-        avatar = avatar,
-        iniciales = iniciales,
-        tamano = Medidas.avatarCabecera,
-        modifier = Modifier
-            .clip(CircleShape)
-            .clickable(onClickLabel = "Perfil y ajustes", onClick = onClick)
-    )
 }
 
 /** Tarjeta Aurora con el patrimonio, su variación en el periodo, la gráfica y el selector de periodos. */
@@ -556,7 +537,7 @@ private fun FilaPosicion(
         subtitulo = if (ocultos) "$OCULTO $simbolo" else "${formatearUnidades(posicion.unidades)} $simbolo",
         valor = if (cargando) "—" else privado(formatearEuros(posicion.valor)),
         detalle = when {
-            verPeso -> peso?.let { String.format(Locale.forLanguageTag("es-ES"), "%.1f %%", it) }
+            verPeso -> peso?.let { formatearNumero(it, 1, miles = false) + " %" }
             else -> cambio24h?.let { porcentajeConSigno(it) }
         },
         colorDetalle = if (!verPeso && cambio24h != null) colorCambio(cambio24h) else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -567,7 +548,7 @@ private fun FilaPosicion(
 }
 
 /** La gráfica de la tarjeta ocupa también su relleno lateral, de borde a borde. */
-internal fun Modifier.layoutSangria(sangria: androidx.compose.ui.unit.Dp): Modifier = this.then(
+fun Modifier.layoutSangria(sangria: androidx.compose.ui.unit.Dp): Modifier = this.then(
     Modifier.layout { medible, restricciones ->
         val extra = sangria.roundToPx() * 2
         val colocable = medible.measure(restricciones.copy(maxWidth = restricciones.maxWidth + extra, minWidth = restricciones.minWidth + extra))
@@ -575,15 +556,14 @@ internal fun Modifier.layoutSangria(sangria: androidx.compose.ui.unit.Dp): Modif
     }
 )
 
-private val ES = Locale.forLanguageTag("es-ES")
 
-fun formatearHora(instante: Long): String = SimpleDateFormat("HH:mm", ES).format(Date(instante))
+fun formatearHora(instante: Long): String = formatearFechaPatron(instante, "HH:mm")
 
-fun formatearDiaMes(instante: Long): String = SimpleDateFormat("d MMM", ES).format(Date(instante))
+fun formatearDiaMes(instante: Long): String = formatearFechaPatron(instante, "d MMM")
 
 /** Fecha de un punto de la gráfica: la hora en 24 h, el día y la hora en 7 días y el día en periodos largos. */
 fun formatearInstante(instante: Long, periodo: PeriodoGrafica): String = when (periodo) {
-    PeriodoGrafica.DIA -> SimpleDateFormat("HH:mm", ES).format(Date(instante))
-    PeriodoGrafica.SEMANA -> SimpleDateFormat("d MMM, HH:mm", ES).format(Date(instante))
-    else -> SimpleDateFormat("d MMM yyyy", ES).format(Date(instante))
+    PeriodoGrafica.DIA -> formatearFechaPatron(instante, "HH:mm")
+    PeriodoGrafica.SEMANA -> formatearFechaPatron(instante, "d MMM, HH:mm")
+    else -> formatearFechaPatron(instante, "d MMM yyyy")
 }

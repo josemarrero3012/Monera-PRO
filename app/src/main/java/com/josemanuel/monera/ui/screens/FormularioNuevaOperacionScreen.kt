@@ -966,5 +966,3 @@ private fun formatearUnidadesEditable(valor: Double): String =
 /** Número con coma decimal y sin separador de miles, para poder editarlo. */
 internal fun formatearDecimalEditable(valor: Double): String = formatearUnidadesEditable(valor)
 
-@Composable
-fun LogoCripto(cripto: Criptomoneda, tamano: Dp = 32.dp) = LogoCripto(cripto.ficha, tamano)

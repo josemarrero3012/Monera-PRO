@@ -81,9 +81,7 @@ fun posicionesParaServidor(posiciones: List<Posicion>, stakings: List<Staking>):
     stakings.filter { it.activo }.forEach { s ->
         val id = when {
             s.tipo == TipoStaking.NORMAL -> s.criptomoneda?.idCoinGecko ?: "$SIN_COTIZACION${s.cripto.orEmpty().lowercase()}"
-            s.idCoinGecko != null -> s.idCoinGecko
-            s.netuid != null -> "subnet-${s.netuid}"
-            else -> "${SIN_COTIZACION}staking-${s.id}"
+            else -> s.idCoinGecko ?: s.netuid?.let { "subnet-$it" } ?: "${SIN_COTIZACION}staking-${s.id}"
         }
         sumar(id, s.cantidad)
     }

@@ -70,7 +70,7 @@ fun calcularGraficaCartera(
     actualizado: Long,
     historicos: Map<String, EstadoHistorico>,
     periodo: PeriodoGrafica,
-    ahora: Long = System.currentTimeMillis()
+    ahora: Long
 ): GraficaCartera {
     val primera = primeraFecha(operaciones, stakings.map { it.fechaInicio })
         ?: return GraficaCartera(emptyList(), null, EstadoGrafica.SIN_DATOS, false)
@@ -99,12 +99,6 @@ fun calcularGraficaCartera(
 }
 
 /* ───────────────────────── Semana (Resumen semanal) ───────────────────────── */
-
-/** Lunes a las 00:00 (hora local) de la semana [semana] (la numeración de semanaDe). */
-fun inicioSemana(semana: Long, zona: java.util.TimeZone = java.util.TimeZone.getDefault()): Long {
-    val local = semana * 7 * com.josemanuel.monera.data.DIA_MS - 3 * com.josemanuel.monera.data.DIA_MS
-    return local - zona.getOffset(local)
-}
 
 /** Histórico de precios que cubre un instante: el de 7 días si basta, si no el de 1 mes o el de 1 año. */
 fun periodoQueCubre(desde: Long, actualizado: Long): PeriodoGrafica = when {

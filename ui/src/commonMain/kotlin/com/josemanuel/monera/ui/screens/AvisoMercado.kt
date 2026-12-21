@@ -12,11 +12,11 @@ import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.claveHistorico
 import com.josemanuel.monera.data.PeriodoGrafica
 
-internal data class RecargaMercado(val revision: Int, val avisoVisible: Boolean, val reintentar: () -> Unit)
-internal val LocalRecarga = compositionLocalOf { RecargaMercado(0, false) {} }
+data class RecargaMercado(val revision: Int, val avisoVisible: Boolean, val reintentar: () -> Unit)
+val LocalRecarga = compositionLocalOf { RecargaMercado(0, false) {} }
 
 @Composable
-internal fun AvisoMercado(texto: String, onReintentar: (() -> Unit)?) {
+fun AvisoMercado(texto: String, onReintentar: (() -> Unit)?) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         shape = RoundedCornerShape(16.dp),
@@ -37,7 +37,7 @@ internal fun AvisoMercado(texto: String, onReintentar: (() -> Unit)?) {
 }
 
 @Composable
-internal fun AvisoHistorico(ids: Collection<String>, periodo: PeriodoGrafica, historicos: Map<String, EstadoHistorico>) {
+fun AvisoHistorico(ids: Collection<String>, periodo: PeriodoGrafica, historicos: Map<String, EstadoHistorico>) {
     if (!periodo.necesitaHistorico) return
     val recarga = LocalRecarga.current
     val estados = ids.map { historicos[claveHistorico(it, periodo.dias)] }

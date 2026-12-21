@@ -10,16 +10,6 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.POST
 
-/** Token alpha de una subnet de Bittensor con su precio de mercado en euros. */
-data class SubnetMercado(
-    val netuid: Int,
-    val idCoinGecko: String,
-    val nombre: String,
-    val precio: Double,
-    /** Precios horarios de los últimos 7 días, del más antiguo al más reciente. */
-    val evolucion7d: List<Double> = emptyList()
-)
-
 /** Petición JSON-RPC a un nodo de Bittensor. */
 data class PeticionRpc(val method: String, val params: List<Any>, val id: Int = 1, val jsonrpc: String = "2.0")
 
