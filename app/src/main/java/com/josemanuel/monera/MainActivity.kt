@@ -96,6 +96,7 @@ import com.josemanuel.monera.ui.screens.inicioSemana
 import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.ui.screens.DetalleOperacionScreen
 import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
+import com.josemanuel.monera.ui.screens.PermisoAvisos
 import com.josemanuel.monera.ui.screens.IniciarSesionScreen
 import com.josemanuel.monera.ui.screens.InicioScreen
 import com.josemanuel.monera.ui.screens.IconoPerfil
@@ -699,7 +700,8 @@ fun MoneraApp(
                         onEliminar = { alerta ->
                             app.alertas.eliminar(alerta.id)
                             mostrarAviso(Aviso("Alerta borrada", tituloAlerta(alerta)))
-                        }
+                        },
+                        permisoAvisos = { PermisoAvisos() }
                     )
                 }
 

@@ -60,7 +60,11 @@ import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.theme.coloresMonera
-import java.math.BigDecimal
+import com.josemanuel.monera.data.DECIMAL_CERO
+import com.josemanuel.monera.data.Decimal
+import com.josemanuel.monera.data.decimal
+import com.josemanuel.monera.data.doble
+import com.josemanuel.monera.data.redondearArriba
 
 private val NOMBRES_TIPO = listOf(
     TipoAlerta.PRECIO to "Precio",
@@ -275,11 +279,11 @@ private fun SelectorStaking(staking: Staking?, datos: DatosAlertas, onSeleccion:
 /** Nombre corto de un staking para los textos: «lium SN51», «Solana». */
 private fun nombreStaking(s: Staking): String = s.nombre.replace(" · ", " ")
 
-private fun decimal(texto: String): BigDecimal? = leerNumero(texto)?.takeIf { it > 0 }?.let { BigDecimal.valueOf(it) }
+private fun decimal(texto: String): Decimal? = leerNumero(texto)?.takeIf { it > 0 }?.let { it.decimal() }
 
-private fun porcentajeDistancia(umbral: BigDecimal, actual: Double): String =
-    UmbralesAlerta.distancia(umbral, BigDecimal.valueOf(actual))
-        ?.setScale(1, java.math.RoundingMode.HALF_UP)?.let(::formatearPorcentajeAlerta).orEmpty()
+private fun porcentajeDistancia(umbral: Decimal, actual: Double): String =
+    UmbralesAlerta.distancia(umbral, actual.decimal())
+        ?.redondearArriba(1)?.let(::formatearPorcentajeAlerta).orEmpty()
 
 private fun calcularBorrador(
     tipo: TipoAlerta,
@@ -297,7 +301,7 @@ private fun calcularBorrador(
     val base = Alerta(
         tipo = tipo,
         direccion = direccion,
-        umbral = BigDecimal.ZERO,
+        umbral = DECIMAL_CERO,
         moneda = cripto.idCoinGecko,
         nombre = cripto.nombre,
         cripto = cripto.name,
@@ -308,8 +312,8 @@ private fun calcularBorrador(
             val umbral = decimal(precioTexto) ?: return Borrador(null, ayudaPrecioActual(actual), "")
             val ayuda = when {
                 actual == null -> ayudaPrecioActual(null)
-                direccion == DireccionAlerta.ARRIBA && umbral.toDouble() <= actual -> "Ya está por encima: avisará en la próxima revisión"
-                direccion == DireccionAlerta.ABAJO && umbral.toDouble() >= actual -> "Ya está por debajo: avisará en la próxima revisión"
+                direccion == DireccionAlerta.ARRIBA && umbral.doble() <= actual -> "Ya está por encima: avisará en la próxima revisión"
+                direccion == DireccionAlerta.ABAJO && umbral.doble() >= actual -> "Ya está por debajo: avisará en la próxima revisión"
                 else -> "Un ${porcentajeDistancia(umbral, actual)} por ${if (direccion == DireccionAlerta.ARRIBA) "encima" else "debajo"} del precio actual"
             }
             val verbo = if (direccion == DireccionAlerta.ARRIBA) "supere los" else "baje de"
@@ -320,9 +324,9 @@ private fun calcularBorrador(
             when {
                 actual == null -> Borrador(null, ayudaPrecioActual(null), "", "Aún no tenemos el precio de ${cripto.nombre}. Espera un momento.")
                 pct == null -> Borrador(null, "Escribe un porcentaje", "")
-                direccion == DireccionAlerta.ABAJO && pct >= BigDecimal(100) -> Borrador(null, "", "", "Una caída tiene que ser menor del 100 %.")
+                direccion == DireccionAlerta.ABAJO && pct >= 100L.decimal() -> Borrador(null, "", "", "Una caída tiene que ser menor del 100 %.")
                 else -> {
-                    val referencia = BigDecimal.valueOf(actual)
+                    val referencia = actual.decimal()
                     val umbral = UmbralesAlerta.variacion(referencia, pct, direccion)
                     val verbo = if (direccion == DireccionAlerta.ARRIBA) "suba" else "caiga"
                     Borrador(
@@ -336,8 +340,8 @@ private fun calcularBorrador(
         TipoAlerta.PRECIO_MEDIO -> {
             val medio = datos.precioMedio(cripto)
                 ?: return Borrador(null, "", "", "No tienes ${cripto.nombre} en tu cartera o no se conoce tu precio medio.")
-            val umbral = UmbralesAlerta.redondear(BigDecimal.valueOf(medio))
-            val dir = UmbralesAlerta.direccionHacia(umbral, actual?.let { BigDecimal.valueOf(it) })
+            val umbral = UmbralesAlerta.redondear(medio.decimal())
+            val dir = UmbralesAlerta.direccionHacia(umbral, actual?.let { it.decimal() })
             val ahora = actual?.let { " Ahora está a ${formatearPrecio(it)}." }.orEmpty()
             Borrador(
                 base.copy(umbral = umbral, direccion = dir),
@@ -354,7 +358,7 @@ private fun calcularBorrador(
             if (!datos.servidorPuedeValorarla) return Borrador(null, ayuda, "",
                 "Tienes criptomonedas sin cotización, así que no podemos vigilar tu cartera entera. Usa alertas de precio o de staking.")
             val objetivo = decimal(carteraTexto) ?: return Borrador(null, ayuda, "")
-            val dir = UmbralesAlerta.direccionHacia(objetivo, BigDecimal.valueOf(datos.valorCartera))
+            val dir = UmbralesAlerta.direccionHacia(objetivo, datos.valorCartera.decimal())
             val verbo = if (dir == DireccionAlerta.ARRIBA) "alcance los" else "baje de"
             Borrador(
                 Alerta(
@@ -370,11 +374,11 @@ private fun calcularBorrador(
             val valor = datos.precios.valor(staking)
             val ayuda = valor?.let { "Ahora vale ${formatearEuros(it)}" } ?: "Buscando el precio…"
             val objetivo = decimal(stakingTexto) ?: return Borrador(null, ayuda, "")
-            val umbral = UmbralesAlerta.staking(objetivo, BigDecimal.valueOf(staking.cantidad)) ?: return Borrador(null, ayuda, "")
+            val umbral = UmbralesAlerta.staking(objetivo, staking.cantidad.decimal()) ?: return Borrador(null, ayuda, "")
             val subnet = staking.tipo == TipoStaking.SUBNET
             val moneda = if (subnet) staking.idCoinGecko ?: "subnet-${staking.netuid}" else staking.criptomoneda?.idCoinGecko
                 ?: return Borrador(null, ayuda, "", "No sabemos el precio de este staking.")
-            val dir = UmbralesAlerta.direccionHacia(objetivo, valor?.let { BigDecimal.valueOf(it) })
+            val dir = UmbralesAlerta.direccionHacia(objetivo, valor?.let { it.decimal() })
             Borrador(
                 Alerta(
                     tipo = tipo, direccion = dir, umbral = umbral, moneda = moneda, nombre = nombreStaking(staking),

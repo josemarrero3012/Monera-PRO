@@ -1,11 +1,5 @@
 package com.josemanuel.monera.ui.screens
 
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,12 +31,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.alertas.Alerta
 import com.josemanuel.monera.data.alertas.DatosAlertas
@@ -50,6 +42,13 @@ import com.josemanuel.monera.data.alertas.DireccionAlerta
 import com.josemanuel.monera.data.alertas.EstadoAlerta
 import com.josemanuel.monera.data.alertas.TipoAlerta
 import com.josemanuel.monera.data.alertas.UmbralesAlerta
+import com.josemanuel.monera.data.DECIMAL_CERO
+import com.josemanuel.monera.data.Decimal
+import com.josemanuel.monera.data.decimal
+import com.josemanuel.monera.data.decimalesUsados
+import com.josemanuel.monera.data.doble
+import com.josemanuel.monera.data.redondearArriba
+import com.josemanuel.monera.data.textoPlano
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
 import com.josemanuel.monera.ui.components.Divisor
@@ -64,13 +63,7 @@ import com.josemanuel.monera.ui.components.TituloBloque
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.coloresMonera
-import java.math.BigDecimal
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
-private val es = Locale.forLanguageTag("es-ES")
 
 /**
  * Mis alertas: las que vigilan ahora (con su interruptor) y las que ya avisaron.
@@ -83,7 +76,9 @@ fun AlertasScreen(
     onVolver: () -> Unit,
     onNueva: () -> Unit,
     onActivar: (id: String, activa: Boolean) -> Unit,
-    onEliminar: (Alerta) -> Unit
+    onEliminar: (Alerta) -> Unit,
+    /** Lo que pide cada sistema para avisar con la app cerrada (en Android, el permiso de notificaciones). */
+    permisoAvisos: @Composable () -> Unit = {}
 ) {
     val margen = margenPantalla()
     val activas = alertas.filter { it.estado == EstadoAlerta.ACTIVA || it.estado == EstadoAlerta.PAUSADA }
@@ -194,7 +189,7 @@ fun AlertasScreen(
         }
     }
 
-    if (alertas.isNotEmpty()) PermisoAvisos()
+    if (alertas.isNotEmpty()) permisoAvisos()
 }
 
 @Composable
@@ -268,15 +263,15 @@ internal fun LetraLogo(texto: String, tamano: Dp) {
 /* ───────────────────────── Textos ───────────────────────── */
 
 /** Importe de un umbral: «60.000 €» si es redondo; si no, con los decimales de un precio. */
-fun formatearUmbral(valor: BigDecimal): String =
+fun formatearUmbral(valor: Decimal): String =
     when {
-        valor.stripTrailingZeros().scale() <= 0 -> String.format(es, "%,d €", valor.toBigInteger())
-        valor.stripTrailingZeros().scale() <= 2 -> formatearEuros(valor.toDouble())
-        else -> formatearPrecio(valor.toDouble())
+        valor.decimalesUsados() <= 0 -> formatearNumero(valor.doble(), 0) + " €"
+        valor.decimalesUsados() <= 2 -> formatearEuros(valor.doble())
+        else -> formatearPrecio(valor.doble())
     }
 
-fun formatearPorcentajeAlerta(valor: BigDecimal): String =
-    valor.stripTrailingZeros().toPlainString().replace('.', ',') + " %"
+fun formatearPorcentajeAlerta(valor: Decimal): String =
+    valor.textoPlano().replace('.', ',') + " %"
 
 /** «Bitcoin supera 60.000 €», «Ethereum cae un 5 %», «Mi cartera alcanza 20.000 €»… */
 fun tituloAlerta(a: Alerta): String {
@@ -291,7 +286,7 @@ fun tituloAlerta(a: Alerta): String {
 }
 
 /** Línea de debajo: dónde está ahora, cuánto falta o cuándo avisó. */
-fun detalleAlerta(a: Alerta, actual: Double?, ocultos: Boolean = false, ahora: Long = System.currentTimeMillis()): String {
+fun detalleAlerta(a: Alerta, actual: Double?, ocultos: Boolean = false, ahora: Long = ahoraMs()): String {
     a.ultimoAviso?.takeIf { !a.vigilando || a.estado == EstadoAlerta.DISPARADA }?.let { cuando ->
         val avisada = "Avisada ${cuandoFue(cuando, ahora)}"
         return when (a.estado) {
@@ -312,86 +307,22 @@ fun detalleAlerta(a: Alerta, actual: Double?, ocultos: Boolean = false, ahora: L
         TipoAlerta.VARIACION -> "Avisa a ${formatearUmbral(a.umbral)}" + (ahoraTexto?.let { " · ahora $it" } ?: "")
         TipoAlerta.PRECIO_MEDIO -> "Precio medio ${formatearUmbral(a.umbral)}" + (ahoraTexto?.let { " · ahora $it" } ?: "")
         TipoAlerta.STAKING -> if (actual == null) "Esperando el precio…" else {
-            val falta = (a.objetivo ?: BigDecimal.ZERO).toDouble() - actual
+            val falta = (a.objetivo?.doble() ?: 0.0) - actual
             "Ahora ${formatearEuros(actual)}" + if (falta > 0) " · faltan ${formatearEuros(falta)}" else ""
         }
         TipoAlerta.CARTERA -> (ahoraTexto?.let { "Ahora $it · " } ?: "Faltan precios para valorarla · ") + "se revisa cada 15 min"
     }
 }
 
-private fun faltaPorcentaje(umbral: BigDecimal, actual: Double): BigDecimal =
-    (UmbralesAlerta.distancia(umbral, BigDecimal.valueOf(actual)) ?: BigDecimal.ZERO)
-        .setScale(1, java.math.RoundingMode.HALF_UP)
+private fun faltaPorcentaje(umbral: Decimal, actual: Double): Decimal =
+    (UmbralesAlerta.distancia(umbral, actual.decimal()) ?: DECIMAL_CERO).redondearArriba(1)
 
 /** «hoy a las 18:42», «ayer a las 18:42» o «el 12 dic». */
 private fun cuandoFue(instante: Long, ahora: Long): String {
-    val dia = Calendar.getInstance().apply { timeInMillis = instante }
-    val hoy = Calendar.getInstance().apply { timeInMillis = ahora }
-    val hora = SimpleDateFormat("HH:mm", es).format(Date(instante))
-    val mismoAno = dia.get(Calendar.YEAR) == hoy.get(Calendar.YEAR)
-    val dias = hoy.get(Calendar.DAY_OF_YEAR) - dia.get(Calendar.DAY_OF_YEAR)
-    return when {
-        mismoAno && dias == 0 -> "hoy a las $hora"
-        mismoAno && dias == 1 -> "ayer a las $hora"
-        else -> "el " + SimpleDateFormat("d MMM", es).format(Date(instante)).replace(".", "")
-    }
-}
-
-/* ───────────────────────── Permiso de notificaciones ───────────────────────── */
-
-private const val PREFS_AVISOS = "avisos"
-private const val CLAVE_PREGUNTADO = "permisoPreguntado"
-
-fun necesitaPermisoAvisos(context: Context): Boolean =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-
-/**
- * Antes del permiso de Android (13 o superior), una hoja explica para qué es. Sale una vez: si dices «Ahora no»,
- * no vuelve a salir sola.
- */
-@Composable
-private fun PermisoAvisos() {
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences(PREFS_AVISOS, Context.MODE_PRIVATE) }
-    var visible by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        visible = necesitaPermisoAvisos(context) && !prefs.getBoolean(CLAVE_PREGUNTADO, false)
-    }
-    val lanzador = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { visible = false }
-    if (!visible) return
-    val cerrar = {
-        prefs.edit().putBoolean(CLAVE_PREGUNTADO, true).apply()
-        visible = false
-    }
-    HojaInferior(titulo = "Activa los avisos", onCerrar = cerrar) {
-        Row(verticalAlignment = Alignment.Top) {
-            Icon(
-                IconosMonera.Campana,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(end = 12.dp, top = 2.dp).size(24.dp)
-            )
-            Text(
-                text = "Para avisarte con la app cerrada, Monera necesita permiso para mostrar notificaciones. " +
-                    "Solo te escribiremos por las alertas que crees.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-        Spacer(modifier = Modifier.height(20.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BotonPrincipal(texto = "Ahora no", icono = null, secundario = true, onClick = cerrar, modifier = Modifier.weight(1f))
-            BotonPrincipal(
-                texto = "Permitir",
-                icono = null,
-                onClick = {
-                    prefs.edit().putBoolean(CLAVE_PREGUNTADO, true).apply()
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        lanzador.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else visible = false
-                },
-                modifier = Modifier.weight(1f)
-            )
-        }
+    val hora = formatearFechaPatron(instante, "HH:mm")
+    return when (diaLocal(ahora) - diaLocal(instante)) {
+        0L -> "hoy a las $hora"
+        1L -> "ayer a las $hora"
+        else -> "el " + formatearFechaPatron(instante, "d MMM").replace(".", "")
     }
 }

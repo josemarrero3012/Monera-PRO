@@ -1,8 +1,18 @@
 package com.josemanuel.monera.data.alertas
 
-import java.math.BigDecimal
-import java.math.MathContext
-import java.math.RoundingMode
+import com.josemanuel.monera.data.Decimal
+import com.josemanuel.monera.data.absoluto
+import com.josemanuel.monera.data.cifrasSignificativas
+import com.josemanuel.monera.data.decimal
+import com.josemanuel.monera.data.decimalDeTexto
+import com.josemanuel.monera.data.doble
+import com.josemanuel.monera.data.entre
+import com.josemanuel.monera.data.minus
+import com.josemanuel.monera.data.plus
+import com.josemanuel.monera.data.redondearArriba
+import com.josemanuel.monera.data.signo
+import com.josemanuel.monera.data.textoExacto
+import com.josemanuel.monera.data.times
 
 /** Qué vigila una alerta. El backend (Cloud Functions en Python) las revisa cada 5 minutos. */
 enum class TipoAlerta { PRECIO, VARIACION, PRECIO_MEDIO, CARTERA, STAKING }
@@ -28,7 +38,7 @@ data class Alerta(
     val tipo: TipoAlerta,
     val direccion: DireccionAlerta,
     /** Umbral exacto en euros (precio de una unidad, o valor total en las de cartera). */
-    val umbral: BigDecimal,
+    val umbral: Decimal,
     val estado: EstadoAlerta = EstadoAlerta.ACTIVA,
     /** Id de CoinGecko de la moneda vigilada («bitcoin», «celium»…). null en las de cartera. */
     val moneda: String? = null,
@@ -39,12 +49,12 @@ data class Alerta(
     /** true: avisa una vez y queda en pausa. false: avisa cada vez que cruce (con un margen del 1 %). */
     val unaVez: Boolean = true,
     /** Alertas de subida o caída: el porcentaje y el precio desde el que se cuenta. */
-    val porcentaje: BigDecimal? = null,
-    val precioReferencia: BigDecimal? = null,
+    val porcentaje: Decimal? = null,
+    val precioReferencia: Decimal? = null,
     /** Alertas de staking y cartera: el valor total que quieres alcanzar, en euros. */
-    val objetivo: BigDecimal? = null,
+    val objetivo: Decimal? = null,
     /** Alertas de cartera: unidades de cada moneda (id de CoinGecko), con lo que está en Earn. */
-    val posiciones: Map<String, BigDecimal> = emptyMap(),
+    val posiciones: Map<String, Decimal> = emptyMap(),
     /** Alertas de staking: la posición vigilada y, si es una subnet, su número (respaldo de precio). */
     val stakingId: String? = null,
     val netuid: Int? = null,
@@ -54,25 +64,25 @@ data class Alerta(
     val vigilando: Boolean get() = estado == EstadoAlerta.ACTIVA || estado == EstadoAlerta.DISPARADA
 
     /** Precio al que una alerta repetible que ya avisó se vuelve a armar (1 % más atrás del umbral). */
-    val precioRearme: BigDecimal
-        get() = if (direccion == DireccionAlerta.ARRIBA) umbral * BigDecimal("0.99") else umbral * BigDecimal("1.01")
+    val precioRearme: Decimal
+        get() = if (direccion == DireccionAlerta.ARRIBA) umbral * decimalDeTexto("0.99")!! else umbral * decimalDeTexto("1.01")!!
 
     /** Campos tal como se guardan en Firestore. Los importes van como texto exacto y umbralNum como número para consultar. */
     fun aMapa(): Map<String, Any?> = buildMap {
         put("tipo", tipo.name)
         put("direccion", direccion.name)
-        put("umbral", umbral.toPlainString())
-        put("umbralNum", umbral.toDouble())
+        put("umbral", umbral.textoExacto())
+        put("umbralNum", umbral.doble())
         put("estado", estado.name)
         put("unaVez", unaVez)
         put("nombre", nombre)
         put("creada", creada)
         moneda?.let { put("moneda", it) }
         cripto?.let { put("cripto", it) }
-        porcentaje?.let { put("porcentaje", it.toPlainString()) }
-        precioReferencia?.let { put("precioReferencia", it.toPlainString()) }
-        objetivo?.let { put("objetivo", it.toPlainString()) }
-        if (posiciones.isNotEmpty()) put("posiciones", posiciones.mapValues { it.value.toPlainString() })
+        porcentaje?.let { put("porcentaje", it.textoExacto()) }
+        precioReferencia?.let { put("precioReferencia", it.textoExacto()) }
+        objetivo?.let { put("objetivo", it.textoExacto()) }
+        if (posiciones.isNotEmpty()) put("posiciones", posiciones.mapValues { it.value.textoExacto() })
         stakingId?.let { put("stakingId", it) }
         netuid?.let { put("netuid", it.toLong()) }
     }
@@ -107,9 +117,11 @@ data class Alerta(
         private inline fun <reified T : Enum<T>> enumOrNull(valor: Any?): T? =
             (valor as? String)?.let { texto -> enumValues<T>().firstOrNull { it.name == texto } }
 
-        private fun decimalOrNull(valor: Any?): BigDecimal? = when (valor) {
-            is String -> valor.toBigDecimalOrNull()
-            is Number -> BigDecimal(valor.toString())
+        private fun decimalOrNull(valor: Any?): Decimal? = when (valor) {
+            is String -> decimalDeTexto(valor)
+            is Long -> valor.decimal()
+            is Int -> valor.toLong().decimal()
+            is Number -> valor.toDouble().takeIf { it.isFinite() }?.decimal()
             else -> null
         }
     }
@@ -117,30 +129,31 @@ data class Alerta(
 
 /** Cálculos de umbrales, con la misma precisión decimal que el MotorFinanciero. */
 object UmbralesAlerta {
-    private val CIEN = BigDecimal(100)
+    private val CIEN = 100L.decimal()
+    private val UNO = 1L.decimal()
 
     /** «Caiga un 5 %» desde 1.368 € → 1.299,60 €. «Suba un 5 %» → 1.436,40 €. */
-    fun variacion(precioActual: BigDecimal, porcentaje: BigDecimal, direccion: DireccionAlerta): BigDecimal {
-        val factor = if (direccion == DireccionAlerta.ARRIBA) BigDecimal.ONE + porcentaje.divide(CIEN) else BigDecimal.ONE - porcentaje.divide(CIEN)
+    fun variacion(precioActual: Decimal, porcentaje: Decimal, direccion: DireccionAlerta): Decimal {
+        val factor = if (direccion == DireccionAlerta.ARRIBA) UNO + porcentaje.entre(CIEN) else UNO - porcentaje.entre(CIEN)
         return redondear(precioActual * factor)
     }
 
     /** Precio por unidad al que la posición de staking vale el objetivo: 500 € ÷ 27,36 alpha. */
-    fun staking(objetivo: BigDecimal, unidades: BigDecimal): BigDecimal? =
-        if (unidades.signum() <= 0) null else redondear(objetivo.divide(unidades, MathContext.DECIMAL128))
+    fun staking(objetivo: Decimal, unidades: Decimal): Decimal? =
+        if (unidades.signo() <= 0) null else redondear(objetivo.entre(unidades))
 
     /** La dirección natural según el precio de ahora: si el umbral está por encima, ARRIBA. */
-    fun direccionHacia(umbral: BigDecimal, actual: BigDecimal?): DireccionAlerta =
+    fun direccionHacia(umbral: Decimal, actual: Decimal?): DireccionAlerta =
         if (actual == null || umbral >= actual) DireccionAlerta.ARRIBA else DireccionAlerta.ABAJO
 
     /** Cuánto falta, en % del valor actual: de 54.210 € a 60.000 € faltan un 10,68 %. */
-    fun distancia(umbral: BigDecimal, actual: BigDecimal): BigDecimal? =
-        if (actual.signum() <= 0) null else (umbral - actual).abs().divide(actual, MathContext.DECIMAL128) * CIEN
+    fun distancia(umbral: Decimal, actual: Decimal): Decimal? =
+        if (actual.signo() <= 0) null else (umbral - actual).absoluto().entre(actual) * CIEN
 
     /** 2 decimales a partir de 1 €; para precios pequeños, 8 cifras significativas. */
-    fun redondear(valor: BigDecimal): BigDecimal =
-        if (valor.abs() >= BigDecimal.ONE) valor.setScale(2, RoundingMode.HALF_UP)
-        else valor.round(MathContext(8, RoundingMode.HALF_UP)).stripTrailingZeros()
+    fun redondear(valor: Decimal): Decimal =
+        if (valor.absoluto() >= UNO) valor.redondearArriba(2)
+        else valor.cifrasSignificativas(8)
 }
 
 /**
@@ -149,9 +162,9 @@ object UmbralesAlerta {
  */
 fun alertasARecalcular(
     alertas: List<Alerta>,
-    precioMedio: (moneda: String) -> BigDecimal?,
-    unidadesStaking: (stakingId: String) -> BigDecimal?,
-    posicionesCartera: Map<String, BigDecimal>
+    precioMedio: (moneda: String) -> Decimal?,
+    unidadesStaking: (stakingId: String) -> Decimal?,
+    posicionesCartera: Map<String, Decimal>
 ): List<Alerta> = alertas.mapNotNull { alerta ->
     if (!alerta.vigilando && alerta.estado != EstadoAlerta.PAUSADA) return@mapNotNull null
     val nueva = when (alerta.tipo) {

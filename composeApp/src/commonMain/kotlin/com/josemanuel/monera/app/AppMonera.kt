@@ -13,6 +13,11 @@ import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.screens.ElegirTemaScreen
 import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
 import com.josemanuel.monera.ui.screens.EarnScreen
+import com.josemanuel.monera.ui.screens.AlertasScreen
+import com.josemanuel.monera.ui.screens.NuevaAlertaScreen
+import com.josemanuel.monera.ui.screens.tituloAlerta
+import androidx.compose.runtime.LaunchedEffect
+import com.josemanuel.monera.data.alertas.DatosAlertas
 import com.josemanuel.monera.ui.screens.NuevoStakingScreen
 import com.josemanuel.monera.ui.screens.DetalleStakingScreen
 import com.josemanuel.monera.ui.screens.formatearUnidades
@@ -105,6 +110,9 @@ private sealed interface Pantalla {
     /** Mis operaciones, filtradas por una cripto si se abre desde su detalle. */
     data class Historial(val cripto: Criptomoneda?) : Pantalla
     data class DetalleOperacion(val id: String) : Pantalla
+    data object Alertas : Pantalla
+    /** Nueva alerta, ya apuntando a una cripto o a un staking si se abre desde su detalle. */
+    data class NuevaAlerta(val cripto: Criptomoneda? = null, val staking: String? = null) : Pantalla
     data object NuevoStaking : Pantalla
     data class DetalleStaking(val id: String) : Pantalla
 }
@@ -119,6 +127,8 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
     val perfil by remember(uid) { perfilDe(uid) }.collectAsState(null)
     val scope = rememberCoroutineScope()
     val avisos = remember { SnackbarHostState() }
+    val alertas by remember(uid) { alertasDe(uid) }.collectAsState(emptyList())
+    var avisoPushDado by remember(uid) { mutableStateOf(false) }
     val mostrarAviso: (Aviso) -> Unit = { aviso -> scope.launch { avisos.mostrarAviso(aviso) } }
 
     Box(Modifier.fillMaxSize()) {
@@ -131,7 +141,9 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
                         onCripto = { abrir(Pantalla.Detalle(it)) },
                         onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) },
                         onEarn = { abrir(Pantalla.Earn) },
-                        onHistorial = { abrir(Pantalla.Historial(null)) }
+                        onHistorial = { abrir(Pantalla.Historial(null)) },
+                        alertasActivas = alertas.count { it.vigilando },
+                        onAlertas = { abrir(Pantalla.Alertas) }
                     ) {
                         MenuPerfil(
                             perfil = perfil,
@@ -163,6 +175,7 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
                         onVolver = volver,
                         onOperar = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
                         onHistorial = { abrir(Pantalla.Historial(pantalla.cripto)) },
+                        onAvisar = { abrir(Pantalla.NuevaAlerta(cripto = pantalla.cripto)) },
                         stakings = datos.stakings,
                         preciosGuardados = (datos.estado as? MercadoUiState.Exito)?.aviso != null,
                         actualizado = datos.actualizado,
@@ -259,7 +272,65 @@ private fun PantallaPrincipal(uid: String, tema: TemaMonera, onCambiarTema: (Tem
                             }
                             volver()
                         },
-                        onAviso = mostrarAviso
+                        onAviso = mostrarAviso,
+                        onAvisar = { abrir(Pantalla.NuevaAlerta(staking = pantalla.id)) }
+                    )
+                }
+                Pantalla.Alertas -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
+                    val operaciones = datos.operaciones.orEmpty()
+                    AlertasScreen(
+                        alertas = alertas,
+                        datos = remember(operaciones, datos.stakings, preciosEarn) { DatosAlertas(operaciones, datos.stakings, preciosEarn) },
+                        onVolver = volver,
+                        onNueva = { abrir(Pantalla.NuevaAlerta()) },
+                        onActivar = { id, activa ->
+                            scope.launch {
+                                if (activarAlerta(uid, id, activa) == ResultadoGuardado.RECHAZADO)
+                                    mostrarAviso(Aviso("No se ha podido cambiar la alerta", esError = true))
+                            }
+                        },
+                        onEliminar = { alerta ->
+                            scope.launch {
+                                mostrarAviso(
+                                    if (eliminarAlerta(uid, alerta.id) == ResultadoGuardado.RECHAZADO) Aviso("No se ha podido borrar la alerta", esError = true)
+                                    else Aviso("Alerta borrada", tituloAlerta(alerta))
+                                )
+                            }
+                        },
+                        // Con un Apple ID gratuito no hay notificaciones push: avisan los móviles Android de la cuenta
+                        // (una vez por sesión, como la hoja del permiso en Android)
+                        permisoAvisos = {
+                            LaunchedEffect(Unit) {
+                                if (!avisoPushDado) {
+                                    avisoPushDado = true
+                                    mostrarAviso(Aviso("Avisos en Android", "En el iPhone ves tus alertas; el aviso con la app cerrada llega a tus móviles Android"))
+                                }
+                            }
+                        }
+                    )
+                }
+                is Pantalla.NuevaAlerta -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                    val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
+                    val operaciones = datos.operaciones.orEmpty()
+                    NuevaAlertaScreen(
+                        datos = remember(operaciones, datos.stakings, preciosEarn) { DatosAlertas(operaciones, datos.stakings, preciosEarn) },
+                        criptoInicial = pantalla.cripto,
+                        stakingInicial = pantalla.staking,
+                        onCrear = { alerta ->
+                            scope.launch {
+                                mostrarAviso(
+                                    when (guardarAlerta(uid, alerta)) {
+                                        ResultadoGuardado.SUBIDO -> Aviso("Alerta creada", tituloAlerta(alerta))
+                                        ResultadoGuardado.EN_EL_MOVIL -> Aviso("Alerta guardada sin conexión", "Se subirá cuando vuelva la red")
+                                        ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido guardar la alerta", esError = true)
+                                    }
+                                )
+                            }
+                            // Como Android: se quita el formulario y se enseña «Mis alertas» sin duplicarla
+                            pila = pila.dropLast(1).let { if (it.lastOrNull() == Pantalla.Alertas) it else it + Pantalla.Alertas }
+                        },
+                        onVolver = volver
                     )
                 }
                 is Pantalla.Historial -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -382,6 +453,8 @@ private fun PantallaCartera(
     onNuevaOperacion: () -> Unit,
     onEarn: () -> Unit,
     onHistorial: () -> Unit,
+    alertasActivas: Int,
+    onAlertas: () -> Unit,
     iconoPerfil: @Composable () -> Unit
 ) {
     val operaciones = datos.operaciones
@@ -394,6 +467,8 @@ private fun PantallaCartera(
         onNuevaOperacionClick = onNuevaOperacion,
         onEarnClick = onEarn,
         onHistorialClick = onHistorial,
+        alertasActivas = alertasActivas,
+        onAlertasClick = onAlertas,
         onCriptoClick = onCripto,
         stakings = datos.stakings,
         preciosEarn = preciosEarn,
