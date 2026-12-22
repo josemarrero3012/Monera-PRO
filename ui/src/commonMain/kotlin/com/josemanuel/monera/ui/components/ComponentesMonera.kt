@@ -125,7 +125,9 @@ fun privado(texto: String, sufijo: String = " €"): String = if (LocalImportesO
 fun signo(valor: Double): String = if (valor < 0) "−" else "+"
 
 /** Importe con signo, p. ej. «+386,40 €» o «−8,20 €». */
-fun eurosConSigno(valor: Double): String = signo(valor) + formatearEuros(abs(valor))
+fun eurosConSigno(valor: Double): String =
+    // Lo que se redondea a cero va sin signo: «0,00 €», no «−0,00 €»
+    if (esCeroRedondeado(valor, 2)) formatearEuros(0.0) else signo(valor) + formatearEuros(abs(valor))
 
 /** Porcentaje con signo, p. ej. «+3,19 %». */
 fun porcentajeConSigno(valor: Double, decimales: Int = 2): String {

@@ -156,7 +156,7 @@ fun EarnScreen(
                                 subtitulo = if (staking.activo) {
                                     listOfNotNull(
                                         if (staking.tipo == TipoStaking.SUBNET) "Subnet ${staking.netuid}" else staking.plataforma ?: "Staking",
-                                        "desde ${formatearDia(staking.fechaInicio)}"
+                                        formatearDia(staking.fechaInicio)
                                     ).joinToString(" · ")
                                 } else "Retirado el ${formatearDia(staking.fechaRetiro ?: 0L)}",
                                 valor = if (staking.activo) precios.valor(staking)?.let { privado(formatearEuros(it)) } ?: "—" else "—",
