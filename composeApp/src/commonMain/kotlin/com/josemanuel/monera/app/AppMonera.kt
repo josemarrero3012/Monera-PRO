@@ -1,5 +1,7 @@
 package com.josemanuel.monera.app
 
+import com.josemanuel.monera.ui.components.LocalCambiarImportesOcultos
+import com.josemanuel.monera.ui.components.LocalImportesOcultos
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import com.josemanuel.monera.ui.components.Avatar
@@ -102,7 +104,16 @@ fun AppMonera() {
     // Como Android: el modo oscuro se elige en el perfil; mientras no se toque, se sigue al iPhone
     var modoOscuroElegido by remember { mutableStateOf(modoOscuroGuardado()) }
     val modoOscuro = modoOscuroElegido ?: isSystemInDarkTheme()
+    // El ojo de Cartera: oculta los importes en toda la app y se recuerda al volver a abrirla, como en Android
+    var importesOcultos by remember { mutableStateOf(importesOcultosGuardados()) }
     MoneraTheme(darkTheme = modoOscuro, tema = tema) {
+        CompositionLocalProvider(
+            LocalImportesOcultos provides importesOcultos,
+            LocalCambiarImportesOcultos provides {
+                importesOcultos = !importesOcultos
+                guardarImportesOcultos(importesOcultos)
+            }
+        ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val auth = remember { Firebase.auth }
             val usuario by auth.authStateChanged.collectAsState(auth.currentUser)
@@ -123,6 +134,7 @@ fun AppMonera() {
                     }
                 )
             }
+        }
         }
     }
 }
@@ -259,7 +271,7 @@ private fun PantallaPrincipal(
                         }
                         CrearPerfilScreen(formulario = formulario, onGuardado = volver, onSalir = volver)
                     }
-                    Pantalla.TemaBienvenida -> Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
+                    Pantalla.TemaBienvenida -> Box(Modifier.fillMaxSize()) {
                         ElegirTemaScreen(
                             temaActual = tema,
                             bienvenida = true,
@@ -317,10 +329,17 @@ private fun PantallaPrincipal(
                             preciosGuardados = (datos.estado as? MercadoUiState.Exito)?.aviso != null,
                             actualizado = datos.actualizado,
                             historicos = datos.historicos,
-                            onCargarHistorico = { id, dias -> datos.cargarHistoricos(listOf(id), dias) }
+                            onCargarHistorico = { id, dias -> datos.cargarHistoricos(listOf(id), dias) },
+                            // Seguir una cripto, como en Android: va a tu watchlist de Amigos
+                            siguiendo = pantalla.cripto.name in configAmigos.watchlist,
+                            onSeguir = if (configCargada) { {
+                                amigosIphone.cambiarConfig { c ->
+                                    c.copy(watchlist = if (pantalla.cripto.name in c.watchlist) c.watchlist - pantalla.cripto.name else c.watchlist + pantalla.cripto.name)
+                                }
+                            } } else null
                         )
                     }
-                    Pantalla.Tema -> Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
+                    Pantalla.Tema -> Box(Modifier.fillMaxSize()) {
                         ElegirTemaScreen(
                             temaActual = tema,
                             bienvenida = false,
@@ -600,6 +619,8 @@ private fun PantallaPrincipal(
                     Pantalla.Resumen -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         val operaciones = datos.operaciones.orEmpty()
                         ResumenScreen(
+                            // El iPhone aún no tiene la opción de IA en Ajustes
+                            iaEnAjustes = false,
                             guardados = remember(uid) { resumenes.guardados(uid) },
                             amigos = amigos,
                             generar = {

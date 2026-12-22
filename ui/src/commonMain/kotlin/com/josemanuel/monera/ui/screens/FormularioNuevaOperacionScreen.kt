@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.josemanuel.monera.data.MotorFinanciero
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -365,9 +367,9 @@ fun FormularioNuevaOperacion(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 when {
-                    esSaldo -> CampoImporte(valor = cantidadSaldo, onValorChange = { cantidadSaldo = it }, sufijo = criptoSeleccionada.simbolo)
-                    enUnidades -> CampoImporte(valor = unidadesTexto, onValorChange = { unidadesTexto = it }, sufijo = criptoSeleccionada.simbolo)
-                    else -> CampoImporte(valor = importeEuros, onValorChange = { importeEuros = it })
+                    esSaldo -> CampoImporte(valor = cantidadSaldo, onValorChange = { cantidadSaldo = it }, sufijo = criptoSeleccionada.simbolo, nombre = "Cantidad de ${criptoSeleccionada.simbolo}")
+                    enUnidades -> CampoImporte(valor = unidadesTexto, onValorChange = { unidadesTexto = it }, sufijo = criptoSeleccionada.simbolo, nombre = "Cantidad de ${criptoSeleccionada.simbolo}")
+                    else -> CampoImporte(valor = importeEuros, onValorChange = { importeEuros = it }, nombre = "Importe en euros")
                 }
                 // Conversión: unidades que recibes o vendes, o euros que equivalen
                 Text(
@@ -437,7 +439,8 @@ fun FormularioNuevaOperacion(
                                 precioEditado = true
                             }
                         },
-                        vacio = if (esSaldo) "Sin indicar" else "0,00"
+                        vacio = if (esSaldo) "Sin indicar" else "0,00",
+                        nombre = if (esSaldo) "Precio medio en euros" else "Precio por unidad en euros"
                     )
                 }
                 Divisor()
@@ -472,7 +475,7 @@ fun FormularioNuevaOperacion(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 46.dp)) {
                             Text("Comisión", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                            CampoPequeno(valor = comision, onValorChange = { comision = it }, vacio = "0,00")
+                            CampoPequeno(valor = comision, onValorChange = { comision = it }, vacio = "0,00", nombre = "Comisión en euros")
                         }
                         Divisor()
                         BasicTextField(
@@ -664,7 +667,7 @@ private fun ChipRapido(texto: String, onClick: () -> Unit) {
 
 /** Campo numérico pequeño alineado a la derecha, con el símbolo €. */
 @Composable
-private fun CampoPequeno(valor: String, onValorChange: (String) -> Unit, vacio: String) {
+private fun CampoPequeno(valor: String, onValorChange: (String) -> Unit, vacio: String, nombre: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         BasicTextField(
             value = valor,
@@ -681,7 +684,7 @@ private fun CampoPequeno(valor: String, onValorChange: (String) -> Unit, vacio: 
                     campo()
                 }
             },
-            modifier = Modifier.widthIn(min = 60.dp, max = 130.dp)
+            modifier = Modifier.widthIn(min = 60.dp, max = 130.dp).semantics { contentDescription = nombre }
         )
         Text(text = " €", style = EstilosMonera.valorPar)
     }
@@ -708,7 +711,7 @@ fun EtiquetaOpcional() {
 
 /** Importe en euros (o, con sufijo, una cantidad de cripto) en tamaño grande y fino, como las cifras de la app. */
 @Composable
-private fun CampoImporte(valor: String, onValorChange: (String) -> Unit, sufijo: String? = null) {
+private fun CampoImporte(valor: String, onValorChange: (String) -> Unit, sufijo: String? = null, nombre: String) {
     val estilo = EstilosMonera.cifra.copy(color = MaterialTheme.colorScheme.onSurface)
     Row(verticalAlignment = Alignment.CenterVertically) {
         BasicTextField(
@@ -731,6 +734,7 @@ private fun CampoImporte(valor: String, onValorChange: (String) -> Unit, sufijo:
                 .weight(1f, fill = false)
                 .width(IntrinsicSize.Min)
                 .widthIn(min = 24.dp, max = 240.dp)
+                .semantics { contentDescription = nombre }
         )
         Text(
             text = if (sufijo == null) " €" else " $sufijo",

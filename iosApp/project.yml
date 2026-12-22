@@ -32,8 +32,11 @@ targets:
           # Xcode abierto desde el Dock no hereda JAVA_HOME; si el Mac no tiene Java propio,
           # Gradle usa el que trae Android Studio.
           if [ -z "$JAVA_HOME" ] && ! /usr/libexec/java_home >/dev/null 2>&1; then
-            JBR="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-            if [ -d "$JBR" ]; then export JAVA_HOME="$JBR"; fi
+            # Android Studio puede estar en /Applications o en la carpeta Aplicaciones del usuario
+            for JBR in "/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+                       "$HOME/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
+              if [ -d "$JBR" ]; then export JAVA_HOME="$JBR"; break; fi
+            done
           fi
           cd "$SRCROOT/.."
           ./gradlew :composeApp:embedAndSignAppleFrameworkForXcode

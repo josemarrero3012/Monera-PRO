@@ -449,7 +449,7 @@ fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}, estad
     val signoEuros = if (operacion.esVenta) "+" else "−"
     val signoUnidades = if (operacion.esVenta) "−" else "+"
     val colorImporte = if (operacion.esVenta) coloresMonera.venta else coloresMonera.compra
-    val unidadesTexto = privado("$signoUnidades${formatearUnidades(operacion.totalUnidades)} $simbolo", "")
+    val unidadesTexto = privado("$signoUnidades${formatearCantidad(operacion.totalUnidades)} $simbolo", "")
     val tipo = when {
         operacion.esSaldoInicial -> "Saldo inicial"
         operacion.esVenta -> "Venta"
@@ -526,8 +526,8 @@ fun EtiquetaTipo(esVenta: Boolean, esSaldoInicial: Boolean = false) {
 /** Precio medio de un saldo inicial, o el de mercado que se tomó al registrarlo si el usuario no lo indicó. */
 fun textoPrecioSaldo(operacion: OperacionEntity): String = when {
     operacion.precioUnidad <= 0.0 -> "sin precio medio"
-    operacion.precioMedioConocido -> "media ${formatearEuros(operacion.precioUnidad)}"
-    else -> "a ${formatearEuros(operacion.precioUnidad)} al registrar"
+    operacion.precioMedioConocido -> "media ${formatearPrecio(operacion.precioUnidad)}"
+    else -> "a ${formatearPrecio(operacion.precioUnidad)} al registrar"
 }
 
 fun formatearFechaCorta(fecha: Long): String = formatearFechaPatron(fecha, "dd MMM")

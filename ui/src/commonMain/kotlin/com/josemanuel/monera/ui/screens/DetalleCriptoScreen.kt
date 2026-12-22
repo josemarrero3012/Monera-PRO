@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.sumaDecimal
 import androidx.compose.foundation.background
@@ -209,7 +211,7 @@ fun DetalleCriptoScreen(
         }
 
         PieAcciones {
-            BotonPrincipal(texto = "Agregar operación", onClick = onOperar, modifier = Modifier.weight(1f))
+            BotonPrincipal(texto = "Nueva operación", onClick = onOperar, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -296,7 +298,7 @@ private fun TarjetaPrecio(
                 .height(106.dp)
         ) {
             when {
-                grafica.cargando -> CircularProgressIndicator(strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                grafica.cargando -> CircularProgressIndicator(strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp).semantics { contentDescription = "Cargando la gráfica" })
                 grafica.puntos.size >= 2 -> GraficaEvolucion(
                     puntos = grafica.puntos,
                     color = color,
@@ -353,7 +355,7 @@ private fun PanelPosicion(
         val comparable = coste.unidades == total && coste.baseConocida
         if (!comparable && total > 0) {
             Divisor()
-            FilaPar("Coste medio", "Base incompleta")
+            FilaPar("Coste medio", "Falta algún precio de compra")
         }
         coste.costeMedio?.takeIf { comparable }?.let {
             Divisor()
@@ -372,7 +374,7 @@ private fun PanelPosicion(
         }
         if (coste.hayVentas && !coste.ventasCompletas) {
             Divisor()
-            FilaPar("Ganancia realizada", "Base incompleta")
+            FilaPar("Ganancia realizada", "Falta algún precio de compra")
         } else if (coste.hayVentas) {
             Divisor()
             FilaPar(
