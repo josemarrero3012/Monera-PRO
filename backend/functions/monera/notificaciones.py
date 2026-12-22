@@ -14,21 +14,22 @@ def mensaje_datos(titulo: str, cuerpo: str, datos: dict) -> dict[str, str]:
     return {k: str(v) for k, v in datos.items()} | {"titulo": titulo, "cuerpo": cuerpo}
 
 
-def enviar(tokens: list[str], titulo: str, cuerpo: str, datos: dict) -> list[str]:
-    """Envía a todos los dispositivos del usuario. Devuelve los tokens que FCM da por caducados."""
+def enviar(tokens: list[str], titulo: str, cuerpo: str, datos: dict) -> tuple[int, list[str]]:
+    """Envía a todos los dispositivos del usuario. Devuelve cuántos aceptó FCM y los tokens que da por caducados."""
     mensaje = messaging.MulticastMessage(
         tokens=tokens,
         data=mensaje_datos(titulo, cuerpo, datos),
         android=messaging.AndroidConfig(priority="high"),
     )
     respuesta = messaging.send_each_for_multicast(mensaje)
-    caducados = []
+    caducados, aceptados = [], 0
     for token, envio in zip(tokens, respuesta.responses):
         if envio.success:
+            aceptados += 1
             continue
         codigo = getattr(envio.exception, "code", "")
         if any(c in str(codigo).upper() for c in _CADUCADO) or isinstance(envio.exception, messaging.UnregisteredError):
             caducados.append(token)
         else:
             log.error("FCM no pudo enviar un aviso: %s", envio.exception)
-    return caducados
+    return aceptados, caducados

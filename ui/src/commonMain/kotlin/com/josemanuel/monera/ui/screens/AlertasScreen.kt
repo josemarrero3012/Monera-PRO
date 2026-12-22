@@ -44,6 +44,7 @@ import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.alertas.Alerta
 import com.josemanuel.monera.data.alertas.DatosAlertas
 import com.josemanuel.monera.data.alertas.DireccionAlerta
+import com.josemanuel.monera.data.alertas.EnvioAviso
 import com.josemanuel.monera.data.alertas.EstadoAlerta
 import com.josemanuel.monera.data.alertas.TipoAlerta
 import com.josemanuel.monera.data.alertas.UmbralesAlerta
@@ -315,10 +316,19 @@ fun tituloAlerta(a: Alerta): String {
     }
 }
 
+/** Qué pasó con la notificación del último aviso; null en avisos de antes de guardarlo. */
+fun textoEnvio(a: Alerta): String? = when (a.envio) {
+    EnvioAviso.ENVIADO -> a.envioMoviles?.takeIf { it > 1 }?.let { "enviado a $it móviles" } ?: "enviado"
+    EnvioAviso.SIN_CONFIRMAR -> "envío sin confirmar"
+    EnvioAviso.FALLIDO -> "no se pudo enviar"
+    EnvioAviso.SIN_DISPOSITIVO -> "sin móviles con avisos"
+    null -> null
+}
+
 /** Línea de debajo: dónde está ahora, cuánto falta o cuándo avisó. */
 fun detalleAlerta(a: Alerta, actual: Double?, ocultos: Boolean = false, ahora: Long = ahoraMs()): String {
     a.ultimoAviso?.takeIf { !a.vigilando || a.estado == EstadoAlerta.DISPARADA }?.let { cuando ->
-        val avisada = "Avisada ${cuandoFue(cuando, ahora)}"
+        val avisada = "Avisada ${cuandoFue(cuando, ahora)}" + (textoEnvio(a)?.let { " · $it" } ?: "")
         return when (a.estado) {
             EstadoAlerta.DISPARADA -> "$avisada · se rearma si vuelve a ${formatearUmbral(UmbralesAlerta.redondear(a.precioRearme))}"
             EstadoAlerta.AVISADA -> "$avisada · en pausa"

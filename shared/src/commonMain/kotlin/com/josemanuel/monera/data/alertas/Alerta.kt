@@ -27,6 +27,12 @@ enum class DireccionAlerta { ARRIBA, ABAJO }
 enum class EstadoAlerta { ACTIVA, DISPARADA, AVISADA, PAUSADA }
 
 /**
+ * Qué pasó con la notificación del último aviso (lo escribe el servidor, C3).
+ * SIN_CONFIRMAR: se intentó enviar y no consta la respuesta de Firebase; no se da por entregado.
+ */
+enum class EnvioAviso { ENVIADO, SIN_CONFIRMAR, FALLIDO, SIN_DISPOSITIVO }
+
+/**
  * Una alerta del usuario, en Firestore: usuarios/{uid}/alertas/{id}.
  *
  * Todas se guardan como «avisar cuando el valor cruce [umbral] euros»: la app calcula ese umbral al crearla
@@ -59,7 +65,10 @@ data class Alerta(
     val stakingId: String? = null,
     val netuid: Int? = null,
     val creada: Long = 0,
-    val ultimoAviso: Long? = null
+    val ultimoAviso: Long? = null,
+    /** Resultado del envío del último aviso y a cuántos móviles llegó (lo escribe el servidor). */
+    val envio: EnvioAviso? = null,
+    val envioMoviles: Int? = null
 ) {
     val vigilando: Boolean get() = estado == EstadoAlerta.ACTIVA || estado == EstadoAlerta.DISPARADA
 
@@ -110,7 +119,9 @@ data class Alerta(
                 stakingId = datos["stakingId"] as? String,
                 netuid = (datos["netuid"] as? Number)?.toInt(),
                 creada = (datos["creada"] as? Number)?.toLong() ?: 0,
-                ultimoAviso = (datos["ultimoAviso"] as? Number)?.toLong()
+                ultimoAviso = (datos["ultimoAviso"] as? Number)?.toLong(),
+                envio = enumOrNull<EnvioAviso>(datos["envio"]),
+                envioMoviles = (datos["envioMoviles"] as? Number)?.toInt()
             )
         }
 

@@ -15,8 +15,11 @@ from .catalogo import CATALOGO
 
 log = logging.getLogger(__name__)
 
-# (tokens, título, cuerpo, datos) -> tokens que FCM da por caducados
-Notificador = Callable[[list[str], str, str, dict], list[str]]
+# (tokens, título, cuerpo, datos) -> (cuántos aceptó FCM, tokens que da por caducados)
+Notificador = Callable[[list[str], str, str, dict], tuple[int, list[str]]]
+
+# Resultado del envío del último aviso, guardado en la alerta (campo «envio», C3). La app lo enseña.
+ENVIADO, SIN_CONFIRMAR, FALLIDO, SIN_DISPOSITIVO = "ENVIADO", "SIN_CONFIRMAR", "FALLIDO", "SIN_DISPOSITIVO"
 
 
 class Repositorio(Protocol):
@@ -121,15 +124,26 @@ def actualizar_mercado(repo: Repositorio, http: httpx.Client, notificar: Notific
             if tokens and not repo.reservar_aviso(alerta.uid, fecha, config.AVISOS_MAX_DIA):
                 resumen["sinCupo"] += 1
                 return  # Sin cupo hoy: la alerta sigue activa y avisará mañana
-            if tokens:
-                titulo, cuerpo = al.texto_aviso(alerta, valor)
-                caducados = notificar(tokens, titulo, cuerpo, {"alerta": alerta.id, "uid": alerta.uid})
-                if caducados:
-                    repo.borrar_tokens(alerta.uid, caducados)
-                resumen["avisos"] += 1
-            else:
+            aviso = resultado.cambios | {"ultimoAviso": ahora, "ultimoValor": str(valor)}
+            if not tokens:
                 resumen["sinDispositivo"] = resumen.get("sinDispositivo", 0) + 1
-            repo.actualizar_alerta(alerta.uid, alerta.id, resultado.cambios | {"ultimoAviso": ahora, "ultimoValor": str(valor)})
+                repo.actualizar_alerta(alerta.uid, alerta.id, aviso | {"envio": SIN_DISPOSITIVO, "envioMoviles": 0})
+                return
+            # C3: primero se marca la alerta (así un fallo a mitad no la vuelve a avisar en la siguiente ejecución)
+            # y queda «sin confirmar» hasta que Firebase responda
+            repo.actualizar_alerta(alerta.uid, alerta.id, aviso | {"envio": SIN_CONFIRMAR, "envioMoviles": 0})
+            titulo, cuerpo = al.texto_aviso(alerta, valor)
+            try:
+                aceptados, caducados = notificar(tokens, titulo, cuerpo, {"alerta": alerta.id, "uid": alerta.uid})
+            except Exception as e:  # noqa: BLE001 — el envío es ambiguo: se deja «sin confirmar»
+                log.error("No se sabe si llegó el aviso de %s/%s: %s", alerta.uid, alerta.id, e)
+                resumen["sinConfirmar"] = resumen.get("sinConfirmar", 0) + 1
+                return
+            if caducados:
+                repo.borrar_tokens(alerta.uid, caducados)
+            resumen["avisos"] += 1
+            repo.actualizar_alerta(alerta.uid, alerta.id, {"envio": ENVIADO if aceptados else FALLIDO,
+                                                           "envioMoviles": aceptados})
         elif resultado.cambios:
             resumen["rearmadas"] += 1
             repo.actualizar_alerta(alerta.uid, alerta.id, resultado.cambios)
