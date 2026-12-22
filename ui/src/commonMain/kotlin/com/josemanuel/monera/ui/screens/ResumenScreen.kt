@@ -1,5 +1,9 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.PeriodoGrafica
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -101,7 +105,24 @@ fun ResumenScreen(
     var lista by remember(guardados) { mutableStateOf(guardados) }
     var indice by remember(guardados) { mutableIntStateOf(guardados.lastIndex) }
     var cargando by remember(guardados) { mutableStateOf(true) }
+    // Los precios con hora de los últimos 7 días: fijan el valor al empezar la semana en curso
+    val idsSemana = remember(operaciones, stakings) { idsNecesarios(operaciones, stakings) }
+    // Se marca al terminar la carga de esta apertura: mirar solo el estado de los históricos daba por cargado
+    // uno que había fallado antes justo cuando se volvía a pedir
+    var semanaCargada by remember(idsSemana) { mutableStateOf(idsSemana.isEmpty()) }
+    LaunchedEffect(idsSemana) {
+        if (idsSemana.isNotEmpty()) {
+            try {
+                onCargarHistoricos(idsSemana, PeriodoGrafica.SEMANA.dias)
+            } finally {
+                semanaCargada = true
+            }
+        }
+    }
     LaunchedEffect(guardados) {
+        // El texto de la semana se escribe con esos precios ya cargados (o tras unos segundos sin ellos),
+        // para que diga lo mismo que la tarjeta
+        withTimeoutOrNull(10_000L) { snapshotFlow { semanaCargada }.first { it } }
         val actual = runCatching { generar() }.getOrNull()
         if (actual != null) {
             lista = (lista.filter { it.semana != actual.semana } + actual).sortedBy { it.semana }

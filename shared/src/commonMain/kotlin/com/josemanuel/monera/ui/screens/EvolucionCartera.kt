@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.earn.TipoStaking
 import com.josemanuel.monera.data.evaluarPeriodo
 import com.josemanuel.monera.data.ResultadoActivo
 import com.josemanuel.monera.data.Criptomoneda
@@ -40,10 +41,14 @@ data class GraficaCartera(
     val limitacion: String? = null
 )
 
-/** Ids de CoinGecko de todo lo que hace falta valorar: las criptos operadas y las de los stakings normales. */
+/**
+ * Ids de CoinGecko de todo lo que hace falta valorar: las criptos operadas, las de los stakings y los tokens
+ * alpha de las subnets que están en CoinGecko (su histórico trae la hora de cada precio).
+ */
 fun idsNecesarios(operaciones: List<OperacionEntity>, stakings: List<Staking>): Set<String> =
     (operaciones.mapNotNull { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.idCoinGecko } +
-        stakings.mapNotNull { it.criptoCartera?.idCoinGecko }).toSet()
+        stakings.mapNotNull { it.criptoCartera?.idCoinGecko } +
+        stakings.filter { it.tipo == TipoStaking.SUBNET }.mapNotNull { it.idCoinGecko }).toSet()
 
 /** Mejor serie de precios de cada cripto: la de 7 días del listado unida, si la hay, al histórico del periodo. */
 fun seriesPrecios(
@@ -140,7 +145,17 @@ fun calcularSemanaCartera(
         if (estados.any { it == null || it == EstadoHistorico.Cargando }) return SemanaCartera(null, EstadoGrafica.CARGANDO, emptyList())
         if (estados.any { it == EstadoHistorico.Error }) return SemanaCartera(null, EstadoGrafica.PARCIAL, emptyList())
     }
-    val series = seriesPrecios(ids, monedas, actualizado, historicos, periodo)
+    val series = if (periodo.necesitaHistorico) seriesPrecios(ids, monedas, actualizado, historicos, periodo)
+    else ids.associateWith { id ->
+        // La semana en curso: con el histórico de 7 días, que trae la hora de cada precio, el valor «al empezar»
+        // queda fijo. La serie del listado reparte sus precios hasta la última actualización y se desplaza con ella
+        (historicos[claveHistorico(id, periodo.dias)] as? EstadoHistorico.Listo)?.serie?.takeIf { it.puntos.size >= 2 }
+            ?: monedas.find { it.id == id }?.serie7d(actualizado) ?: SeriePrecios(emptyList())
+    }
+    // Mientras llegan esos precios no se enseña una cifra provisional que luego cambia
+    if (!periodo.necesitaHistorico && ids.any { historicos[claveHistorico(it, periodo.dias)] == EstadoHistorico.Cargando }) {
+        return SemanaCartera(null, EstadoGrafica.CARGANDO, emptyList())
+    }
     val inicio = maxOf(desde, primera)
     if (hasta <= inicio) return SemanaCartera(null, EstadoGrafica.SIN_DATOS, emptyList())
     val resultado = evaluarPeriodo(

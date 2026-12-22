@@ -175,7 +175,8 @@ fun DetalleCriptoScreen(
                     val minimo = moneda.minimo24h
                     val maximo = moneda.maximo24h
                     if (minimo != null && maximo != null && maximo > minimo) {
-                        RangoDia(minimo, maximo, moneda.precioActual)
+                        // El rango de CoinGecko puede llegar con retraso respecto al precio: se amplía para que lo incluya
+                        RangoDia(minOf(minimo, moneda.precioActual), maxOf(maximo, moneda.precioActual), moneda.precioActual)
                         Divisor()
                     }
                     SeccionDesplegable(

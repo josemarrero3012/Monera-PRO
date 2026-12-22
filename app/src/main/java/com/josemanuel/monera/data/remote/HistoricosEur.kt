@@ -56,6 +56,8 @@ internal suspend fun CacheMercado.historicoAlternativo(id: String, dias: Int): G
         PeriodoGrafica.CINCO_ANOS.dias -> 262 to "7d"
         365 -> 366 to "1d"
         30 -> 241 to "3h"
+        // La semana en curso de Resumen: precios horarios con su hora
+        7 -> 169 to "1h"
         else -> error("Periodo no admitido")
     }
     val cambio = cambioEur(largo = true)
