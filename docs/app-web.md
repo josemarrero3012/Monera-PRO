@@ -6,7 +6,11 @@ Lo propio de la web está en las carpetas `wasmJsMain` de cada módulo.
 
 ## Qué cambia respecto al móvil
 
-- **Pantalla ancha** (desde 900 × 560): la Cartera se queda a la izquierda y lo que se abre sale a su derecha.
+- **Interfaz de ordenador** (desde 900 × 560, en `ui/.../ui/escritorio`): menú lateral fijo, Cartera propia a todo el ancho
+  (lo que vale frente a lo que tenías más lo aportado, y tabla de activos ordenable) y formularios y fichas en un diálogo.
+  Las demás secciones siguen usando, de momento, la pantalla del móvil. Por debajo de ese tamaño se ve la app del móvil.
+- **Precios**: CoinGecko, Frankfurter, llama y el nodo de Bittensor aceptan peticiones desde un navegador (comprobado el
+  22/12/2026). Si CoinGecko corta sin decir el código, el histórico se pide a la fuente alternativa.
 - **Botón Atrás del navegador:** cierra la última pantalla abierta.
 - **Decimales exactos** con el `BigInt` de JavaScript (`DecimalWeb.kt`), con el mismo redondeo que `BigDecimal`.
 - **Sin copia local de tus datos:** Firestore trabaja en memoria, para no dejar tu cartera guardada en un ordenador

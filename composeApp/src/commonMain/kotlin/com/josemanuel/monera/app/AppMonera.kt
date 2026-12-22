@@ -96,6 +96,10 @@ import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.ValoracionCartera
 import com.josemanuel.monera.data.claveCartera
 import com.josemanuel.monera.data.valorarCartera
+import com.josemanuel.monera.ui.escritorio.CarteraEscritorio
+import com.josemanuel.monera.ui.escritorio.DialogoEscritorio
+import com.josemanuel.monera.ui.escritorio.MenuLateral
+import com.josemanuel.monera.ui.escritorio.Seccion
 import com.josemanuel.monera.ui.screens.InicioScreen
 import com.josemanuel.monera.ui.screens.LocalRecarga
 import com.josemanuel.monera.ui.theme.MoneraTheme
@@ -147,12 +151,14 @@ fun AppMonera() {
     }
 }
 
-/** Desde este tamaño (ordenador, tableta) la Cartera se queda a la izquierda y lo demás se abre a su derecha. */
-private val ANCHO_DOS_PANELES = 900.dp
-private val ALTO_DOS_PANELES = 560.dp
+/** Desde este tamaño (ordenador, tableta en horizontal) se usa la interfaz de escritorio, con menú lateral. */
+private val ANCHO_ESCRITORIO = 900.dp
+private val ALTO_ESCRITORIO = 560.dp
 /** Correo y contraseña, en una columna centrada. */
 private val ANCHO_ACCESO = 460.dp
-private val ANCHO_CARTERA = 430.dp
+/** Formularios y fichas pequeñas, en ordenador: se abren sobre lo que estabas viendo. */
+private val ANCHO_DIALOGO = 560.dp
+private val ALTO_DIALOGO = 780.dp
 /** Las pantallas están pensadas para un móvil: más anchas que esto se leen peor. */
 private val ANCHO_CONTENIDO = 680.dp
 
@@ -161,24 +167,35 @@ private val Pantalla.esFormulario: Boolean
     get() = this is Pantalla.NuevaOperacion || this is Pantalla.NuevaAlerta || this is Pantalla.Contacto ||
         this == Pantalla.NuevoStaking || this == Pantalla.EditarPerfil
 
-/** Lo que se ve al lado de la Cartera, en pantalla ancha, mientras no se abre nada. */
-@Composable
-private fun PanelVacio() {
-    Column(
-        Modifier.fillMaxSize().padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text("Elige un activo", style = EstilosMonera.titulo)
-        Text(
-            "Aquí verás su detalle, y todo lo que abras desde tu cartera.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 6.dp)
-        )
+/** Lo que en ordenador se abre en un diálogo, encima de la pantalla en la que estabas. */
+private val Pantalla.esDialogo: Boolean
+    get() = esFormulario || this is Pantalla.DetalleOperacion || this is Pantalla.DetalleStaking
+
+/** El sitio del menú lateral al que pertenece una pantalla; null si es del perfil o de los ajustes. */
+private val Pantalla.seccion: Seccion?
+    get() = when (this) {
+        Pantalla.Cartera -> Seccion.CARTERA
+        Pantalla.Buscar -> Seccion.MERCADO
+        is Pantalla.Historial -> Seccion.OPERACIONES
+        Pantalla.Earn -> Seccion.EARN
+        Pantalla.Resumen -> Seccion.RESUMEN
+        Pantalla.Alertas -> Seccion.ALERTAS
+        is Pantalla.Amigos, is Pantalla.AmigoPerfil, is Pantalla.YSi -> Seccion.AMIGOS
+        else -> null
     }
-}
+
+private val Seccion.pantalla: Pantalla
+    get() = when (this) {
+        Seccion.CARTERA -> Pantalla.Cartera
+        Seccion.MERCADO -> Pantalla.Buscar
+        Seccion.OPERACIONES -> Pantalla.Historial(null)
+        Seccion.EARN -> Pantalla.Earn
+        Seccion.RESUMEN -> Pantalla.Resumen
+        Seccion.ALERTAS -> Pantalla.Alertas
+        Seccion.AMIGOS -> Pantalla.Amigos()
+    }
+
+private val PANTALLAS_PERFIL = listOf(Pantalla.Perfil, Pantalla.Ajustes, Pantalla.Privacidad, Pantalla.Tema)
 
 /** Clave del estado guardado de una pantalla según su sitio en la pila. */
 private fun claveDePantalla(indice: Int, pantalla: Pantalla): String = "$indice:$pantalla"
@@ -227,14 +244,9 @@ private fun PantallaPrincipal(
     var pila by remember(uid) { mutableStateOf(listOf<Pantalla>(Pantalla.Cartera)) }
     val abrir: (Pantalla) -> Unit = { pila = pila + it }
     val volver: () -> Unit = { if (pila.size > 1) pila = pila.dropLast(1) }
-    // Desde la Cartera se empieza un camino nuevo. En pantalla ancha puede haber algo abierto al lado: se sustituye,
-    // salvo un formulario a medias, que se queda debajo y se recupera al volver
-    val abrirDesdeCartera: (Pantalla) -> Unit = { nueva ->
-        when {
-            pila.last() == nueva -> Unit
-            pila.last().esFormulario -> abrir(nueva)
-            else -> pila = listOf(Pantalla.Cartera, nueva)
-        }
+    // Un sitio del menú lateral empieza un camino nuevo desde la Cartera
+    val irA: (Pantalla) -> Unit = { destino ->
+        pila = if (destino == Pantalla.Cartera) listOf(Pantalla.Cartera) else listOf(Pantalla.Cartera, destino)
     }
     // El botón Atrás del navegador, en la web
     AtrasDelSistema(profundidad = pila.lastIndex, onIrA = { hasta -> pila = pila.take(hasta + 1) })
@@ -297,7 +309,7 @@ private fun PantallaPrincipal(
     // Cuenta recién creada (o sin perfil): primero el formulario de perfil, como en Android
     val sinPerfil = perfil != null && perfil?.perfil == null
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val dosPaneles = maxWidth >= ANCHO_DOS_PANELES && maxHeight >= ALTO_DOS_PANELES &&
+        val escritorio = maxWidth >= ANCHO_ESCRITORIO && maxHeight >= ALTO_ESCRITORIO &&
             !sinPerfil && pila.last() != Pantalla.TemaBienvenida
         CompositionLocalProvider(LocalRecarga provides datos.recarga) {
             // Lo que se ve en cada sitio de la pila; null es el formulario de quien aún no tiene perfil
@@ -334,22 +346,35 @@ private fun PantallaPrincipal(
                             onVolver = { pila = listOf(Pantalla.Cartera) }
                         )
                     }
-                    Pantalla.Cartera -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    Pantalla.Cartera -> if (escritorio) CarteraEscritorio(
+                        operaciones = datos.operaciones.orEmpty(),
+                        estadoMercado = datos.estado,
+                        stakings = datos.stakings,
+                        preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn },
+                        historicos = datos.historicos,
+                        onCargarHistoricos = { ids, dias -> datos.cargarHistoricos(ids, dias) },
+                        cargaOperaciones = if (datos.operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA,
+                        onCripto = { abrir(Pantalla.Detalle(it)) },
+                        onBuscar = { irA(Pantalla.Buscar) },
+                        onEarn = { irA(Pantalla.Earn) },
+                        onHistorial = { irA(Pantalla.Historial(null)) },
+                        onOperacion = { abrir(Pantalla.DetalleOperacion(it)) }
+                    ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         PantallaCartera(
                             datos,
-                            onBuscar = { abrirDesdeCartera(Pantalla.Buscar) },
-                            onCripto = { abrirDesdeCartera(Pantalla.Detalle(it)) },
-                            onNuevaOperacion = { abrirDesdeCartera(Pantalla.NuevaOperacion(null)) },
-                            onEarn = { abrirDesdeCartera(Pantalla.Earn) },
-                            onHistorial = { abrirDesdeCartera(Pantalla.Historial(null)) },
+                            onBuscar = { abrir(Pantalla.Buscar) },
+                            onCripto = { abrir(Pantalla.Detalle(it)) },
+                            onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) },
+                            onEarn = { abrir(Pantalla.Earn) },
+                            onHistorial = { abrir(Pantalla.Historial(null)) },
                             alertasActivas = alertas.count { it.vigilando },
-                            onAlertas = { abrirDesdeCartera(Pantalla.Alertas) },
-                            onResumen = { abrirDesdeCartera(Pantalla.Resumen) }
+                            onAlertas = { abrir(Pantalla.Alertas) },
+                            onResumen = { abrir(Pantalla.Resumen) }
                         ) {
                             IconoPerfil(
                                 avatar = perfil?.avatar ?: Avatar.Iniciales,
                                 iniciales = perfil?.iniciales.orEmpty(),
-                                onClick = { abrirDesdeCartera(Pantalla.Perfil) }
+                                onClick = { abrir(Pantalla.Perfil) }
                             )
                         }
                     }
@@ -739,22 +764,35 @@ private fun PantallaPrincipal(
             // Cada pantalla de la pila guarda su estado (posición de scroll, pestaña…) mientras sigue en la pila,
             // como hace la navegación de Android: al volver a Perfil no salta arriba
             val claveActual = if (sinPerfil) "crear-perfil" else claveDePantalla(pila.lastIndex, pila.last())
-            if (dosPaneles) {
+            if (escritorio) {
+                // La pantalla en la que estabas sigue a la vista debajo de los diálogos
+                val indiceFondo = pila.indexOfLast { !it.esDialogo }
+                val fondo = pila[indiceFondo]
+                val dialogo = pila.last().takeIf { it.esDialogo }
                 Row(Modifier.fillMaxSize()) {
-                    Box(Modifier.width(ANCHO_CARTERA).fillMaxHeight()) {
-                        // Lo que se abre desde la Cartera sustituye a lo de la derecha, salvo un formulario a
-                        // medias: ese se queda debajo y se recupera al volver
-                        estadosPantallas.SaveableStateProvider(claveDePantalla(0, Pantalla.Cartera)) { verPantalla(Pantalla.Cartera) }
-                    }
+                    MenuLateral(
+                        // El detalle de una cripto pertenece al sitio desde el que se abrió
+                        actual = pila.take(indiceFondo + 1).lastOrNull { it.seccion != null || it in PANTALLAS_PERFIL }?.seccion,
+                        perfilAbierto = fondo in PANTALLAS_PERFIL,
+                        onSeccion = { irA(it.pantalla) },
+                        onNuevaOperacion = { abrir(Pantalla.NuevaOperacion((fondo as? Pantalla.Detalle)?.cripto)) },
+                        avisos = mapOf(Seccion.ALERTAS to alertas.count { it.vigilando }, Seccion.AMIGOS to recibidas.size),
+                        avatar = perfil?.avatar ?: Avatar.Iniciales,
+                        iniciales = perfil?.iniciales.orEmpty(),
+                        nombre = perfil?.perfil?.nombre.orEmpty(),
+                        onPerfil = { irA(Pantalla.Perfil) }
+                    )
                     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-                        if (pila.size == 1) {
-                            PanelVacio()
-                        } else {
-                            Box(Modifier.widthIn(max = ANCHO_CONTENIDO)) {
-                                estadosPantallas.SaveableStateProvider(claveActual) { verPantalla(pila.last()) }
-                            }
+                        Box(if (fondo == Pantalla.Cartera) Modifier else Modifier.widthIn(max = ANCHO_CONTENIDO)) {
+                            estadosPantallas.SaveableStateProvider(claveDePantalla(indiceFondo, fondo)) { verPantalla(fondo) }
                         }
+                    }
+                }
+                if (dialogo != null) {
+                    // Pulsar fuera cierra una ficha, pero no un formulario: se perdería lo escrito
+                    DialogoEscritorio(ANCHO_DIALOGO, ALTO_DIALOGO, onFuera = if (dialogo.esFormulario) null else volver) {
+                        estadosPantallas.SaveableStateProvider(claveActual) { verPantalla(dialogo) }
                     }
                 }
             } else {
@@ -763,15 +801,13 @@ private fun PantallaPrincipal(
                 }
             }
         }
-        // Los avisos salen arriba, como en Android, para no tapar los botones de abajo
+        // Los avisos salen arriba, como en Android, para no tapar los botones de abajo; en ordenador, en la esquina
         AvisoHost(
             estado = avisos,
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                // Con dos paneles, solo sobre el de la derecha: así no tapa los botones de la Cartera
-                .padding(start = if (dosPaneles) ANCHO_CARTERA else 0.dp)
+                .align(if (escritorio) Alignment.BottomEnd else Alignment.TopCenter)
                 .safeDrawingPadding()
-                .widthIn(max = 600.dp)
+                .widthIn(max = if (escritorio) 420.dp else 600.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         )
