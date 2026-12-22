@@ -68,13 +68,15 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
         val claves = ids.distinct().associateWith { claveHistorico(it, dias) }
         historicos = historicos + claves.values
             .filter { historicos[it] !is EstadoHistorico.Listo }.associateWith { EstadoHistorico.Cargando }
-        for ((id, clave) in claves) {
+        // Lo ya cargado no se vuelve a pedir: Resumen pide varias criptos seguidas y CoinGecko corta (429)
+        for ((id, clave) in claves.filter { (_, clave) -> historicos[clave] !is EstadoHistorico.Listo }) {
             val nuevo = try {
                 EstadoHistorico.Listo(mercado.grafica(id, dias))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                EstadoHistorico.Error
+                // Un fallo no borra un histórico bueno que ya hubiera
+                historicos[clave] as? EstadoHistorico.Listo ?: EstadoHistorico.Error
             }
             historicos = historicos + (clave to nuevo)
         }

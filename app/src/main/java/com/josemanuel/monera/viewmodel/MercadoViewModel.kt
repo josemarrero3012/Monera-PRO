@@ -44,7 +44,8 @@ class MercadoViewModel(private val repositorio: MercadoRepository) : ViewModel()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                _historicos.update { it + (clave to EstadoHistorico.Error) }
+                // Un fallo (p. ej. CoinGecko cortando con 429) no borra un histórico bueno que ya hubiera
+                _historicos.update { it + (clave to (it[clave] as? EstadoHistorico.Listo ?: EstadoHistorico.Error)) }
             }
         }
     }
