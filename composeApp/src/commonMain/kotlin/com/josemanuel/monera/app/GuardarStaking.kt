@@ -59,7 +59,7 @@ private suspend fun conEspera(escritura: suspend () -> Unit): ResultadoGuardado 
     withTimeout(ESPERA_STAKING_MS) { escritura() }
     ResultadoGuardado.SUBIDO
 } catch (e: TimeoutCancellationException) {
-    ResultadoGuardado.EN_EL_MOVIL
+    guardadoSinRed()
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {

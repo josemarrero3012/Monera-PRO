@@ -2,6 +2,14 @@ package com.josemanuel.monera.app
 
 import com.josemanuel.monera.ui.components.LocalCambiarImportesOcultos
 import com.josemanuel.monera.ui.components.LocalImportesOcultos
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.text.style.TextAlign
+import com.josemanuel.monera.ui.theme.EstilosMonera
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import com.josemanuel.monera.ui.components.Avatar
@@ -97,7 +105,7 @@ import dev.gitlive.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Punto de entrada de la app de iPhone: si no hay sesión, entrar; si la hay, la Cartera. Mismo tema que Android. */
+/** La app de iPhone y de la web: si no hay sesión, entrar; si la hay, la Cartera. Mismo tema que Android. */
 @Composable
 fun AppMonera() {
     var tema by remember { mutableStateOf(TemaMonera.desdeId(temaGuardado())) }
@@ -139,10 +147,43 @@ fun AppMonera() {
     }
 }
 
+/** Desde este tamaño (ordenador, tableta) la Cartera se queda a la izquierda y lo demás se abre a su derecha. */
+private val ANCHO_DOS_PANELES = 900.dp
+private val ALTO_DOS_PANELES = 560.dp
+/** Correo y contraseña, en una columna centrada. */
+private val ANCHO_ACCESO = 460.dp
+private val ANCHO_CARTERA = 430.dp
+/** Las pantallas están pensadas para un móvil: más anchas que esto se leen peor. */
+private val ANCHO_CONTENIDO = 680.dp
+
+/** Lo que tiene algo escrito que se perdería al abrir otra cosa. */
+private val Pantalla.esFormulario: Boolean
+    get() = this is Pantalla.NuevaOperacion || this is Pantalla.NuevaAlerta || this is Pantalla.Contacto ||
+        this == Pantalla.NuevoStaking || this == Pantalla.EditarPerfil
+
+/** Lo que se ve al lado de la Cartera, en pantalla ancha, mientras no se abre nada. */
+@Composable
+private fun PanelVacio() {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("Elige un activo", style = EstilosMonera.titulo)
+        Text(
+            "Aquí verás su detalle, y todo lo que abras desde tu cartera.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+    }
+}
+
 /** Clave del estado guardado de una pantalla según su sitio en la pila. */
 private fun claveDePantalla(indice: Int, pantalla: Pantalla): String = "$indice:$pantalla"
 
-/** Pantallas del iPhone con sesión abierta; la última de la pila es la que se ve. */
+/** Pantallas con sesión abierta; la última de la pila es la que se ve. */
 private sealed interface Pantalla {
     data object Cartera : Pantalla
     data object Buscar : Pantalla
@@ -186,6 +227,17 @@ private fun PantallaPrincipal(
     var pila by remember(uid) { mutableStateOf(listOf<Pantalla>(Pantalla.Cartera)) }
     val abrir: (Pantalla) -> Unit = { pila = pila + it }
     val volver: () -> Unit = { if (pila.size > 1) pila = pila.dropLast(1) }
+    // Desde la Cartera se empieza un camino nuevo. En pantalla ancha puede haber algo abierto al lado: se sustituye,
+    // salvo un formulario a medias, que se queda debajo y se recupera al volver
+    val abrirDesdeCartera: (Pantalla) -> Unit = { nueva ->
+        when {
+            pila.last() == nueva -> Unit
+            pila.last().esFormulario -> abrir(nueva)
+            else -> pila = listOf(Pantalla.Cartera, nueva)
+        }
+    }
+    // El botón Atrás del navegador, en la web
+    AtrasDelSistema(profundidad = pila.lastIndex, onIrA = { hasta -> pila = pila.take(hasta + 1) })
     val estadosPantallas = rememberSaveableStateHolder()
     val clavesGuardadas = remember(uid) { mutableSetOf<String>() }
     LaunchedEffect(pila) {
@@ -242,15 +294,15 @@ private fun PantallaPrincipal(
     val mensajesContacto by remember(uid) { mensajesContactoDe(uid) }.collectAsState(emptyList())
     val alcanceFormulario = rememberCoroutineScope()
 
-    Box(Modifier.fillMaxSize()) {
+    // Cuenta recién creada (o sin perfil): primero el formulario de perfil, como en Android
+    val sinPerfil = perfil != null && perfil?.perfil == null
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val dosPaneles = maxWidth >= ANCHO_DOS_PANELES && maxHeight >= ALTO_DOS_PANELES &&
+            !sinPerfil && pila.last() != Pantalla.TemaBienvenida
         CompositionLocalProvider(LocalRecarga provides datos.recarga) {
-            // Cuenta recién creada (o sin perfil): primero el formulario de perfil, como en Android
-            val sinPerfil = perfil != null && perfil?.perfil == null
-            // Cada pantalla de la pila guarda su estado (posición de scroll, pestaña…) mientras sigue en la pila,
-            // como hace la navegación de Android: al volver a Perfil no salta arriba
-            val claveActual = if (sinPerfil) "crear-perfil" else claveDePantalla(pila.lastIndex, pila.last())
-            estadosPantallas.SaveableStateProvider(claveActual) {
-                when (val pantalla = if (sinPerfil) null else pila.last()) {
+            // Lo que se ve en cada sitio de la pila; null es el formulario de quien aún no tiene perfil
+            val verPantalla: @Composable (Pantalla?) -> Unit = { visible ->
+                when (val pantalla = visible) {
                     null -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
                         val formulario = remember(uid) {
                             FormularioPerfil(alcanceFormulario, RepositorioPerfilIphone(uid), null, null)
@@ -285,19 +337,19 @@ private fun PantallaPrincipal(
                     Pantalla.Cartera -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         PantallaCartera(
                             datos,
-                            onBuscar = { abrir(Pantalla.Buscar) },
-                            onCripto = { abrir(Pantalla.Detalle(it)) },
-                            onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) },
-                            onEarn = { abrir(Pantalla.Earn) },
-                            onHistorial = { abrir(Pantalla.Historial(null)) },
+                            onBuscar = { abrirDesdeCartera(Pantalla.Buscar) },
+                            onCripto = { abrirDesdeCartera(Pantalla.Detalle(it)) },
+                            onNuevaOperacion = { abrirDesdeCartera(Pantalla.NuevaOperacion(null)) },
+                            onEarn = { abrirDesdeCartera(Pantalla.Earn) },
+                            onHistorial = { abrirDesdeCartera(Pantalla.Historial(null)) },
                             alertasActivas = alertas.count { it.vigilando },
-                            onAlertas = { abrir(Pantalla.Alertas) },
-                            onResumen = { abrir(Pantalla.Resumen) }
+                            onAlertas = { abrirDesdeCartera(Pantalla.Alertas) },
+                            onResumen = { abrirDesdeCartera(Pantalla.Resumen) }
                         ) {
                             IconoPerfil(
                                 avatar = perfil?.avatar ?: Avatar.Iniciales,
                                 iniciales = perfil?.iniciales.orEmpty(),
-                                onClick = { abrir(Pantalla.Perfil) }
+                                onClick = { abrirDesdeCartera(Pantalla.Perfil) }
                             )
                         }
                     }
@@ -460,7 +512,7 @@ private fun PantallaPrincipal(
                                 LaunchedEffect(Unit) {
                                     if (!avisoPushDado) {
                                         avisoPushDado = true
-                                        mostrarAviso(Aviso("Avisos en Android", "En el iPhone ves tus alertas; el aviso con la app cerrada llega a tus móviles Android"))
+                                        mostrarAviso(Aviso("Avisos en Android", "Aquí ves tus alertas; el aviso con la app cerrada llega a tus móviles Android"))
                                     }
                                 }
                             }
@@ -684,12 +736,40 @@ private fun PantallaPrincipal(
                     }
                 }
             }
+            // Cada pantalla de la pila guarda su estado (posición de scroll, pestaña…) mientras sigue en la pila,
+            // como hace la navegación de Android: al volver a Perfil no salta arriba
+            val claveActual = if (sinPerfil) "crear-perfil" else claveDePantalla(pila.lastIndex, pila.last())
+            if (dosPaneles) {
+                Row(Modifier.fillMaxSize()) {
+                    Box(Modifier.width(ANCHO_CARTERA).fillMaxHeight()) {
+                        // Lo que se abre desde la Cartera sustituye a lo de la derecha, salvo un formulario a
+                        // medias: ese se queda debajo y se recupera al volver
+                        estadosPantallas.SaveableStateProvider(claveDePantalla(0, Pantalla.Cartera)) { verPantalla(Pantalla.Cartera) }
+                    }
+                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                        if (pila.size == 1) {
+                            PanelVacio()
+                        } else {
+                            Box(Modifier.widthIn(max = ANCHO_CONTENIDO)) {
+                                estadosPantallas.SaveableStateProvider(claveActual) { verPantalla(pila.last()) }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Box(Modifier.align(Alignment.TopCenter).widthIn(max = ANCHO_CONTENIDO)) {
+                    estadosPantallas.SaveableStateProvider(claveActual) { verPantalla(if (sinPerfil) null else pila.last()) }
+                }
+            }
         }
         // Los avisos salen arriba, como en Android, para no tapar los botones de abajo
         AvisoHost(
             estado = avisos,
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                // Con dos paneles, solo sobre el de la derecha: así no tapa los botones de la Cartera
+                .padding(start = if (dosPaneles) ANCHO_CARTERA else 0.dp)
                 .safeDrawingPadding()
                 .widthIn(max = 600.dp)
                 .fillMaxWidth()
@@ -705,7 +785,8 @@ private fun PantallaEntrar() {
     var registrando by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val limpiar: () -> Unit = { if (estado.error != null) estado = estado.copy(error = null) }
-    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = ANCHO_ACCESO)) {
         if (registrando) {
             RegistroScreen(
                 estado = estado,
@@ -757,6 +838,7 @@ private fun PantallaEntrar() {
                 },
                 onCambioCampo = limpiar
             )
+        }
         }
     }
 }

@@ -270,8 +270,8 @@ fun ResumenScreen(
             Text(
                 when {
                     resumen.porIA -> "Lo ha redactado la IA con porcentajes y hábitos, sin importes ni nombres de tus amigos. La IA puede equivocarse: revisa los datos antes de decidir nada."
-                    iaActivada -> "Este resumen se ha escrito en tu móvil porque la IA no estaba disponible. Vuelve a abrirlo más tarde para que lo redacte la IA."
-                    else -> "Escrito en tu móvil con tus datos: no sale nada hacia ningún servicio de IA." +
+                    iaActivada -> "Este resumen se ha escrito en tu dispositivo porque la IA no estaba disponible. Vuelve a abrirlo más tarde para que lo redacte la IA."
+                    else -> "Escrito en tu dispositivo con tus datos: no sale nada hacia ningún servicio de IA." +
                         if (iaEnAjustes) " Puedes activar la redacción con IA en Ajustes." else ""
                 },
                 style = MaterialTheme.typography.bodySmall,

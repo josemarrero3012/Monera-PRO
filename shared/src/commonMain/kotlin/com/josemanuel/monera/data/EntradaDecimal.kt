@@ -19,7 +19,8 @@ object EntradaDecimal {
             else -> limpio
         }
         if (!DECIMAL.matches(normalizado)) return null
-        return normalizado.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
+        // Por Decimal y no con toDoubleOrNull(): en la web esa función se equivoca a veces en la última cifra
+        return decimalDeTexto(normalizado)?.doble()?.takeIf { it.isFinite() && it >= 0.0 }
     }
 
     /** true si el texto podría ser un decimal con punto y se ha leído como miles («1.234»). */

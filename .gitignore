@@ -27,3 +27,6 @@ backend/tests/rules/*.log
 
 # Kotlin 2.x
 .kotlin/
+
+# Configuración local de Firebase para probar la app web
+composeApp/src/wasmJsMain/resources/firebase-config.json

@@ -130,7 +130,7 @@ private fun ResumenIA(activada: Boolean, onCambio: (Boolean) -> Unit) {
             Text(
                 if (activada) "Se envían a Google tus porcentajes, el reparto de tu cartera, tu estilo, tu racha, tu experiencia y tu objetivo. " +
                     "No se envían importes en euros, ni los nombres de tus amigos ni sus tesis."
-                else "Desactivado: el resumen se escribe en tu móvil y no sale ningún dato.",
+                else "Desactivado: el resumen se escribe en tu dispositivo y no sale ningún dato.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp)

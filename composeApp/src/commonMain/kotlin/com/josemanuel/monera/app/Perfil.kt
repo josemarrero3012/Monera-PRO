@@ -107,24 +107,26 @@ class RepositorioPerfilIphone(private val uid: String) : RepositorioPerfil {
             CambioFoto.Borrar -> db.collection(FOTOS).document(uid).delete().await()
             CambioFoto.SinCambios -> Unit
         }
-        val refPerfil = db.collection(USUARIOS).document(uid)
+        val refPerfil = usuario(uid)
         val refPrivado = refPerfil.collection("privado").document("perfil")
-        val refNombre = db.collection(NOMBRES).document(perfil.usuario)
-        // La transacción devuelve false si el nombre ya es de otra cuenta (sin lanzar desde dentro)
-        val guardado = db.runTransaction { tx ->
-            val nombre = tx.get(refNombre)
-            if (nombre.exists() && nombre.getString("uid") != uid) {
+        val nombres = Firebase.firestore.collection(NOMBRES)
+        val refNombre = nombres.document(perfil.usuario)
+        // La transacción devuelve false si el nombre ya es de otra cuenta (sin lanzar desde dentro).
+        // Con la API suspendida: en el navegador, la compatible no puede leer dentro de una transacción
+        val guardado = Firebase.firestore.runTransaction {
+            val nombre = get(refNombre)
+            if (nombre.exists && nombre.texto("uid") != uid) {
                 false
             } else {
-                val anterior = tx.get(refPerfil).getString("usuario")
-                if (anterior != null && anterior != perfil.usuario) tx.delete(db.collection(NOMBRES).document(anterior))
-                if (!nombre.exists()) tx.setData(refNombre, mapOf<String, Any>("uid" to uid))
+                val anterior = get(refPerfil).takeIf { it.exists }?.texto("usuario")
+                if (anterior != null && anterior != perfil.usuario) delete(nombres.document(anterior))
+                if (!nombre.exists) compat.setData(refNombre.compat, mapOf<String, Any>("uid" to uid))
                 // set reemplaza el documento: la ficha pública queda solo con sus campos
-                tx.setData(refPerfil, perfil.aMapaPublico())
-                tx.setData(refPrivado, perfil.aMapaPrivado())
+                compat.setData(refPerfil.compat, perfil.aMapaPublico())
+                compat.setData(refPrivado.compat, perfil.aMapaPrivado())
                 true
             }
-        }.await()
+        }
         if (guardado) ResultadoCuenta.Correcto else ResultadoCuenta.Error("Ese nombre de usuario ya está cogido")
     } catch (e: CancellationException) {
         throw e
@@ -157,7 +159,6 @@ class RepositorioPerfilIphone(private val uid: String) : RepositorioPerfil {
     )
 
     private companion object {
-        const val USUARIOS = "usuarios"
         const val NOMBRES = "nombresUsuario"
         const val FOTOS = "fotosPerfil"
     }

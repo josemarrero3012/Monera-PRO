@@ -7,9 +7,9 @@ plugins {
 }
 
 /*
- * Interfaz común de Monera para Android e iPhone (Compose Multiplatform): tema, tipografía,
- * componentes, formatos y logos de las criptos. La usan la app de Android (:app) y la de iPhone
- * (:composeApp), para que las dos se vean igual. Sin Firebase ni red: eso va en cada app.
+ * Interfaz común de Monera para Android, iPhone y web (Compose Multiplatform): tema, tipografía,
+ * componentes, formatos y logos de las criptos. La usan la app de Android (:app) y las de iPhone
+ * y web (:composeApp), para que todas se vean igual. Sin Firebase ni red: eso va en cada app.
  */
 kotlin {
     android {
@@ -34,6 +34,10 @@ kotlin {
 
     iosArm64()
     iosSimulatorArm64()
+
+    // App web (WebAssembly)
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs { browser { testTask { enabled = false } } }
 
     sourceSets {
         commonMain.dependencies {
