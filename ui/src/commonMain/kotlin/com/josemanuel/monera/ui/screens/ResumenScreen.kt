@@ -1,5 +1,11 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.PeriodoGrafica
+import com.josemanuel.monera.viewmodel.claveHistorico
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -101,7 +107,20 @@ fun ResumenScreen(
     var lista by remember(guardados) { mutableStateOf(guardados) }
     var indice by remember(guardados) { mutableIntStateOf(guardados.lastIndex) }
     var cargando by remember(guardados) { mutableStateOf(true) }
+    // Los precios con hora de los últimos 7 días: fijan el valor al empezar la semana en curso
+    val idsSemana = remember(operaciones, stakings) { idsNecesarios(operaciones, stakings) }
+    LaunchedEffect(idsSemana) {
+        if (idsSemana.isNotEmpty()) onCargarHistoricos(idsSemana, PeriodoGrafica.SEMANA.dias)
+    }
+    val historicosActuales by rememberUpdatedState(historicos)
     LaunchedEffect(guardados) {
+        // El texto de la semana se escribe con esos precios ya cargados (o tras unos segundos sin ellos),
+        // para que diga lo mismo que la tarjeta
+        withTimeoutOrNull(10_000L) {
+            snapshotFlow { historicosActuales }.first { mapa ->
+                idsSemana.all { id -> mapa[claveHistorico(id, PeriodoGrafica.SEMANA.dias)].let { it != null && it != EstadoHistorico.Cargando } }
+            }
+        }
         val actual = runCatching { generar() }.getOrNull()
         if (actual != null) {
             lista = (lista.filter { it.semana != actual.semana } + actual).sortedBy { it.semana }
@@ -152,10 +171,6 @@ fun ResumenScreen(
             val periodoPrecios = periodoQueCubre(desde, actualizado)
             LaunchedEffect(desde, ids, actualizado / 60_000L, LocalRecarga.current.revision) {
                 if (periodoPrecios.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodoPrecios.dias)
-            }
-            // La semana en curso usa el histórico de 7 días (con la hora de cada precio); basta con pedirlo una vez
-            LaunchedEffect(ids, periodoPrecios) {
-                if (!periodoPrecios.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodoPrecios.dias)
             }
             val semana = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta) {
                 calcularSemanaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta)
