@@ -229,8 +229,8 @@ private fun FilaMoneda(
         titulo = moneda.nombre,
         subtitulo = moneda.simbolo.uppercase(),
         valor = formatearPrecio(moneda.precioActual),
-        detalle = porcentajeConSigno(moneda.porcentajeCambio24h),
-        colorDetalle = colorCambio(moneda.porcentajeCambio24h),
+        detalle = moneda.porcentajeCambio24h?.let { porcentajeConSigno(it) } ?: "—",
+        colorDetalle = moneda.porcentajeCambio24h?.let { colorCambio(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant,
         anchoValor = 92.dp,
         onClick = onClick,
         final = onSeguir?.let { seguir ->

@@ -175,6 +175,16 @@ private fun PantallaPrincipal(
     val scope = rememberCoroutineScope()
     val avisos = remember { SnackbarHostState() }
     val alertas by remember(uid) { alertasDe(uid) }.collectAsState(emptyList())
+    // Como Android: las alertas que dependen de tus datos (precio medio, staking, cartera) se recalculan aquí
+    // cuando cambian tus operaciones o tu staking, una vez cargados del servidor
+    val datosAlertas = remember(datos.operaciones, datos.stakings, datos.monedas, datos.subnets, datos.alphaEnTao) {
+        DatosAlertas(datos.operaciones.orEmpty(), datos.stakings, datos.preciosEarn)
+    }
+    LaunchedEffect(alertas, datosAlertas, datos.operaciones != null, datos.stakingsCargados) {
+        if (datos.operaciones != null && datos.stakingsCargados && alertas.isNotEmpty()) {
+            datosAlertas.recalcular(alertas).forEach { alerta -> runCatching { recalcularAlerta(uid, alerta) } }
+        }
+    }
     var avisoPushDado by remember(uid) { mutableStateOf(false) }
     val mostrarAviso: (Aviso) -> Unit = { aviso -> scope.launch { avisos.mostrarAviso(aviso) } }
     // Amigos vive lo que dura la sesión de esta cuenta: al salir se cierran sus escuchas

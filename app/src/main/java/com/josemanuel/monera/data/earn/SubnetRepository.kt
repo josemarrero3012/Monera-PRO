@@ -67,10 +67,9 @@ class SubnetRepository(
 
     private suspend fun descargarAlpha(netuid: Int): Double? {
         val respuesta = rpc.llamar(PeticionRpc("swap_currentAlphaPrice", listOf(netuid)))
-        val valor = runCatching { respuesta?.result?.takeIf { it.isJsonPrimitive }?.asDouble }.getOrNull() ?: return null
+        val valor = runCatching { respuesta?.result?.takeIf { it.isJsonPrimitive }?.asDouble }.getOrNull()
         // El nodo da el precio en rao (milmillonésimas de TAO) por alpha
-        val enTao = if (valor > 1_000) valor / 1e9 else valor
-        return enTao.takeIf { it > 0 && it.isFinite() }
+        return alphaEnTaoDesdeRao(valor)
     }
 
     private companion object {
