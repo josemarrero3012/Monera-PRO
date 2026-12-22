@@ -11,6 +11,9 @@ import com.josemanuel.monera.ui.screens.AmigosScreen
 import com.josemanuel.monera.ui.screens.AmigoPerfilScreen
 import com.josemanuel.monera.ui.screens.IconoPerfil
 import com.josemanuel.monera.ui.screens.ResumenScreen
+import com.josemanuel.monera.ui.screens.ContactoScreen
+import com.josemanuel.monera.ui.screens.YSiScreen
+import com.josemanuel.monera.data.contacto.TipoMensaje
 import com.josemanuel.monera.ui.screens.datosSemana
 import com.josemanuel.monera.ui.screens.inicioSemana
 import com.josemanuel.monera.ui.screens.calcularSemanaCartera
@@ -146,6 +149,9 @@ private sealed interface Pantalla {
     data class Amigos(val pestana: Int = 0) : Pantalla
     data class AmigoPerfil(val uid: String) : Pantalla
     data object Resumen : Pantalla
+    /** Contacto; con [staking], para pedir que se añada uno. */
+    data class Contacto(val staking: Boolean = false) : Pantalla
+    data class YSi(val amigo: String? = null) : Pantalla
 }
 
 /** Con sesión: la Cartera y lo que se abre desde ella (buscar, detalle de cada cripto, tema). */
@@ -176,14 +182,25 @@ private fun PantallaPrincipal(
     val configAmigos by amigosIphone.config.collectAsState()
     val configCargada by amigosIphone.configCargada.collectAsState()
     // Lo que compartes sale de la misma valoración que Cartera, con Earn sumado a su cripto (B3), como en Android
-    val estadisticas = remember(datos.operaciones, datos.stakings, datos.monedas, datos.subnets, datos.alphaEnTao) {
-        val operaciones = datos.operaciones.orEmpty()
-        val precios = datos.preciosEarn
-        val valoracion = valorarCartera(operaciones, datos.stakings, datos.monedas, precios)
-        calcularEstadisticas(operaciones, posicionesConEarn(valoracion, datos.stakings, precios))
+    val valoracionCartera = remember(datos.operaciones, datos.stakings, datos.monedas, datos.subnets, datos.alphaEnTao) {
+        valorarCartera(datos.operaciones.orEmpty(), datos.stakings, datos.monedas, datos.preciosEarn)
+    }
+    val estadisticas = remember(valoracionCartera) {
+        calcularEstadisticas(datos.operaciones.orEmpty(), posicionesConEarn(valoracionCartera, datos.stakings, datos.preciosEarn))
+    }
+    // Como Android: se publica lo que ven tus amigos cuando hay perfil, ajustes y operaciones, y precios
+    // de mercado sin avisos (sin ellos los porcentajes serían de coste, no de valor)
+    val perfilListo = perfil?.perfil != null
+    val operacionesCargadas = datos.operaciones != null
+    val mercadoListo = datos.monedas.isNotEmpty() && !datos.recarga.avisoVisible && valoracionCartera.earnCompleto
+    LaunchedEffect(estadisticas, configAmigos, configCargada, perfilListo, operacionesCargadas, mercadoListo) {
+        if (perfilListo && configCargada && operacionesCargadas && (mercadoListo || datos.operaciones.orEmpty().isEmpty())) {
+            amigosIphone.publicar(estadisticas)
+        }
     }
     // Resúmenes de esta cuenta, guardados en el iPhone; sin IA (Gemini solo está en Android)
     val resumenes = remember { ResumenRepository(almacenResumenes(), { Firebase.auth.currentUser?.uid }) }
+    val mensajesContacto by remember(uid) { mensajesContactoDe(uid) }.collectAsState(emptyList())
     val noDisponible: (String) -> Unit = { que -> mostrarAviso(Aviso(que, "De momento, solo desde la app de Android")) }
 
     Box(Modifier.fillMaxSize()) {
@@ -277,7 +294,7 @@ private fun PantallaPrincipal(
                         onStakingClick = { abrir(Pantalla.DetalleStaking(it.id)) },
                         onNuevoStaking = { abrir(Pantalla.NuevoStaking) },
                         // Contactar con el desarrollador, de momento, solo desde Android
-                        onContacto = { mostrarAviso(Aviso("De momento, desde Android", "El contacto llegará pronto al iPhone")) },
+                        onContacto = { abrir(Pantalla.Contacto(staking = true)) },
                         valoracion = remember(operaciones, datos.stakings, datos.monedas, preciosEarn) {
                             valorarCartera(operaciones, datos.stakings, datos.monedas, preciosEarn)
                         },
@@ -304,7 +321,7 @@ private fun PantallaPrincipal(
                             volver()
                         },
                         onVolver = volver,
-                        onContacto = { mostrarAviso(Aviso("De momento, desde Android", "El contacto llegará pronto al iPhone")) },
+                        onContacto = { abrir(Pantalla.Contacto(staking = true)) },
                         onAviso = mostrarAviso
                     )
                 }
@@ -437,7 +454,7 @@ private fun PantallaPrincipal(
                         onAmigosClick = { abrir(Pantalla.Amigos()) },
                         onPrivacidadClick = { abrir(Pantalla.Privacidad) },
                         onResumenClick = { abrir(Pantalla.Resumen) },
-                        onContactoClick = { noDisponible("Contacto") },
+                        onContactoClick = { abrir(Pantalla.Contacto()) },
                         onVolver = volver,
                         onCambiarAvatar = { dibujo, color, fondo ->
                             scope.launch {
@@ -501,7 +518,7 @@ private fun PantallaPrincipal(
                     AmigoPerfilScreen(
                         amigo = amigos.find { it.uid == pantalla.uid },
                         onVolver = volver,
-                        onYSi = { noDisponible("¿Y si…?") },
+                        onYSi = { abrir(Pantalla.YSi(pantalla.uid)) },
                         onEliminar = {
                             scope.launch {
                                 try {
@@ -549,6 +566,25 @@ private fun PantallaPrincipal(
                         iaActivada = false,
                         onHistorial = { abrir(Pantalla.Historial(null)) },
                         onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) }
+                    )
+                }
+                is Pantalla.Contacto -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                    ContactoScreen(
+                        mensajes = mensajesContacto,
+                        tipoInicial = if (pantalla.staking) TipoMensaje.STAKING else TipoMensaje.SUGERENCIA,
+                        onEnviar = { tipo, plataforma, texto -> enviarContacto(uid, tipo, plataforma, texto, perfil?.perfil?.usuario) },
+                        onVolver = volver,
+                        onAviso = mostrarAviso
+                    )
+                }
+                is Pantalla.YSi -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    YSiScreen(
+                        amigos = amigos,
+                        amigoInicial = pantalla.amigo,
+                        operaciones = datos.operaciones.orEmpty(),
+                        monedas = datos.monedas,
+                        precioEnFecha = datos::precioEnFecha,
+                        onVolver = volver
                     )
                 }
             }

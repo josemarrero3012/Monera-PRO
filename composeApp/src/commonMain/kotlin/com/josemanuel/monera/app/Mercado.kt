@@ -52,6 +52,12 @@ private data class MonedaDto(
 private data class SparklineDto(val price: List<Double>? = null)
 
 @Serializable
+private data class HistoricoDiaDto(@SerialName("market_data") val mercado: MercadoDiaDto? = null)
+
+@Serializable
+private data class MercadoDiaDto(@SerialName("current_price") val precio: Map<String, Double> = emptyMap())
+
+@Serializable
 private data class GraficaDto(val prices: List<List<Double>>? = null)
 
 @Serializable
@@ -130,6 +136,26 @@ class Mercado(
         val enTao = if (valor > 1_000) valor / 1e9 else valor
         enTao.takeIf { it > 0 && it.isFinite() }
     }.getOrNull()
+
+    private val preciosDia = mutableMapOf<String, Double?>()
+
+    /**
+     * Precio en euros de una cripto un día concreto (UTC), como MercadoRepository.precioEnFecha de Android.
+     * null si CoinGecko no lo tiene. Se guarda en memoria lo que dura la app (el de hoy, solo un minuto).
+     */
+    suspend fun precioEnFecha(idCoinGecko: String, fecha: Long): Double? {
+        val (ano, mes, dia) = fechaIsoUtc(fecha).split("-")
+        val clave = "$idCoinGecko@$dia-$mes-$ano"
+        val hoy = fechaIsoUtc(fecha) == fechaIsoUtc(ahoraMs())
+        if (!hoy && clave in preciosDia) return preciosDia[clave]
+        val dto: HistoricoDiaDto = cliente.get("$COINGECKO/coins/$idCoinGecko/history") {
+            parameter("date", "$dia-$mes-$ano")
+            parameter("localization", "false")
+        }.body()
+        val precio = dto.mercado?.precio?.get("eur")?.takeIf { it.isFinite() && it > 0 }
+        if (!hoy) preciosDia[clave] = precio
+        return precio
+    }
 
     /** Histórico de precios en euros de una cripto para un periodo largo (como MercadoRepository.grafica). */
     suspend fun grafica(idCoinGecko: String, dias: Int): SeriePrecios {

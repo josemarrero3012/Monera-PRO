@@ -45,9 +45,8 @@ import com.josemanuel.monera.ui.components.BarraSuperior
 import com.josemanuel.monera.ui.components.SelectorSegmentado
 import com.josemanuel.monera.ui.components.formatearPorcentaje
 import com.josemanuel.monera.ui.theme.coloresMonera
-import java.util.Locale
 
-private fun euros(valor: Double): String = String.format(Locale.forLanguageTag("es-ES"), "%,.0f €", valor)
+private fun euros(valor: Double): String = formatearNumero(valor, 0) + " €"
 
 @Composable
 fun YSiScreen(
@@ -70,7 +69,7 @@ fun YSiScreen(
         if (amigo == null || monedas.isEmpty()) return@LaunchedEffect
         cargando = true; error = false
         resultado = runCatching {
-            simular(operaciones, monedas, amigo.estadisticas!!.composicion, periodo, precioEnFecha)
+            simular(operaciones, monedas, amigo.estadisticas!!.composicion, periodo, precioEnFecha, ahoraMs())
         }.getOrNull()
         error = resultado == null
         cargando = false
