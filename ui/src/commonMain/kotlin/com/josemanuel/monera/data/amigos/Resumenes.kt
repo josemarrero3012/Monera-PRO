@@ -27,6 +27,10 @@ data class DatosSemana(
     val aportacion: Double? = null
 )
 
+/** Precios de cada cripto (por id de CoinGecko) al empezar una semana, guardados en el móvil. */
+@Serializable
+data class PreciosLunes(val semana: Long, val precios: Map<String, Double>)
+
 @Serializable
 data class LineaAmigo(val uid: String? = null, val texto: String)
 
@@ -89,6 +93,26 @@ class ResumenRepository(
     private fun guardar(uid: String, resumen: ResumenSemanal) {
         val lista = (guardados(uid).filter { it.semana != resumen.semana } + resumen).sortedBy { it.semana }.takeLast(8)
         almacen.escribir(clave(uid), json.encodeToString(lista))
+    }
+
+    /** Precios guardados de cada cripto al empezar la semana [semana] de la cuenta [uid] (solo los de la última). */
+    fun preciosLunes(uid: String, semana: Long): Map<String, Double> {
+        val guardado = almacen.leer(clavePrecios(uid)) ?: return emptyMap()
+        return runCatching { json.decodeFromString<PreciosLunes>(guardado) }.getOrNull()
+            ?.takeIf { it.semana == semana }?.precios.orEmpty()
+    }
+
+    /**
+     * Fija los precios del inicio de la semana: los ya guardados no se cambian, para que «al empezar» quede
+     * igual toda la semana aunque otra fuente dé otra cifra. Una semana nueva sustituye a la anterior.
+     */
+    fun guardarPreciosLunes(uid: String, semana: Long, nuevos: Map<String, Double>) {
+        if (sesionActual() != uid || nuevos.isEmpty()) return
+        val validos = nuevos.filterValues { it.isFinite() && it > 0 }
+        val actuales = preciosLunes(uid, semana)
+        val juntos = validos + actuales
+        if (juntos == actuales) return
+        almacen.escribir(clavePrecios(uid), json.encodeToString(PreciosLunes(semana, juntos)))
     }
 
     /** Si la cuenta [uid] ha elegido que la IA redacte su resumen. Desactivado mientras no lo active. */
@@ -155,6 +179,7 @@ class ResumenRepository(
 
     private fun clave(uid: String) = "${PREFIJO_CLAVE}$uid"
     private fun claveIA(uid: String) = "ia_$uid"
+    private fun clavePrecios(uid: String) = "precios_lunes_$uid"
 
     private companion object {
         const val CLAVE_ANTIGUA = "resumenes"
