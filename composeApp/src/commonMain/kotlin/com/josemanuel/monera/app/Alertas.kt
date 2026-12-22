@@ -53,7 +53,9 @@ private fun DocumentSnapshot.aAlerta(): Alerta? {
         "stakingId" to texto("stakingId"),
         "netuid" to numero("netuid"),
         "creada" to instante("creada"),
-        "ultimoAviso" to instante("ultimoAviso")
+        "ultimoAviso" to instante("ultimoAviso"),
+        "envio" to texto("envio"),
+        "envioMoviles" to numero("envioMoviles")
     )
     return Alerta.desdeMapa(id, campos)
 }
