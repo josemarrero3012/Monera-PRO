@@ -23,6 +23,11 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,13 +83,27 @@ fun AlertasScreen(
     onActivar: (id: String, activa: Boolean) -> Unit,
     onEliminar: (Alerta) -> Unit,
     /** Lo que pide cada sistema para avisar con la app cerrada (en Android, el permiso de notificaciones). */
-    permisoAvisos: @Composable () -> Unit = {}
+    permisoAvisos: @Composable () -> Unit = {},
+    /** Alerta que se abre al entrar (la del aviso que se ha tocado); si ya no existe, se dice. */
+    alertaInicial: String? = null,
+    onAlertaInicialVista: () -> Unit = {}
 ) {
     val margen = margenPantalla()
     val activas = alertas.filter { it.estado == EstadoAlerta.ACTIVA || it.estado == EstadoAlerta.PAUSADA }
     val avisadas = alertas.filter { it.estado == EstadoAlerta.DISPARADA || it.estado == EstadoAlerta.AVISADA }
     val vigilando = alertas.count { it.vigilando }
     var elegida by remember { mutableStateOf<Alerta?>(null) }
+    var alertaYaNoExiste by remember { mutableStateOf(false) }
+    val alertasActuales by rememberUpdatedState(alertas)
+    // La del aviso tocado: se espera un poco a que lleguen las alertas antes de decir que ya no existe
+    LaunchedEffect(alertaInicial) {
+        val id = alertaInicial?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
+        val encontrada = withTimeoutOrNull(3_000) {
+            snapshotFlow { alertasActuales.find { it.id == id } }.filterNotNull().first()
+        }
+        if (encontrada != null) elegida = encontrada else alertaYaNoExiste = true
+        onAlertaInicialVista()
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         CabeceraPantalla(titulo = "Mis alertas", onVolver = onVolver)
@@ -155,6 +174,17 @@ fun AlertasScreen(
         }
         PieAcciones {
             BotonPrincipal(texto = "Nueva alerta", onClick = onNueva, modifier = Modifier.weight(1f))
+        }
+    }
+
+    if (alertaYaNoExiste) {
+        HojaInferior(titulo = "Esta alerta ya no existe", onCerrar = { alertaYaNoExiste = false }) {
+            Text(
+                text = "Se borró después de avisarte. Aquí tienes las que sigues teniendo.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 18.dp)
+            )
         }
     }
 

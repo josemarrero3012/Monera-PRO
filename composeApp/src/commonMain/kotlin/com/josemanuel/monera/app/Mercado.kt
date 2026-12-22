@@ -1,5 +1,6 @@
 package com.josemanuel.monera.app
 
+import com.josemanuel.monera.data.earn.alphaEnTaoDesdeRao
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.DIA_MS
 import com.josemanuel.monera.data.PeriodoGrafica
@@ -131,10 +132,8 @@ class Mercado(
             contentType(ContentType.Application.Json)
             setBody(PeticionRpc("swap_currentAlphaPrice", listOf(netuid)))
         }.body()
-        val valor = (respuesta.result as? JsonPrimitive)?.doubleOrNull ?: return@runCatching null
         // El nodo da el precio en rao (milmillonésimas de TAO) por alpha
-        val enTao = if (valor > 1_000) valor / 1e9 else valor
-        enTao.takeIf { it > 0 && it.isFinite() }
+        alphaEnTaoDesdeRao((respuesta.result as? JsonPrimitive)?.doubleOrNull)
     }.getOrNull()
 
     private val preciosDia = mutableMapOf<String, Double?>()
@@ -233,7 +232,7 @@ private fun MonedaDto.aMoneda(): MonedaMercado? = MonedaMercado(
     nombre = name,
     imagen = image,
     precioActual = precio ?: return null,
-    porcentajeCambio24h = cambio24h ?: 0.0,
+    porcentajeCambio24h = cambio24h,
     capitalizacion = capitalizacion,
     ranking = ranking,
     volumen24h = volumen,

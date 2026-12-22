@@ -3,6 +3,10 @@ package com.josemanuel.monera.app
 import com.josemanuel.monera.data.alertas.Alerta
 import com.josemanuel.monera.data.alertas.EstadoAlerta
 import com.josemanuel.monera.data.nuevoIdOperacion
+import com.josemanuel.monera.data.doble
+import com.josemanuel.monera.data.textoExacto
+import com.google.firebase.serialization.updateData
+import kotlinx.coroutines.tasks.await
 import com.josemanuel.monera.ui.screens.ahoraMs
 import com.josemanuel.monera.viewmodel.ResultadoGuardado
 import dev.gitlive.firebase.Firebase
@@ -126,3 +130,19 @@ suspend fun activarAlerta(uid: String, id: String, activa: Boolean): ResultadoGu
 }
 
 suspend fun eliminarAlerta(uid: String, id: String): ResultadoGuardado = conEsperaAlerta { alertas(uid).document(id).delete() }
+
+/**
+ * Guarda los valores recalculados de una alerta que depende de tus datos (precio medio, staking, cartera), como
+ * AlertasRepository.recalcular de Android: solo esos campos, y las posiciones se sustituyen enteras.
+ */
+suspend fun recalcularAlerta(uid: String, alerta: Alerta) {
+    if (alerta.id.isEmpty()) return
+    val campos = buildMap<String, Any?> {
+        put("umbral", alerta.umbral.textoExacto())
+        put("umbralNum", alerta.umbral.doble())
+        if (alerta.posiciones.isNotEmpty()) put("posiciones", alerta.posiciones.mapValues { it.value.textoExacto() })
+        if (alerta.estado == EstadoAlerta.PAUSADA) put("estado", EstadoAlerta.PAUSADA.name)
+    }
+    Firebase.firestore.compat.collection("usuarios").document(uid).collection("alertas").document(alerta.id)
+        .updateData(campos).await()
+}

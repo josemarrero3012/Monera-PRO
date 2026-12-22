@@ -57,3 +57,21 @@ def test_el_aviso_va_solo_en_datos_para_que_la_app_lo_filtre():
     datos = mensaje_datos("Título", "Cuerpo", {"alerta": "a1", "uid": "u1"})
     assert datos == {"alerta": "a1", "uid": "u1", "titulo": "Título", "cuerpo": "Cuerpo"}
     assert all(isinstance(v, str) for v in datos.values())
+
+
+def test_alpha_en_tao_siempre_en_rao():
+    """C11: el nodo da rao por alpha; también por debajo de 1.000 (la app hacía otra cosa ahí)."""
+    import httpx
+    from decimal import Decimal
+    from monera import proveedores
+
+    def cliente(resultado):
+        return httpx.Client(transport=httpx.MockTransport(
+            lambda peticion: httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": resultado})))
+
+    assert proveedores.alpha_en_tao(cliente(999), 1) == Decimal("0.000000999")
+    assert proveedores.alpha_en_tao(cliente(1000), 1) == Decimal("0.000001")
+    assert proveedores.alpha_en_tao(cliente(1001), 1) == Decimal("0.000001001")
+    assert proveedores.alpha_en_tao(cliente(1_000_000_000), 0) == Decimal(1)
+    assert proveedores.alpha_en_tao(cliente(0), 1) is None
+    assert proveedores.alpha_en_tao(cliente(None), 1) is None

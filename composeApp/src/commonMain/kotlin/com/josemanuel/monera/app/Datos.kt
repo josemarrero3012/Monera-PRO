@@ -31,6 +31,9 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
         internal set
     var stakings by mutableStateOf(emptyList<Staking>())
         internal set
+    /** true cuando ya se sabe qué stakings tienes (del servidor, o de la copia si no está vacía). */
+    var stakingsCargados by mutableStateOf(false)
+        internal set
     var estado by mutableStateOf<MercadoUiState>(MercadoUiState.Cargando)
         internal set
     var subnets by mutableStateOf(emptyList<SubnetMercado>())
@@ -108,7 +111,7 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
 fun rememberDatosMonera(uid: String): DatosMonera {
     val datos = remember(uid) { DatosMonera(Mercado()) }
     LaunchedEffect(datos) { operacionesDe(uid).catch { }.collect { datos.operaciones = it } }
-    LaunchedEffect(datos) { stakingsDe(uid).catch { }.collect { datos.stakings = it } }
+    LaunchedEffect(datos) { stakingsDe(uid).catch { }.collect { datos.stakings = it; datos.stakingsCargados = true } }
 
     LaunchedEffect(datos, datos.revision) { datos.refrescarPrecios() }
     LaunchedEffect(datos, datos.revision) { datos.refrescarSubnets() }
