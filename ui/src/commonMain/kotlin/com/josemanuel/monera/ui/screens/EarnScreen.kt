@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import kotlin.math.roundToInt
 import com.josemanuel.monera.data.color
 import com.josemanuel.monera.ui.components.BotonPrincipal
 
@@ -161,6 +162,8 @@ fun EarnScreen(
                                 valor = if (staking.activo) precios.valor(staking)?.let { privado(formatearEuros(it)) } ?: "—" else "—",
                                 detalle = privado("${formatearUnidades(staking.cantidad)} ${staking.simbolo}", ""),
                                 onClick = { onStakingClick(staking) },
+                                // Sin relleno lateral, para que los importes acaben donde los de «Por cripto»
+                                rellenoLateral = 0.dp,
                                 modifier = Modifier.padding(vertical = 2.dp)
                             )
                         }
@@ -280,7 +283,7 @@ private fun BarraDistribucion(activos: List<Staking>, precios: PreciosEarn, tota
                     Box(modifier = Modifier.size(8.dp).background(color(s), CircleShape))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        "${s.simbolo} ${(valor / total * 100).toInt()} %",
+                        "${s.simbolo} ${(valor / total * 100).roundToInt()} %",
                         style = EstilosMonera.sub,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

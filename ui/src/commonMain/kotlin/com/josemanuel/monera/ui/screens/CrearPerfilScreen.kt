@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -109,19 +110,29 @@ fun CrearPerfilScreen(
                 else -> onSalir
             }
         )
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-        ) {
-            when (estado.paso) {
-                1 -> PasoNombre(estado, viewModel)
-                2 -> PasoAvatar(estado, viewModel, fotos)
-                else -> PasoPreferencias(estado, viewModel)
+        val desplazamiento = rememberScrollState()
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(desplazamiento)
+            ) {
+                when (estado.paso) {
+                    1 -> PasoNombre(estado, viewModel)
+                    2 -> PasoAvatar(estado, viewModel, fotos)
+                    else -> PasoPreferencias(estado, viewModel)
+                }
+                // Aire entre lo último de la lista y el botón de abajo
+                Spacer(modifier = Modifier.height(20.dp))
             }
-            // Aire entre lo último de la lista y el botón de abajo
-            Spacer(modifier = Modifier.height(20.dp))
+            // Si queda contenido por debajo (los fondos del paso 2 en un móvil pequeño), una línea en el borde lo
+            // indica, como en las listas de iOS; un degradado aclaraba los colores que se eligen justo ahí
+            if (desplazamiento.canScrollForward) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                )
+            }
         }
         // Separación fija entre la lista que se desplaza y el botón, para que lo último no quede pegado a él
         Spacer(modifier = Modifier.height(12.dp))

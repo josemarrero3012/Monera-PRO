@@ -1,5 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.layout.FlowRow
 import com.josemanuel.monera.data.color
 import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.sumaDecimal
@@ -330,8 +333,11 @@ fun BarraReparto(operaciones: List<OperacionEntity>) {
         .mapValues { (_, compras) -> compras.sumaDecimal { it.importeNeto } }
         .toList()
         .sortedByDescending { it.second }
+        // Las cuatro mayores con nombre; el resto se junta en «Otras» para que la leyenda las nombre todas
+        .let { lista -> if (lista.size <= 5) lista else lista.take(4) + (OTRAS to lista.drop(4).sumaDecimal { it.second }) }
     val total = repartos.sumaDecimal { it.second }
     if (total <= 0) return
+    val colores = coloresReparto(repartos.map { it.first })
 
     Column {
         Row(
@@ -346,32 +352,51 @@ fun BarraReparto(operaciones: List<OperacionEntity>) {
                         .weight((importe / total).toFloat())
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(4.dp))
-                        .background(buscarCripto(nombre)?.color ?: Color.Gray)
+                        .background(colores.getValue(nombre))
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            repartos.take(3).forEach { (nombre, importe) ->
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            repartos.forEach { (nombre, importe) ->
                 val cripto = buscarCripto(nombre)
-                val porcentaje = (importe / total * 100).toInt()
+                val porcentaje = (importe / total * 100).roundToInt()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
                             .size(8.dp)
-                            .background(cripto?.color ?: Color.Gray, CircleShape)
+                            .background(colores.getValue(nombre), CircleShape)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "${cripto?.simbolo ?: nombre} $porcentaje %",
+                        text = "${if (nombre == OTRAS) "Otras" else cripto?.simbolo ?: nombre} $porcentaje %",
                         style = EstilosMonera.sub,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         }
+    }
+}
+
+private const val OTRAS = "\u0000otras"
+
+/**
+ * Color de cada tramo: el de la marca, salvo que sea casi negro o se repita (varios logos son negros y sus
+ * tramos no se distinguirían); entonces uno de reserva. «Otras» va en gris.
+ */
+@Composable
+private fun coloresReparto(nombres: List<String>): Map<String, Color> {
+    val reserva = listOf(Color(0xFF7C8DB5), Color(0xFF5FA8A0), Color(0xFFB58AA5), Color(0xFFC9A66B))
+    val usados = mutableListOf<Color>()
+    var siguiente = 0
+    return nombres.associateWith { nombre ->
+        val marca = if (nombre == OTRAS) MaterialTheme.colorScheme.outline else buscarCripto(nombre)?.color ?: Color.Gray
+        val elegido = if (nombre != OTRAS && (marca.luminance() < 0.06f || marca in usados)) reserva[siguiente++ % reserva.size] else marca
+        usados += elegido
+        elegido
     }
 }
 
@@ -527,7 +552,8 @@ fun EtiquetaTipo(esVenta: Boolean, esSaldoInicial: Boolean = false) {
 fun textoPrecioSaldo(operacion: OperacionEntity): String = when {
     operacion.precioUnidad <= 0.0 -> "sin precio medio"
     operacion.precioMedioConocido -> "media ${formatearPrecio(operacion.precioUnidad)}"
-    else -> "a ${formatearPrecio(operacion.precioUnidad)} al registrar"
+    // Corto para que quepa en la fila; el detalle de la operación explica que es el precio del día en que se registró
+    else -> "a ${formatearPrecio(operacion.precioUnidad)}"
 }
 
 fun formatearFechaCorta(fecha: Long): String = formatearFechaPatron(fecha, "dd MMM")
