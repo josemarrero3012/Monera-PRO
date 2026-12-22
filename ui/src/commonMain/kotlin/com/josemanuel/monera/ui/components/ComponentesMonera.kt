@@ -128,12 +128,26 @@ fun signo(valor: Double): String = if (valor < 0) "−" else "+"
 fun eurosConSigno(valor: Double): String = signo(valor) + formatearEuros(abs(valor))
 
 /** Porcentaje con signo, p. ej. «+3,19 %». */
-fun porcentajeConSigno(valor: Double, decimales: Int = 2): String =
-    signo(valor) + formatearNumero(abs(valor), decimales) + " %"
+fun porcentajeConSigno(valor: Double, decimales: Int = 2): String {
+    val texto = formatearNumero(abs(valor), decimales)
+    // Lo que se redondea a cero va sin signo: «0,00 %», no «−0,00 %»
+    return if (esCeroRedondeado(valor, decimales)) "$texto %" else signo(valor) + texto + " %"
+}
+
+/** true si [valor] se ve como 0 con [decimales] cifras (p. ej. −0,004 con 2). */
+fun esCeroRedondeado(valor: Double, decimales: Int = 2): Boolean {
+    var limite = 0.5
+    repeat(decimales) { limite /= 10 }
+    return abs(valor) < limite
+}
 
 @Composable
 @ReadOnlyComposable
-fun colorCambio(valor: Double): Color = if (valor < 0) coloresMonera.perdida else coloresMonera.ganancia
+fun colorCambio(valor: Double): Color = when {
+    esCeroRedondeado(valor) -> MaterialTheme.colorScheme.onSurfaceVariant // Sin cambio: color neutro
+    valor < 0 -> coloresMonera.perdida
+    else -> coloresMonera.ganancia
+}
 
 /* ───────────────────────── Cabecera ───────────────────────── */
 

@@ -534,7 +534,7 @@ private fun FilaPosicion(
     FilaActivo(
         logo = { LogoActivo(cripto, 36.dp) },
         titulo = cripto?.nombre ?: posicion.nombreGuardado,
-        subtitulo = if (ocultos) "$OCULTO $simbolo" else "${formatearUnidades(posicion.unidades)} $simbolo",
+        subtitulo = if (ocultos) "$OCULTO $simbolo" else "${formatearCantidad(posicion.unidades)} $simbolo",
         valor = if (cargando) "—" else privado(formatearEuros(posicion.valor)),
         detalle = when {
             verPeso -> peso?.let { formatearNumero(it, 1, miles = false) + " %" }

@@ -33,6 +33,7 @@ import com.josemanuel.monera.ui.screens.AlertasScreen
 import com.josemanuel.monera.ui.screens.NuevaAlertaScreen
 import com.josemanuel.monera.ui.screens.tituloAlerta
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.josemanuel.monera.data.alertas.DatosAlertas
 import com.josemanuel.monera.ui.screens.NuevoStakingScreen
 import com.josemanuel.monera.ui.screens.DetalleStakingScreen
@@ -126,6 +127,9 @@ fun AppMonera() {
     }
 }
 
+/** Clave del estado guardado de una pantalla según su sitio en la pila. */
+private fun claveDePantalla(indice: Int, pantalla: Pantalla): String = "$indice:$pantalla"
+
 /** Pantallas del iPhone con sesión abierta; la última de la pila es la que se ve. */
 private sealed interface Pantalla {
     data object Cartera : Pantalla
@@ -170,6 +174,15 @@ private fun PantallaPrincipal(
     var pila by remember(uid) { mutableStateOf(listOf<Pantalla>(Pantalla.Cartera)) }
     val abrir: (Pantalla) -> Unit = { pila = pila + it }
     val volver: () -> Unit = { if (pila.size > 1) pila = pila.dropLast(1) }
+    val estadosPantallas = rememberSaveableStateHolder()
+    val clavesGuardadas = remember(uid) { mutableSetOf<String>() }
+    LaunchedEffect(pila) {
+        // Lo de las pantallas que ya no están en la pila se olvida (un formulario vuelve a abrirse vacío)
+        val vivas = pila.mapIndexed(::claveDePantalla).toSet() + "crear-perfil"
+        (clavesGuardadas - vivas).forEach(estadosPantallas::removeState)
+        clavesGuardadas.retainAll(vivas)
+        clavesGuardadas += vivas
+    }
     val datos = rememberDatosMonera(uid)
     val perfil by remember(uid) { perfilDe(uid) }.collectAsState(null)
     val scope = rememberCoroutineScope()
@@ -221,418 +234,423 @@ private fun PantallaPrincipal(
         CompositionLocalProvider(LocalRecarga provides datos.recarga) {
             // Cuenta recién creada (o sin perfil): primero el formulario de perfil, como en Android
             val sinPerfil = perfil != null && perfil?.perfil == null
-            when (val pantalla = if (sinPerfil) null else pila.last()) {
-                null -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-                    val formulario = remember(uid) {
-                        FormularioPerfil(alcanceFormulario, RepositorioPerfilIphone(uid), null, null)
-                    }
-                    CrearPerfilScreen(
-                        formulario = formulario,
-                        onGuardado = { pila = listOf(Pantalla.Cartera, Pantalla.TemaBienvenida) },
-                        onSalir = null
-                    )
-                }
-                Pantalla.EditarPerfil -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-                    // De momento sin hacer ni elegir fotos en el iPhone; la que ya tengas se puede seguir usando
-                    val formulario = remember(uid) {
-                        FormularioPerfil(
-                            alcanceFormulario, RepositorioPerfilIphone(uid), perfil?.perfil,
-                            (perfil?.avatar as? Avatar.Foto)?.imagen
+            // Cada pantalla de la pila guarda su estado (posición de scroll, pestaña…) mientras sigue en la pila,
+            // como hace la navegación de Android: al volver a Perfil no salta arriba
+            val claveActual = if (sinPerfil) "crear-perfil" else claveDePantalla(pila.lastIndex, pila.last())
+            estadosPantallas.SaveableStateProvider(claveActual) {
+                when (val pantalla = if (sinPerfil) null else pila.last()) {
+                    null -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                        val formulario = remember(uid) {
+                            FormularioPerfil(alcanceFormulario, RepositorioPerfilIphone(uid), null, null)
+                        }
+                        CrearPerfilScreen(
+                            formulario = formulario,
+                            onGuardado = { pila = listOf(Pantalla.Cartera, Pantalla.TemaBienvenida) },
+                            onSalir = null
                         )
                     }
-                    CrearPerfilScreen(formulario = formulario, onGuardado = volver, onSalir = volver)
-                }
-                Pantalla.TemaBienvenida -> Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
-                    ElegirTemaScreen(
-                        temaActual = tema,
-                        bienvenida = true,
-                        onElegir = { elegido ->
-                            onCambiarTema(elegido)
-                            pila = listOf(Pantalla.Cartera)
-                        },
-                        onVolver = { pila = listOf(Pantalla.Cartera) }
-                    )
-                }
-                Pantalla.Cartera -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    PantallaCartera(
-                        datos,
-                        onBuscar = { abrir(Pantalla.Buscar) },
-                        onCripto = { abrir(Pantalla.Detalle(it)) },
-                        onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) },
-                        onEarn = { abrir(Pantalla.Earn) },
-                        onHistorial = { abrir(Pantalla.Historial(null)) },
-                        alertasActivas = alertas.count { it.vigilando },
-                        onAlertas = { abrir(Pantalla.Alertas) },
-                        onResumen = { abrir(Pantalla.Resumen) }
-                    ) {
-                        IconoPerfil(
+                    Pantalla.EditarPerfil -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                        // De momento sin hacer ni elegir fotos en el iPhone; la que ya tengas se puede seguir usando
+                        val formulario = remember(uid) {
+                            FormularioPerfil(
+                                alcanceFormulario, RepositorioPerfilIphone(uid), perfil?.perfil,
+                                (perfil?.avatar as? Avatar.Foto)?.imagen
+                            )
+                        }
+                        CrearPerfilScreen(formulario = formulario, onGuardado = volver, onSalir = volver)
+                    }
+                    Pantalla.TemaBienvenida -> Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
+                        ElegirTemaScreen(
+                            temaActual = tema,
+                            bienvenida = true,
+                            onElegir = { elegido ->
+                                onCambiarTema(elegido)
+                                pila = listOf(Pantalla.Cartera)
+                            },
+                            onVolver = { pila = listOf(Pantalla.Cartera) }
+                        )
+                    }
+                    Pantalla.Cartera -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        PantallaCartera(
+                            datos,
+                            onBuscar = { abrir(Pantalla.Buscar) },
+                            onCripto = { abrir(Pantalla.Detalle(it)) },
+                            onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) },
+                            onEarn = { abrir(Pantalla.Earn) },
+                            onHistorial = { abrir(Pantalla.Historial(null)) },
+                            alertasActivas = alertas.count { it.vigilando },
+                            onAlertas = { abrir(Pantalla.Alertas) },
+                            onResumen = { abrir(Pantalla.Resumen) }
+                        ) {
+                            IconoPerfil(
+                                avatar = perfil?.avatar ?: Avatar.Iniciales,
+                                iniciales = perfil?.iniciales.orEmpty(),
+                                onClick = { abrir(Pantalla.Perfil) }
+                            )
+                        }
+                    }
+                    Pantalla.Buscar -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                        val operaciones = datos.operaciones.orEmpty()
+                        BuscarCriptoScreen(
+                            estado = datos.estado,
+                            onReintentar = datos::reintentar,
+                            onVolver = volver,
+                            onCriptoClick = { abrir(Pantalla.Detalle(it)) },
+                            // Como Android: las criptos de las que aún tienes unidades
+                            enCartera = remember(operaciones) {
+                                operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.name }
+                                    .filter { (nombre, ops) -> nombre != null && ops.sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades } > 0 }
+                                    .keys.filterNotNull()
+                            }
+                        )
+                    }
+                    is Pantalla.Detalle -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        DetalleCriptoScreen(
+                            cripto = pantalla.cripto,
+                            moneda = datos.monedas.find { it.id == pantalla.cripto.idCoinGecko },
+                            operaciones = datos.operaciones.orEmpty(),
+                            onVolver = volver,
+                            onOperar = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
+                            onHistorial = { abrir(Pantalla.Historial(pantalla.cripto)) },
+                            onAvisar = { abrir(Pantalla.NuevaAlerta(cripto = pantalla.cripto)) },
+                            stakings = datos.stakings,
+                            preciosGuardados = (datos.estado as? MercadoUiState.Exito)?.aviso != null,
+                            actualizado = datos.actualizado,
+                            historicos = datos.historicos,
+                            onCargarHistorico = { id, dias -> datos.cargarHistoricos(listOf(id), dias) }
+                        )
+                    }
+                    Pantalla.Tema -> Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
+                        ElegirTemaScreen(
+                            temaActual = tema,
+                            bienvenida = false,
+                            onElegir = { elegido ->
+                                onCambiarTema(elegido)
+                                volver()
+                            },
+                            onVolver = volver
+                        )
+                    }
+                    is Pantalla.NuevaOperacion -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                        val operaciones = datos.operaciones.orEmpty()
+                        val editar = pantalla.editar?.let { id -> operaciones.find { it.id == id } }
+                        FormularioNuevaOperacion(
+                            onGuardar = { operacion, alAcabar ->
+                                scope.launch { alAcabar(guardarOperacion(uid, operacion, operaciones)) }
+                            },
+                            criptoInicial = pantalla.cripto,
+                            monedas = datos.monedas,
+                            onVolver = volver,
+                            // Como Android: tras guardar se vuelve a la Cartera
+                            onGuardada = { if (editar != null) volver() else pila = listOf(Pantalla.Cartera) },
+                            onAviso = mostrarAviso,
+                            operacionEditar = editar,
+                            operaciones = operaciones + ajustesCartera(datos.stakings)
+                        )
+                    }
+                    Pantalla.Earn -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
+                        val operaciones = datos.operaciones.orEmpty()
+                        EarnScreen(
+                            stakings = datos.stakings,
+                            precios = preciosEarn,
+                            onVolver = volver,
+                            onStakingClick = { abrir(Pantalla.DetalleStaking(it.id)) },
+                            onNuevoStaking = { abrir(Pantalla.NuevoStaking) },
+                            // Contactar con el desarrollador, de momento, solo desde Android
+                            onContacto = { abrir(Pantalla.Contacto(staking = true)) },
+                            valoracion = remember(operaciones, datos.stakings, datos.monedas, preciosEarn) {
+                                valorarCartera(operaciones, datos.stakings, datos.monedas, preciosEarn)
+                            },
+                            onCriptoClick = { abrir(Pantalla.Detalle(it)) }
+                        )
+                    }
+                    Pantalla.NuevoStaking -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                        val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
+                        val operaciones = datos.operaciones.orEmpty()
+                        // Unidades de cada cripto en la cartera, sin lo que ya está en staking (como Android)
+                        val unidadesCartera = remember(operaciones, datos.stakings, datos.monedas, preciosEarn) {
+                            valorarCartera(operaciones, datos.stakings, datos.monedas, preciosEarn).posiciones
+                        }
+                        NuevoStakingScreen(
+                            precios = preciosEarn,
+                            unidadesEnCartera = { cripto -> unidadesCartera.find { it.cripto == cripto }?.unidades ?: 0.0 },
+                            onVigilarSubnet = { netuid -> scope.launch { datos.leerAlphas(setOf(netuid)) } },
+                            onGuardar = { staking ->
+                                scope.launch {
+                                    mostrarAviso(
+                                        avisoStaking(guardarStaking(uid, staking), "Staking guardado", "${formatearUnidades(staking.cantidad)} ${staking.simbolo}")
+                                    )
+                                }
+                                volver()
+                            },
+                            onVolver = volver,
+                            onContacto = { abrir(Pantalla.Contacto(staking = true)) },
+                            onAviso = mostrarAviso
+                        )
+                    }
+                    is Pantalla.DetalleStaking -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
+                        val staking = datos.stakings.find { it.id == pantalla.id }
+                        DetalleStakingScreen(
+                            staking = staking,
+                            precios = preciosEarn,
+                            onVolver = volver,
+                            onRetirar = { fecha, recibida, devolver ->
+                                staking?.let { s ->
+                                    scope.launch {
+                                        mostrarAviso(avisoStaking(retirarStaking(uid, s, fecha, recibida, devolver), "Staking retirado", s.nombre))
+                                    }
+                                }
+                            },
+                            onEliminar = {
+                                scope.launch {
+                                    mostrarAviso(avisoStaking(eliminarStaking(uid, pantalla.id), "Staking eliminado", staking?.nombre))
+                                }
+                                volver()
+                            },
+                            onAviso = mostrarAviso,
+                            onAvisar = { abrir(Pantalla.NuevaAlerta(staking = pantalla.id)) }
+                        )
+                    }
+                    Pantalla.Alertas -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
+                        val operaciones = datos.operaciones.orEmpty()
+                        AlertasScreen(
+                            alertas = alertas,
+                            datos = remember(operaciones, datos.stakings, preciosEarn) { DatosAlertas(operaciones, datos.stakings, preciosEarn) },
+                            onVolver = volver,
+                            onNueva = { abrir(Pantalla.NuevaAlerta()) },
+                            onActivar = { id, activa ->
+                                scope.launch {
+                                    if (activarAlerta(uid, id, activa) == ResultadoGuardado.RECHAZADO)
+                                        mostrarAviso(Aviso("No se ha podido cambiar la alerta", esError = true))
+                                }
+                            },
+                            onEliminar = { alerta ->
+                                scope.launch {
+                                    mostrarAviso(
+                                        if (eliminarAlerta(uid, alerta.id) == ResultadoGuardado.RECHAZADO) Aviso("No se ha podido borrar la alerta", esError = true)
+                                        else Aviso("Alerta borrada", tituloAlerta(alerta))
+                                    )
+                                }
+                            },
+                            // Con un Apple ID gratuito no hay notificaciones push: avisan los móviles Android de la cuenta
+                            // (una vez por sesión, como la hoja del permiso en Android)
+                            permisoAvisos = {
+                                LaunchedEffect(Unit) {
+                                    if (!avisoPushDado) {
+                                        avisoPushDado = true
+                                        mostrarAviso(Aviso("Avisos en Android", "En el iPhone ves tus alertas; el aviso con la app cerrada llega a tus móviles Android"))
+                                    }
+                                }
+                            }
+                        )
+                    }
+                    is Pantalla.NuevaAlerta -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                        val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
+                        val operaciones = datos.operaciones.orEmpty()
+                        NuevaAlertaScreen(
+                            datos = remember(operaciones, datos.stakings, preciosEarn) { DatosAlertas(operaciones, datos.stakings, preciosEarn) },
+                            criptoInicial = pantalla.cripto,
+                            stakingInicial = pantalla.staking,
+                            onCrear = { alerta ->
+                                scope.launch {
+                                    mostrarAviso(
+                                        when (guardarAlerta(uid, alerta)) {
+                                            ResultadoGuardado.SUBIDO -> Aviso("Alerta creada", tituloAlerta(alerta))
+                                            ResultadoGuardado.EN_EL_MOVIL -> Aviso("Alerta guardada sin conexión", "Se subirá cuando vuelva la red")
+                                            ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido guardar la alerta", esError = true)
+                                        }
+                                    )
+                                }
+                                // Como Android: se quita el formulario y se enseña «Mis alertas» sin duplicarla
+                                pila = pila.dropLast(1).let { if (it.lastOrNull() == Pantalla.Alertas) it else it + Pantalla.Alertas }
+                            },
+                            onVolver = volver
+                        )
+                    }
+                    is Pantalla.Historial -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        ListaOperaciones(
+                            operaciones = datos.operaciones.orEmpty(),
+                            onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) },
+                            onNuevaOperacionClick = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
+                            onVolver = volver,
+                            criptoInicial = pantalla.cripto,
+                            carga = if (datos.operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA
+                        )
+                    }
+                    is Pantalla.DetalleOperacion -> Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        CabeceraPantalla(titulo = "Detalle", onVolver = volver)
+                        val operaciones = datos.operaciones
+                        DetalleOperacion(
+                            operacion = operaciones?.find { it.id == pantalla.id },
+                            onVolver = volver,
+                            onEditar = { id -> abrir(Pantalla.NuevaOperacion(null, editar = id)) },
+                            onEliminar = { op ->
+                                scope.launch {
+                                    val r = eliminarOperacion(uid, op)
+                                    mostrarAviso(
+                                        when (r) {
+                                            ResultadoGuardado.SUBIDO -> Aviso("Operación eliminada")
+                                            ResultadoGuardado.EN_EL_MOVIL -> Aviso("Eliminada sin conexión", "Se borrará también en tu cuenta cuando vuelva la red")
+                                            ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido eliminar", esError = true)
+                                        }
+                                    )
+                                }
+                            },
+                            error = if (operaciones != null && operaciones.none { it.id == pantalla.id }) "Operación no encontrada" else null
+                        )
+                    }
+                    Pantalla.Perfil -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        PerfilScreen(
+                            perfil = perfil?.perfil,
                             avatar = perfil?.avatar ?: Avatar.Iniciales,
                             iniciales = perfil?.iniciales.orEmpty(),
-                            onClick = { abrir(Pantalla.Perfil) }
+                            onEditarPerfil = { abrir(Pantalla.EditarPerfil) },
+                            operaciones = datos.operaciones.orEmpty(),
+                            onOperacionesClick = { abrir(Pantalla.Historial(null)) },
+                            onAjustesClick = { abrir(Pantalla.Ajustes) },
+                            onCerrarSesion = { scope.launch { runCatching { Firebase.auth.signOut() } } },
+                            estilo = estadisticas.estilo,
+                            solicitudesPendientes = recibidas.size,
+                            privacidadNueva = configCargada && !configAmigos.privacidadVista,
+                            onAmigosClick = { abrir(Pantalla.Amigos()) },
+                            onPrivacidadClick = { abrir(Pantalla.Privacidad) },
+                            onResumenClick = { abrir(Pantalla.Resumen) },
+                            onContactoClick = { abrir(Pantalla.Contacto()) },
+                            onVolver = volver,
+                            onCambiarAvatar = { dibujo, color, fondo ->
+                                scope.launch {
+                                    try {
+                                        cambiarAvatar(uid, dibujo, color, fondo)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        mostrarAviso(Aviso("No se ha podido guardar el avatar", "Revisa tu conexión", esError = true))
+                                    }
+                                }
+                            },
+                            stakingsActivos = datos.stakings.count { it.activo },
+                            siguiendo = configAmigos.watchlist.size,
+                            onEarnClick = { abrir(Pantalla.Earn) },
+                            onSiguiendoClick = { abrir(Pantalla.Buscar) },
+                            numeroAmigos = amigos.size,
+                            nombreTema = if (modoOscuro) "Oscuro" else tema.nombre,
+                            onTemaClick = { abrir(Pantalla.Tema) },
+                            modoOscuro = modoOscuro,
+                            onModoOscuroChange = onModoOscuroChange
                         )
                     }
-                }
-                Pantalla.Buscar -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-                    val operaciones = datos.operaciones.orEmpty()
-                    BuscarCriptoScreen(
-                        estado = datos.estado,
-                        onReintentar = datos::reintentar,
-                        onVolver = volver,
-                        onCriptoClick = { abrir(Pantalla.Detalle(it)) },
-                        // Como Android: las criptos de las que aún tienes unidades
-                        enCartera = remember(operaciones) {
-                            operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.name }
-                                .filter { (nombre, ops) -> nombre != null && ops.sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades } > 0 }
-                                .keys.filterNotNull()
-                        }
-                    )
-                }
-                is Pantalla.Detalle -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    DetalleCriptoScreen(
-                        cripto = pantalla.cripto,
-                        moneda = datos.monedas.find { it.id == pantalla.cripto.idCoinGecko },
-                        operaciones = datos.operaciones.orEmpty(),
-                        onVolver = volver,
-                        onOperar = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
-                        onHistorial = { abrir(Pantalla.Historial(pantalla.cripto)) },
-                        onAvisar = { abrir(Pantalla.NuevaAlerta(cripto = pantalla.cripto)) },
-                        stakings = datos.stakings,
-                        preciosGuardados = (datos.estado as? MercadoUiState.Exito)?.aviso != null,
-                        actualizado = datos.actualizado,
-                        historicos = datos.historicos,
-                        onCargarHistorico = { id, dias -> datos.cargarHistoricos(listOf(id), dias) }
-                    )
-                }
-                Pantalla.Tema -> Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
-                    ElegirTemaScreen(
-                        temaActual = tema,
-                        bienvenida = false,
-                        onElegir = { elegido ->
-                            onCambiarTema(elegido)
-                            volver()
-                        },
-                        onVolver = volver
-                    )
-                }
-                is Pantalla.NuevaOperacion -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-                    val operaciones = datos.operaciones.orEmpty()
-                    val editar = pantalla.editar?.let { id -> operaciones.find { it.id == id } }
-                    FormularioNuevaOperacion(
-                        onGuardar = { operacion, alAcabar ->
-                            scope.launch { alAcabar(guardarOperacion(uid, operacion, operaciones)) }
-                        },
-                        criptoInicial = pantalla.cripto,
-                        monedas = datos.monedas,
-                        onVolver = volver,
-                        // Como Android: tras guardar se vuelve a la Cartera
-                        onGuardada = { if (editar != null) volver() else pila = listOf(Pantalla.Cartera) },
-                        onAviso = mostrarAviso,
-                        operacionEditar = editar,
-                        operaciones = operaciones + ajustesCartera(datos.stakings)
-                    )
-                }
-                Pantalla.Earn -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
-                    val operaciones = datos.operaciones.orEmpty()
-                    EarnScreen(
-                        stakings = datos.stakings,
-                        precios = preciosEarn,
-                        onVolver = volver,
-                        onStakingClick = { abrir(Pantalla.DetalleStaking(it.id)) },
-                        onNuevoStaking = { abrir(Pantalla.NuevoStaking) },
-                        // Contactar con el desarrollador, de momento, solo desde Android
-                        onContacto = { abrir(Pantalla.Contacto(staking = true)) },
-                        valoracion = remember(operaciones, datos.stakings, datos.monedas, preciosEarn) {
-                            valorarCartera(operaciones, datos.stakings, datos.monedas, preciosEarn)
-                        },
-                        onCriptoClick = { abrir(Pantalla.Detalle(it)) }
-                    )
-                }
-                Pantalla.NuevoStaking -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-                    val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
-                    val operaciones = datos.operaciones.orEmpty()
-                    // Unidades de cada cripto en la cartera, sin lo que ya está en staking (como Android)
-                    val unidadesCartera = remember(operaciones, datos.stakings, datos.monedas, preciosEarn) {
-                        valorarCartera(operaciones, datos.stakings, datos.monedas, preciosEarn).posiciones
+                    Pantalla.Ajustes -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        AjustesScreen(
+                            modoOscuro = modoOscuro,
+                            onModoOscuroChange = onModoOscuroChange,
+                            tema = tema,
+                            onTemaClick = { abrir(Pantalla.Tema) },
+                            onVolver = volver
+                        )
                     }
-                    NuevoStakingScreen(
-                        precios = preciosEarn,
-                        unidadesEnCartera = { cripto -> unidadesCartera.find { it.cripto == cripto }?.unidades ?: 0.0 },
-                        onVigilarSubnet = { netuid -> scope.launch { datos.leerAlphas(setOf(netuid)) } },
-                        onGuardar = { staking ->
-                            scope.launch {
-                                mostrarAviso(
-                                    avisoStaking(guardarStaking(uid, staking), "Staking guardado", "${formatearUnidades(staking.cantidad)} ${staking.simbolo}")
-                                )
+                    Pantalla.Privacidad -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        LaunchedEffect(configCargada) {
+                            if (configCargada && !configAmigos.privacidadVista) {
+                                amigosIphone.cambiarConfig { it.copy(privacidadVista = true) }
                             }
-                            volver()
-                        },
-                        onVolver = volver,
-                        onContacto = { abrir(Pantalla.Contacto(staking = true)) },
-                        onAviso = mostrarAviso
-                    )
-                }
-                is Pantalla.DetalleStaking -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
-                    val staking = datos.stakings.find { it.id == pantalla.id }
-                    DetalleStakingScreen(
-                        staking = staking,
-                        precios = preciosEarn,
-                        onVolver = volver,
-                        onRetirar = { fecha, recibida, devolver ->
-                            staking?.let { s ->
+                        }
+                        PrivacidadScreen(
+                            config = configAmigos,
+                            estadisticas = estadisticas,
+                            onCambio = amigosIphone::cambiarConfig,
+                            onVolver = volver
+                        )
+                    }
+                    is Pantalla.Amigos -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                        AmigosScreen(
+                            amigos = amigos,
+                            recibidas = recibidas,
+                            pestanaInicial = pantalla.pestana,
+                            onBuscar = amigosIphone::buscar,
+                            onEnviar = amigosIphone::enviarSolicitud,
+                            onAceptar = amigosIphone::aceptar,
+                            onRechazar = amigosIphone::rechazar,
+                            onAmigoClick = { abrir(Pantalla.AmigoPerfil(it)) },
+                            onVolver = volver,
+                            onMensaje = { mostrarAviso(Aviso(it, esError = true)) }
+                        )
+                    }
+                    is Pantalla.AmigoPerfil -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        AmigoPerfilScreen(
+                            amigo = amigos.find { it.uid == pantalla.uid },
+                            onVolver = volver,
+                            onYSi = { abrir(Pantalla.YSi(pantalla.uid)) },
+                            onEliminar = {
                                 scope.launch {
-                                    mostrarAviso(avisoStaking(retirarStaking(uid, s, fecha, recibida, devolver), "Staking retirado", s.nombre))
-                                }
-                            }
-                        },
-                        onEliminar = {
-                            scope.launch {
-                                mostrarAviso(avisoStaking(eliminarStaking(uid, pantalla.id), "Staking eliminado", staking?.nombre))
-                            }
-                            volver()
-                        },
-                        onAviso = mostrarAviso,
-                        onAvisar = { abrir(Pantalla.NuevaAlerta(staking = pantalla.id)) }
-                    )
-                }
-                Pantalla.Alertas -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
-                    val operaciones = datos.operaciones.orEmpty()
-                    AlertasScreen(
-                        alertas = alertas,
-                        datos = remember(operaciones, datos.stakings, preciosEarn) { DatosAlertas(operaciones, datos.stakings, preciosEarn) },
-                        onVolver = volver,
-                        onNueva = { abrir(Pantalla.NuevaAlerta()) },
-                        onActivar = { id, activa ->
-                            scope.launch {
-                                if (activarAlerta(uid, id, activa) == ResultadoGuardado.RECHAZADO)
-                                    mostrarAviso(Aviso("No se ha podido cambiar la alerta", esError = true))
-                            }
-                        },
-                        onEliminar = { alerta ->
-                            scope.launch {
-                                mostrarAviso(
-                                    if (eliminarAlerta(uid, alerta.id) == ResultadoGuardado.RECHAZADO) Aviso("No se ha podido borrar la alerta", esError = true)
-                                    else Aviso("Alerta borrada", tituloAlerta(alerta))
-                                )
-                            }
-                        },
-                        // Con un Apple ID gratuito no hay notificaciones push: avisan los móviles Android de la cuenta
-                        // (una vez por sesión, como la hoja del permiso en Android)
-                        permisoAvisos = {
-                            LaunchedEffect(Unit) {
-                                if (!avisoPushDado) {
-                                    avisoPushDado = true
-                                    mostrarAviso(Aviso("Avisos en Android", "En el iPhone ves tus alertas; el aviso con la app cerrada llega a tus móviles Android"))
-                                }
-                            }
-                        }
-                    )
-                }
-                is Pantalla.NuevaAlerta -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-                    val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
-                    val operaciones = datos.operaciones.orEmpty()
-                    NuevaAlertaScreen(
-                        datos = remember(operaciones, datos.stakings, preciosEarn) { DatosAlertas(operaciones, datos.stakings, preciosEarn) },
-                        criptoInicial = pantalla.cripto,
-                        stakingInicial = pantalla.staking,
-                        onCrear = { alerta ->
-                            scope.launch {
-                                mostrarAviso(
-                                    when (guardarAlerta(uid, alerta)) {
-                                        ResultadoGuardado.SUBIDO -> Aviso("Alerta creada", tituloAlerta(alerta))
-                                        ResultadoGuardado.EN_EL_MOVIL -> Aviso("Alerta guardada sin conexión", "Se subirá cuando vuelva la red")
-                                        ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido guardar la alerta", esError = true)
+                                    try {
+                                        amigosIphone.eliminarAmigo(pantalla.uid)
+                                        volver()
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        mostrarAviso(Aviso("No se ha podido eliminar", "Revisa tu conexión", esError = true))
                                     }
-                                )
-                            }
-                            // Como Android: se quita el formulario y se enseña «Mis alertas» sin duplicarla
-                            pila = pila.dropLast(1).let { if (it.lastOrNull() == Pantalla.Alertas) it else it + Pantalla.Alertas }
-                        },
-                        onVolver = volver
-                    )
-                }
-                is Pantalla.Historial -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    ListaOperaciones(
-                        operaciones = datos.operaciones.orEmpty(),
-                        onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) },
-                        onNuevaOperacionClick = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
-                        onVolver = volver,
-                        criptoInicial = pantalla.cripto,
-                        carga = if (datos.operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA
-                    )
-                }
-                is Pantalla.DetalleOperacion -> Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    CabeceraPantalla(titulo = "Detalle", onVolver = volver)
-                    val operaciones = datos.operaciones
-                    DetalleOperacion(
-                        operacion = operaciones?.find { it.id == pantalla.id },
-                        onVolver = volver,
-                        onEditar = { id -> abrir(Pantalla.NuevaOperacion(null, editar = id)) },
-                        onEliminar = { op ->
-                            scope.launch {
-                                val r = eliminarOperacion(uid, op)
-                                mostrarAviso(
-                                    when (r) {
-                                        ResultadoGuardado.SUBIDO -> Aviso("Operación eliminada")
-                                        ResultadoGuardado.EN_EL_MOVIL -> Aviso("Eliminada sin conexión", "Se borrará también en tu cuenta cuando vuelva la red")
-                                        ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido eliminar", esError = true)
-                                    }
-                                )
-                            }
-                        },
-                        error = if (operaciones != null && operaciones.none { it.id == pantalla.id }) "Operación no encontrada" else null
-                    )
-                }
-                Pantalla.Perfil -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    PerfilScreen(
-                        perfil = perfil?.perfil,
-                        avatar = perfil?.avatar ?: Avatar.Iniciales,
-                        iniciales = perfil?.iniciales.orEmpty(),
-                        onEditarPerfil = { abrir(Pantalla.EditarPerfil) },
-                        operaciones = datos.operaciones.orEmpty(),
-                        onOperacionesClick = { abrir(Pantalla.Historial(null)) },
-                        onAjustesClick = { abrir(Pantalla.Ajustes) },
-                        onCerrarSesion = { scope.launch { runCatching { Firebase.auth.signOut() } } },
-                        estilo = estadisticas.estilo,
-                        solicitudesPendientes = recibidas.size,
-                        privacidadNueva = configCargada && !configAmigos.privacidadVista,
-                        onAmigosClick = { abrir(Pantalla.Amigos()) },
-                        onPrivacidadClick = { abrir(Pantalla.Privacidad) },
-                        onResumenClick = { abrir(Pantalla.Resumen) },
-                        onContactoClick = { abrir(Pantalla.Contacto()) },
-                        onVolver = volver,
-                        onCambiarAvatar = { dibujo, color, fondo ->
-                            scope.launch {
-                                try {
-                                    cambiarAvatar(uid, dibujo, color, fondo)
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    mostrarAviso(Aviso("No se ha podido guardar el avatar", "Revisa tu conexión", esError = true))
                                 }
                             }
-                        },
-                        stakingsActivos = datos.stakings.count { it.activo },
-                        siguiendo = configAmigos.watchlist.size,
-                        onEarnClick = { abrir(Pantalla.Earn) },
-                        onSiguiendoClick = { abrir(Pantalla.Buscar) },
-                        numeroAmigos = amigos.size,
-                        nombreTema = if (modoOscuro) "Oscuro" else tema.nombre,
-                        onTemaClick = { abrir(Pantalla.Tema) },
-                        modoOscuro = modoOscuro,
-                        onModoOscuroChange = onModoOscuroChange
-                    )
-                }
-                Pantalla.Ajustes -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    AjustesScreen(
-                        modoOscuro = modoOscuro,
-                        onModoOscuroChange = onModoOscuroChange,
-                        tema = tema,
-                        onTemaClick = { abrir(Pantalla.Tema) },
-                        onVolver = volver
-                    )
-                }
-                Pantalla.Privacidad -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    LaunchedEffect(configCargada) {
-                        if (configCargada && !configAmigos.privacidadVista) {
-                            amigosIphone.cambiarConfig { it.copy(privacidadVista = true) }
-                        }
+                        )
                     }
-                    PrivacidadScreen(
-                        config = configAmigos,
-                        estadisticas = estadisticas,
-                        onCambio = amigosIphone::cambiarConfig,
-                        onVolver = volver
-                    )
-                }
-                is Pantalla.Amigos -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-                    AmigosScreen(
-                        amigos = amigos,
-                        recibidas = recibidas,
-                        pestanaInicial = pantalla.pestana,
-                        onBuscar = amigosIphone::buscar,
-                        onEnviar = amigosIphone::enviarSolicitud,
-                        onAceptar = amigosIphone::aceptar,
-                        onRechazar = amigosIphone::rechazar,
-                        onAmigoClick = { abrir(Pantalla.AmigoPerfil(it)) },
-                        onVolver = volver,
-                        onMensaje = { mostrarAviso(Aviso(it, esError = true)) }
-                    )
-                }
-                is Pantalla.AmigoPerfil -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    AmigoPerfilScreen(
-                        amigo = amigos.find { it.uid == pantalla.uid },
-                        onVolver = volver,
-                        onYSi = { abrir(Pantalla.YSi(pantalla.uid)) },
-                        onEliminar = {
-                            scope.launch {
-                                try {
-                                    amigosIphone.eliminarAmigo(pantalla.uid)
-                                    volver()
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    mostrarAviso(Aviso("No se ha podido eliminar", "Revisa tu conexión", esError = true))
-                                }
-                            }
-                        }
-                    )
-                }
-                Pantalla.Resumen -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    val operaciones = datos.operaciones.orEmpty()
-                    ResumenScreen(
-                        guardados = remember(uid) { resumenes.guardados(uid) },
-                        amigos = amigos,
-                        generar = {
-                            // La semana en curso (desde el lunes), con lo aportado separado del resultado, como Android
-                            val ahora = ahoraMs()
-                            val lunes = inicioSemana(semanaDe(ahora))
-                            val semana = calcularSemanaCartera(
-                                operaciones, datos.stakings, datos.preciosEarn, datos.monedas, datos.actualizado,
-                                datos.historicos, lunes, minOf(ahora, datos.actualizado)
-                            )
-                            resumenes.deEstaSemana(
-                                uid,
-                                datosSemana(
-                                    operaciones, estadisticas, amigos, configAmigos, perfil?.perfil,
-                                    ahora = ahora, semana = semana, inicio = lunes
+                    Pantalla.Resumen -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        val operaciones = datos.operaciones.orEmpty()
+                        ResumenScreen(
+                            guardados = remember(uid) { resumenes.guardados(uid) },
+                            amigos = amigos,
+                            generar = {
+                                // La semana en curso (desde el lunes), con lo aportado separado del resultado, como Android
+                                val ahora = ahoraMs()
+                                val lunes = inicioSemana(semanaDe(ahora))
+                                val semana = calcularSemanaCartera(
+                                    operaciones, datos.stakings, datos.preciosEarn, datos.monedas, datos.actualizado,
+                                    datos.historicos, lunes, minOf(ahora, datos.actualizado)
                                 )
-                            )
-                        },
-                        onVerNovedades = { abrir(Pantalla.Amigos(pestana = 1)) },
-                        onVolver = volver,
-                        operaciones = operaciones,
-                        stakings = datos.stakings,
-                        preciosEarn = datos.preciosEarn,
-                        monedas = datos.monedas,
-                        actualizado = datos.actualizado,
-                        historicos = datos.historicos,
-                        onCargarHistoricos = { ids, dias -> datos.cargarHistoricos(ids, dias) },
-                        iaActivada = false,
-                        onHistorial = { abrir(Pantalla.Historial(null)) },
-                        onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) }
-                    )
-                }
-                is Pantalla.Contacto -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-                    ContactoScreen(
-                        mensajes = mensajesContacto,
-                        tipoInicial = if (pantalla.staking) TipoMensaje.STAKING else TipoMensaje.SUGERENCIA,
-                        onEnviar = { tipo, plataforma, texto -> enviarContacto(uid, tipo, plataforma, texto, perfil?.perfil?.usuario) },
-                        onVolver = volver,
-                        onAviso = mostrarAviso
-                    )
-                }
-                is Pantalla.YSi -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    YSiScreen(
-                        amigos = amigos,
-                        amigoInicial = pantalla.amigo,
-                        operaciones = datos.operaciones.orEmpty(),
-                        monedas = datos.monedas,
-                        precioEnFecha = datos::precioEnFecha,
-                        onVolver = volver
-                    )
+                                resumenes.deEstaSemana(
+                                    uid,
+                                    datosSemana(
+                                        operaciones, estadisticas, amigos, configAmigos, perfil?.perfil,
+                                        ahora = ahora, semana = semana, inicio = lunes
+                                    )
+                                )
+                            },
+                            onVerNovedades = { abrir(Pantalla.Amigos(pestana = 1)) },
+                            onVolver = volver,
+                            operaciones = operaciones,
+                            stakings = datos.stakings,
+                            preciosEarn = datos.preciosEarn,
+                            monedas = datos.monedas,
+                            actualizado = datos.actualizado,
+                            historicos = datos.historicos,
+                            onCargarHistoricos = { ids, dias -> datos.cargarHistoricos(ids, dias) },
+                            iaActivada = false,
+                            onHistorial = { abrir(Pantalla.Historial(null)) },
+                            onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) }
+                        )
+                    }
+                    is Pantalla.Contacto -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                        ContactoScreen(
+                            mensajes = mensajesContacto,
+                            tipoInicial = if (pantalla.staking) TipoMensaje.STAKING else TipoMensaje.SUGERENCIA,
+                            onEnviar = { tipo, plataforma, texto -> enviarContacto(uid, tipo, plataforma, texto, perfil?.perfil?.usuario) },
+                            onVolver = volver,
+                            onAviso = mostrarAviso
+                        )
+                    }
+                    is Pantalla.YSi -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        YSiScreen(
+                            amigos = amigos,
+                            amigoInicial = pantalla.amigo,
+                            operaciones = datos.operaciones.orEmpty(),
+                            monedas = datos.monedas,
+                            precioEnFecha = datos::precioEnFecha,
+                            onVolver = volver
+                        )
+                    }
                 }
             }
         }
