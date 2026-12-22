@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,7 +68,7 @@ fun ElegirTemaScreen(
     val tema = temas[pager.currentPage]
     val irA: (Int) -> Unit = { destino -> scope.launch { pager.animateScrollToPage((destino + temas.size) % temas.size) } }
 
-    Column(modifier = Modifier.fillMaxSize().background(tema.fondo)) {
+    Column(modifier = Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
         if (bienvenida) {
             Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Elige tu tema", style = MaterialTheme.typography.headlineMedium, color = TextoTema)

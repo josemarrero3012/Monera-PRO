@@ -92,6 +92,8 @@ fun ResumenScreen(
     onCargarHistoricos: suspend (ids: Collection<String>, dias: Int) -> Unit = { _, _ -> },
     /** Si la cuenta ha activado la redacción con IA en Ajustes. */
     iaActivada: Boolean = false,
+    /** Si este móvil tiene en Ajustes la opción de redactar con IA (el iPhone aún no). */
+    iaEnAjustes: Boolean = true,
     onHistorial: (() -> Unit)? = null,
     onOperacionClick: ((String) -> Unit)? = null
 ) {
@@ -239,7 +241,8 @@ fun ResumenScreen(
                 when {
                     resumen.porIA -> "Lo ha redactado la IA con porcentajes y hábitos, sin importes ni nombres de tus amigos. La IA puede equivocarse: revisa los datos antes de decidir nada."
                     iaActivada -> "Este resumen se ha escrito en tu móvil porque la IA no estaba disponible. Vuelve a abrirlo más tarde para que lo redacte la IA."
-                    else -> "Escrito en tu móvil con tus datos: no sale nada hacia ningún servicio de IA. Puedes activar la redacción con IA en Ajustes."
+                    else -> "Escrito en tu móvil con tus datos: no sale nada hacia ningún servicio de IA." +
+                        if (iaEnAjustes) " Puedes activar la redacción con IA en Ajustes." else ""
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

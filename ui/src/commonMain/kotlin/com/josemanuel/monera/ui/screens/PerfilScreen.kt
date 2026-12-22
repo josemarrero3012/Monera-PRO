@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.sumaDecimal
 import com.josemanuel.monera.data.Perfil
@@ -234,12 +236,13 @@ fun PerfilScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(onClickLabel = "Cambiar el modo oscuro") { onModoOscuroChange(!modoOscuro) }
+                            // Fila e interruptor son un solo control con nombre para VoiceOver y TalkBack
+                            .toggleable(value = modoOscuro, role = Role.Switch, onValueChange = onModoOscuroChange)
                             .padding(vertical = 6.dp)
                     ) {
                         Icon(IconosMonera.Ojo, contentDescription = null, modifier = Modifier.size(19.dp))
                         Text("Modo oscuro", style = MaterialTheme.typography.bodyLarge, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                        Switch(checked = modoOscuro, onCheckedChange = onModoOscuroChange)
+                        Switch(checked = modoOscuro, onCheckedChange = null)
                     }
                     Divisor()
                 }

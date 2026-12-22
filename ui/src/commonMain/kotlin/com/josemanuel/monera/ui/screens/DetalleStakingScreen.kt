@@ -93,12 +93,12 @@ fun DetalleStakingScreen(
                     LogoStaking(staking = staking, tamano = 48.dp)
                     Column(modifier = Modifier.padding(start = 14.dp)) {
                         Text(
-                            text = if (staking.activo) precios.valor(staking)?.let { formatearEuros(it) } ?: "—" else "Retirado",
+                            text = if (staking.activo) precios.valor(staking)?.let { privado(formatearEuros(it)) } ?: "—" else "Retirado",
                             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp),
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${formatearUnidades(staking.cantidad)} ${staking.simbolo} en staking",
+                            text = privado("${formatearUnidades(staking.cantidad)} ${staking.simbolo}", "") + " en staking",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -118,7 +118,7 @@ fun DetalleStakingScreen(
                 if (staking.tipo == TipoStaking.SUBNET) {
                     Dato("Subnet", "${staking.netuid} · ${staking.nombreSubnet ?: "sin nombre"}")
                     precios.precio(staking)?.let { Dato("Precio de 1 ${staking.simbolo}", formatearPrecio(it)) }
-                    staking.taoAportados?.let { Dato("TAO que aportaste", "${formatearUnidades(it)} TAO") }
+                    staking.taoAportados?.let { Dato("TAO que aportaste", privado("${formatearUnidades(it)} TAO", "")) }
                 } else {
                     Dato("Plataforma", staking.plataforma ?: "Sin indicar")
                 }
@@ -127,7 +127,7 @@ fun DetalleStakingScreen(
                 if (staking.salidaCartera > 0) {
                     Dato(
                         "Salió de tu cartera",
-                        "${formatearUnidades(staking.salidaCartera)} ${staking.criptoCartera?.simbolo.orEmpty()}"
+                        privado("${formatearUnidades(staking.salidaCartera)} ${staking.criptoCartera?.simbolo.orEmpty()}", "")
                     )
                 }
                 if (!staking.activo) {
