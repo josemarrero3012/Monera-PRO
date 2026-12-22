@@ -56,7 +56,6 @@
     raiz.style.setProperty("--fin-aurora", actual.segundo ? actual.b[1] : actual.a[0]);
     raiz.style.setProperty("--fondo-claro", actual.fondo);
     raiz.style.setProperty("--linea-clara", actual.linea);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", actual.a[2]);
   }
 
   let guardado = null;
@@ -68,6 +67,7 @@
     get actual() { return actual; },
     elegir(id) {
       vestir(id);
+      document.dispatchEvent(new CustomEvent("monera:tema"));
       try { localStorage.setItem(CLAVE, actual.id); } catch { /* se queda solo en esta visita */ }
     }
   };

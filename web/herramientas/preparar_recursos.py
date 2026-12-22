@@ -1,4 +1,5 @@
-"""Saca de la app los recursos que usa la web: letras, logos y catálogo de criptomonedas.
+"""Prepara los recursos de la web: letras, logos y catálogo de criptomonedas. Todo sale de la app menos Anybody,
+la letra de los titulares, que se descarga de Google Fonts.
 
 Se ejecuta a mano cuando cambian en la app (desde la raíz del repositorio):
     pip install fonttools brotli pillow
@@ -6,7 +7,9 @@ Se ejecuta a mano cuando cambian en la app (desde la raíz del repositorio):
 """
 import json
 import re
+from io import BytesIO
 from pathlib import Path
+from urllib.request import urlopen
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -18,13 +21,14 @@ RECURSOS = RAIZ / "ui/src/commonMain/composeResources"
 FICHA = RAIZ / "shared/src/commonMain/kotlin/com/josemanuel/monera/data/FichaCripto.kt"
 LOGOS = RAIZ / "ui/src/commonMain/kotlin/com/josemanuel/monera/ui/screens/LogoCripto.kt"
 WEB = RAIZ / "web/public"
+ANYBODY = "https://raw.githubusercontent.com/google/fonts/main/ofl/anybody/Anybody%5Bwdth%2Cwght%5D.ttf"
 
 # Latín básico y suplemento (español), comillas, guiones, puntos suspensivos, € y signo menos
 CARACTERES = [*range(0x20, 0x7F), *range(0xA0, 0x100), 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026, 0x20AC, 0x2212]
 
 
-def letra(nombre: str, ejes: dict) -> None:
-    fuente = instancer.instantiateVariableFont(TTFont(RECURSOS / f"font/{nombre}.ttf"), ejes)
+def letra(nombre: str, ejes: dict, origen=None) -> None:
+    fuente = instancer.instantiateVariableFont(TTFont(origen or RECURSOS / f"font/{nombre}.ttf"), ejes)
     opciones = subset.Options(layout_features=["*"], flavor="woff2")
     recorte = subset.Subsetter(opciones)
     recorte.populate(unicodes=CARACTERES)
@@ -50,4 +54,5 @@ def logos_y_catalogo() -> None:
 
 letra("outfit", {"wght": (200, 700)})
 letra("roboto", {"wght": (400, 700), "wdth": 100})
+letra("anybody", {"wght": 800, "wdth": 75}, BytesIO(urlopen(ANYBODY).read()))
 logos_y_catalogo()

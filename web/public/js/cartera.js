@@ -179,12 +179,23 @@ formulario.addEventListener("submit", (e) => {
   e.preventDefault();
   const compra = calcularCompra();
   if (!compra) { importe.focus(); return; }
-  operaciones.push(operacion(compra.id, 0, compra.n, ahora));
   cerrarHoja();
-  pintar();
-  $(".aviso").textContent = `Has aportado ${euros(compra.n)}. Tu resultado no cambia.`;
-  document.dispatchEvent(new CustomEvent("monera:cartera"));
+  aportar(compra.id, compra.n);
 });
+
+/** Apunta una compra hecha ahora mismo. */
+export function aportar(id, importe) {
+  operaciones.push(operacion(id, 0, importe, ahora));
+  pintar();
+  document.dispatchEvent(new CustomEvent("monera:cartera", { detail: { importe } }));
+}
+
+/** Quita las compras hechas en la demo y deja la cartera como al principio. */
+export function reiniciar() {
+  operaciones.splice(0, operaciones.length, ...operaciones.filter((op) => op.t < ahora));
+  pintar();
+  document.dispatchEvent(new CustomEvent("monera:cartera", { detail: { importe: 0 } }));
+}
 
 /* ── Lectura de la gráfica con el dedo o el ratón ── */
 

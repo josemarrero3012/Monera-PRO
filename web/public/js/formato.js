@@ -7,8 +7,8 @@ const cantidad = new Intl.NumberFormat("es-ES", { useGrouping: "always", maximum
 const conSigno = (n, texto) => (n < 0 ? "−" : "+") + texto;
 const redondo = (n) => (Math.abs(n) < 0.005 ? 0 : n);
 
-export const euros = (n) => `${dosDecimales.format(n).replace("-", "−")} €`;
-export const eurosEnteros = (n) => `${sinDecimales.format(n).replace("-", "−")} €`;
+export const euros = (n) => `${dosDecimales.format(n).replace("-", "−")}\u00A0€`;
+export const eurosEnteros = (n) => `${sinDecimales.format(n).replace("-", "−")}\u00A0€`;
 export const eurosConSigno = (n) => conSigno(redondo(n), euros(Math.abs(n)));
-export const porcentaje = (n) => conSigno(redondo(n), `${dosDecimales.format(Math.abs(n))} %`);
+export const porcentaje = (n) => conSigno(redondo(n), `${dosDecimales.format(Math.abs(n))}\u00A0%`);
 export const unidades = (n) => cantidad.format(n);

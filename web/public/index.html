@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Monera, tu cartera de criptomonedas en euros</title>
-<meta name="claude:search" content="Web de presentación de Monera, una app para llevar la cuenta de una cartera de criptomonedas en euros. Incluye una cartera de ejemplo que se puede tocar, un cálculo de rentabilidad con aportaciones, dieciocho temas de color que visten la página y cómo está hecha la app. Landing page de producto.">
+<meta name="claude:search" content="Web de presentación de Monera, una app para llevar la cuenta de una cartera de criptomonedas en euros. La portada muestra pilas de monedas en 3D que separan lo aportado de lo ganado, junto a una cartera de ejemplo que se puede tocar. También hay un cálculo de rentabilidad con aportaciones, dieciocho temas de color que visten la página y cómo está hecha la app. Landing page de producto.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Apunta tus compras y ventas de criptomonedas y mira por separado lo que has puesto tú y lo que han hecho tus monedas. En euros, con 43 criptomonedas.">
-<meta name="theme-color" content="#FFDC6E" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#45340A" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Apunta tus compras y ventas de criptomonedas y mira por separado lo que has puesto y lo que has ganado. En euros, con 43 criptomonedas.">
+<meta name="theme-color" content="#F4F3F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#110E0C" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://monera-pro-ac77c.web.app/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
@@ -20,6 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icono-180.png">
+<link rel="preload" href="fuentes/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fuentes/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/estilo.css">
 <script src="js/temas.js"></script>
@@ -56,16 +57,22 @@
   <main id="contenido" tabindex="-1">
     <div class="lema">
       <h1>Aportar no&nbsp;es&nbsp;ganar</h1>
-      <p>Monera lleva la cuenta de tus criptomonedas en euros. Apuntas cada compra y cada venta, y ves por separado lo que has puesto tú y lo que han hecho tus monedas.</p>
-      <p class="pista">Prueba la cartera: añade una compra y mira qué cambia.</p>
+      <p>Monera lleva la cuenta de tus criptomonedas en euros y separa lo que has puesto tú de lo que han hecho ellas.</p>
+      <div class="acciones">
+        <button class="boton" id="aportar" type="button">Aporta 500 € de prueba</button>
+        <button class="boton suave" id="reiniciar" type="button" hidden>Empezar de nuevo</button>
+      </div>
     </div>
-    <dl class="rotulos">
-      <div class="r-puesto"><dt>Lo que has puesto tú</dt><dd id="puesto"></dd></div>
-      <div class="r-ganado"><dt>Lo que han hecho tus monedas</dt><dd id="ganado"></dd></div>
+    <div class="terreno" aria-hidden="true"><span></span><span></span></div>
+    <div class="marcador"><dl class="rotulos">
+      <div class="r-puesto"><dt>Lo que has puesto</dt><dd id="puesto"></dd></div>
+      <div class="r-ganado"><dt>Lo que has ganado</dt><dd id="ganado"></dd></div>
     </dl>
+    <p class="lectura" id="lectura" role="status"></p></div>
   </main>
 
-  <svg class="paisaje" aria-hidden="true"></svg>
+  <canvas class="pilas" aria-hidden="true"></canvas>
+  <div class="disco" aria-hidden="true"></div>
 
   <section class="movil" id="cartera" aria-label="Cartera de ejemplo">
     <div class="pantalla">
@@ -103,8 +110,7 @@
         <button class="guardar" type="submit">Guardar compra</button>
       </form>
     </div>
-    <p class="aviso solo-lector" role="status"></p>
-  </section>
+      </section>
   <p class="nota-ejemplo">Cartera y precios de ejemplo.</p>
 </div>
 

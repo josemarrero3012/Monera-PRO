@@ -12,11 +12,13 @@ python3 -m http.server 8000 --directory web/public
 ## Qué hay dentro
 
 - `public/js/cartera.js`: la pantalla Cartera de la app, funcionando con datos de ejemplo (`datos.js`).
-- `public/js/portada.js`: la gráfica de la portada. Usa las operaciones de esa misma cartera, así que una compra
-  nueva añade su escalón.
+- `public/js/portada.js`: las cuentas de la portada, siete pilas con el dinero puesto y lo ganado. Usa las operaciones
+  de esa misma cartera, así que una compra nueva cae en la última pila.
+- `public/js/pilas.js`: dibuja esas monedas en 3D con WebGL2. Solo pinta mientras algo se mueve. Si el navegador no
+  puede, la portada se queda con las cifras.
 - `public/js/motor.js`: la misma cuenta que `MotorFinanciero.variacion`, de `:shared`.
 - `public/js/temas.js`: los 18 temas de `Temas.kt`. Todos los colores de la página salen del tema elegido.
-- `herramientas/preparar_recursos.py`: saca de la app las letras, los logos y el catálogo.
+- `herramientas/preparar_recursos.py`: saca de la app las letras, los logos y el catálogo, y descarga Anybody, la de los titulares.
 
 `npm test` (dentro de `web/`) prueba los cálculos y comprueba que los temas y el catálogo siguen siendo los de la app.
 Si falla porque cambió el catálogo, vuelve a ejecutar `preparar_recursos.py`.
