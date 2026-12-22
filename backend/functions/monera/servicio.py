@@ -115,16 +115,20 @@ def actualizar_mercado(repo: Repositorio, http: httpx.Client, notificar: Notific
     def procesar(alerta: al.Alerta, valor: Decimal | None):
         resultado = al.evaluar(alerta, valor)
         if resultado.disparar:
-            if not repo.reservar_aviso(alerta.uid, fecha, config.AVISOS_MAX_DIA):
+            tokens = repo.tokens(alerta.uid)
+            # C12: sin ningún móvil al que avisar no se gasta el cupo del día; la alerta se marca igual y la app
+            # la enseña como cumplida (el iPhone, que no recibe avisos, la ve así)
+            if tokens and not repo.reservar_aviso(alerta.uid, fecha, config.AVISOS_MAX_DIA):
                 resumen["sinCupo"] += 1
                 return  # Sin cupo hoy: la alerta sigue activa y avisará mañana
-            titulo, cuerpo = al.texto_aviso(alerta, valor)
-            tokens = repo.tokens(alerta.uid)
             if tokens:
+                titulo, cuerpo = al.texto_aviso(alerta, valor)
                 caducados = notificar(tokens, titulo, cuerpo, {"alerta": alerta.id, "uid": alerta.uid})
                 if caducados:
                     repo.borrar_tokens(alerta.uid, caducados)
-            resumen["avisos"] += 1
+                resumen["avisos"] += 1
+            else:
+                resumen["sinDispositivo"] = resumen.get("sinDispositivo", 0) + 1
             repo.actualizar_alerta(alerta.uid, alerta.id, resultado.cambios | {"ultimoAviso": ahora, "ultimoValor": str(valor)})
         elif resultado.cambios:
             resumen["rearmadas"] += 1
@@ -170,11 +174,21 @@ def mantenimiento_diario(repo: Repositorio, http: httpx.Client, ahora: datetime 
 def indexar_alerta(repo, uid: str, id_: str, antes: dict | None, despues: dict | None) -> None:
     """Al crear, cambiar o borrar una alerta: mantiene umbralNum y los índices de sistema/."""
     if despues is not None:
+        correcciones = {}
         esperado = al.campos_indexables(despues)["umbralNum"]
         if esperado is not None and despues.get("umbralNum") != esperado:
-            # La app lo escribe; si no coincide con el umbral exacto, se corrige (y este disparador vuelve a
-            # ejecutarse una vez, ya sin cambios).
-            repo.actualizar_alerta(uid, id_, {"umbralNum": esperado})
+            # La app lo escribe; si no coincide con el umbral exacto, se corrige
+            correcciones["umbralNum"] = esperado
+        if despues.get("estado") == al.DISPARADA:
+            # C20: si cambia el objetivo de una alerta ya disparada (precio medio, staking, edición), su rearme
+            # se calcula con el umbral nuevo y no con el de cuando avisó
+            alerta = al.Alerta.desde_documento(uid, id_, despues)
+            rearme = float(al.umbral_rearme(alerta)) if alerta else None
+            if rearme is not None and despues.get("rearmeNum") != rearme:
+                correcciones["rearmeNum"] = rearme
+        if correcciones:
+            # Este disparador vuelve a ejecutarse una vez, ya sin cambios, y entonces indexa
+            repo.actualizar_alerta(uid, id_, correcciones)
             return
     monedas: dict[str, int | None] = {}
     if antes and antes.get("tipo") != al.CARTERA and antes.get("moneda"):
