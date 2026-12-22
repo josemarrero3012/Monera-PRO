@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.FlowRow
 import com.josemanuel.monera.data.color
@@ -361,7 +362,7 @@ fun BarraReparto(operaciones: List<OperacionEntity>) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             repartos.forEach { (nombre, importe) ->
                 val cripto = buscarCripto(nombre)
-                val porcentaje = (importe / total * 100).toInt()
+                val porcentaje = (importe / total * 100).roundToInt()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier

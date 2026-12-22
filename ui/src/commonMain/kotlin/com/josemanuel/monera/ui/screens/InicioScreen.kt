@@ -292,8 +292,8 @@ private fun TarjetaPatrimonio(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                // Sin weight: el hueco de en medio se lleva todo el sobrante y la hora llega al borde
                 modifier = Modifier
-                    .weight(1f, fill = false)
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClickLabel = if (ocultos) "Mostrar importes" else "Ocultar importes", onClick = cambiarOcultos)
                     // VoiceOver y TalkBack dicen además si los importes están ocultos ahora

@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import com.josemanuel.monera.data.MotorFinanciero
@@ -490,7 +491,7 @@ fun MisCriptomonedas(operaciones: List<OperacionEntity>, totalInvertido: Double)
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = "${privado(formatearEuros(importe))} · ${(fraccion * 100).toInt()} %",
+                                text = "${privado(formatearEuros(importe))} · ${(fraccion * 100).roundToInt()} %",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

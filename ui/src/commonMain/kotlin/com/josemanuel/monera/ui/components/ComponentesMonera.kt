@@ -445,7 +445,8 @@ fun FilaActivo(
     colorGrafica: Color = coloresMonera.ganancia,
     anchoValor: Dp = 84.dp,
     onClick: (() -> Unit)? = null,
-    final: (@Composable () -> Unit)? = null
+    final: (@Composable () -> Unit)? = null,
+    rellenoLateral: Dp = 3.dp
 ) {
     val estrecha = pantallaEstrecha()
     Row(
@@ -456,7 +457,7 @@ fun FilaActivo(
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(14.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 3.dp, vertical = 6.dp)
+            .padding(horizontal = rellenoLateral, vertical = 6.dp)
     ) {
         logo()
         Column(modifier = Modifier.weight(1f)) {

@@ -259,8 +259,9 @@ private fun BotonSemana(icono: androidx.compose.ui.graphics.vector.ImageVector, 
     IconButton(
         onClick = onClick,
         enabled = activo,
+        // 48 dp, el tamaño táctil mínimo: con menos, IconButton lo agranda igual y el círculo se sale del margen
         modifier = Modifier
-            .size(40.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(if (activo) colorPanel() else colorCarril())
     ) {
