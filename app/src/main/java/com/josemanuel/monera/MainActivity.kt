@@ -125,9 +125,13 @@ class MainActivity : ComponentActivity() {
     /** De qué cuenta es el aviso que se ha tocado (vacío en avisos antiguos). */
     private val uidAviso = mutableStateOf<String?>(null)
 
+    /** La alerta del aviso tocado, para abrirla en «Mis alertas» (C17). */
+    private val alertaAviso = mutableStateOf<String?>(null)
+
     private fun leerAviso(intent: Intent?) {
         if (intent?.hasExtra(EXTRA_ALERTA) != true) return
         uidAviso.value = intent.getStringExtra(EXTRA_UID)
+        alertaAviso.value = intent.getStringExtra(EXTRA_ALERTA)
         abrirAlertas.value = true
     }
 
@@ -173,7 +177,9 @@ class MainActivity : ComponentActivity() {
                         onModoOscuroChange = app.preferencias::cambiarModoOscuro,
                         abrirAlertas = abrirAlertas.value,
                         uidAviso = uidAviso.value,
-                        onAlertasAbiertas = { abrirAlertas.value = false }
+                        onAlertasAbiertas = { abrirAlertas.value = false },
+                        alertaAviso = alertaAviso.value,
+                        onAlertaAvisoVista = { alertaAviso.value = null }
                     )
                 }
             }
@@ -188,7 +194,9 @@ fun MoneraApp(
     onModoOscuroChange: (Boolean) -> Unit,
     abrirAlertas: Boolean = false,
     uidAviso: String? = null,
-    onAlertasAbiertas: () -> Unit = {}
+    onAlertasAbiertas: () -> Unit = {},
+    alertaAviso: String? = null,
+    onAlertaAvisoVista: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val app = LocalContext.current.applicationContext as MoneraApplication
@@ -299,6 +307,8 @@ fun MoneraApp(
             // Un aviso de otra cuenta (llegado antes de cerrar sesión) no abre las alertas de esta
             if (uidAviso.isNullOrEmpty() || uidAviso == usuarioActual?.uid) {
                 navController.navigate(Ruta.AlertasScreen.path) { launchSingleTop = true }
+            } else {
+                onAlertaAvisoVista()
             }
             onAlertasAbiertas()
         }
@@ -704,7 +714,9 @@ fun MoneraApp(
                             app.alertas.eliminar(alerta.id)
                             mostrarAviso(Aviso("Alerta borrada", tituloAlerta(alerta)))
                         },
-                        permisoAvisos = { PermisoAvisos() }
+                        permisoAvisos = { PermisoAvisos() },
+                        alertaInicial = alertaAviso,
+                        onAlertaInicialVista = onAlertaAvisoVista
                     )
                 }
 

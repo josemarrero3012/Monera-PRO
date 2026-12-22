@@ -68,8 +68,9 @@ class MoneraMessagingService : FirebaseMessagingService() {
             putExtra(EXTRA_ALERTA, mensaje.data[EXTRA_ALERTA].orEmpty())
             putExtra(EXTRA_UID, destino.orEmpty())
         }
+        // Un código por alerta: con uno solo, tocar un aviso antiguo abría la alerta del último (C17)
         val abrir = PendingIntent.getActivity(
-            this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            this, mensaje.data[EXTRA_ALERTA].orEmpty().hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notificacion = NotificationCompat.Builder(this, CANAL_ALERTAS)
             .setSmallIcon(R.drawable.ic_notificacion)
