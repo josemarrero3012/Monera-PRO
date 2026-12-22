@@ -94,7 +94,7 @@ fun ElegirTemaScreen(
                     Spacer(Modifier.height(8.dp))
                     Text(t.nombre, style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp), color = TextoTema)
                     Text(
-                        "${t.descripcion} · ${pagina + 1} de ${temas.size}",
+                        "${t.descripcion.replaceFirstChar { it.uppercase() }} · ${pagina + 1} de ${temas.size}",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextoSuave
                     )

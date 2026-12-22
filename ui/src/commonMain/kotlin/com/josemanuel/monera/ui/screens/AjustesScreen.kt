@@ -69,7 +69,7 @@ fun AjustesScreen(
                     Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
                         Text(text = "Tema", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = if (tema.descripcion.startsWith(tema.nombre, ignoreCase = true)) tema.nombre + tema.descripcion.drop(tema.nombre.length) else "${tema.nombre} · ${tema.descripcion}",
+                            text = "${tema.nombre} · ${tema.descripcion}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

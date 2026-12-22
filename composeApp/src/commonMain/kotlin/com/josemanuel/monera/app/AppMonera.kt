@@ -1,5 +1,7 @@
 package com.josemanuel.monera.app
 
+import com.josemanuel.monera.ui.components.LocalCambiarImportesOcultos
+import com.josemanuel.monera.ui.components.LocalImportesOcultos
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import com.josemanuel.monera.ui.components.Avatar
@@ -102,7 +104,16 @@ fun AppMonera() {
     // Como Android: el modo oscuro se elige en el perfil; mientras no se toque, se sigue al iPhone
     var modoOscuroElegido by remember { mutableStateOf(modoOscuroGuardado()) }
     val modoOscuro = modoOscuroElegido ?: isSystemInDarkTheme()
+    // El ojo de Cartera: oculta los importes en toda la app y se recuerda al volver a abrirla, como en Android
+    var importesOcultos by remember { mutableStateOf(importesOcultosGuardados()) }
     MoneraTheme(darkTheme = modoOscuro, tema = tema) {
+        CompositionLocalProvider(
+            LocalImportesOcultos provides importesOcultos,
+            LocalCambiarImportesOcultos provides {
+                importesOcultos = !importesOcultos
+                guardarImportesOcultos(importesOcultos)
+            }
+        ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val auth = remember { Firebase.auth }
             val usuario by auth.authStateChanged.collectAsState(auth.currentUser)
@@ -123,6 +134,7 @@ fun AppMonera() {
                     }
                 )
             }
+        }
         }
     }
 }
