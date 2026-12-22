@@ -73,5 +73,10 @@ $("#catalogo").innerHTML = CATALOGO.map((c) =>
     elegir(boton.dataset.id);
     marcar();
   });
+  const modo = $("#modo");
+  modo.addEventListener("click", () => {
+    window.moneraTemas.oscurecer(!window.moneraTemas.oscuro);
+    modo.setAttribute("aria-pressed", window.moneraTemas.oscuro);
+  });
   marcar();
 }

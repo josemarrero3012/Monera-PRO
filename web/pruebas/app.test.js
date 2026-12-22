@@ -10,7 +10,7 @@ const publico = (ruta) => new URL(`../public/${ruta}`, import.meta.url);
 
 function temasDeLaWeb() {
   const estilo = { setProperty() {} };
-  const contexto = { document: { documentElement: { style: estilo }, querySelector: () => null }, localStorage: { getItem: () => null }, window: {} };
+  const contexto = { document: { documentElement: { style: estilo }, querySelector: () => null }, window: {} };
   vm.runInNewContext(leer("../public/js/temas.js"), contexto);
   return JSON.parse(JSON.stringify(contexto.window.moneraTemas.TEMAS));
 }

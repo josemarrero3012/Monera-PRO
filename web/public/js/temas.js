@@ -40,7 +40,6 @@
     ["TROPICAL", "Tropical", "Turquesa", "Amarillo", DUO]
   ].map(([id, nombre, a, b, [fondo, linea]]) => ({ id, nombre, principal: a, segundo: b, a: TONOS[a], b: TONOS[b ?? a], fondo, linea }));
 
-  const CLAVE = "monera.tema";
   const PARTES = ["tinte", "tinte2", "brillo", "acento", "profundo"];
   const raiz = document.documentElement;
   let actual;
@@ -58,9 +57,8 @@
     raiz.style.setProperty("--linea-clara", actual.linea);
   }
 
-  let guardado = null;
-  try { guardado = localStorage.getItem(CLAVE); } catch { /* sin almacenamiento: tema de siempre */ }
-  vestir(guardado);
+  // La web arranca siempre igual: Verano y en claro. Cambiarla dura lo que dure la visita.
+  vestir("VERANO");
 
   window.moneraTemas = {
     TEMAS,
@@ -68,7 +66,11 @@
     elegir(id) {
       vestir(id);
       document.dispatchEvent(new CustomEvent("monera:tema"));
-      try { localStorage.setItem(CLAVE, actual.id); } catch { /* se queda solo en esta visita */ }
+    },
+    get oscuro() { return raiz.dataset.modo === "oscuro"; },
+    oscurecer(si) {
+      raiz.dataset.modo = si ? "oscuro" : "claro";
+      document.dispatchEvent(new CustomEvent("monera:tema"));
     }
   };
 })();

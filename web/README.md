@@ -21,6 +21,7 @@ python3 -m http.server 8000 --directory web/public
 - `public/js/calculos.js`: la posición, las semanas de lunes a lunes y cuándo salta un aviso.
 - `public/js/motor.js`: la misma cuenta que `MotorFinanciero.variacion`, de `:shared`.
 - `public/js/temas.js`: los 18 temas de `Temas.kt`. Todos los colores de la página salen del tema elegido.
+  La web arranca siempre en Verano y en claro; el modo oscuro se enciende con un botón.
 - `herramientas/preparar_recursos.py`: saca de la app las letras, los logos y el catálogo, y descarga Anybody, la de los titulares.
 
 `npm test` (dentro de `web/`) prueba los cálculos y comprueba que los temas y el catálogo siguen siendo los de la app.

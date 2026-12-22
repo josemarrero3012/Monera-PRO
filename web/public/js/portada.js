@@ -13,7 +13,6 @@ const lienzo = $(".pilas");
 const terreno = $(".terreno");
 const telefono = $("#cartera");
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
-const deNoche = matchMedia("(prefers-color-scheme: dark)");
 const VALORES = [250, 500, 1000, 2500, 5000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000];
 const NARANJA = "#F07A12";
 // Los tonos cálidos van más claros, para que no se confundan con el naranja de lo ganado
@@ -70,7 +69,7 @@ function contar() {
 
 function colorear() {
   const { a, b, principal, segundo } = window.moneraTemas.actual;
-  const noche = getComputedStyle(document.documentElement).colorScheme === "dark" || (deNoche.matches && document.documentElement.dataset.theme !== "light");
+  const noche = window.moneraTemas.oscuro;
   const claro = CALIDOS.includes(segundo ?? principal);
   pilas?.colores({
     puesto: mezclar(b[2], b[3], claro ? 0.12 : 0.62),
@@ -94,7 +93,7 @@ function pintar(importe) {
   $("#ganado").textContent = eurosConSigno(ganado);
   $("#lectura").textContent = importe
     ? `Has puesto ${(Number.isInteger(importe) ? eurosEnteros : euros)(importe)} más y lo ganado sigue igual.`
-    : `Un año de compras. Cada moneda son unos ${eurosEnteros(valor)}.`;
+    : pilas ? `Un año de compras. Cada moneda son unos ${eurosEnteros(valor)}.` : "Un año de compras.";
   $("#reiniciar").hidden = !operaciones.some((op) => op.t === ahora);
   primera = false;
 }
@@ -117,6 +116,5 @@ new ResizeObserver(() => {
 document.fonts?.ready.then(encuadrar);
 document.addEventListener("monera:cartera", (e) => pintar(e.detail.importe));
 document.addEventListener("monera:tema", colorear);
-deNoche.addEventListener("change", colorear);
 $("#aportar").addEventListener("click", () => aportar("bitcoin", 500));
 $("#reiniciar").addEventListener("click", () => { reiniciar(); $("#aportar").focus({ preventScroll: true }); });

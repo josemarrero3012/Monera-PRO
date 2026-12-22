@@ -8,7 +8,7 @@
 @font-face { font-family: Roboto; src: url(../fuentes/roboto.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light !important; /* siempre arranca en claro, diga lo que diga el sistema o el visor */
   --noche: #110e0c;
   --papel: light-dark(color-mix(in oklab, var(--fondo-claro) 95%, #7d766c), var(--noche));
   --tinta: light-dark(#17130e, #f5efea);
@@ -30,8 +30,7 @@
   --margen: max(20px, 5vw);
   --hoja: 1360px;
 }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
+:root:root[data-modo="oscuro"] { color-scheme: dark !important; }
 
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
@@ -402,7 +401,9 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 
 /* ── Temas ── */
 .temas { padding-block: 8px clamp(64px, 9vw, 120px); }
-.temas p { margin: 16px 0 36px; }
+.temas p { margin-top: 16px; }
+#modo { margin: 22px 0 32px; }
+[aria-pressed="true"]#modo { background: var(--tinta); color: var(--papel); }
 #temas-lista { display: grid; grid-template-columns: repeat(6, 1fr); width: min(100% - 2 * max(10px, 1.6vw), 1440px); margin-inline: auto; border-radius: clamp(30px, 4vw, 56px); overflow: hidden; }
 #temas-lista button { height: clamp(104px, 11vw, 160px); background: linear-gradient(var(--uno) 0 64%, var(--dos) 64%); color: var(--tinta); text-align: left; padding: 14px 16px; display: flex; font: 500 clamp(17px, 1.5vw, 21px)/1.2 var(--titulo); letter-spacing: -.02em; position: relative; }
 #temas-lista button::after { content: ""; position: absolute; right: 16px; bottom: calc(36% - 9px); width: 18px; height: 18px; border-radius: 50%; background: var(--punto); border: 3px solid #fff; scale: 0; transition: scale .2s; }
