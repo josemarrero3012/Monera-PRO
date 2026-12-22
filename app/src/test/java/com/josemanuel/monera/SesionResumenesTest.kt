@@ -164,6 +164,24 @@ class SesionResumenesTest {
         assertTrue(textosGuardados().isEmpty())
     }
 
+    @Test
+    fun preciosDelLunesSeFijanPorCuentaYNoSeCambian() {
+        val repo = ResumenRepository(almacen, { sesion })
+        val semana = semanaDe(ahora)
+        repo.guardarPreciosLunes(ANA, semana, mapOf("bitcoin" to 100.0))
+        // Otra fuente da otra cifra para el mismo lunes: se queda la primera y se añade lo que faltaba
+        repo.guardarPreciosLunes(ANA, semana, mapOf("bitcoin" to 103.0, "solana" to 50.0, "malo" to Double.NaN))
+        assertEquals(mapOf("bitcoin" to 100.0, "solana" to 50.0), repo.preciosLunes(ANA, semana))
+        // Otra cuenta no los ve, ni se guardan para una cuenta sin la sesión abierta
+        assertTrue(repo.preciosLunes(BERTO, semana).isEmpty())
+        repo.guardarPreciosLunes(BERTO, semana, mapOf("bitcoin" to 1.0))
+        assertTrue(repo.preciosLunes(BERTO, semana).isEmpty())
+        // Una semana nueva sustituye a la anterior
+        repo.guardarPreciosLunes(ANA, semana + 1, mapOf("bitcoin" to 120.0))
+        assertTrue(repo.preciosLunes(ANA, semana).isEmpty())
+        assertEquals(mapOf("bitcoin" to 120.0), repo.preciosLunes(ANA, semana + 1))
+    }
+
     private companion object {
         const val ANA = "ana"
         const val BERTO = "berto"
