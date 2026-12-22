@@ -123,6 +123,8 @@ fun CrearPerfilScreen(
             // Aire entre lo último de la lista y el botón de abajo
             Spacer(modifier = Modifier.height(20.dp))
         }
+        // Separación fija entre la lista que se desplaza y el botón, para que lo último no quede pegado a él
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (estado.error != null) {
             Text(
