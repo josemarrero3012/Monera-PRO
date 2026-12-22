@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
+import com.josemanuel.monera.ui.components.CabeceraPantalla
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -104,21 +105,17 @@ fun AmigosScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp)
-        ) {
-            IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
-            Text("Amigos", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp).weight(1f))
+        // La misma cabecera que el resto de pantallas; el botón queda en el margen, con la forma de los demás
+        CabeceraPantalla(titulo = "Amigos", onVolver = onVolver) {
             Button(
                 onClick = { anadir = !anadir },
-                shape = RoundedCornerShape(14.dp),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = coloresMonera.botonNaranja,
                     contentColor = coloresMonera.sobreBotonNaranja
                 ),
                 contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.padding(end = 8.dp).height(40.dp)
+                modifier = Modifier.padding(end = 7.dp).height(40.dp)
             ) {
                 Icon(if (anadir) Icons.Default.Close else Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))

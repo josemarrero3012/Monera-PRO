@@ -299,6 +299,7 @@ private fun TarjetaSemana(semana: SemanaCartera, enCurso: Boolean) {
                 Spacer(modifier = Modifier.height(14.dp))
                 BarraComposicion(aportacion = d.aportacion, resultado = d.resultado)
                 if (d.rentabilidad != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Rentabilidad", style = EstilosMonera.sub)
                         TextoCambio(euros = null, porcentaje = d.rentabilidad, ocultarEuros = ocultos)
