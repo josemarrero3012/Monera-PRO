@@ -69,6 +69,10 @@ import com.josemanuel.monera.ui.components.ColorAvatar
 import com.josemanuel.monera.ui.components.DibujoAvatar
 import com.josemanuel.monera.ui.components.FondoAvatar
 import com.josemanuel.monera.ui.components.CirculoAvatar
+import com.josemanuel.monera.ui.components.Medidas
+import com.josemanuel.monera.ui.theme.coloresMonera
+import com.josemanuel.monera.ui.components.margenPantalla
+import androidx.compose.foundation.layout.offset
 import com.josemanuel.monera.viewmodel.CrearPerfilUiState
 import com.josemanuel.monera.viewmodel.EstadoUsuario
 import com.josemanuel.monera.viewmodel.FormularioPerfil
@@ -95,7 +99,7 @@ fun CrearPerfilScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp)
+            .padding(horizontal = margenPantalla())
             .padding(top = 8.dp, bottom = 24.dp)
     ) {
         CabeceraPasos(
@@ -116,6 +120,8 @@ fun CrearPerfilScreen(
                 2 -> PasoAvatar(estado, viewModel, fotos)
                 else -> PasoPreferencias(estado, viewModel)
             }
+            // Aire entre lo último de la lista y el botón de abajo
+            Spacer(modifier = Modifier.height(20.dp))
         }
 
         if (estado.error != null) {
@@ -167,7 +173,8 @@ private fun CabeceraPasos(paso: Int, onVolver: (() -> Unit)?) {
             .height(48.dp)
     ) {
         if (onVolver != null) {
-            IconButton(onClick = onVolver, modifier = Modifier.padding(end = 4.dp)) {
+            // La flecha queda donde en las demás pantallas (CabeceraPantalla)
+            IconButton(onClick = onVolver, modifier = Modifier.offset(x = (-9).dp).size(40.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
             }
         }
@@ -671,18 +678,21 @@ private fun BotonPaso(texto: String, cargando: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = !cargando,
-        shape = RoundedCornerShape(20.dp),
+        // Mismo botón principal que el resto de la app (BotonPrincipal)
+        shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.inverseSurface,
-            contentColor = MaterialTheme.colorScheme.inverseOnSurface
+            containerColor = coloresMonera.botonNaranja,
+            contentColor = coloresMonera.sobreBotonNaranja,
+            disabledContainerColor = coloresMonera.botonNaranja,
+            disabledContentColor = coloresMonera.sobreBotonNaranja
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(Medidas.alturaBoton)
     ) {
         if (cargando) {
             CircularProgressIndicator(
-                color = MaterialTheme.colorScheme.inverseOnSurface,
+                color = coloresMonera.sobreBotonNaranja,
                 strokeWidth = 2.dp,
                 modifier = Modifier.size(22.dp)
             )

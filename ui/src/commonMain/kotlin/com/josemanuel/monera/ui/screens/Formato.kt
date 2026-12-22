@@ -1,10 +1,28 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.decimal
+import com.josemanuel.monera.data.doble
+import com.josemanuel.monera.data.redondear
+
 /** Importe en euros con formato español y redondeo bancario: 1234.5 → «1.234,50 €». */
 expect fun formatearEuros(importe: Double): String
 
 /** Unidades de una cripto con todos sus decimales significativos: 0.00242515 → «0,00242515». */
 expect fun formatearUnidades(cantidad: Double): String
+
+/**
+ * Cantidad para listas (Mis activos): sin la cola de decimales que deja el cálculo. Hasta 2 decimales desde 1.000,
+ * 4 desde 1 y 8 por debajo: «969,0056 XRP», «0,01234567 BTC». El detalle sigue enseñando la cantidad exacta.
+ */
+fun formatearCantidad(cantidad: Double): String {
+    if (!cantidad.isFinite()) return formatearUnidades(cantidad)
+    val decimales = when {
+        kotlin.math.abs(cantidad) >= 1_000 -> 2
+        kotlin.math.abs(cantidad) >= 1 -> 4
+        else -> 8
+    }
+    return formatearUnidades(cantidad.decimal().redondear(decimales).doble())
+}
 
 /** Número con [decimales] fijos, en español: 1234.5, 2 → «1.234,50» (sin [miles], «1234,50»). */
 expect fun formatearNumero(valor: Double, decimales: Int, miles: Boolean = true): String
