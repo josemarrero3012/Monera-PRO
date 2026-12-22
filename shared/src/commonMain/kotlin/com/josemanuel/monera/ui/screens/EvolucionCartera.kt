@@ -140,7 +140,13 @@ fun calcularSemanaCartera(
         if (estados.any { it == null || it == EstadoHistorico.Cargando }) return SemanaCartera(null, EstadoGrafica.CARGANDO, emptyList())
         if (estados.any { it == EstadoHistorico.Error }) return SemanaCartera(null, EstadoGrafica.PARCIAL, emptyList())
     }
-    val series = seriesPrecios(ids, monedas, actualizado, historicos, periodo)
+    val series = if (periodo.necesitaHistorico) seriesPrecios(ids, monedas, actualizado, historicos, periodo)
+    else ids.associateWith { id ->
+        // La semana en curso: con el histórico de 7 días, que trae la hora de cada precio, el valor «al empezar»
+        // queda fijo. La serie del listado reparte sus precios hasta la última actualización y se desplaza con ella
+        (historicos[claveHistorico(id, periodo.dias)] as? EstadoHistorico.Listo)?.serie?.takeIf { it.puntos.size >= 2 }
+            ?: monedas.find { it.id == id }?.serie7d(actualizado) ?: SeriePrecios(emptyList())
+    }
     val inicio = maxOf(desde, primera)
     if (hasta <= inicio) return SemanaCartera(null, EstadoGrafica.SIN_DATOS, emptyList())
     val resultado = evaluarPeriodo(

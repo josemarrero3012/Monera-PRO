@@ -664,7 +664,13 @@ fun AvisoSuave(texto: String, modifier: Modifier = Modifier, error: Boolean = fa
     )
 }
 
-/** Fondo del carril de los selectores segmentados: el texto al 5 % sobre el fondo. */
+/**
+ * Fondo del carril de los selectores segmentados y de los botones suaves: el texto al 5 % sobre el fondo.
+ * En modo oscuro eso daba casi el color de las tarjetas y se perdía; ahí es el texto al 10 % sobre la tarjeta,
+ * más claro que ella, para que se vea tanto sobre el fondo como dentro de un panel.
+ */
 @Composable
 @ReadOnlyComposable
-fun colorCarril(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f).compositeOver(MaterialTheme.colorScheme.background)
+fun colorCarril(): Color =
+    if (LocalTemaMonera.current != null) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f).compositeOver(MaterialTheme.colorScheme.background)
+    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f).compositeOver(MaterialTheme.colorScheme.surfaceContainerHighest)

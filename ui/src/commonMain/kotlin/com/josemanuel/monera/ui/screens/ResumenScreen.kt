@@ -153,6 +153,10 @@ fun ResumenScreen(
             LaunchedEffect(desde, ids, actualizado / 60_000L, LocalRecarga.current.revision) {
                 if (periodoPrecios.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodoPrecios.dias)
             }
+            // La semana en curso usa el histórico de 7 días (con la hora de cada precio); basta con pedirlo una vez
+            LaunchedEffect(ids, periodoPrecios) {
+                if (!periodoPrecios.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodoPrecios.dias)
+            }
             val semana = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta) {
                 calcularSemanaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta)
             }
