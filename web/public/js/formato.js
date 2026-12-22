@@ -12,3 +12,6 @@ export const eurosEnteros = (n) => `${sinDecimales.format(n).replace("-", "−")
 export const eurosConSigno = (n) => conSigno(redondo(n), euros(Math.abs(n)));
 export const porcentaje = (n) => conSigno(redondo(n), `${dosDecimales.format(Math.abs(n))}\u00A0%`);
 export const unidades = (n) => cantidad.format(n);
+
+/** Lee un número escrito a la española: «1.500,50». */
+export const leerNumero = (texto) => (texto.trim() ? Number(texto.trim().replace(/\./g, "").replace(",", ".")) : NaN);

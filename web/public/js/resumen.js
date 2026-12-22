@@ -1,0 +1,99 @@
+// El resumen semanal de la app con las últimas semanas de la cartera de ejemplo, y lo que hay en Earn.
+import { MONEDAS, precio } from "./datos.js";
+import { semanas } from "./calculos.js";
+import { euros, eurosConSigno, eurosEnteros, porcentaje } from "./formato.js";
+import { ahora, operaciones } from "./cartera.js";
+
+const bloque = document.querySelector("#resumen");
+const $ = (s) => bloque.querySelector(s);
+const CUANTAS = 12;
+
+let lista = [];
+let i = null;
+
+const signo = (n) => (n < 0 ? "baja" : "sube");
+const dia = (t, conMes = true) => new Date(t).toLocaleDateString("es-ES", conMes ? { day: "numeric", month: "short" } : { day: "numeric" });
+
+function etiqueta({ desde }) {
+  const domingo = new Date(desde);
+  domingo.setDate(domingo.getDate() + 6);
+  return `${dia(desde, new Date(desde).getMonth() !== domingo.getMonth())} – ${dia(domingo)}`;
+}
+
+function contar(s) {
+  const n = s.operaciones.length;
+  return `Sin contar lo que aportaste, tu cartera ha ${s.rentabilidad < 0 ? "bajado" : "subido"} un ${porcentaje(s.rentabilidad).slice(1)} esta semana. `
+    + (n ? `Has hecho ${n} ${n === 1 ? "operación" : "operaciones"}.` : "No has hecho ninguna operación.");
+}
+
+function pintarBarras() {
+  const arriba = Math.max(0, ...lista.map((s) => s.rentabilidad));
+  const abajo = Math.max(0, ...lista.map((s) => -s.rentabilidad));
+  const uno = 94 / (arriba + abajo); // el alto del gráfico, repartido entre lo que sube y lo que baja
+  $(".barras").style.setProperty("--eje", `${3 + arriba * uno}%`);
+  $(".barras").innerHTML = lista.map((s) => `<button type="button" class="${signo(s.resultado)}" style="--n:${(Math.abs(s.rentabilidad) * uno).toFixed(1)}%"
+    aria-label="Semana del ${etiqueta(s)}: ${eurosConSigno(s.resultado)}"><i></i></button>`).join("");
+}
+
+function pintar() {
+  const s = lista[i];
+  const enCurso = i === lista.length - 1;
+  $(".semana-nombre").textContent = etiqueta(s);
+  $(".previa").disabled = i === 0;
+  $(".siguiente").disabled = enCurso;
+  $(".variacion").textContent = eurosConSigno(s.final - s.inicial);
+  const total = Math.abs(s.aportacion) + Math.abs(s.resultado) || 1;
+  $(".b-aportado").style.flexGrow = s.aportacion / total;
+  $(".b-resultado").style.flexGrow = Math.abs(s.resultado) / total;
+  $(".b-aportado").hidden = !s.aportacion;
+  $(".b-resultado").className = `b-resultado ${signo(s.resultado)}`;
+  $(".l-aportado").textContent = `Aportaste ${euros(s.aportacion)}`;
+  $(".l-resultado").textContent = `Resultado ${eurosConSigno(s.resultado)}`;
+  $(".l-resultado").className = `l-resultado ${signo(s.resultado)}`;
+  $(".rentabilidad-semana").textContent = porcentaje(s.rentabilidad);
+  $(".rentabilidad-semana").className = `rentabilidad-semana ${signo(s.rentabilidad)}`;
+  $(".al-empezar").textContent = euros(s.inicial);
+  $(".al-acabar-nombre").textContent = enCurso ? "Ahora" : "Al terminar";
+  $(".al-acabar").textContent = euros(s.final);
+  $(".contada").textContent = contar(s);
+  $(".por-activo").innerHTML = s.porActivo.map((a) => `<li><img src="img/cripto/${a.id}.webp" alt="" width="28" height="28"><span>${MONEDAS[a.id].nombre}</span>
+    <b class="${signo(a.resultado)}">${eurosConSigno(a.resultado)}<small>${porcentaje(a.rentabilidad ?? 0)}</small></b></li>`).join("");
+  $(".de-la-semana").innerHTML = s.operaciones.length
+    ? `<ul class="t-panel">${s.operaciones.map((op) => `<li><img src="img/cripto/${op.id}.webp" alt="" width="28" height="28"><span>Compra de ${MONEDAS[op.id].nombre}<small>${dia(op.t)}</small></span><b>${euros(op.importe)}</b></li>`).join("")}</ul>`
+    : "<p>Esta semana no registraste operaciones.</p>";
+  bloque.querySelectorAll(".barras button").forEach((b, n) => b.setAttribute("aria-pressed", n === i));
+}
+
+function pintarEarn() {
+  const valor = (ops) => ops.reduce((s, op) => s + op.unidades * precio(op.id, 0), 0);
+  const earn = valor(operaciones.filter((op) => op.earn));
+  const cartera = valor(operaciones) - earn;
+  for (const [id, v] of [["en-cartera", cartera], ["en-earn", earn]]) {
+    const parte = document.querySelector(`#${id}`);
+    parte.style.flexGrow = v;
+    parte.querySelector("b").textContent = eurosEnteros(v);
+  }
+}
+
+function calcular() {
+  lista = semanas(operaciones, ahora, CUANTAS);
+  // Se abre por la última semana completa en la que se compró algo: enseña a la vez lo aportado y el resultado
+  i ??= lista.findLastIndex((s, n) => n < CUANTAS - 1 && s.operaciones.length);
+  pintarBarras();
+  pintar();
+  pintarEarn();
+}
+
+const ir = (n) => {
+  i = Math.min(lista.length - 1, Math.max(0, n));
+  $(".deslizable").scrollTop = 0;
+  pintar();
+};
+$(".previa").addEventListener("click", () => ir(i - 1));
+$(".siguiente").addEventListener("click", () => ir(i + 1));
+$(".barras").addEventListener("click", (e) => {
+  const n = [...e.currentTarget.children].indexOf(e.target.closest("button"));
+  if (n >= 0) ir(n);
+});
+document.addEventListener("monera:cartera", calcular);
+calcular();

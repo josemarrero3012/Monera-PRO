@@ -16,6 +16,9 @@ python3 -m http.server 8000 --directory web/public
   de esa misma cartera, así que una compra nueva cae en la última pila.
 - `public/js/pilas.js`: dibuja esas monedas en 3D con WebGL2. Solo pinta mientras algo se mueve. Si el navegador no
   puede, la portada se queda con las cifras.
+- `public/js/avisos.js`, `cripto.js` y `resumen.js`: las pantallas de alertas, detalle de una cripto y resumen semanal,
+  con los textos de la app y las mismas operaciones de ejemplo. Si cambian esas pantallas, hay que cambiarlas aquí.
+- `public/js/calculos.js`: la posición, las semanas de lunes a lunes y cuándo salta un aviso.
 - `public/js/motor.js`: la misma cuenta que `MotorFinanciero.variacion`, de `:shared`.
 - `public/js/temas.js`: los 18 temas de `Temas.kt`. Todos los colores de la página salen del tema elegido.
 - `herramientas/preparar_recursos.py`: saca de la app las letras, los logos y el catálogo, y descarga Anybody, la de los titulares.

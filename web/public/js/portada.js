@@ -120,6 +120,3 @@ document.addEventListener("monera:tema", colorear);
 deNoche.addEventListener("change", colorear);
 $("#aportar").addEventListener("click", () => aportar("bitcoin", 500));
 $("#reiniciar").addEventListener("click", () => { reiniciar(); $("#aportar").focus({ preventScroll: true }); });
-if (pilas && matchMedia("(pointer: fine)").matches && !sinMovimiento.matches) {
-  portada.addEventListener("pointermove", (e) => pilas.mirar((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1));
-}

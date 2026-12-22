@@ -4,8 +4,8 @@
  */
 import { DIA, MONEDAS, operacion, operacionesDeEjemplo, precio, serie } from "./datos.js";
 import { variacion } from "./motor.js";
-import { escala, linea, minigrafica } from "./curva.js";
-import { euros, eurosConSigno, porcentaje, unidades } from "./formato.js";
+import { evolucion, minigrafica } from "./curva.js";
+import { euros, eurosConSigno, leerNumero, porcentaje, unidades } from "./formato.js";
 
 const PERIODOS = [
   { texto: "24 h", nombre: "24 horas", dias: 1 },
@@ -68,21 +68,7 @@ function pintarTotal(valor) {
 }
 
 function pintarGrafica() {
-  const ancho = grafica.clientWidth;
-  const alto = grafica.clientHeight;
-  if (!ancho) return;
-  const y = escala(puntos.map((p) => p.valor), alto, 12, 22);
-  const x = (i) => (i / (puntos.length - 1)) * (ancho - 22);
-  const xy = puntos.map((p, i) => [x(i), y(p.valor)]);
-  const [xf, yf] = xy[xy.length - 1];
-  const d = linea(xy);
-  grafica.innerHTML = `
-    <defs><linearGradient id="relleno" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="var(--t-acento)" stop-opacity=".28"/><stop offset="1" stop-color="var(--t-acento)" stop-opacity="0"/>
-    </linearGradient></defs>
-    <path d="${d}L${xf} ${alto}L0 ${alto}Z" fill="url(#relleno)"/>
-    <path class="trazo" d="${d}"/>
-    <circle class="halo" cx="${xf}" cy="${yf}" r="8"/><circle class="punto" cx="${xf}" cy="${yf}" r="4"/>`;
+  evolucion(grafica, puntos.map((p) => p.valor));
   grafica.setAttribute("aria-label", ocultos ? "Evolución de la cartera, con los importes ocultos"
     : `Evolución en ${periodo.nombre}: de ${euros(puntos[0].valor)} a ${euros(puntos[puntos.length - 1].valor)}`);
 }
@@ -157,11 +143,10 @@ function abrirDesglose(evento) {
 
 const formulario = $("#compra form");
 const importe = $("#importe");
-const leerImporte = () => Number(importe.value.trim().replace(/\./g, "").replace(",", "."));
 
 function calcularCompra() {
   const id = formulario.elements.moneda.value;
-  const n = leerImporte();
+  const n = leerNumero(importe.value);
   const valido = Number.isFinite(n) && n > 0 && n <= 1_000_000;
   importe.setAttribute("aria-invalid", !valido);
   $("#calculo").textContent = valido

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Monera, tu cartera de criptomonedas en euros</title>
-<meta name="claude:search" content="Web de presentación de Monera, una app para llevar la cuenta de una cartera de criptomonedas en euros. La portada muestra pilas de monedas en 3D que separan lo aportado de lo ganado, junto a una cartera de ejemplo que se puede tocar. También hay un cálculo de rentabilidad con aportaciones, dieciocho temas de color que visten la página y cómo está hecha la app. Landing page de producto.">
+<meta name="claude:search" content="Web de presentación de Monera, una app para llevar la cuenta de una cartera de criptomonedas en euros. La portada muestra pilas de monedas en 3D que separan lo aportado de lo ganado, junto a una cartera de ejemplo que se puede tocar. Después, bloques de color con pantallas usables: alertas que saltan al mover el mercado, detalle de una cripto, resumen semanal y perfil de un amigo. También hay un cálculo de rentabilidad con aportaciones, dieciocho temas de color que visten la página y cómo está hecha la app. Landing page de producto.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Apunta tus compras y ventas de criptomonedas y mira por separado lo que has puesto y lo que has ganado. En euros, con 43 criptomonedas.">
 <meta name="theme-color" content="#F4F3F1" media="(prefers-color-scheme: light)">
@@ -36,6 +36,11 @@
   <symbol id="i-historial" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2"/></symbol>
   <symbol id="i-campana" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
   <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-adelante" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-abajo" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9L7.5 14 3 9.6l6.2-.9z"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24"><path d="M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
 
@@ -86,7 +91,7 @@
           <p class="total"></p>
           <div class="linea-cambio"><div><p class="cambio"></p><p class="aportacion"></p></div>
             <button class="info" type="button" aria-label="Desglose de la variación"><svg class="icono" aria-hidden="true"><use href="#i-info"/></svg></button></div>
-          <svg class="evolucion" role="img"></svg>
+          <svg class="evolucion" id="evolucion-cartera" role="img"></svg>
           <div class="periodos" role="group" aria-label="Periodo"></div>
         </div>
         <div class="earn"><span class="mosaico"><svg class="icono" aria-hidden="true"><use href="#i-brote"/></svg></span><span><strong>Earn</strong><small>Incluido en el total</small></span><b></b></div>
@@ -143,72 +148,152 @@
   </div>
 </section>
 
-<section class="dentro" id="dentro">
-  <div class="ancho alertas">
-    <div>
-      <h2>Te avisa aunque no estés mirando</h2>
-      <p>Eliges qué vigilar y Monera revisa los precios cada cinco minutos, con la app cerrada. De momento los avisos llegan a Android.</p>
+<div class="dentro" id="dentro">
+<section class="bloque avisos" id="avisos">
+  <div class="b-texto">
+    <h2>Te avisa aunque no estés mirando</h2>
+    <p>Eliges qué vigilar y Monera revisa los precios cada cinco minutos, con la app cerrada. De momento los avisos llegan a Android.</p>
+    <div class="mando">
+      <label for="mercado">Mueve el mercado y mira qué avisos saltan</label>
+      <output id="mercado-texto" for="mercado"></output>
+      <input id="mercado" type="range" min="-20" max="20" step="1" value="0" autocomplete="off">
+      <p id="mercado-precio"></p>
     </div>
-    <ul>
-      <li>Cuando Bitcoin <mark>baje de 70.000&nbsp;€</mark></li>
-      <li>Cuando Solana <mark>suba un 5&nbsp;%</mark> desde ahora</li>
-      <li>Cuando Ethereum vuelva a <mark>mi precio medio</mark></li>
-      <li>Cuando mi cartera <mark>supere los 5.000&nbsp;€</mark></li>
-      <li>Cuando mi staking <mark>llegue a 800&nbsp;€</mark></li>
-    </ul>
   </div>
+  <div class="movil corto" id="movil-avisos" role="group" aria-label="Alertas de ejemplo">
+    <ul class="buzon" role="status"></ul>
+    <div class="pantalla mis-alertas">
+      <div class="cab"><h3>Mis alertas</h3></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Lista de alertas">
+        <div class="aurora vigilando"><small>Vigilando ahora</small><p><b class="cuantas"></b> <span class="cuantas-texto"></span></p><small>Se revisan cada 5 min, también con la app cerrada</small></div>
+        <div class="listas"></div>
+      </div>
+      <div class="pie-movil"><button class="nueva abrir-alerta" type="button">Nueva alerta <svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></button></div>
+    </div>
+    <form class="pantalla nueva-alerta" novalidate hidden>
+      <div class="cab"><button class="volver" type="button" aria-label="Volver a mis alertas"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></button><h3 tabindex="-1">Nueva alerta</h3></div>
+      <div class="deslizable">
+        <fieldset class="tipos-campo"><legend>¿Qué quieres vigilar?</legend><div class="tipos"></div></fieldset>
+        <label class="elegir-cripto"><img alt="" width="36" height="36"><span><select name="cripto" aria-label="Criptomoneda"></select><small></small></span><svg class="icono" aria-hidden="true"><use href="#i-abajo"/></svg></label>
+        <fieldset class="sentido"><legend class="solo-lector">Cuándo avisar</legend>
+          <label><input type="radio" name="sentido" value="arriba"><span class="s-arriba">Supere</span></label>
+          <label><input type="radio" name="sentido" value="abajo" checked><span class="s-abajo">Baje de</span></label></fieldset>
+        <div class="umbral"><label for="umbral"></label><div class="con-unidad"><input id="umbral" inputmode="decimal" autocomplete="off" aria-describedby="pista"><i aria-hidden="true"></i></div></div>
+        <p class="pista" id="pista"></p>
+        <div class="aurora resumen-caja"><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg><p class="resumen-aviso" aria-live="polite"></p></div>
+        <div class="una-vez"><span><strong id="t-una-vez">Avisar solo una vez</strong><small>Si lo apagas, avisa cada vez que cruce</small></span><button class="interruptor" id="una-vez" type="button" role="switch" aria-checked="true" aria-labelledby="t-una-vez"></button></div>
+      </div>
+      <div class="pie-movil"><button class="guardar" type="submit">Crear alerta</button></div>
+    </form>
+  </div>
+</section>
 
-  <div class="ancho pareja">
-    <article>
-      <h2>El staking también es tuyo</h2>
-      <p>Lo que tienes bloqueado suma en tu patrimonio, aunque no esté en la cartera. Con las subnets de Bittensor incluidas.</p>
-      <div class="reparto" role="img" aria-label="Ejemplo: 3.200 € en la cartera y 900 € en Earn">
-        <div style="flex-grow:3200"><b>3.200 €</b>En la cartera</div><div style="flex-grow:900"><b>900 €</b>En Earn</div>
+<section class="bloque cripto" id="cripto">
+  <svg class="curva-grande" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="movil corto" role="group" aria-label="Detalle de una criptomoneda, de ejemplo">
+    <div class="pantalla">
+      <div class="cab"><img alt="" width="34" height="34"><h3></h3><button class="estrella" type="button"><svg class="icono" aria-hidden="true"><use href="#i-estrella"/></svg></button></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Contenido del detalle">
+        <div class="aurora">
+          <small class="de"></small>
+          <p class="total"></p><p class="cambio"></p>
+          <svg class="evolucion" id="evolucion-cripto" role="img"></svg>
+          <div class="periodos" role="group" aria-label="Periodo"></div>
+        </div>
+        <button class="avisarme" type="button"><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg>Avisarme de este precio</button>
+        <h3>Tu posición</h3>
+        <dl class="t-panel posicion"></dl>
+        <h3>Mercado</h3>
+        <div class="t-panel rango"><small>Rango 24 h</small><div class="carril"><i></i></div><p><small class="rango-min"></small><small class="rango-max"></small></p></div>
       </div>
-    </article>
-    <article>
-      <h2>Tu semana, contada</h2>
-      <p>Cada semana, un resumen con el resultado de cada activo y las operaciones que hiciste. Lo escribe tu propio móvil.</p>
-      <div class="semana" role="img" aria-label="Ejemplo de resultado por activo en una semana">
-        <div><span>Ethereum</span><i style="--n:92%"></i><b class="sube">+61,20 €</b></div>
-        <div><span>Solana</span><i style="--n:38%"></i><b class="sube">+25,40 €</b></div>
-        <div><span>Bitcoin</span><i class="neg" style="--n:27%"></i><b class="baja">−18,10 €</b></div>
-      </div>
-    </article>
+    </div>
+  </div>
+  <div class="b-texto">
+    <fieldset><legend><h2>Mira de cerca</h2></legend><div class="nombres"></div></fieldset>
+    <p>El precio, lo que tienes, lo que te costó de media y lo que ganarías si vendieras hoy. Todo en la misma pantalla.</p>
   </div>
 </section>
 
-<section class="amigos" id="amigos">
-  <div class="ancho">
-    <div class="amigos-texto">
-      <h2>Compara ideas sin enseñar tu dinero</h2>
-      <p>Tus amigos nunca ven euros ni cantidades, solo porcentajes. Tú decides hasta dónde.</p>
-      <fieldset class="niveles"><legend>Lo que ve un amigo</legend>
-        <label><input type="radio" name="nivel" id="n-visible" value="visible" checked><span>Perfil visible</span></label>
-        <label><input type="radio" name="nivel" id="n-composicion" value="composicion"><span>Solo composición</span></label>
-        <label><input type="radio" name="nivel" id="n-privado" value="privado"><span>Privado</span></label>
-      </fieldset>
-      <p id="nivel-texto" aria-live="polite"></p>
-    </div>
-    <div id="perfil" aria-label="Así te ve un amigo" role="group">
-      <div class="quien"><span class="avatar" aria-hidden="true">L</span><div><strong>Lucía</strong><small>@lucia_btc</small></div></div>
-      <div class="mezcla" data-en="visible composicion">
-        <div style="flex-grow:55"><b>55 %</b>Bitcoin</div><div style="flex-grow:30"><b>30 %</b>Ethereum</div><div style="flex-grow:15"><b>15 %</b>Solana</div>
+<div class="vecinos">
+<section class="bloque resumen" id="resumen">
+  <div class="b-texto">
+    <h2>Tu semana, contada</h2>
+    <p>Cada lunes empieza un resumen nuevo, con el resultado de cada cripto y las operaciones que hiciste. Lo escribe tu propio móvil.</p>
+    <div class="elegir-semana"><p id="t-barras">Tus últimas doce semanas. Toca una.</p><div class="barras" role="group" aria-labelledby="t-barras"></div></div>
+  </div>
+  <div class="movil corto" role="group" aria-label="Resumen semanal de ejemplo">
+    <div class="pantalla">
+      <div class="cab"><h3>Resumen semanal</h3></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Contenido del resumen">
+        <div class="semanas"><button class="previa" type="button" aria-label="Semana anterior"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></button>
+          <p aria-live="polite"><strong class="semana-nombre"></strong><span class="chapa">Resumen automático</span></p>
+          <button class="siguiente" type="button" aria-label="Semana siguiente"><svg class="icono" aria-hidden="true"><use href="#i-adelante"/></svg></button></div>
+        <div class="aurora">
+          <div class="dos"><p><small>Variación del patrimonio</small><b class="variacion"></b></p><p><small>Rentabilidad</small><b class="rentabilidad-semana"></b></p></div>
+          <div class="reparto-semana" aria-hidden="true"><i class="b-aportado"></i><i class="b-resultado"></i></div>
+          <p class="leyenda"><small class="l-aportado"></small><small class="l-resultado"></small></p>
+          <div class="dos cajas"><p><small>Al empezar</small><b class="al-empezar"></b></p><p><small class="al-acabar-nombre"></small><b class="al-acabar"></b></p></div>
+        </div>
+        <div class="t-panel tu-semana"><small>Tu semana</small><p class="contada"></p></div>
+        <h3>Resultado por activo</h3>
+        <ul class="t-panel por-activo"></ul>
+        <h3>Operaciones de la semana</h3>
+        <div class="de-la-semana"></div>
       </div>
-      <dl data-en="visible">
-        <div><dt>Estilo</dt><dd>Holder</dd></div>
-        <div><dt>Racha de compras</dt><dd>12 semanas</dd></div>
-        <div><dt>Por qué tiene Bitcoin</dt><dd>«Lo compro cada lunes y no lo miro»</dd></div>
-      </dl>
-      <p class="nada" data-en="privado">No comparte su cartera.</p>
     </div>
-    <ul class="garantias">
-      <li><h3>Un toque y no se ve nada</h3><p>El ojo de la cartera esconde todos los importes. También los de los avisos.</p></li>
-      <li><h3>La IA está apagada</h3><p>Si la enciendes para redactar el resumen, recibe porcentajes. Nunca euros ni nombres.</p></li>
-      <li><h3>Cada cuenta, lo suyo</h3><p>Tus operaciones solo las lee tu usuario, y las reglas de la base de datos se prueban en cada cambio.</p></li>
-    </ul>
   </div>
 </section>
+
+<section class="bloque earn-web" id="earn">
+  <h2>El staking también es tuyo</h2>
+  <p>Lo que tienes bloqueado suma en tu patrimonio, aunque no esté en la cartera. Con las subnets de Bittensor incluidas.</p>
+  <div class="reparto"><div id="en-cartera"><b></b>En la cartera</div><div id="en-earn"><b></b>En Earn</div></div>
+</section>
+</div>
+
+<section class="bloque amigos" id="amigos">
+  <div class="movil corto" id="perfil" role="group" aria-label="Así te ve un amigo">
+    <div class="pantalla">
+      <div class="cab"><h3>Lucía</h3></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Contenido del perfil">
+        <div class="quien"><span class="avatar" aria-hidden="true">L</span><span><strong>Lucía Ramos</strong><small>@lucia_btc · amigos desde marzo</small></span></div>
+        <p class="confianza" data-en="visible composicion"><svg class="icono" aria-hidden="true"><use href="#i-info"/></svg>Son los datos que Lucía apunta en su app. Solo los ves porque sois amigos.</p>
+        <div class="t-panel mezcla" data-en="visible composicion"><strong>Composición de la cartera</strong>
+          <div><svg viewBox="0 0 42 42" role="img" aria-label="Bitcoin 55 %, Ethereum 30 %, Solana 15 %">
+            <circle cx="21" cy="21" r="15.9" pathLength="100" stroke="#f7931a" stroke-dasharray="54 46"/>
+            <circle cx="21" cy="21" r="15.9" pathLength="100" stroke="#627eea" stroke-dasharray="29 71" stroke-dashoffset="-55"/>
+            <circle cx="21" cy="21" r="15.9" pathLength="100" stroke="#9945ff" stroke-dasharray="14 86" stroke-dashoffset="-85"/></svg>
+            <span class="centro" aria-hidden="true"><b>3</b><small>criptos</small></span>
+            <ul aria-hidden="true"><li style="--c:#f7931a">Bitcoin <b>55 %</b></li><li style="--c:#627eea">Ethereum <b>30 %</b></li><li style="--c:#9945ff">Solana <b>15 %</b></li></ul></div></div>
+        <p class="nada-mas" data-en="composicion">Lucía solo comparte la composición de su cartera.</p>
+        <div class="dos cajas" data-en="visible"><p><small>Estilo inversor</small><b>Holder</b><small>Mantiene sus criptos 9 meses de media</small></p><p><small>Rendimiento</small><b class="sube">+18,40 %</b><small>Desde su primera operación</small></p></div>
+        <div class="t-panel racha" data-en="visible"><p><strong>Racha de compras periódicas</strong><b>12 sem.</b></p><div aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><small class="inicio-racha"></small></div>
+        <div data-en="visible"><h3>Por qué tiene cada cripto</h3><p class="tesis"><img src="img/cripto/bitcoin.webp" alt="Bitcoin" width="32" height="32">«Lo compro cada lunes y no lo miro»</p>
+          <h3>Está siguiendo</h3><ul class="siguiendo"><li style="--c:#2a5ada">Chainlink</li><li style="--c:#4da2ff">Sui</li></ul></div>
+        <div class="cerrado" data-en="privado"><svg class="icono" aria-hidden="true"><use href="#i-candado"/></svg><strong>Lucía tiene su perfil en privado</strong><p>Seguís siendo amigos. Cuando vuelva a abrirlo, verás aquí su composición y sus ideas.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="b-texto">
+    <h2>Compara ideas sin enseñar tu dinero</h2>
+    <p>Tus amigos nunca ven euros ni cantidades, solo porcentajes. Tú decides hasta dónde, igual que Lucía.</p>
+    <fieldset class="niveles"><legend>Lo que comparte Lucía</legend>
+      <label><input type="radio" name="nivel" id="n-visible" value="visible" checked><span>Perfil visible</span></label>
+      <label><input type="radio" name="nivel" id="n-composicion" value="composicion"><span>Solo composición</span></label>
+      <label><input type="radio" name="nivel" id="n-privado" value="privado"><span>Privado</span></label>
+    </fieldset>
+    <p id="nivel-texto" aria-live="polite"></p>
+  </div>
+</section>
+</div>
+
+<div class="ancho">
+  <ul class="garantias">
+    <li><h3>Un toque y no se ve nada</h3><p>El ojo de la cartera esconde todos los importes. También los de los avisos.</p></li>
+    <li><h3>La IA está apagada</h3><p>Si la enciendes para redactar el resumen, recibe porcentajes. Nunca euros ni nombres.</p></li>
+    <li><h3>Cada cuenta, lo suyo</h3><p>Tus operaciones solo las lee tu usuario, y las reglas de la base de datos se prueban en cada cambio.</p></li>
+  </ul>
+</div>
 
 <section class="monedas-web" id="monedas">
   <div class="ancho">
@@ -250,6 +335,9 @@
 </footer>
 
 <script type="module" src="js/portada.js"></script>
+<script type="module" src="js/avisos.js"></script>
+<script type="module" src="js/cripto.js"></script>
+<script type="module" src="js/resumen.js"></script>
 <script type="module" src="js/secciones.js"></script>
 </body>
 </html>

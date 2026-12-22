@@ -12,3 +12,22 @@ export function minigrafica(valores, ancho, alto) {
   const d = linea(valores.map((v, i) => [(i / (valores.length - 1)) * ancho, y(v)]));
   return `<svg class="mini" viewBox="0 0 ${ancho} ${alto}" width="${ancho}" height="${alto}" aria-hidden="true"><path d="${d}"/></svg>`;
 }
+
+/** Pinta en un <svg> la curva de la app: relleno degradado, trazo y el punto de «ahora» al final. */
+export function evolucion(svg, valores) {
+  const ancho = svg.clientWidth;
+  const alto = svg.clientHeight;
+  if (!ancho) return;
+  const y = escala(valores, alto, 12, 22);
+  const xy = valores.map((v, i) => [(i / (valores.length - 1)) * (ancho - 22), y(v)]);
+  const [xf, yf] = xy[xy.length - 1];
+  const d = linea(xy);
+  const relleno = `relleno-${svg.id}`;
+  svg.innerHTML = `
+    <defs><linearGradient id="${relleno}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="var(--t-acento)" stop-opacity=".28"/><stop offset="1" stop-color="var(--t-acento)" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${d}L${xf} ${alto}L0 ${alto}Z" fill="url(#${relleno})"/>
+    <path class="trazo" d="${d}"/>
+    <circle class="halo" cx="${xf}" cy="${yf}" r="8"/><circle class="punto" cx="${xf}" cy="${yf}" r="4"/>`;
+}

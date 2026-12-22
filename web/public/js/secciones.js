@@ -34,9 +34,9 @@ const $ = (s) => document.querySelector(s);
 /* ── Amigos: qué se ve en cada nivel de privacidad ── */
 {
   const NIVELES = {
-    visible: "Ve tu composición, tu estilo, tu racha, tus tesis y las criptos que sigues.",
-    composicion: "Ve el porcentaje de cada cripto. Nada más.",
-    privado: "Seguís siendo amigos, pero solo ve tu nombre y tu usuario."
+    visible: "Ves su composición, su estilo, su racha, por qué compra cada cripto y cuáles sigue.",
+    composicion: "Ves el porcentaje de cada cripto. Nada más.",
+    privado: "Seguís siendo amigos, pero solo ves su nombre y su usuario."
   };
   const perfil = $("#perfil");
   const pintar = () => {
@@ -46,6 +46,8 @@ const $ = (s) => document.querySelector(s);
     $("#nivel-texto").textContent = NIVELES[nivel];
   };
   document.querySelectorAll("input[name=nivel]").forEach((r) => r.addEventListener("change", pintar));
+  const inicioRacha = new Date(Date.now() - 11 * 7 * 86_400_000).toLocaleDateString("es-ES", { month: "long" });
+  $(".inicio-racha").textContent = `Compra cada lunes desde ${inicioRacha}`;
   pintar();
 }
 

@@ -319,12 +319,9 @@ function preparar(lienzo) {
   let tinta = null;      // colores a la vista
   let tintaDestino = null;
   let cambioTinta = -1e9;
-  let puntero = [0, 0];
-  let mirada = [0, 0];
   let quieto = false;
   let visible = true;
   let pedido = 0;
-  let anterior = 0;
 
   const animar = () => { if (!pedido && visible) pedido = requestAnimationFrame(cuadro); };
 
@@ -343,14 +340,8 @@ function preparar(lienzo) {
   function cuadro(ms) {
     pedido = 0;
     const t = ms / 1000;
-    const paso = Math.min(0.05, t - anterior || 0.016);
-    anterior = t;
     let sigue = false;
 
-    for (const eje of [0, 1]) {
-      const falta = puntero[eje] - mirada[eje];
-      if (Math.abs(falta) > 0.0005) { mirada[eje] += falta * Math.min(1, paso * 5); sigue = true; } else mirada[eje] = puntero[eje];
-    }
     const avance = quieto ? 1 : Math.min(1, (t - cambioTinta) / 0.5);
     if (avance < 1) sigue = true;
     const colores = [0, 1].map((i) => mezcla(tinta[i], tintaDestino[i], suave(avance)));
@@ -378,8 +369,8 @@ function preparar(lienzo) {
       copias.set([x + k.x - lado, k.ahora, z + k.z + lado * 0.25, k.giro + aire * 1.4, cabeceo, cabeceo * 0.7 * (k.semilla > 0.5 ? 1 : -1), k.tipo, cerca(encima), k.pila, cerca(debajo), 1], i * DATOS_POR_MONEDA);
     });
 
-    const yaw = vista.giro + mirada[0] * 0.09;
-    const pitch = vista.inclinacion + mirada[1] * 0.05;
+    const yaw = vista.giro;
+    const pitch = vista.inclinacion;
     const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
     const giro = new Float32Array([cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy]);
     const centro = (vista.x0 + vista.x1) / 2;
@@ -505,7 +496,6 @@ function preparar(lienzo) {
       } else tinta = siguiente;
       tintaDestino = siguiente;
       animar();
-    },
-    mirar(x, y) { puntero = [x, y]; animar(); }
+    }
   };
 }
