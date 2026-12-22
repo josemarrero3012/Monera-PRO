@@ -11,6 +11,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
+import com.josemanuel.monera.viewmodel.RepositorioPerfil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,11 +30,7 @@ sealed interface EstadoPerfil {
 }
 
 /** Qué cambiar de la foto al guardar el perfil. */
-sealed interface CambioFoto {
-    data object SinCambios : CambioFoto
-    data object Borrar : CambioFoto
-    class Nueva(val jpeg: ByteArray) : CambioFoto
-}
+// CambioFoto es común (:shared, ResultadoCuenta.kt).
 
 /**
  * Perfiles en Cloud Firestore:
@@ -46,7 +43,7 @@ sealed interface CambioFoto {
 class PerfilRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
-) {
+) : RepositorioPerfil {
     private val _estado = MutableStateFlow<EstadoPerfil>(EstadoPerfil.Cargando)
     val estado: StateFlow<EstadoPerfil> = _estado.asStateFlow()
 
@@ -139,13 +136,13 @@ class PerfilRepository(
     private fun privado(uid: String) = db.collection(USUARIOS).document(uid).collection(PRIVADO).document(PERFIL_PRIVADO)
 
     /** true si el nombre de usuario está libre o ya es de esta cuenta. */
-    suspend fun usuarioDisponible(usuario: String): Boolean {
+    override suspend fun usuarioDisponible(usuario: String): Boolean {
         val doc = db.collection(NOMBRES).document(usuario).get().esperar()
         return !doc.exists() || doc.getString("uid") == auth.currentUser?.uid
     }
 
     /** Guarda el perfil y reserva el nombre de usuario (liberando el anterior si lo cambia). */
-    suspend fun guardar(perfil: Perfil, foto: CambioFoto): ResultadoCuenta {
+    override suspend fun guardar(perfil: Perfil, foto: CambioFoto): ResultadoCuenta {
         val uid = auth.currentUser?.uid ?: return ResultadoCuenta.Error("Tu sesión ha caducado. Vuelve a entrar")
         return try {
             when (foto) {

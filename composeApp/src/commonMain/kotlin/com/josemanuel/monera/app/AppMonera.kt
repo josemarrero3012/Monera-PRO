@@ -11,6 +11,9 @@ import com.josemanuel.monera.ui.screens.AmigosScreen
 import com.josemanuel.monera.ui.screens.AmigoPerfilScreen
 import com.josemanuel.monera.ui.screens.IconoPerfil
 import com.josemanuel.monera.ui.screens.ResumenScreen
+import com.josemanuel.monera.ui.screens.ContactoScreen
+import com.josemanuel.monera.ui.screens.YSiScreen
+import com.josemanuel.monera.data.contacto.TipoMensaje
 import com.josemanuel.monera.ui.screens.datosSemana
 import com.josemanuel.monera.ui.screens.inicioSemana
 import com.josemanuel.monera.ui.screens.calcularSemanaCartera
@@ -54,10 +57,11 @@ import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.ui.screens.IniciarSesionScreen
+import com.josemanuel.monera.ui.screens.RegistroScreen
+import com.josemanuel.monera.ui.screens.CrearPerfilScreen
+import com.josemanuel.monera.viewmodel.FormularioPerfil
+import com.josemanuel.monera.data.ResultadoCuenta
 import com.josemanuel.monera.viewmodel.CuentaUiState
-import dev.gitlive.firebase.FirebaseNetworkException
-import dev.gitlive.firebase.auth.FirebaseAuthInvalidCredentialsException
-import dev.gitlive.firebase.auth.FirebaseAuthInvalidUserException
 import androidx.compose.foundation.layout.imePadding
 import com.josemanuel.monera.ui.theme.TemaMonera
 import androidx.compose.foundation.layout.Box
@@ -128,6 +132,9 @@ private sealed interface Pantalla {
     data object Buscar : Pantalla
     data class Detalle(val cripto: Criptomoneda) : Pantalla
     data object Tema : Pantalla
+    /** Último paso de la bienvenida tras crear el perfil, como en Android. */
+    data object TemaBienvenida : Pantalla
+    data object EditarPerfil : Pantalla
     /** Nueva operación, con la cripto ya elegida si se abre desde su detalle. */
     data class NuevaOperacion(val cripto: Criptomoneda?, val editar: String? = null) : Pantalla
     data object Earn : Pantalla
@@ -146,6 +153,9 @@ private sealed interface Pantalla {
     data class Amigos(val pestana: Int = 0) : Pantalla
     data class AmigoPerfil(val uid: String) : Pantalla
     data object Resumen : Pantalla
+    /** Contacto; con [staking], para pedir que se añada uno. */
+    data class Contacto(val staking: Boolean = false) : Pantalla
+    data class YSi(val amigo: String? = null) : Pantalla
 }
 
 /** Con sesión: la Cartera y lo que se abre desde ella (buscar, detalle de cada cripto, tema). */
@@ -176,19 +186,63 @@ private fun PantallaPrincipal(
     val configAmigos by amigosIphone.config.collectAsState()
     val configCargada by amigosIphone.configCargada.collectAsState()
     // Lo que compartes sale de la misma valoración que Cartera, con Earn sumado a su cripto (B3), como en Android
-    val estadisticas = remember(datos.operaciones, datos.stakings, datos.monedas, datos.subnets, datos.alphaEnTao) {
-        val operaciones = datos.operaciones.orEmpty()
-        val precios = datos.preciosEarn
-        val valoracion = valorarCartera(operaciones, datos.stakings, datos.monedas, precios)
-        calcularEstadisticas(operaciones, posicionesConEarn(valoracion, datos.stakings, precios))
+    val valoracionCartera = remember(datos.operaciones, datos.stakings, datos.monedas, datos.subnets, datos.alphaEnTao) {
+        valorarCartera(datos.operaciones.orEmpty(), datos.stakings, datos.monedas, datos.preciosEarn)
+    }
+    val estadisticas = remember(valoracionCartera) {
+        calcularEstadisticas(datos.operaciones.orEmpty(), posicionesConEarn(valoracionCartera, datos.stakings, datos.preciosEarn))
+    }
+    // Como Android: se publica lo que ven tus amigos cuando hay perfil, ajustes y operaciones, y precios
+    // de mercado sin avisos (sin ellos los porcentajes serían de coste, no de valor)
+    val perfilListo = perfil?.perfil != null
+    val operacionesCargadas = datos.operaciones != null
+    val mercadoListo = datos.monedas.isNotEmpty() && !datos.recarga.avisoVisible && valoracionCartera.earnCompleto
+    LaunchedEffect(estadisticas, configAmigos, configCargada, perfilListo, operacionesCargadas, mercadoListo) {
+        if (perfilListo && configCargada && operacionesCargadas && (mercadoListo || datos.operaciones.orEmpty().isEmpty())) {
+            amigosIphone.publicar(estadisticas)
+        }
     }
     // Resúmenes de esta cuenta, guardados en el iPhone; sin IA (Gemini solo está en Android)
     val resumenes = remember { ResumenRepository(almacenResumenes(), { Firebase.auth.currentUser?.uid }) }
-    val noDisponible: (String) -> Unit = { que -> mostrarAviso(Aviso(que, "De momento, solo desde la app de Android")) }
+    val mensajesContacto by remember(uid) { mensajesContactoDe(uid) }.collectAsState(emptyList())
+    val alcanceFormulario = rememberCoroutineScope()
 
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalRecarga provides datos.recarga) {
-            when (val pantalla = pila.last()) {
+            // Cuenta recién creada (o sin perfil): primero el formulario de perfil, como en Android
+            val sinPerfil = perfil != null && perfil?.perfil == null
+            when (val pantalla = if (sinPerfil) null else pila.last()) {
+                null -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                    val formulario = remember(uid) {
+                        FormularioPerfil(alcanceFormulario, RepositorioPerfilIphone(uid), null, null)
+                    }
+                    CrearPerfilScreen(
+                        formulario = formulario,
+                        onGuardado = { pila = listOf(Pantalla.Cartera, Pantalla.TemaBienvenida) },
+                        onSalir = null
+                    )
+                }
+                Pantalla.EditarPerfil -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                    // De momento sin hacer ni elegir fotos en el iPhone; la que ya tengas se puede seguir usando
+                    val formulario = remember(uid) {
+                        FormularioPerfil(
+                            alcanceFormulario, RepositorioPerfilIphone(uid), perfil?.perfil,
+                            (perfil?.avatar as? Avatar.Foto)?.imagen
+                        )
+                    }
+                    CrearPerfilScreen(formulario = formulario, onGuardado = volver, onSalir = volver)
+                }
+                Pantalla.TemaBienvenida -> Box(Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
+                    ElegirTemaScreen(
+                        temaActual = tema,
+                        bienvenida = true,
+                        onElegir = { elegido ->
+                            onCambiarTema(elegido)
+                            pila = listOf(Pantalla.Cartera)
+                        },
+                        onVolver = { pila = listOf(Pantalla.Cartera) }
+                    )
+                }
                 Pantalla.Cartera -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     PantallaCartera(
                         datos,
@@ -277,7 +331,7 @@ private fun PantallaPrincipal(
                         onStakingClick = { abrir(Pantalla.DetalleStaking(it.id)) },
                         onNuevoStaking = { abrir(Pantalla.NuevoStaking) },
                         // Contactar con el desarrollador, de momento, solo desde Android
-                        onContacto = { mostrarAviso(Aviso("De momento, desde Android", "El contacto llegará pronto al iPhone")) },
+                        onContacto = { abrir(Pantalla.Contacto(staking = true)) },
                         valoracion = remember(operaciones, datos.stakings, datos.monedas, preciosEarn) {
                             valorarCartera(operaciones, datos.stakings, datos.monedas, preciosEarn)
                         },
@@ -304,7 +358,7 @@ private fun PantallaPrincipal(
                             volver()
                         },
                         onVolver = volver,
-                        onContacto = { mostrarAviso(Aviso("De momento, desde Android", "El contacto llegará pronto al iPhone")) },
+                        onContacto = { abrir(Pantalla.Contacto(staking = true)) },
                         onAviso = mostrarAviso
                     )
                 }
@@ -426,7 +480,7 @@ private fun PantallaPrincipal(
                         perfil = perfil?.perfil,
                         avatar = perfil?.avatar ?: Avatar.Iniciales,
                         iniciales = perfil?.iniciales.orEmpty(),
-                        onEditarPerfil = { noDisponible("Editar perfil") },
+                        onEditarPerfil = { abrir(Pantalla.EditarPerfil) },
                         operaciones = datos.operaciones.orEmpty(),
                         onOperacionesClick = { abrir(Pantalla.Historial(null)) },
                         onAjustesClick = { abrir(Pantalla.Ajustes) },
@@ -437,7 +491,7 @@ private fun PantallaPrincipal(
                         onAmigosClick = { abrir(Pantalla.Amigos()) },
                         onPrivacidadClick = { abrir(Pantalla.Privacidad) },
                         onResumenClick = { abrir(Pantalla.Resumen) },
-                        onContactoClick = { noDisponible("Contacto") },
+                        onContactoClick = { abrir(Pantalla.Contacto()) },
                         onVolver = volver,
                         onCambiarAvatar = { dibujo, color, fondo ->
                             scope.launch {
@@ -501,7 +555,7 @@ private fun PantallaPrincipal(
                     AmigoPerfilScreen(
                         amigo = amigos.find { it.uid == pantalla.uid },
                         onVolver = volver,
-                        onYSi = { noDisponible("¿Y si…?") },
+                        onYSi = { abrir(Pantalla.YSi(pantalla.uid)) },
                         onEliminar = {
                             scope.launch {
                                 try {
@@ -551,6 +605,25 @@ private fun PantallaPrincipal(
                         onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) }
                     )
                 }
+                is Pantalla.Contacto -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                    ContactoScreen(
+                        mensajes = mensajesContacto,
+                        tipoInicial = if (pantalla.staking) TipoMensaje.STAKING else TipoMensaje.SUGERENCIA,
+                        onEnviar = { tipo, plataforma, texto -> enviarContacto(uid, tipo, plataforma, texto, perfil?.perfil?.usuario) },
+                        onVolver = volver,
+                        onAviso = mostrarAviso
+                    )
+                }
+                is Pantalla.YSi -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    YSiScreen(
+                        amigos = amigos,
+                        amigoInicial = pantalla.amigo,
+                        operaciones = datos.operaciones.orEmpty(),
+                        monedas = datos.monedas,
+                        precioEnFecha = datos::precioEnFecha,
+                        onVolver = volver
+                    )
+                }
             }
         }
         // Los avisos salen arriba, como en Android, para no tapar los botones de abajo
@@ -566,42 +639,67 @@ private fun PantallaPrincipal(
     }
 }
 
-/** La misma pantalla de entrar que Android. Crear cuenta, de momento, solo desde Android. */
+/** Las mismas pantallas de entrar y de crear cuenta que Android. */
 @Composable
 private fun PantallaEntrar() {
     var estado by remember { mutableStateOf(CuentaUiState()) }
+    var registrando by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val limpiar: () -> Unit = { if (estado.error != null) estado = estado.copy(error = null) }
     Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-        IniciarSesionScreen(
-            estado = estado,
-            onIniciarSesion = { email, contrasena ->
-                if (email.isBlank() || contrasena.isEmpty()) {
-                    estado = CuentaUiState(error = "Escribe tu correo y tu contraseña")
-                } else {
-                    estado = CuentaUiState(cargando = true)
-                    scope.launch {
-                        estado = try {
-                            Firebase.auth.signInWithEmailAndPassword(email.trim(), contrasena)
-                            CuentaUiState()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            CuentaUiState(error = mensajeError(e))
+        if (registrando) {
+            RegistroScreen(
+                estado = estado,
+                onRegistrar = { email, contrasena, repetir ->
+                    val error = errorRegistro(email, contrasena, repetir)
+                    if (estado.cargando) return@RegistroScreen
+                    if (error != null) {
+                        estado = CuentaUiState(error = error)
+                    } else {
+                        estado = CuentaUiState(cargando = true)
+                        scope.launch {
+                            // Con la cuenta creada se abre la sesión y AppMonera pasa al formulario de perfil
+                            estado = when (val resultado = registrar(email, contrasena)) {
+                                ResultadoCuenta.Correcto -> CuentaUiState()
+                                is ResultadoCuenta.Error -> CuentaUiState(error = resultado.mensaje)
+                            }
                         }
                     }
-                }
-            },
-            onIrARegistro = null,
-            onCambioCampo = { if (estado.error != null) estado = estado.copy(error = null) }
-        )
+                },
+                onIrAInicioSesion = {
+                    estado = CuentaUiState()
+                    registrando = false
+                },
+                onCambioCampo = limpiar
+            )
+        } else {
+            IniciarSesionScreen(
+                estado = estado,
+                onIniciarSesion = { email, contrasena ->
+                    if (email.isBlank() || contrasena.isEmpty()) {
+                        estado = CuentaUiState(error = "Escribe tu correo y tu contraseña")
+                    } else if (!estado.cargando) {
+                        estado = CuentaUiState(cargando = true)
+                        scope.launch {
+                            estado = try {
+                                Firebase.auth.signInWithEmailAndPassword(email.trim(), contrasena)
+                                CuentaUiState()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                CuentaUiState(error = mensajeErrorCuenta(e))
+                            }
+                        }
+                    }
+                },
+                onIrARegistro = {
+                    estado = CuentaUiState()
+                    registrando = true
+                },
+                onCambioCampo = limpiar
+            )
+        }
     }
-}
-
-/** Los mismos mensajes que Android (CuentaRepository). */
-private fun mensajeError(e: Exception): String = when (e) {
-    is FirebaseAuthInvalidUserException, is FirebaseAuthInvalidCredentialsException -> "Correo o contraseña incorrectos"
-    is FirebaseNetworkException -> "No hay conexión a internet. Inténtalo de nuevo"
-    else -> "No se ha podido entrar. Inténtalo de nuevo"
 }
 
 /** La Cartera de Android (InicioScreen, en :ui) con los datos del iPhone. */

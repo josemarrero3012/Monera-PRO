@@ -53,6 +53,9 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
             reintentar = ::reintentar
         )
 
+    /** Precio en euros de una cripto un día concreto (para el «¿Y si…?»). */
+    suspend fun precioEnFecha(idCoinGecko: String, fecha: Long): Double? = mercado.precioEnFecha(idCoinGecko, fecha)
+
     fun reintentar() {
         revision++
     }
