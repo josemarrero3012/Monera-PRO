@@ -1,5 +1,9 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -111,6 +115,8 @@ fun CrearPerfilScreen(
             }
         )
         val desplazamiento = rememberScrollState()
+        // Cada paso empieza arriba, con su título a la vista, aunque el anterior se hubiera desplazado
+        LaunchedEffect(estado.paso) { desplazamiento.scrollTo(0) }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Column(
                 modifier = Modifier
@@ -541,12 +547,13 @@ private fun Muestra(
                 .background(color)
                 .then(if (borde) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape) else Modifier)
         )
-        Text(
+        // En un móvil pequeño («Carbón», «Grafito»…) la letra se reduce hasta caber, en vez de cortarse
+        BasicText(
             text = etiqueta,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize)
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.data.PeriodoGrafica
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -98,6 +99,9 @@ fun ResumenScreen(
     iaActivada: Boolean = false,
     /** Si este móvil tiene en Ajustes la opción de redactar con IA (el iPhone aún no). */
     iaEnAjustes: Boolean = true,
+    /** Precios ya fijados al empezar la semana en curso, y dónde guardar los que se fijen ahora. */
+    preciosLunes: Map<String, Double> = emptyMap(),
+    onPreciosLunes: (Map<String, Double>) -> Unit = {},
     onHistorial: (() -> Unit)? = null,
     onOperacionClick: ((String) -> Unit)? = null
 ) {
@@ -174,8 +178,13 @@ fun ResumenScreen(
             LaunchedEffect(desde, ids, actualizado / 60_000L, LocalRecarga.current.revision) {
                 if (periodoPrecios.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodoPrecios.dias)
             }
-            val semana = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta) {
-                calcularSemanaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta)
+            val esEstaSemana = resumen.semana == semanaDe(actualizado)
+            val fijos = if (esEstaSemana) preciosLunes else emptyMap()
+            val semana = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta, fijos) {
+                calcularSemanaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta, fijos)
+            }
+            LaunchedEffect(semana.preciosInicio) {
+                if (esEstaSemana && semana.preciosInicio.isNotEmpty()) onPreciosLunes(semana.preciosInicio)
             }
             TarjetaSemana(semana, enCurso = hasta >= actualizado)
             AvisoHistorico(ids, periodoPrecios, historicos)

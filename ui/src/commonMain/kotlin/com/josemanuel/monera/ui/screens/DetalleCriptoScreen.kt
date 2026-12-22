@@ -342,12 +342,12 @@ private fun PanelPosicion(
     val precio = moneda?.precioActual
     Panel {
         val total = MotorFinanciero.suma(unidadesDisponibles, unidadesEnEarn)
-        FilaPar("Unidades", privado("${formatearUnidades(total)} ${cripto.simbolo}", ""))
+        FilaPar("Unidades", privado("${formatearCantidad(total)} ${cripto.simbolo}", ""))
         if (unidadesEnEarn > 0) {
             Divisor()
-            FilaPar("Disponibles", privado("${formatearUnidades(unidadesDisponibles)} ${cripto.simbolo}", ""))
+            FilaPar("Disponibles", privado("${formatearCantidad(unidadesDisponibles)} ${cripto.simbolo}", ""))
             Divisor()
-            FilaPar("En Earn", privado("${formatearUnidades(unidadesEnEarn)} ${cripto.simbolo}", ""))
+            FilaPar("En Earn", privado("${formatearCantidad(unidadesEnEarn)} ${cripto.simbolo}", ""))
         }
         if (precio != null) {
             Divisor()

@@ -775,6 +775,10 @@ fun MoneraApp(
                 }
 
                 composable(Ruta.ResumenScreen.path) {
+                    // Los precios al empezar la semana que ya se fijaron en este móvil: «al empezar» no cambia
+                    var preciosLunes by remember(usuarioActual?.uid) {
+                        mutableStateOf(usuarioActual?.uid?.let { app.resumenes.preciosLunes(it, semanaDe(System.currentTimeMillis())) }.orEmpty())
+                    }
                     ResumenScreen(
                         guardados = remember(usuarioActual?.uid) { usuarioActual?.uid?.let(app.resumenes::guardados).orEmpty() },
                         amigos = amigos,
@@ -783,7 +787,9 @@ fun MoneraApp(
                             // La semana en curso (desde el lunes), con lo aportado separado del resultado
                             val ahora = System.currentTimeMillis()
                             val lunes = inicioSemana(semanaDe(ahora))
-                            val semana = calcularSemanaCartera(listaOperaciones, stakings, preciosEarn, monedas, actualizadoMercado, historicos, lunes, minOf(ahora, actualizadoMercado))
+                            val fijos = app.resumenes.preciosLunes(uid, semanaDe(ahora))
+                            val semana = calcularSemanaCartera(listaOperaciones, stakings, preciosEarn, monedas, actualizadoMercado, historicos, lunes, minOf(ahora, actualizadoMercado), fijos)
+                            app.resumenes.guardarPreciosLunes(uid, semanaDe(ahora), semana.preciosInicio)
                             app.resumenes.deEstaSemana(
                                 uid,
                                 datosSemana(
@@ -801,6 +807,14 @@ fun MoneraApp(
                         actualizado = actualizadoMercado,
                         historicos = historicos,
                         onCargarHistoricos = mercadoViewModel::cargarHistoricos,
+                        preciosLunes = preciosLunes,
+                        onPreciosLunes = { nuevos ->
+                            usuarioActual?.uid?.let { uid ->
+                                val semanaActual = semanaDe(System.currentTimeMillis())
+                                app.resumenes.guardarPreciosLunes(uid, semanaActual, nuevos)
+                                preciosLunes = app.resumenes.preciosLunes(uid, semanaActual)
+                            }
+                        },
                         iaActivada = resumenConIA,
                         onHistorial = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
                         onOperacionClick = { id -> navController.navigate(Ruta.DetalleScreen.crearRuta(id)) }

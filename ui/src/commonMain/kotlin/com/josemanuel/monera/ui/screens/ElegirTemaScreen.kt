@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -220,7 +222,7 @@ private fun MovilDeMuestra(tema: TemaMonera, modifier: Modifier) {
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp)
         ) {
             MiniBoton("Buscar", fondo = Color.White, colorTexto = tema.principal.profundo, borde = tema.principal.tinte2, modifier = Modifier.weight(1f))
-            MiniBoton("+ Nueva operación", fondo = tema.principal.profundo, colorTexto = Color.White, borde = null, modifier = Modifier.weight(1.4f))
+            MiniBoton("Nueva operación +", fondo = tema.principal.profundo, colorTexto = Color.White, borde = null, modifier = Modifier.weight(1.8f))
         }
     }
 }
@@ -258,6 +260,13 @@ private fun MiniBoton(etiqueta: String, fondo: Color, colorTexto: Color, borde: 
         modifier = modifier.height(26.dp).clip(CircleShape).background(fondo)
             .then(if (borde != null) Modifier.border(1.dp, borde, CircleShape) else Modifier)
     ) {
-        Text(etiqueta, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, color = colorTexto, maxLines = 1)
+        BasicText(
+            etiqueta,
+            style = TextStyle(fontSize = 8.sp, fontWeight = FontWeight.SemiBold, color = colorTexto),
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 8.sp),
+            modifier = Modifier.padding(horizontal = 6.dp)
+        )
     }
 }

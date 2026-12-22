@@ -618,6 +618,8 @@ private fun PantallaPrincipal(
                     }
                     Pantalla.Resumen -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         val operaciones = datos.operaciones.orEmpty()
+                        // Los precios al empezar la semana que ya se fijaron en este iPhone: «al empezar» no cambia
+                        var preciosLunes by remember(uid) { mutableStateOf(resumenes.preciosLunes(uid, semanaDe(ahoraMs()))) }
                         ResumenScreen(
                             // El iPhone aún no tiene la opción de IA en Ajustes
                             iaEnAjustes = false,
@@ -629,8 +631,10 @@ private fun PantallaPrincipal(
                                 val lunes = inicioSemana(semanaDe(ahora))
                                 val semana = calcularSemanaCartera(
                                     operaciones, datos.stakings, datos.preciosEarn, datos.monedas, datos.actualizado,
-                                    datos.historicos, lunes, minOf(ahora, datos.actualizado)
+                                    datos.historicos, lunes, minOf(ahora, datos.actualizado),
+                                    resumenes.preciosLunes(uid, semanaDe(ahora))
                                 )
+                                resumenes.guardarPreciosLunes(uid, semanaDe(ahora), semana.preciosInicio)
                                 resumenes.deEstaSemana(
                                     uid,
                                     datosSemana(
@@ -648,6 +652,12 @@ private fun PantallaPrincipal(
                             actualizado = datos.actualizado,
                             historicos = datos.historicos,
                             onCargarHistoricos = { ids, dias -> datos.cargarHistoricos(ids, dias) },
+                            preciosLunes = preciosLunes,
+                            onPreciosLunes = { nuevos ->
+                                val semanaActual = semanaDe(ahoraMs())
+                                resumenes.guardarPreciosLunes(uid, semanaActual, nuevos)
+                                preciosLunes = resumenes.preciosLunes(uid, semanaActual)
+                            },
                             iaActivada = false,
                             onHistorial = { abrir(Pantalla.Historial(null)) },
                             onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) }
