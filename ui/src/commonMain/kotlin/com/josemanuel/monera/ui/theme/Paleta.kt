@@ -42,7 +42,12 @@ private val TONOS_CALIDOS = setOf(Tonos.Melocoton, Tonos.Amarillo, Tonos.Coral, 
 internal fun paletaDe(tema: TemaMonera, oscura: Boolean): Paleta {
     val a = tema.principal
     val b = tema.secundario
-    val puesto = lerp(b.brillo, b.acento, if (b in TONOS_CALIDOS) 0.12f else 0.62f)
+    val puesto = when {
+        b !in TONOS_CALIDOS -> lerp(b.brillo, b.acento, 0.62f)
+        // Un solo tono cálido: el brillo ya es el color del bloque y ahí no se vería
+        b == a && !oscura -> lerp(b.brillo, b.profundo, 0.5f)
+        else -> lerp(b.brillo, b.acento, 0.12f)
+    }
     return if (oscura) Paleta(
         campo = lerp(Noche, a.profundo, 0.62f),
         suelo = lerp(Noche, b.profundo, 0.42f),
