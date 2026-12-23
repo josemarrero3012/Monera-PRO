@@ -90,7 +90,7 @@ fun IniciarSesionScreen(
     }
 
     PlantillaAcceso(
-        titulo = "Lo que pones y lo que ganas",
+        titulo = "Lo que aportas y lo que ganas",
         subtitulo = "",
         estado = estado,
         textoBoton = "Iniciar sesión",

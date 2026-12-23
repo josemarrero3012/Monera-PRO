@@ -1,5 +1,8 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -12,26 +15,26 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 /** Estilos de los avatares antiguos: negro con naranja, naranja con negro, o gris claro (oscuro en modo oscuro). */
 enum class EstiloAvatar { NEGRO, NARANJA, NEUTRO }
@@ -53,17 +56,17 @@ enum class AvatarMonera(val id: String, val etiqueta: String, val estilo: Estilo
     }
 }
 
-/** Color principal del dibujo. La sombra y la luz se calculan a partir de él. */
+/** Color principal del personaje. La sombra y la luz se calculan a partir de él. */
 enum class ColorAvatar(val id: String, val etiqueta: String, val color: Color) {
-    NARANJA("naranja", "Naranja", Color(0xFFFF8A1F)),
-    AZUL("azul", "Azul", Color(0xFF4B8DF8)),
-    VERDE("verde", "Verde", Color(0xFF22A861)),
-    VIOLETA("violeta", "Violeta", Color(0xFF9A6BF8)),
-    ROJO("rojo", "Rojo", Color(0xFFF05252)),
-    GRIS("gris", "Gris", Color(0xFF8E98A8));
+    NARANJA("naranja", "Naranja", Color(0xFFFF8A2B)),
+    AZUL("azul", "Azul", Color(0xFF5B94F5)),
+    VERDE("verde", "Verde", Color(0xFF2FB57F)),
+    VIOLETA("violeta", "Violeta", Color(0xFF9478F5)),
+    ROJO("rojo", "Coral", Color(0xFFF26B5E)),
+    GRIS("gris", "Hueso", Color(0xFFF1E4D0));
 
-    val sombra: Color get() = mezclar(color, Color.Black, 0.28f)
-    val luz: Color get() = mezclar(color, Color.White, 0.45f)
+    val sombra: Color get() = mezclar(color, Color(0xFF17130E), 0.24f)
+    val luz: Color get() = mezclar(color, Color.White, 0.42f)
 
     companion object {
         val PREDETERMINADO = NARANJA
@@ -71,20 +74,24 @@ enum class ColorAvatar(val id: String, val etiqueta: String, val color: Color) {
     }
 }
 
-/** Fondo del círculo. En los claros el dibujo lleva un contorno oscuro para que los blancos no se pierdan. */
-enum class FondoAvatar(val id: String, val etiqueta: String, val color: Color, val claro: Boolean) {
-    CREMA("crema", "Crema", Color(0xFFFFF1E2), true),
-    NIEBLA("niebla", "Niebla", Color(0xFFECEEF2), true),
-    CIELO("cielo", "Cielo", Color(0xFFE3EDFC), true),
-    MENTA("menta", "Menta", Color(0xFFE2F4E9), true),
-    CARBON("carbon", "Carbón", Color(0xFF111418), false),
-    GRAFITO("grafito", "Grafito", Color(0xFF2A2E35), false),
-    MARINO("marino", "Marino", Color(0xFF15233F), false),
-    CIRUELA("ciruela", "Ciruela", Color(0xFF2B1F3B), false);
+/** Fondo del círculo: los colores lisos de los temas y dos oscuros. */
+enum class FondoAvatar(val id: String, val etiqueta: String, val color: Color) {
+    SOL("sol", "Sol", Color(0xFFFFDC6E)),
+    MELOCOTON("melocoton", "Melocotón", Color(0xFFFFC3A0)),
+    ROSA("rosa", "Rosa", Color(0xFFFFBFD0)),
+    LAVANDA("lavanda", "Lavanda", Color(0xFFC6BBFF)),
+    CIELO("cielo", "Cielo", Color(0xFFA9CBF6)),
+    MENTA("menta", "Menta", Color(0xFF9FDEC4)),
+    MARINO("marino", "Marino", Color(0xFF1B2A4D)),
+    CARBON("carbon", "Tinta", Color(0xFF17130E));
 
     companion object {
-        val PREDETERMINADO = CARBON
-        fun desdeId(id: String?): FondoAvatar = entries.find { it.id == id } ?: PREDETERMINADO
+        val PREDETERMINADO = SOL
+
+        /** Los fondos que hubo antes, con el más parecido de los de ahora. */
+        private val ANTERIORES = mapOf("crema" to SOL, "niebla" to CIELO, "grafito" to CARBON, "ciruela" to MARINO)
+
+        fun desdeId(id: String?): FondoAvatar = entries.find { it.id == id } ?: ANTERIORES[id] ?: PREDETERMINADO
     }
 }
 
@@ -100,7 +107,7 @@ sealed interface Avatar {
     data object Iniciales : Avatar
     /** Avatar antiguo de trazo. */
     data class Predefinido(val avatar: AvatarMonera) : Avatar
-    /** Dibujo de Monera con el color y el fondo que eligió el usuario. */
+    /** Personaje de Monera con el color y el fondo que eligió el usuario. */
     data class Dibujo(
         val dibujo: DibujoAvatar,
         val color: ColorAvatar = ColorAvatar.PREDETERMINADO,
@@ -111,15 +118,18 @@ sealed interface Avatar {
 
 private val NegroAvatar = Color(0xFF111418)
 private val NaranjaAvatar = Color(0xFFFF9A3D)
-private val TintaAvatar = Color(0xFF111418)
 
-/** Círculo con el avatar: foto, dibujo de Monera o iniciales. */
+/**
+ * Círculo con el avatar: foto, personaje de Monera o iniciales. Con [animado], el personaje parpadea y hace su gesto
+ * de vez en cuando: solo en los grandes, porque en una lista distraería.
+ */
 @Composable
 fun CirculoAvatar(
     avatar: Avatar,
     iniciales: String,
     tamano: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    animado: Boolean = false
 ) {
     val esquema = MaterialTheme.colorScheme
     val (fondo, trazo) = when (avatar) {
@@ -137,7 +147,7 @@ fun CirculoAvatar(
             .size(tamano)
             .clip(CircleShape)
             .background(fondo)
-            .border(1.dp, esquema.outlineVariant, CircleShape)
+            .border(1.dp, if (avatar is Avatar.Dibujo) esquema.onSurface.copy(alpha = 0.10f) else esquema.outlineVariant, CircleShape)
     ) {
         when (avatar) {
             is Avatar.Foto -> Image(
@@ -146,7 +156,7 @@ fun CirculoAvatar(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-            is Avatar.Dibujo -> CapasAvatar(avatar, Modifier.fillMaxSize())
+            is Avatar.Dibujo -> Personaje(avatar, animado, Modifier.fillMaxSize())
             is Avatar.Predefinido -> TrazoAvatar(avatar.avatar, trazo, Modifier.fillMaxSize().padding(tamano * 0.16f))
             Avatar.Iniciales -> Text(
                 text = iniciales,
@@ -172,35 +182,35 @@ private fun TrazoAvatar(avatar: AvatarMonera, color: Color, modifier: Modifier) 
     }
 }
 
-/** Paths ya leídos de cada dibujo, para no volver a interpretarlos en cada recomposición. */
-private class PathsDibujo(capas: CapasDibujo) {
-    val contorno = leer(capas.contorno)
-    val base = leer(capas.base)
-    val sombra = leer(capas.sombra)
-    val luz = leer(capas.luz)
-    val blanco = leer(capas.blanco)
-    val tinta = leer(capas.tinta)
-
-    private fun leer(d: String): Path? =
-        if (d.isEmpty()) null else PathParser().parsePathString(d).toPath().apply { fillType = PathFillType.EvenOdd }
-}
-
-private val pathsDibujos = HashMap<DibujoAvatar, PathsDibujo>()
-
-private fun pathsDe(dibujo: DibujoAvatar): PathsDibujo = pathsDibujos.getOrPut(dibujo) { PathsDibujo(dibujo.capas) }
-
-/** Pinta las capas del dibujo sobre el círculo (cuadrícula de 100 x 100). Solo cambia el color principal y sus tonos. */
+/** El personaje con sus colores. Animado, repite su gesto cada pocos segundos y parpadea entre medias. */
 @Composable
-private fun CapasAvatar(avatar: Avatar.Dibujo, modifier: Modifier) {
-    val paths = remember(avatar.dibujo) { pathsDe(avatar.dibujo) }
+private fun Personaje(avatar: Avatar.Dibujo, animado: Boolean, modifier: Modifier) {
+    val gesto = remember { Animatable(0f) }
+    val ojos = remember { Animatable(1f) }
+    if (animado && !movimientoReducido()) {
+        // Al elegir otro personaje, el nuevo saluda enseguida con su gesto
+        LaunchedEffect(avatar.dibujo) {
+            gesto.snapTo(0f)
+            delay(250)
+            while (true) {
+                gesto.animateTo(1f, tween(1500, easing = FastOutSlowInEasing))
+                gesto.snapTo(0f)
+                delay(4200)
+            }
+        }
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(2300)
+                ojos.animateTo(0f, tween(80))
+                ojos.animateTo(1f, tween(130))
+            }
+        }
+    }
     Canvas(modifier = modifier) {
         scale(size.minDimension / 100f, pivot = Offset.Zero) {
-            if (avatar.fondo.claro) paths.contorno?.let { drawPath(it, TintaAvatar) }
-            paths.base?.let { drawPath(it, avatar.color.color) }
-            paths.sombra?.let { drawPath(it, avatar.color.sombra) }
-            paths.luz?.let { drawPath(it, avatar.color.luz) }
-            paths.blanco?.let { drawPath(it, Color.White) }
-            paths.tinta?.let { drawPath(it, TintaAvatar) }
+            avatar.dibujo.pintar(
+                Pincel(this, avatar.color.color, avatar.color.sombra, avatar.color.luz, gesto.value, ojos.value)
+            )
         }
     }
 }

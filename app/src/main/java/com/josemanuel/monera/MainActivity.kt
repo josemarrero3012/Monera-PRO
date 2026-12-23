@@ -79,6 +79,7 @@ import com.josemanuel.monera.ui.screens.AlmacenamientoMercado
 import com.josemanuel.monera.ui.screens.AmigoPerfilScreen
 import com.josemanuel.monera.ui.screens.AmigosScreen
 import com.josemanuel.monera.ui.screens.AvisoMercado
+import com.josemanuel.monera.ui.screens.BotonesFotoPerfil
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.ContactoScreen
 import com.josemanuel.monera.ui.screens.CrearPerfilScreen
@@ -715,6 +716,13 @@ fun MoneraApp(
                         onCambiarAvatar = { dibujo, color, fondo ->
                             scope.launch {
                                 val resultado = app.perfiles.cambiarAvatar(dibujo, color, fondo)
+                                if (resultado is ResultadoCuenta.Error) mostrarError(resultado.mensaje)
+                            }
+                        },
+                        fotos = { preparando, lista -> BotonesFotoPerfil(preparando, lista) },
+                        onCambiarFoto = { jpeg ->
+                            scope.launch {
+                                val resultado = app.perfiles.cambiarFoto(jpeg)
                                 if (resultado is ResultadoCuenta.Error) mostrarError(resultado.mensaje)
                             }
                         },

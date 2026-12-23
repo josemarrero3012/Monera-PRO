@@ -27,9 +27,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import com.josemanuel.monera.ui.components.colorBoton
-import com.josemanuel.monera.ui.components.sobreColorBoton
-import com.josemanuel.monera.ui.components.colorPanel
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,15 +49,18 @@ import com.josemanuel.monera.data.amigos.EstadisticasAmigo
 import com.josemanuel.monera.data.amigos.NivelPrivacidad
 import com.josemanuel.monera.ui.components.AvatarDe
 import com.josemanuel.monera.ui.components.BarraSuperior
-import com.josemanuel.monera.ui.components.LocalMarco
-import com.josemanuel.monera.ui.components.Marco
 import com.josemanuel.monera.ui.components.DonutComposicion
 import com.josemanuel.monera.ui.components.Etiqueta
 import com.josemanuel.monera.ui.components.LeyendaComposicion
+import com.josemanuel.monera.ui.components.LocalMarco
+import com.josemanuel.monera.ui.components.Marco
+import com.josemanuel.monera.ui.components.colorBoton
+import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.components.colorVisible
 import com.josemanuel.monera.ui.components.formatearPorcentaje
 import com.josemanuel.monera.ui.components.nombreDia
 import com.josemanuel.monera.ui.components.nombreMes
+import com.josemanuel.monera.ui.components.sobreColorBoton
 import com.josemanuel.monera.ui.theme.coloresMonera
 
 @Composable
@@ -88,7 +88,7 @@ fun AmigoPerfilScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AvatarDe(amigo.perfil, amigo.foto, 64.dp)
+                AvatarDe(amigo.perfil, amigo.foto, 64.dp, animado = true)
                 Column(modifier = Modifier.padding(start = 14.dp)) {
                     Text(amigo.nombre, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
