@@ -1,243 +1,21 @@
 /*
- * Las pilas de monedas de la portada, dibujadas con WebGL2 y sin librerías. Cada moneda es una copia de la misma
- * malla: las de abajo son el dinero puesto y las de arriba, lo ganado. Solo dibuja mientras algo se mueve.
+ * Las monedas en 3D de la web, con WebGL2 y sin librerías. Cada moneda es una copia de la misma malla. Cómo se ven
+ * está en materiales.js y cómo se mueven, en fisica.js; aquí se decide cuándo y dónde. Solo dibuja mientras algo se mueve.
  */
-const GROSOR = 0.27;
-const GRAVEDAD = 34;
-const MAX_PILAS = 10;
-const DATOS_POR_MONEDA = 11;
+import { GROSOR, arco, caida, hundimiento, lanzamiento, salida, suave } from "./fisica.js";
+import { DATOS_POR_MONEDA, FRAGMENTO, FRAGMENTO_SUELO, MAX_PILAS, VERTICE, VERTICE_SUELO, malla } from "./materiales.js";
 
-const VERTICE = `#version 300 es
-precision highp float;
-layout(location=0) in vec3 aPos;
-layout(location=1) in vec3 aNormal;
-layout(location=2) in vec4 aSitio;   // x, y, z, giro
-layout(location=3) in vec4 aGesto;   // inclinación x, inclinación z, tipo, tapada por encima
-layout(location=4) in vec3 aPila;    // índice de pila, tapada por debajo, aparición
-uniform mat3 uGiro;
-uniform vec4 uCamara;  // escala x, escala y, desplazamiento x, desplazamiento y
-uniform float uDistancia;
-out vec3 vMundo; out vec3 vNormal; out vec3 vLocal; out vec3 vTangente; out vec3 vGesto; out vec3 vCentro; flat out int vPila;
-vec4 proyectar(vec3 p) {
-  vec3 v = uGiro * p;
-  float w = (uDistancia - v.z) / uDistancia;
-  return vec4(v.xy * uCamara.xy + uCamara.zw * w, 1.35 * w - .55, w);
-}
-void main() {
-  float c = cos(aSitio.w), s = sin(aSitio.w);
-  mat3 giro = mat3(c, 0., -s, 0., 1., 0., s, 0., c);
-  float cx = cos(aGesto.x), sx = sin(aGesto.x), cz = cos(aGesto.y), sz = sin(aGesto.y);
-  mat3 inclina = mat3(cz, sz, 0., -sz, cz, 0., 0., 0., 1.) * mat3(1., 0., 0., 0., cx, sx, 0., -sx, cx);
-  mat3 m = inclina * giro;
-  vLocal = aPos;
-  vNormal = m * aNormal;
-  vTangente = m * vec3(-aPos.z, 0., aPos.x);
-  vMundo = m * aPos * aPila.z + aSitio.xyz;
-  vGesto = vec3(aGesto.zw, aPila.y);
-  vCentro = aSitio.xyz;
-  vPila = int(aPila.x + .5);
-  gl_Position = proyectar(vMundo);
-}`;
+export { GROSOR };
 
-const COMUN = `
-uniform vec4 uPilas[${MAX_PILAS}];  // x, z, altura
-uniform int uCuantas;
-uniform vec3 uLuz;
-// Como smoothstep, pero también definido cuando el tramo va de mayor a menor
-float tramo(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); }
-// Sombra suave de las demás pilas: recta hacia la luz y distancia al eje de cada cilindro
-float sombra(vec3 p, int propia) {
-  float luz = 1.;
-  vec2 dir = normalize(uLuz.xz);
-  float subida = uLuz.y / length(uLuz.xz);
-  for (int i = 0; i < uCuantas; i++) {
-    if (i == propia || uPilas[i].z <= 0.) continue;
-    vec2 a = uPilas[i].xy - p.xz;
-    float t = max(dot(a, dir), 0.);
-    float lado = length(a - dir * t);
-    float blando = .10 + .16 * t;
-    float cubre = 1. - tramo(1. - blando, 1. + blando, lado);
-    float alto = p.y + max(t - .6, 0.) * subida;
-    cubre *= 1. - tramo(uPilas[i].z - blando, uPilas[i].z + blando, alto);
-    luz *= 1. - cubre * (propia < 0 ? tramo(9., 1., t) : tramo(6., 1., t));
-  }
-  return luz;
-}`;
-
-const FRAGMENTO = `#version 300 es
-precision highp float;
-in vec3 vMundo; in vec3 vNormal; in vec3 vLocal; in vec3 vTangente; in vec3 vGesto; in vec3 vCentro; flat in int vPila;
-uniform vec3 uColores[2];
-uniform vec3 uAmbiente;
-uniform mat3 uGiro;
-uniform float uDistancia;
-uniform float uNoche;
-uniform sampler2D uCara;
-out vec4 color;
-${COMUN}
-// Un plató inventado: cielo claro, suelo que rebota, un panel de luz arriba y dos tiras a los lados
-vec3 plato(vec3 d, float r) {
-  float cielo = tramo(-.75, .8, d.y);
-  vec3 c = mix(uAmbiente * .42, vec3(.92, .95, 1.) * mix(1., .34, uNoche), cielo);
-  c *= 1. - .62 * tramo(.62 + r, .1, abs(d.x + .12)) * tramo(.75, .0, abs(d.y - .12));
-  c += 2.3 * tramo(.80 - r * .5, .93 + r * .2, dot(d, normalize(vec3(-.42, .80, .42))));
-  float az = atan(d.x, d.z);
-  float alto = tramo(-.75, .15, d.y) * tramo(1.02, .5, d.y);
-  c += 1.9 * tramo(.17 + r, .02, abs(az + .92)) * alto;
-  c += .9 * tramo(.10 + r, .01, abs(az - 1.12)) * alto;
-  return c;
-}
-void main() {
-  vec3 n = normalize(vNormal);
-  float r = length(vLocal.xz);
-  float canto = tramo(.965, .995, r);
-  // Canto estriado, que se alisa cuando las estrías no caben en un píxel
-  float a = atan(vLocal.z, vLocal.x) * 60.;
-  float ancho = fwidth(a);
-  float estria = canto * (1. - tramo(.9, 2.4, ancho));
-  n = normalize(n + normalize(vTangente) * cos(a) * .55 * estria);
-  // La cara es plana, pero refleja como si fuera algo abombada: así recoge un degradado del plató
-  float plana = smoothstep(.9, 1., abs(vNormal.y));
-  n = normalize(n + (vMundo - vCentro) * plana * .20);
-  // Relieve de la cara
-  float hundido = 1.;
-  if (abs(vLocal.y) > ${(GROSOR / 2 - 0.05).toFixed(3)} && r < .8 && vNormal.y > .0) {
-    vec2 uv = vLocal.xz / 1.6 + .5;
-    vec2 e = vec2(1.5 / 256., 0.);
-    float h = texture(uCara, uv).r;
-    vec2 g = vec2(texture(uCara, uv + e.xy).r - texture(uCara, uv - e.xy).r, texture(uCara, uv + e.yx).r - texture(uCara, uv - e.yx).r);
-    vec3 t = normalize(vTangente * -vLocal.z + vec3(vNormal.y, 0., 0.) * 1e-4);
-    vec3 ejeX = normalize(dFdx(vMundo) * dFdy(uv.y) - dFdy(vMundo) * dFdx(uv.y));
-    vec3 ejeZ = normalize(dFdy(vMundo) * dFdx(uv.x) - dFdx(vMundo) * dFdy(uv.x));
-    float signo = sign(dFdx(uv.x) * dFdy(uv.y) - dFdy(uv.x) * dFdx(uv.y));
-    n = normalize(n - signo * (ejeX * g.x + ejeZ * g.y) * 2.6);
-    hundido = mix(.86, 1.08, h);
-  }
-  vec3 ojo = transpose(uGiro) * vec3(0., 0., uDistancia) - vMundo;
-  vec3 v = normalize(ojo);
-  vec3 base = uColores[int(vGesto.x + .5)];
-  float nv = clamp(dot(n, v), 0., 1.);
-  float roce = pow(1. - nv, 5.);
-  // Hueco entre monedas y cara tapada por la de encima
-  float borde = tramo(0., .075, ${(GROSOR / 2).toFixed(3)} - vLocal.y);
-  float bordeBajo = tramo(0., .075, ${(GROSOR / 2).toFixed(3)} + vLocal.y);
-  float hueco = mix(1., mix(.42, 1., borde), vGesto.y) * mix(1., mix(.42, 1., bordeBajo), vGesto.z);
-  float luz = sombra(vMundo + n * .02, vPila);
-  float suelo = mix(.78, 1., tramo(0., 1.1, vMundo.y));
-  float directa = max(dot(n, normalize(uLuz)), 0.) * luz;
-  vec3 difusa = base * (plato(n, .9) * .32 + directa * .85 + .12);
-  vec3 tono = mix(base * 1.12, vec3(1.), roce * .5 + .03);
-  vec3 espejo = plato(reflect(-v, n), .05) * tono * mix(.55, 1., luz);
-  vec3 c = (difusa * .55 + espejo * .82) * hueco * suelo * hundido;
-  // En las ranuras la luz rebota entre monedas del mismo color y no llega a negro
-  c += base * base * .16 * (1. - hueco);
-  c = c / (1. + max(max(c.r, c.g), c.b) * .14);
-  color = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)), 1.);
-}`;
-
-const VERTICE_SUELO = `#version 300 es
-precision highp float;
-layout(location=0) in vec2 aEsquina;
-uniform mat3 uGiro; uniform vec4 uCamara; uniform float uDistancia; uniform vec4 uCaja;
-out vec3 vMundo;
-void main() {
-  vMundo = vec3(mix(uCaja.x, uCaja.y, aEsquina.x), 0., mix(uCaja.z, uCaja.w, aEsquina.y));
-  vec3 v = uGiro * vMundo;
-  float w = (uDistancia - v.z) / uDistancia;
-  gl_Position = vec4(v.xy * uCamara.xy + uCamara.zw * w, 1.35 * w - .55, w);
-}`;
-
-const FRAGMENTO_SUELO = `#version 300 es
-precision highp float;
-in vec3 vMundo;
-uniform vec4 uSombra;
-out vec4 color;
-${COMUN}
-void main() {
-  float luz = mix(1., sombra(vMundo, -1), .62);
-  for (int i = 0; i < uCuantas; i++) {
-    if (uPilas[i].z <= 0.) continue;
-    float d = length(uPilas[i].xy - vMundo.xz);
-    luz *= 1. - .5 * tramo(1.75, .92, d) * min(1., uPilas[i].z);
-  }
-  float a = (1. - luz) * uSombra.a;
-  color = vec4(uSombra.rgb * a, a);
-}`;
-
-/* ── Malla: perfil de moneda girado alrededor del eje ── */
-
-function malla(vueltas) {
-  const h = GROSOR / 2;
-  // Radio y altura del perfil, de la cara de arriba a la de abajo, con el borde levantado
-  const arriba = [[0, h - 0.035], [0.79, h - 0.035], [0.825, h - 0.02], [0.845, h - 0.003], [0.87, h], [0.94, h], [0.972, h - 0.008], [0.992, h - 0.028], [1, h - 0.055]];
-  const perfil = [...arriba, ...arriba.map(([r, y]) => [r, -y]).reverse()];
-  const normales = perfil.map((_, i) => {
-    const [r0, y0] = perfil[Math.max(0, i - 1)];
-    const [r1, y1] = perfil[Math.min(perfil.length - 1, i + 1)];
-    const largo = Math.hypot(r1 - r0, y1 - y0) || 1;
-    return [(y0 - y1) / largo, (r1 - r0) / largo];
-  });
-  const vertices = [];
-  const indices = [];
-  perfil.forEach(([r, y], i) => {
-    for (let j = 0; j <= vueltas; j++) {
-      const a = (j / vueltas) * Math.PI * 2;
-      vertices.push(r * Math.cos(a), y, r * Math.sin(a), normales[i][0] * Math.cos(a), normales[i][1], normales[i][0] * Math.sin(a));
-      if (i && j) {
-        const b = i * (vueltas + 1) + j;
-        const c = b - vueltas - 1;
-        indices.push(c - 1, c, b, c - 1, b, b - 1);
-      }
-    }
-  });
-  return { vertices: new Float32Array(vertices), indices: new Uint16Array(indices) };
-}
-
-/** La M del logo en relieve, desenfocada para que las paredes tengan pendiente. */
-function relieve() {
-  const lado = 256;
-  const lienzo = document.createElement("canvas");
-  lienzo.width = lienzo.height = lado;
-  const c = lienzo.getContext("2d", { willReadFrequently: true });
-  c.fillRect(0, 0, lado, lado);
-  c.translate(lado / 2, lado / 2);
-  c.scale(3.5, 3.5);
-  c.translate(-54, -57.5);
-  c.strokeStyle = c.fillStyle = "#fff";
-  c.lineWidth = 9;
-  c.lineCap = c.lineJoin = "round";
-  c.stroke(new Path2D("M31 75 38.5 42 54 63 69.5 42 77 75"));
-  let gris = Float32Array.from({ length: lado * lado }, (_, i) => i);
-  const datos = c.getImageData(0, 0, lado, lado).data;
-  gris = gris.map((_, i) => datos[i * 4]);
-  for (const paso of [1, lado, 1, lado]) {
-    const copia = gris.slice();
-    for (let i = 3 * lado; i < gris.length - 3 * lado; i++) gris[i] = (copia[i - 2 * paso] + copia[i - paso] + copia[i] + copia[i + paso] + copia[i + 2 * paso]) / 5;
-  }
-  return { lado, pixeles: Uint8Array.from(gris) };
-}
+const MAX_MONEDAS = 400;
+const DISTANCIA = 60;
+const LUZ = [-0.62, 0.95, 0.5].map((v, _, l) => v / Math.hypot(...l));
+const PASO_MAXIMO = 1 / 30; // si el navegador se atasca, la animación sigue donde iba en vez de saltar
 
 const lineal = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 const mezcla = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const suave = (t) => t * t * (3 - 2 * t);
 const azar = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-
-/** Altura que le falta a una moneda que cae `alto` desde t = 0, con dos rebotes pequeños. */
-function caida(alto, t) {
-  if (t <= 0) return alto;
-  let duracion = Math.sqrt((2 * alto) / GRAVEDAD);
-  if (t < duracion) return alto - (GRAVEDAD * t * t) / 2;
-  t -= duracion;
-  let salto = Math.min(alto * 0.03, 0.22);
-  for (let i = 0; i < 2; i++) {
-    duracion = 2 * Math.sqrt((2 * salto) / GRAVEDAD);
-    if (t < duracion) { const x = t / duracion; return 4 * salto * x * (1 - x); }
-    t -= duracion;
-    salto *= 0.22;
-  }
-  return 0;
-}
-const duracionCaida = (alto) => Math.sqrt((2 * alto) / GRAVEDAD);
+const alturaDe = (indice) => GROSOR / 2 + indice * GROSOR;
 
 function programa(gl, vertice, fragmento) {
   const p = gl.createProgram();
@@ -245,35 +23,39 @@ function programa(gl, vertice, fragmento) {
     const s = gl.createShader(tipo);
     gl.shaderSource(s, texto);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
     gl.attachShader(p, s);
   }
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-  return new Proxy({}, { get: (u, nombre) => (nombre === "usar" ? () => gl.useProgram(p) : (u[nombre] ??= gl.getUniformLocation(p, nombre))) });
+  const sitios = {};
+  return { p, usar: () => gl.useProgram(p), de: (nombre) => (sitios[nombre] ??= gl.getUniformLocation(p, nombre)) };
+}
+
+/** Espera a que la gráfica compile los programas por su cuenta, sin parar la página. */
+async function compilados(gl, programas) {
+  const paralelo = gl.getExtension("KHR_parallel_shader_compile");
+  const cuadro = () => new Promise((sigue) => requestAnimationFrame(sigue));
+  await cuadro();
+  while (paralelo && !gl.isContextLost() && !programas.every(({ p }) => gl.getProgramParameter(p, paralelo.COMPLETION_STATUS_KHR))) await cuadro();
+  for (const { p } of programas) {
+    if (gl.getProgramParameter(p, gl.LINK_STATUS)) continue;
+    const errores = gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s)).join("\n");
+    throw new Error(errores || gl.getProgramInfoLog(p) || "la gráfica no ha respondido");
+  }
 }
 
 /**
  * @param {HTMLCanvasElement} lienzo
- * @returns {null | {colocar: Function, pintar: Function, colores: Function}} null si el navegador no puede dibujarlo
+ * @returns {null | object} null si el navegador no puede dibujarlo. `lista` se cumple con `true` cuando ya puede
+ *   animar sin tirones, o con `false` si al final no puede.
  */
 export function crearPilas(lienzo) {
-  try {
-    return preparar(lienzo);
-  } catch (error) {
-    console.warn("Sin pilas de monedas:", error);
-    return null;
-  }
-}
-
-function preparar(lienzo) {
-  const gl = lienzo.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: "low-power" });
+  const gl = lienzo.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true });
   if (!gl) return null;
 
   const monedaGl = programa(gl, VERTICE, FRAGMENTO);
   const sueloGl = programa(gl, VERTICE_SUELO, FRAGMENTO_SUELO);
-  const m = malla(84);
-  const copias = new Float32Array(400 * DATOS_POR_MONEDA);
+  const m = malla();
+  const copias = new Float32Array(MAX_MONEDAS * DATOS_POR_MONEDA);
 
   const vaoMoneda = gl.createVertexArray();
   gl.bindVertexArray(vaoMoneda);
@@ -298,104 +80,128 @@ function preparar(lienzo) {
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.bindVertexArray(null);
 
-  const cara = relieve();
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, cara.lado, cara.lado, 0, gl.RED, gl.UNSIGNED_BYTE, cara.pixeles);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
-  gl.cullFace(gl.BACK);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(0, 0, 0, 0);
 
   let ancho = 0;
   let alto = 0;
-  let vista = { x0: 0, x1: 1, suelo: 0, radio: 40, giro: 0, inclinacion: 0.3 };
+  let vista = null;
   let sitios = [];       // x, z de cada pila
-  let monedas = [];      // { pila, tipo, indice, x, z, giro, y, mover: [{desde, hasta, inicio, tipo}] }
+  let monedas = [];      // de abajo arriba y pila a pila
   let tinta = null;      // colores a la vista
   let tintaDestino = null;
-  let cambioTinta = -1e9;
-  let quieto = false;
+  let cambioTinta = -9;
+  let preparada = false;
   let visible = true;
   let pedido = 0;
+  let reloj = 0;         // segundos de animación, que solo corren mientras se dibuja
+  let ultimo = 0;
+  let calidad = 1;       // baja si la gráfica no llega; en reposo siempre se dibuja a tamaño completo
+  let lentos = 0;
+  let siguiendo = false; // el movimiento lo marca quien baja por la página
+  let alReposar = [];
 
-  const animar = () => { if (!pedido && visible) pedido = requestAnimationFrame(cuadro); };
+  const animar = () => { if (!pedido && visible && preparada) pedido = requestAnimationFrame(cuadro); };
 
-  function altura(moneda, t) {
-    const g = moneda.gesto;
-    if (!g) return moneda.y;
-    if (g.tipo === "caer") return moneda.y + caida(g.alto, t - g.inicio);
-    // Lo ganado se aparta hacia arriba, deja sitio y vuelve a bajar
-    const d = t - g.inicio;
-    if (d <= 0) return g.desde;
-    if (d < g.subir) return g.desde + (g.cima - g.desde) * suave(d / g.subir);
-    if (d < g.subir + g.espera) return g.cima;
-    return moneda.y + caida(g.cima - moneda.y, d - g.subir - g.espera);
+  function medir(nitidez) {
+    const densidad = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5_500_000 / (ancho * alto))) * nitidez;
+    const medidas = [Math.round(ancho * densidad), Math.round(alto * densidad)];
+    if (lienzo.width === medidas[0] && lienzo.height === medidas[1]) return;
+    [lienzo.width, lienzo.height] = medidas;
   }
 
-  function cuadro(ms) {
-    pedido = 0;
-    const t = ms / 1000;
+  /** Coloca cada moneda en el instante `t`. Devuelve si queda algo en marcha. */
+  function mover(t) {
     let sigue = false;
+    let debajo = null;
+    for (const k of monedas) {
+      const g = k.gesto;
+      const p = k.postura;
+      Object.assign(p, { x: k.x, y: k.y, z: k.z, angulo: 0, rumbo: k.rumbo, tamano: 1, ver: true });
+      if (k.libre) Object.assign(p, k.libre);
+      if (g) {
+        const u = t - g.inicio;
+        const q = g.camino.en(Math.max(0, u));
+        sigue = true;
+        p.x += q.x ?? 0;
+        p.y += q.y;
+        p.z += q.z ?? 0;
+        p.angulo = q.angulo;
+        p.rumbo = q.rumbo ?? k.rumbo;
+        // Hasta que no le toca salir, no existe: nada espera su turno flotando a la vista
+        p.ver = u >= 0 || Boolean(g.estaba);
+        if (g.crece) p.tamano = 0.3 + 0.7 * suave(Math.min(1, Math.max(0, u / g.crece)));
+        if (g.mengua) p.tamano = 1 - suave(Math.min(1, Math.max(0, u / g.mengua)));
+        // Al caer del revés, la cara de abajo pasa a ser la de arriba
+        if (q.medias && !g.cayo) {
+          g.cayo = true;
+          if (k.tipo !== g.cae) { k.tipo = g.cae; k.giro = -k.giro; }
+          g.alCaer?.();
+        }
+        if (u >= g.camino.fin) { k.gesto = null; k.fuera = Boolean(g.mengua); }
+      }
+      // Dos monedas de la misma pila nunca se atraviesan: la de arriba se apoya en la de abajo
+      if (debajo && debajo.pila === k.pila && p.ver && debajo.postura.ver && !k.libre && !debajo.libre && Math.abs(p.x - debajo.postura.x) < 1.2) {
+        const [a, b] = [p, debajo.postura];
+        const torcidas = Math.hypot(a.angulo * Math.cos(a.rumbo) - b.angulo * Math.cos(b.rumbo), a.angulo * Math.sin(a.rumbo) - b.angulo * Math.sin(b.rumbo));
+        p.y = Math.max(p.y, b.y + GROSOR + Math.sin(Math.min(0.9, torcidas)) * 0.55);
+      }
+      if (p.ver) debajo = k;
+    }
+    if (monedas.some((k) => k.fuera)) monedas = monedas.filter((k) => !k.fuera);
+    return sigue;
+  }
 
-    const avance = quieto ? 1 : Math.min(1, (t - cambioTinta) / 0.5);
-    if (avance < 1) sigue = true;
+  /** Pinta las monedas tal como las dejó `mover`. */
+  function dibujar(t) {
+    const avance = Math.min(1, (t - cambioTinta) / 0.5);
     const colores = [0, 1].map((i) => mezcla(tinta[i], tintaDestino[i], suave(avance)));
-
-    monedas.sort((a, b) => a.pila - b.pila || a.indice - b.indice);
-    const alturas = new Float32Array(MAX_PILAS * 4);
-    sitios.forEach(([x, z], i) => { alturas[i * 4] = x; alturas[i * 4 + 1] = z; });
-    monedas.forEach((k) => {
-      k.ahora = altura(k, t);
-      const g = k.gesto;
-      if (g && t < g.fin) sigue = true;
-      else if (g) k.gesto = null;
-      if (!k.vuela && k.ahora - k.y < 0.4) alturas[k.pila * 4 + 2] = Math.max(alturas[k.pila * 4 + 2], k.ahora + GROSOR / 2);
-    });
-    monedas.forEach((k, i) => {
-      const g = k.gesto;
-      const encima = monedas[i + 1]?.pila === k.pila ? monedas[i + 1].ahora - k.ahora - GROSOR : 9;
-      const debajo = monedas[i - 1]?.pila === k.pila ? k.ahora - monedas[i - 1].ahora - GROSOR : k.ahora - GROSOR / 2;
-      const aire = k.gesto ? Math.min(1, (k.ahora - k.y) * 0.25) : 0;
-      const cabeceo = k.cabeceo ?? Math.sin(t * 7 + k.semilla * 40) * 0.5 * aire;
-      const cerca = (d) => Math.max(0, 1 - Math.max(0, d) / 0.8);
+    const pilas = new Float32Array(MAX_PILAS * 4);
+    sitios.forEach(([x, z], i) => { pilas[i * 4] = x; pilas[i * 4 + 1] = z; });
+    const vistas = monedas.filter((k) => k.postura.ver);
+    for (const k of vistas) {
+      if (k.libre) continue;
+      const falta = k.postura.y - k.y;
+      // La sombra de una pila nace según se acerca la primera moneda y crece con cada una que se posa
+      const cerca = suave(Math.max(0, 1 - Math.max(0, falta) / 3.2)) * k.postura.tamano;
+      const i = k.pila * 4;
+      pilas[i + 3] = Math.max(pilas[i + 3], cerca);
+      if (falta < 0.6) pilas[i + 2] = Math.max(pilas[i + 2], k.y + GROSOR / 2);
+    }
+    if (!vistas.length) copias.fill(0, 0, DATOS_POR_MONEDA);
+    const roza = (hueco) => Math.max(0, 1 - Math.max(0, hueco) / 0.9) ** 1.5;
+    vistas.forEach((k, i) => {
+      const p = k.postura;
       const [x, z] = sitios[k.pila];
-      // Una compra entra de lado, por debajo de lo ganado, que espera en el aire
-      const lado = g?.deLado ? Math.min(2.7, (k.ahora - k.y) * 0.95) : 0;
-      copias.set([x + k.x - lado, k.ahora, z + k.z + lado * 0.25, k.giro + aire * 1.4, cabeceo, cabeceo * 0.7 * (k.semilla > 0.5 ? 1 : -1), k.tipo, cerca(encima), k.pila, cerca(debajo), 1], i * DATOS_POR_MONEDA);
+      const [abajo, arriba] = [vistas[i - 1], vistas[i + 1]];
+      const encima = arriba?.pila === k.pila ? arriba.postura.y - p.y - GROSOR + Math.abs(arriba.postura.x - p.x) * 0.5 : 9;
+      const bajo = abajo?.pila === k.pila ? p.y - abajo.postura.y - GROSOR + Math.abs(abajo.postura.x - p.x) * 0.5 : p.y - GROSOR / 2;
+      copias.set([x + p.x, p.y, z + p.z, k.giro, p.rumbo, p.angulo, k.tipo, roza(encima), k.pila, roza(bajo), p.tamano], i * DATOS_POR_MONEDA);
     });
 
-    const yaw = vista.giro;
-    const pitch = vista.inclinacion;
-    const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
+    const [cy, sy, cp, sp] = [Math.cos(vista.giro), Math.sin(vista.giro), Math.cos(vista.inclinacion), Math.sin(vista.inclinacion)];
     const giro = new Float32Array([cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy]);
     const centro = (vista.x0 + vista.x1) / 2;
     const camara = [(2 * vista.radio) / ancho, (2 * vista.radio) / alto, (2 * centro) / ancho - 1, 1 - (2 * vista.suelo) / alto];
-    const distancia = 60;
-    const largoLuz = Math.hypot(-0.62, 0.95, 0.5);
-    const luz = [-0.62 / largoLuz, 0.95 / largoLuz, 0.5 / largoLuz];
     const comunes = (p) => {
       p.usar();
-      gl.uniformMatrix3fv(p.uGiro, false, giro);
-      gl.uniform4fv(p.uCamara, camara);
-      gl.uniform1f(p.uDistancia, distancia);
-      gl.uniform4fv(p.uPilas, alturas);
-      gl.uniform1i(p.uCuantas, sitios.length);
-      gl.uniform3fv(p.uLuz, luz);
+      gl.uniformMatrix3fv(p.de("uGiro"), false, giro);
+      gl.uniform4fv(p.de("uCamara"), camara);
+      gl.uniform1f(p.de("uDistancia"), DISTANCIA);
+      gl.uniform4fv(p.de("uPilas"), pilas);
+      gl.uniform1i(p.de("uCuantas"), sitios.length);
+      gl.uniform3fv(p.de("uLuz"), LUZ);
     };
 
     gl.viewport(0, 0, lienzo.width, lienzo.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    if (!monedas.length) return;
 
     comunes(sueloGl);
     const xs = sitios.map(([x]) => x);
-    gl.uniform4f(sueloGl.uCaja, Math.min(...xs) - 4, Math.max(...xs) + 9, -9, 4);
-    gl.uniform4fv(sueloGl.uSombra, tintaDestino[2]);
+    gl.uniform4f(sueloGl.de("uCaja"), Math.min(...xs) - 4, Math.max(...xs) + 9, -9, 4);
+    gl.uniform4fv(sueloGl.de("uSombra"), tintaDestino[2]);
     gl.enable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
@@ -406,133 +212,201 @@ function preparar(lienzo) {
     gl.enable(gl.CULL_FACE);
 
     comunes(monedaGl);
-    gl.uniform3fv(monedaGl.uColores, colores.flat());
-    gl.uniform3fv(monedaGl.uAmbiente, tintaDestino[3]);
-    gl.uniform1f(monedaGl.uNoche, tintaDestino[4]);
+    gl.uniform3fv(monedaGl.de("uColores"), colores.flat());
+    gl.uniform3fv(monedaGl.de("uAmbiente"), tintaDestino[3]);
+    gl.uniform1f(monedaGl.de("uNoche"), tintaDestino[4]);
     gl.bindVertexArray(vaoMoneda);
     gl.bindBuffer(gl.ARRAY_BUFFER, bufferCopias);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, copias.subarray(0, monedas.length * DATOS_POR_MONEDA));
-    gl.drawElementsInstanced(gl.TRIANGLES, m.indices.length, gl.UNSIGNED_SHORT, 0, monedas.length);
-    if (sigue) animar();
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, copias.subarray(0, Math.max(1, vistas.length) * DATOS_POR_MONEDA));
+    gl.drawElementsInstanced(gl.TRIANGLES, m.indices.length, gl.UNSIGNED_SHORT, 0, Math.max(1, vistas.length));
   }
 
-  function nueva(pila, tipo, indice, orden) {
+  function cuadro(ms) {
+    pedido = 0;
+    if (!ancho || !tinta || !vista) return;
+    const paso = ultimo ? (ms - ultimo) / 1000 : 0;
+    ultimo = ms;
+    reloj += Math.min(PASO_MAXIMO, paso);
+    // Si la mayoría de los cuadros llegan tarde, se dibuja con menos píxeles hasta que todo se pose
+    lentos = Math.max(0, lentos + (paso > 0.024 ? 1 : -0.5));
+    if (lentos > 5 && calidad > 0.5) { calidad -= 0.25; lentos = 0; }
+    const seMueve = mover(reloj);
+    const tinte = reloj - cambioTinta < 0.5;
+    medir(seMueve || tinte || siguiendo ? calidad : 1);
+    dibujar(reloj);
+    if (seMueve || tinte) return animar();
+    if (!siguiendo) ultimo = 0;
+    const avisar = alReposar;
+    alReposar = [];
+    avisar.forEach((f) => f());
+  }
+
+  /** Repinta en el acto, sin que corra el tiempo: cambiar el tamaño borra el lienzo y si no, parpadearía. */
+  function repintar() {
+    if (!preparada || !tinta || !vista || !ancho) return;
+    const seMueve = mover(reloj);
+    medir(seMueve || siguiendo ? calidad : 1);
+    dibujar(reloj);
+    animar();
+  }
+
+  function nueva(pila, tipo, orden) {
     const semilla = azar(pila * 31 + orden * 7 + tipo * 101);
-    return { pila, tipo, indice, semilla, x: (azar(semilla * 91) - 0.5) * 0.09, z: (azar(semilla * 57) - 0.5) * 0.09, giro: (azar(semilla * 13) - 0.5) * 0.9, y: 0 };
+    return {
+      pila, tipo, semilla, y: 0,
+      x: (azar(semilla * 91) - 0.5) * 0.085, z: (azar(semilla * 57) - 0.5) * 0.085,
+      giro: (azar(semilla * 13) - 0.5) * 0.9, rumbo: azar(semilla * 29) * Math.PI * 2, postura: {}
+    };
   }
-  const alturaDe = (indice) => GROSOR / 2 + indice * GROSOR;
+  // Cada una llega con su inclinación y su giro, siempre los mismos para esa moneda
+  const caracter = (k) => ({ angulo: 0.09 + 0.11 * azar(k.semilla * 71), giro: 0.5 + 0.9 * azar(k.semilla * 43) });
 
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) animar(); }).observe(lienzo);
+  /** Radios que hay desde el suelo hasta por encima del borde del lienzo. */
+  const techo = () => vista.suelo / (vista.radio * Math.cos(vista.inclinacion)) + 1.8;
+
+  const lista = compilados(gl, [monedaGl, sueloGl]).then(() => {
+    preparada = true;
+    // El primer dibujo es el más caro: se gasta aquí, con el lienzo vacío, y no en plena caída
+    if (vista && tinta && ancho) { medir(1); dibujar(reloj); }
+    animar();
+    return true;
+  }).catch((error) => { console.warn("Sin monedas en 3D:", error); lienzo.hidden = true; return false; });
+
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; ultimo = 0; if (visible) animar(); }).observe(lienzo);
   lienzo.addEventListener("webglcontextlost", (e) => { e.preventDefault(); visible = false; lienzo.hidden = true; });
 
   return {
+    lista,
+    /** Se llama cuando todo se haya posado. */
+    reposo: () => new Promise((hecho) => { alReposar.push(hecho); animar(); }),
     /** Tamaño y encuadre: dónde van la primera y la última pila, en píxeles del lienzo. */
-    pintar(encuadre) {
-      ancho = lienzo.clientWidth;
-      alto = lienzo.clientHeight;
-      if (!ancho || !alto) return;
-      const densidad = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5_500_000 / (ancho * alto)));
-      const medidas = [Math.round(ancho * densidad), Math.round(alto * densidad)];
-      const cambia = lienzo.width !== medidas[0] || lienzo.height !== medidas[1];
-      if (cambia) [lienzo.width, lienzo.height] = medidas;
+    encuadrar(encuadre) {
+      const medidas = [lienzo.clientWidth, lienzo.clientHeight];
+      if (!medidas[0] || !medidas[1]) return;
+      const igual = vista && medidas[0] === ancho && medidas[1] === alto && Object.keys(encuadre).every((c) => Math.abs(encuadre[c] - vista[c]) < 0.5);
+      if (igual) return;
+      [ancho, alto] = medidas;
       vista = encuadre;
       const n = encuadre.cuantas;
       const largo = (vista.x1 - vista.x0) / vista.radio / Math.cos(vista.giro);
-      sitios = Array.from({ length: n }, (_, i) => [(i / (n - 1) - 0.5) * largo, 0]);
-      // Cambiar el tamaño borra el lienzo: se repinta en el acto para que no parpadee
-      if (cambia && tinta) { cancelAnimationFrame(pedido); cuadro(performance.now()); } else animar();
+      sitios = Array.from({ length: n }, (_, i) => [n > 1 ? (i / (n - 1) - 0.5) * largo : 0, 0]);
+      repintar();
     },
     /**
      * @param {{puesto: number, ganado: number}[]} pilas cuántas monedas lleva cada una
-     * @param {boolean} entrada si caen todas; si no, solo las nuevas
+     * @param {{entrada?: boolean, quieto?: boolean, origen?: [number, number]}} como si llueven todas o solo se
+     *   añaden las nuevas, y desde qué punto del lienzo salen
      */
-    colocar(pilas, entrada, sinMovimiento) {
-      const t = performance.now() / 1000;
-      quieto = sinMovimiento;
-      const antes = monedas;
-      monedas = pilas.flatMap(({ puesto, ganado }, pila) => {
-        const mias = (tipo) => antes.filter((k) => k.pila === pila && k.tipo === tipo).sort((a, b) => a.indice - b.indice);
-        const [viejas, viejasGanadas] = [mias(0), mias(1)];
-        const nuevas = Math.max(0, puesto - viejas.length);
-        const lista = [];
-        for (let i = 0; i < puesto; i++) {
-          const k = viejas[i] ?? nueva(pila, 0, i, i);
-          k.y = alturaDe(i);
-          if (!viejas[i] && !sinMovimiento) {
-            const alto = entrada ? 13 - i * 0.12 : 9 + (i - viejas.length) * 0.9;
-            const inicio = entrada ? t + 0.15 + pila * 0.075 + i * 0.045 : t + 0.3 + (i - viejas.length) * 0.07;
-            k.gesto = { tipo: "caer", alto, inicio, fin: inicio + duracionCaida(alto) + 0.6, deLado: !entrada };
+    colocar(pilas, { entrada, quieto, origen } = {}) {
+      const t = reloj;
+      const antes = monedas.filter((k) => !k.gesto?.mengua);
+      const alto = entrada && !quieto ? techo() : 0;
+      const siguientes = [];
+      pilas.forEach(({ puesto, ganado }, pila) => {
+        const mias = (tipo) => antes.filter((k) => k.pila === pila && k.tipo === tipo);
+        const [azules, naranjas] = [mias(0), mias(1)];
+        const nuevas = Math.max(0, puesto - azules.length);
+        const cadencia = Math.min(0.07, 0.5 / Math.max(1, nuevas));
+        const vuelo = 0.62;
+        const mandar = (k, indice) => {
+          const { angulo, giro } = caracter(k);
+          if (entrada) {
+            k.gesto = { inicio: t + pila * 0.1 + indice * 0.055, camino: caida({ alto: alto - alturaDe(indice), velocidad: 13, angulo, giro, rebote: indice === puesto + ganado - 1 ? 0.2 : 0.12 }) };
+          } else {
+            // Sale volando del sitio que la ha creado y se cuela debajo de lo ganado, que ha saltado para dejarle hueco
+            const [ox, oy] = origen ?? [vista.x1, 0];
+            const x = (ox - vista.x1) / vista.radio + (sitios[pilas.length - 1][0] - sitios[pila][0]);
+            const y = (vista.suelo - oy) / (vista.radio * Math.cos(vista.inclinacion)) - alturaDe(indice);
+            k.gesto = { inicio: t + (indice - azules.length) * cadencia, crece: 0.16, camino: arco({ x, y, dura: vuelo, angulo, giro, rebote: 0.1 }) };
           }
-          lista.push(k);
+        };
+        for (let i = 0; i < puesto; i++) {
+          const k = azules[i] ?? nueva(pila, 0, i);
+          k.y = alturaDe(i);
+          if (!azules[i] && !quieto) mandar(k, i);
+          siguientes.push(k);
         }
         for (let i = 0; i < ganado; i++) {
-          const k = viejasGanadas[i] ?? nueva(pila, 1, puesto + i, i);
+          const k = naranjas[i] ?? nueva(pila, 1, i);
           const y = alturaDe(puesto + i);
-          k.indice = puesto + i;
-          if (!viejasGanadas[i] && !sinMovimiento) {
-            const alto = 13 - (puesto + i) * 0.12;
-            const inicio = t + 0.15 + pila * 0.075 + (puesto + i) * 0.045 + 0.25;
-            k.gesto = { tipo: "caer", alto, inicio, fin: inicio + duracionCaida(alto) + 0.6 };
-          } else if (nuevas && !sinMovimiento) {
-            const cima = y + 2.9 + i * 0.4;
-            const espera = 0.62 + Math.min(nuevas, 12) * 0.07;
-            k.gesto = { tipo: "apartar", desde: k.y, cima, subir: 0.34, espera, inicio: t + i * 0.03, fin: t + 0.34 + espera + duracionCaida(cima - y) + 0.7 };
-          }
+          const cambia = y - k.y;
           k.y = y;
-          lista.push(k);
+          if (quieto) k.gesto = null;
+          else if (!naranjas[i]) mandar(k, puesto + i);
+          else if (nuevas) {
+            const dura = 0.7 + (nuevas - 1) * cadencia + i * 0.035;
+            const { angulo } = caracter(k);
+            k.gesto = { inicio: t + vuelo - 0.42, estaba: true, camino: arco({ y: -cambia, dura, angulo, giro: -angulo / dura, rebote: 0.16 }) };
+          } else if (cambia < -0.01) k.gesto = { inicio: t, estaba: true, camino: caida({ alto: -cambia, velocidad: 0, angulo: 0, giro: 0, rebote: 0.16 }) };
+          siguientes.push(k);
         }
-        return lista;
-      }).slice(0, 400);
-      animar();
+        // Las que sobran encogen y desaparecen en su sitio
+        const sobran = [...azules.slice(puesto), ...naranjas.slice(ganado)];
+        if (!quieto) sobran.forEach((k) => { k.gesto = { inicio: t, mengua: 0.2, camino: { fin: 0.2, en: () => ({ y: 0, angulo: 0 }) } }; siguientes.push(k); });
+      });
+      monedas = siguientes.sort((a, b) => a.pila - b.pila || a.y - b.y).slice(0, MAX_MONEDAS);
+      repintar();
     },
     /**
      * Una sola pila con todo mezclado que se separa en dos: a la izquierda se queda lo puesto y lo ganado sale de
      * lado hasta la derecha. `avance` va de 0 a 1 y puede ir hacia atrás.
      */
-    repartir(puesto, ganado, avance) {
+    repartir(puesto, ganado, avance, enMarcha) {
       if (sitios.length < 2) return;
+      siguiendo = enMarcha;
       if (monedas.length !== puesto + ganado || monedas.filter((k) => k.tipo).length !== ganado) {
-        monedas = Array.from({ length: puesto + ganado }, (_, i) => nueva(0, i < ganado ? 1 : 0, i, i));
+        monedas = Array.from({ length: puesto + ganado }, (_, i) => nueva(0, i < ganado ? 1 : 0, i));
         monedas.forEach((k) => { k.torcida = k.x; });
       }
       const total = puesto + ganado;
       const distancia = sitios[1][0] - sitios[0][0];
-      const naranjas = monedas.filter((k) => k.tipo);
-      const azules = monedas.filter((k) => !k.tipo);
       // Sale primero la de más arriba; las demás la siguen sin esperar a que llegue
-      const viajes = naranjas.map((k, i) => {
-        const inicio = 0.14 + (0.38 * i) / Math.max(1, ganado);
-        const v = Math.min(1, Math.max(0, (avance - inicio) / 0.44));
-        return { k, puesto: total - 1 - Math.floor(((i + 0.6) * total) / ganado), v, x: suave(v) * distancia };
+      const viajes = monedas.filter((k) => k.tipo).map((k, i) => {
+        const inicio = 0.12 + (0.38 * i) / Math.max(1, ganado);
+        const sitio = total - 1 - Math.floor(((i + 0.6) * total) / ganado);
+        return { k, i, sitio, v: Math.min(1, Math.max(0, (avance - inicio) / 0.46)) };
       });
-      const huecos = new Set(viajes.map((w) => w.puesto));
-      const bajada = (sitio) => viajes.reduce((s, w) => s + (w.puesto < sitio ? GROSOR * suave(Math.min(1, Math.max(0, (w.x - 1.95) / 0.7))) : 0), 0);
+      // Primero cuánto se ha apartado cada una y luego las alturas, porque las de encima bajan cuando dejan hueco
+      viajes.forEach((w) => { w.x = salida(w.v, distancia, 0, 0).x; });
+      const bajada = (sitio) => viajes.reduce((s, w) => s + (w.sitio < sitio ? hundimiento(w.x) : 0), 0);
+      const huecos = new Set(viajes.map((w) => w.sitio));
       let sitio = 0;
-      azules.forEach((k) => {
+      monedas.filter((k) => !k.tipo).forEach((k) => {
         while (huecos.has(sitio)) sitio++;
         k.y = alturaDe(sitio) - bajada(sitio);
-        k.indice = sitio++;
+        sitio++;
       });
-      viajes.forEach(({ k, puesto: sitioDe, v, x }, i) => {
-        const cae = suave(Math.min(1, Math.max(0, (v - 0.55) / 0.45)));
-        const salida = alturaDe(sitioDe) - bajada(sitioDe);
-        k.y = salida + (alturaDe(i) - salida) * cae;
-        k.pila = x > distancia / 2 ? 1 : 0;
-        k.x = k.torcida + x - k.pila * distancia;
-        k.indice = k.pila ? i : sitioDe;
-        k.vuela = v > 0 && v < 1;
-        k.cabeceo = k.vuela ? Math.sin(Math.PI * Math.min(1, Math.max(0, (v - 0.4) / 0.6))) * -0.32 : 0;
+      viajes.forEach(({ k, i, sitio: suyo, v }) => {
+        const p = salida(v, distancia, alturaDe(suyo) - bajada(suyo), alturaDe(i));
+        k.pila = p.x > distancia / 2 ? 1 : 0;
+        k.x = k.torcida + p.x - k.pila * distancia;
+        k.y = p.y;
+        k.libre = v > 0 && v < 1 ? { rumbo: Math.PI / 2, angulo: p.angulo } : null;
       });
+      monedas.sort((a, b) => a.pila - b.pila || a.y - b.y);
+      if (!preparada || !visible) return;
+      cancelAnimationFrame(pedido);
+      cuadro(performance.now());
+    },
+    /** Una moneda sola, con lo puesto por una cara y lo ganado por la otra. Cae de `cara` (0 o 1). */
+    lanzar(cara, quieto, alCaer) {
+      const k = monedas[0] ?? { ...nueva(0, 2, 0), x: 0, z: 0, giro: -0.12 };
+      monedas = [k];
+      k.y = alturaDe(0);
+      const actual = k.tipo - 2;
+      if (quieto) { k.tipo = 2 + cara; k.gesto = null; repintar(); return Promise.resolve(); }
+      const medias = 4 + (actual === cara ? 0 : 1);
+      k.gesto = { inicio: reloj, cae: 2 + cara, alCaer, camino: lanzamiento({ dura: 1.02, medias }) };
       animar();
+      return this.reposo();
     },
     /** Colores en hexadecimal: puesto, ganado, sombra y fondo. */
     colores({ puesto, ganado, sombra, fuerzaSombra, fondo, noche }) {
       const siguiente = [lineal(puesto), lineal(ganado), [...lineal(sombra).map((v) => v ** (1 / 2.2)), fuerzaSombra], lineal(fondo), noche ? 1 : 0];
-      const t = performance.now() / 1000;
       if (tinta) {
-        const avance = suave(Math.min(1, (t - cambioTinta) / 0.5));
+        const avance = suave(Math.min(1, (reloj - cambioTinta) / 0.5));
         tinta = [0, 1].map((i) => mezcla(tinta[i], tintaDestino[i], avance));
-        cambioTinta = t;
+        cambioTinta = reloj;
       } else tinta = siguiente;
       tintaDestino = siguiente;
       animar();

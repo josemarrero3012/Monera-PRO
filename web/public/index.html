@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Monera, tu cartera de criptomonedas en euros</title>
-<meta name="claude:search" content="Web de presentación de Monera, una app para llevar la cuenta de una cartera de criptomonedas en euros. La portada muestra pilas de monedas en 3D que separan lo aportado de lo ganado, junto a una cartera de ejemplo que se puede tocar. Al bajar, una pila de monedas separa el saldo en lo puesto y lo ganado. Después, bloques de color con pantallas usables: alertas que saltan al mover el mercado, detalle de una cripto, resumen semanal y perfil de un amigo. También hay un cálculo de rentabilidad con aportaciones, dieciocho temas de color que visten la página y cómo está hecha la app. Landing page de producto.">
+<meta name="claude:search" content="Web de presentación de Monera, una app para llevar la cuenta de una cartera de criptomonedas en euros. La portada muestra pilas de monedas en 3D que separan lo aportado de lo ganado, junto a una cartera de ejemplo que se puede tocar. Al bajar, una pila de monedas separa el saldo en lo puesto y lo ganado. Después, bloques de color con pantallas usables: alertas que saltan al mover el mercado, detalle de una cripto, resumen semanal y perfil de un amigo. También hay un cálculo de rentabilidad con aportaciones, dieciocho temas de color que visten la página, cómo está hecha la app y una moneda 3D que se lanza a cara o cruz. Landing page de producto.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Apunta tus compras y ventas de criptomonedas y mira por separado lo que has puesto y lo que has ganado. En euros, con 43 criptomonedas.">
 <meta name="theme-color" content="#F4F3F1">
@@ -43,21 +43,24 @@
   <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
 
-<div class="portada">
-  <header class="cabecera">
+<header class="cabecera">
+  <div class="tira">
     <a class="marca" href="#contenido" aria-label="Monera, inicio">
       <svg viewBox="24 25 62 58" aria-hidden="true"><path d="M31 75 38.5 42 54 63 69.5 42 77 75"/><circle cx="69.5" cy="42" r="14"/><circle cx="69.5" cy="42" r="7"/></svg>
       Monera
     </a>
-    <nav aria-label="Secciones">
+    <button class="abrir-menu" type="button" aria-expanded="false" aria-controls="menu">Menú</button>
+    <nav id="menu" aria-label="Secciones">
       <a href="#rentabilidad">Cómo calcula</a>
       <a href="#dentro">Qué hace</a>
       <a href="#temas">Temas</a>
       <a href="#proyecto">El proyecto</a>
+      <a class="codigo" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código</a>
     </nav>
-    <a class="codigo" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código</a>
-  </header>
+  </div>
+</header>
 
+<div class="portada">
   <main id="contenido" tabindex="-1">
     <div class="lema">
       <h1>Aportar no&nbsp;es&nbsp;ganar</h1>
@@ -161,7 +164,12 @@
   </div>
 </section>
 
-<div class="dentro" id="dentro">
+<section class="pausa" id="dentro">
+  <h2>Aquí abajo funciona todo</h2>
+  <p>Son las pantallas de la app, con una cartera inventada. Tócalas, muévelas y cambia lo que quieras.</p>
+</section>
+
+<div class="dentro">
 <section class="bloque avisos" id="avisos">
   <div class="b-texto">
     <h2>Te avisa aunque no estés mirando</h2>
@@ -334,10 +342,20 @@
       <div class="capa"><h3>Cálculos</h3><p>Kotlin Multiplatform, con decimales exactos</p></div>
       <div class="capa entera"><h3>Datos y avisos</h3><p>Firebase y Cloud Functions en Python, con precios de CoinGecko</p></div>
     </div>
-    <div class="cierre">
-      <p>Más de 180 pruebas automáticas vigilan la app, el servidor y las reglas de la base de datos en cada cambio.</p>
-      <a class="boton" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código en GitHub</a>
+    <p class="cierre">Más de 180 pruebas automáticas vigilan la app, el servidor y las reglas de la base de datos en cada cambio.</p>
+  </div>
+</section>
+
+<section class="bloque caras" id="caras">
+  <canvas aria-hidden="true"></canvas>
+  <div class="b-texto">
+    <h2>Dos caras de la misma moneda</h2>
+    <p>Por un lado, lo que has puesto. Por el otro, lo que has ganado. Monera te enseña siempre las dos.</p>
+    <div class="acciones">
+      <button class="boton" id="lanzar" type="button">Lanza la moneda</button>
+      <a class="boton suave" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código en GitHub</a>
     </div>
+    <p class="salio" role="status"><span></span><strong></strong></p>
   </div>
 </section>
 
@@ -350,6 +368,8 @@
 
 <script type="module" src="js/portada.js"></script>
 <script type="module" src="js/separar.js"></script>
+<script type="module" src="js/caras.js"></script>
+<script type="module" src="js/cabecera.js"></script>
 <script type="module" src="js/avisos.js"></script>
 <script type="module" src="js/cripto.js"></script>
 <script type="module" src="js/resumen.js"></script>

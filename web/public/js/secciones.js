@@ -2,6 +2,7 @@
 import { CATALOGO } from "./catalogo.js";
 import { variacion } from "./motor.js";
 import { eurosEnteros, porcentaje } from "./formato.js";
+import { quieto } from "./movimiento.js";
 
 const $ = (s) => document.querySelector(s);
 
@@ -70,13 +71,21 @@ $("#catalogo").innerHTML = CATALOGO.map((c) =>
   muro.addEventListener("click", (e) => {
     const boton = e.target.closest("button");
     if (!boton) return;
-    elegir(boton.dataset.id);
-    marcar();
+    estrenar(boton, () => { elegir(boton.dataset.id); marcar(); });
   });
+  // El tema nuevo se abre en redondo desde lo que se ha pulsado, si el navegador sabe hacerlo
+  function estrenar(desde, cambiar) {
+    if (!document.startViewTransition || quieto.matches) return cambiar();
+    const r = desde.getBoundingClientRect();
+    document.documentElement.style.setProperty("--desde", `${r.left + r.width / 2}px ${r.top + r.height / 2}px`);
+    document.startViewTransition(cambiar);
+  }
   const modo = $("#modo");
   modo.addEventListener("click", () => {
-    window.moneraTemas.oscurecer(!window.moneraTemas.oscuro);
-    modo.setAttribute("aria-pressed", window.moneraTemas.oscuro);
+    estrenar(modo, () => {
+      window.moneraTemas.oscurecer(!window.moneraTemas.oscuro);
+      modo.setAttribute("aria-pressed", window.moneraTemas.oscuro);
+    });
   });
   marcar();
 }

@@ -29,12 +29,13 @@
   --texto: Roboto, system-ui, sans-serif;
   --margen: max(20px, 5vw);
   --hoja: 1360px;
+  --salir: cubic-bezier(.22, 1, .36, 1); /* arranca con decisión y se posa: la misma curva en todo lo que responde */
 }
 :root:root[data-modo="oscuro"] { color-scheme: dark !important; }
 
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: 12px; -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--papel); color: var(--tinta); font: 17px/1.55 var(--texto); overflow-x: clip; }
 h1, h2, h3, p, ul, dl, dd, fieldset { margin: 0; padding: 0; border: 0; }
 ul { list-style: none; }
@@ -44,7 +45,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 a { color: inherit; text-underline-offset: .2em; }
 :focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; border-radius: 6px; }
 h2:focus, h3:focus, main:focus { outline: none; }
-h2 { font: 800 clamp(42px, 5.6vw, 80px)/.92 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; text-wrap: balance; }
+h2 { font: 800 clamp(44px, 6.3vw, 96px)/.9 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; text-wrap: balance; }
 .ancho { max-width: 1240px; margin-inline: auto; padding-inline: var(--margen); }
 .icono { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .sube { color: var(--sube); }
@@ -53,29 +54,45 @@ h2 { font: 800 clamp(42px, 5.6vw, 80px)/.92 var(--cartel); font-stretch: 75%; le
 .saltar { position: absolute; left: 12px; top: -80px; z-index: 9; background: var(--panel); padding: 12px 18px; border-radius: 12px; }
 .saltar:focus { top: 12px; }
 
+/* ── Cabecera: a lo ancho al principio y recogida en una píldora al bajar ── */
+.cabecera { position: fixed; z-index: 20; inset: 0 0 auto; pointer-events: none; transition: translate .5s var(--salir); }
+.cabecera.apartada { translate: 0 calc(-100% - 60px); }
+.tira {
+  pointer-events: auto; position: relative; display: flex; align-items: center; margin: 12px auto 0; padding: 8px 0;
+  width: calc(100% - 2 * max(var(--margen), calc((100vw - var(--hoja)) / 2 + var(--margen)))); border-radius: 99px;
+  transition: width .6s var(--salir), padding .6s var(--salir), background-color .3s, box-shadow .3s;
+}
+.recogida .tira { width: min(100% - 20px, 780px); padding: 6px 8px 6px 20px; background: var(--panel); box-shadow: 0 0 0 1px light-dark(#17130e14, #ffffff1f), 0 12px 32px -12px light-dark(#17130e4d, #000); }
+.cabecera nav { display: flex; align-items: center; gap: 4px; }
+.cabecera nav a { font-size: 16px; text-decoration: none; padding: 9px 13px; border-radius: 99px; white-space: nowrap; transition: box-shadow .4s var(--salir); }
+.cabecera nav a[aria-current] { background: color-mix(in srgb, var(--tinta) 8%, transparent); }
+@media (hover: hover) { .cabecera nav a:hover { box-shadow: inset 0 0 0 30px color-mix(in srgb, var(--tinta) 9%, transparent); } }
+.cabecera nav .codigo { margin-left: 8px; }
+.cabecera nav .codigo, .codigo { padding: 10px 18px; border-radius: 99px; background: var(--tinta); color: var(--papel); font-weight: 500; text-decoration: none; white-space: nowrap; }
+@media (hover: hover) { .cabecera nav .codigo:hover { box-shadow: inset 0 0 0 30px color-mix(in srgb, var(--campo) 20%, transparent); } }
+.abrir-menu { display: none; padding: 10px 18px; border-radius: 99px; background: var(--tinta); color: var(--papel); font-weight: 500; }
+
 /* ── Portada ── */
 .portada {
   position: relative; overflow: clip;
-  display: grid; grid-template-columns: minmax(0, 1fr) 356px; grid-template-rows: auto 1fr auto; column-gap: clamp(24px, 4vw, 64px);
-  padding-inline: max(var(--margen), calc((100vw - var(--hoja)) / 2 + var(--margen)));
+  display: grid; grid-template-columns: minmax(0, 1fr) 356px; grid-template-rows: 1fr auto; column-gap: clamp(24px, 4vw, 64px); padding-top: 84px;
+  --borde: max(var(--margen), calc((100vw - var(--hoja)) / 2 + var(--margen)));
+  padding-inline: var(--borde);
 }
-.cabecera { grid-column: 1 / -1; display: flex; align-items: center; gap: 28px; padding-block: 20px; position: relative; z-index: 4; }
 .marca { display: flex; align-items: center; gap: 8px; font: 500 25px/1 var(--titulo); letter-spacing: -.03em; text-decoration: none; margin-right: auto; min-height: 44px; }
 .marca svg { width: 36px; height: 34px; fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
 .marca circle { fill: light-dark(#c25f00, #ff9a3d); stroke: none; }
 .marca circle:nth-of-type(1) { opacity: .22; }
-.cabecera nav { display: flex; gap: 26px; }
-.cabecera nav a, .codigo { font-size: 16px; text-decoration: none; padding-block: 10px; }
-.cabecera nav a:hover { text-decoration: underline; }
-.codigo { padding: 10px 18px; border-radius: 99px; background: var(--tinta); color: var(--papel); font-weight: 500; white-space: nowrap; }
 
 main { position: relative; z-index: 1; display: flex; flex-direction: column; }
 .lema { padding-top: 14px; }
 h1 { font: 800 clamp(74px, 10.4vw, 160px)/.86 var(--cartel); font-stretch: 75%; letter-spacing: -.028em; }
-.lema p { max-width: 25em; margin-top: 24px; font-size: 20px; line-height: 1.45; }
+.lema p, .b-texto > p, .entrada-texto, .pausa p, .temas p { font: 350 clamp(20px, 1.6vw, 24px)/1.42 var(--titulo); letter-spacing: -.012em; text-wrap: pretty; }
+.lema p { max-width: 25.5em; margin-top: 24px; }
 .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-.boton { display: inline-block; background: var(--tinta); color: var(--papel); padding: 16px 26px; border-radius: 99px; font-weight: 600; line-height: 1.3; text-decoration: none; white-space: nowrap; transition: scale .15s; }
-.boton:active { scale: .96; }
+.boton { display: inline-block; background: var(--tinta); color: var(--papel); padding: 16px 26px; border-radius: 99px; font-weight: 600; line-height: 1.3; text-decoration: none; white-space: nowrap; transition: scale .4s var(--salir), box-shadow .4s var(--salir); }
+@media (hover: hover) { .boton:hover { box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--campo) 20%, transparent); scale: 1.03; } .boton.suave:hover { box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--tinta) 8%, transparent); } }
+.boton:active { scale: .96; transition-duration: .1s; }
 .boton.suave { background: color-mix(in srgb, var(--tinta) 10%, transparent); color: inherit; }
 .terreno { flex: 1; min-height: 252px; display: flex; align-items: flex-end; justify-content: space-between; font-size: 15px; color: var(--tinta-2); }
 .terreno span:first-letter { text-transform: uppercase; }
@@ -88,8 +105,10 @@ h1 { font: 800 clamp(74px, 10.4vw, 160px)/.86 var(--cartel); font-stretch: 75%; 
 .r-ganado { --moneda: var(--ganado); }
 .lectura { font-size: 15px; line-height: 1.4; color: var(--tinta-2); max-width: 17em; min-height: 2.8em; padding-bottom: 3px; }
 .sin-pilas .terreno, .sin-pilas .pilas { display: none; }
+.portada.sin-pilas .marcador { padding-top: 48px; }
 
-.pilas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+/* El lienzo llega justo hasta detrás del móvil: cada píxel que no se dibuja es fluidez */
+.pilas { position: absolute; grid-column: 1; grid-row: 1 / -1; inset: -84px auto auto calc(-1 * var(--borde)); width: calc(100% + var(--borde) + 170px); height: 100%; z-index: 2; pointer-events: none; }
 /* Una moneda enorme vista de frente, detrás del móvil */
 .disco {
   --d: clamp(620px, 58vw, 840px); --x: max(var(--margen), calc((100vw - var(--hoja)) / 2 + var(--margen)));
@@ -204,7 +223,7 @@ h1 { font: 800 clamp(74px, 10.4vw, 160px)/.86 var(--cartel); font-stretch: 75%; 
 
 /* ── Rentabilidad ── */
 .rentabilidad { background: var(--suelo); padding-block: clamp(48px, 7vw, 104px); }
-.entrada-texto { max-width: 37em; margin-top: 20px; font-size: 19px; }
+.entrada-texto { max-width: 30em; margin-top: 22px; }
 .ejemplo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 44px clamp(32px, 6vw, 96px); margin-top: 44px; align-items: end; }
 .mandos label { display: block; font-size: 17px; }
 .mandos output { font: 500 24px/1.2 var(--titulo); letter-spacing: -.02em; }
@@ -229,16 +248,21 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .partes b { font: 500 20px/1.2 var(--titulo); letter-spacing: -.02em; }
 .partes li:last-child { margin-left: auto; }
 
+/* ── Una pausa entre la idea y la app: una frase sola y mucho aire ── */
+.pausa { padding: clamp(120px, 21vh, 240px) var(--margen); text-align: center; }
+.pausa h2 { font-size: clamp(60px, 12vw, 196px); line-height: .86; letter-spacing: -.028em; max-width: 7.6em; margin-inline: auto; }
+.pausa p { max-width: 27em; margin: 28px auto 0; }
+
 /* ── Lo que hace la app: cada función, un bloque de color con su pantalla asomando por el borde de abajo ── */
-.dentro { display: grid; gap: clamp(10px, 1.2vw, 18px); margin-top: clamp(10px, 1.2vw, 18px); }
+.dentro { display: grid; gap: clamp(10px, 1.2vw, 18px); }
 .bloque { position: relative; overflow: clip; }
 .dentro > .bloque, .resumen {
-  display: grid; grid-template-columns: minmax(0, 1fr) 356px; column-gap: clamp(32px, 6vw, 110px); align-items: center;
+  display: grid; grid-template-columns: minmax(0, 1fr) 356px; column-gap: clamp(32px, 6vw, 110px); align-items: center; isolation: isolate;
   padding: clamp(48px, 5.4vw, 84px) clamp(22px, 6vw, 104px) 0;
 }
 .dentro > .cripto, .dentro > .amigos { grid-template-columns: 356px minmax(0, 1fr); }
 .b-texto { padding-bottom: clamp(48px, 5.4vw, 84px); }
-.b-texto > p { max-width: 30em; margin-top: 20px; font-size: 18px; }
+.b-texto > p { max-width: 24em; margin-top: 22px; }
 .vecinos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: inherit; width: min(100% - 2 * max(10px, 1.6vw), 1440px); margin-inline: auto; }
 .vecinos .bloque { width: auto; margin: 0; }
 
@@ -257,6 +281,26 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .interruptor::after { content: ""; position: absolute; left: 4px; top: 11px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: translate .18s; }
 .interruptor[aria-checked="true"]::before { background: var(--t-principal); }
 .interruptor[aria-checked="true"]::after { translate: 20px; background: var(--t-sobre); }
+
+/* Detrás de cada móvil, la moneda enorme de la portada, tono sobre tono. El móvil acaba de subir al llegar el bloque */
+.dentro > .avisos::before, .dentro > .amigos::before, .resumen::before {
+  --d: clamp(640px, 62vw, 940px); --tono: light-dark(color-mix(in oklab, var(--bajo) 90%, var(--fuerte)), color-mix(in oklab, var(--bajo) 84%, var(--fuerte)));
+  content: ""; position: absolute; z-index: -1; width: var(--d); height: var(--d); top: calc(50% - var(--d) * .38); right: calc(clamp(22px, 6vw, 104px) + 178px - var(--d) / 2); border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 87.6%, var(--bajo) 88% 89.2%, transparent 89.6%), var(--tono);
+}
+.avisos, .amigos { --bajo: var(--campo); --fuerte: var(--a-acento); }
+.resumen { --bajo: var(--suelo); --fuerte: var(--b-acento); }
+.dentro > .amigos::before { right: auto; left: calc(clamp(22px, 6vw, 104px) + 178px - var(--d) / 2); }
+.resumen::before { --d: 780px; right: calc(clamp(22px, 4.4vw, 68px) + 178px - var(--d) / 2); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .dentro .bloque { view-timeline: --bloque; }
+    .movil.corto { animation: asomar linear both; animation-timeline: --bloque; animation-range: entry 10% entry 100%; }
+    @keyframes asomar { from { translate: 0 110px; } }
+    .dentro .bloque::before { animation: agrandar linear both; animation-timeline: --bloque; animation-range: entry 0% cover 55%; }
+    @keyframes agrandar { from { scale: .78; } }
+  }
+}
 
 /* Avisos */
 .avisos { background: var(--campo); }
@@ -303,8 +347,7 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 /* La curva se dibuja a medida que el bloque entra en pantalla */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .cripto { view-timeline: --cripto; }
-    .curva-grande { animation: dibujar linear both; animation-timeline: --cripto; animation-range: entry 45% entry 105%; }
+    .curva-grande { animation: dibujar linear both; animation-timeline: --bloque; animation-range: entry 45% entry 105%; }
     @keyframes dibujar { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
   }
 }
@@ -429,13 +472,13 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 
 /* ── Temas ── */
 .temas { padding-block: 8px clamp(64px, 9vw, 120px); }
-.temas p { margin-top: 16px; }
+.temas p { max-width: 30em; margin-top: 22px; }
 #modo { margin: 22px 0 32px; }
 [aria-pressed="true"]#modo { background: var(--tinta); color: var(--papel); }
 #temas-lista { display: grid; grid-template-columns: repeat(6, 1fr); width: min(100% - 2 * max(10px, 1.6vw), 1440px); margin-inline: auto; border-radius: clamp(30px, 4vw, 56px); overflow: hidden; }
 #temas-lista button { height: clamp(104px, 11vw, 160px); background: linear-gradient(var(--uno) 0 64%, var(--dos) 64%); color: var(--tinta); text-align: left; padding: 14px 16px; display: flex; font: 500 clamp(17px, 1.5vw, 21px)/1.2 var(--titulo); letter-spacing: -.02em; position: relative; }
 #temas-lista button::after { content: ""; position: absolute; right: 16px; bottom: calc(36% - 9px); width: 18px; height: 18px; border-radius: 50%; background: var(--punto); border: 3px solid #fff; scale: 0; transition: scale .2s; }
-#temas-lista button:hover::after { scale: .6; }
+#temas-lista button:not([aria-pressed="true"]):hover::after { scale: .6; }
 #temas-lista [aria-pressed="true"]::after { scale: 1.25; }
 #temas-lista button:focus-visible { outline-offset: -5px; outline-color: #17130e; border-radius: 0; }
 
@@ -451,9 +494,25 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .capas .plataforma:nth-child(3) { border-radius: 0 26px 0 0; }
 .capa { grid-column: 1 / -1; }
 .capa.entera { border-radius: 0 0 26px 26px; }
-.cierre { display: flex; justify-content: space-between; align-items: center; gap: 28px; margin-top: 40px; }
-.cierre p { max-width: 32em; }
-.proyecto .boton { background: #fff; color: #17130e; }
+.proyecto .cierre { max-width: 34em; margin-top: 40px; }
+
+/* ── El cierre: la moneda de dos caras ── */
+.caras {
+  background: var(--campo); margin-top: clamp(10px, 1.2vw, 18px); min-height: min(88svh, 820px); display: grid; align-items: center;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); padding: clamp(40px, 5vw, 76px) clamp(22px, 6vw, 104px);
+}
+.caras canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.caras .b-texto { position: relative; padding: 0; }
+.caras h2 { font-size: clamp(50px, 7.6vw, 122px); }
+.caras .acciones { margin-top: 30px; }
+.caras .salio { display: grid; margin-top: 34px; font: 400 17px/1.4 var(--texto); letter-spacing: 0; }
+.salio strong { font: 800 clamp(48px, 6vw, 92px)/1 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.caras.sin-pilas { min-height: 0; }
+
+/* El tema nuevo se abre en redondo, como una moneda, desde el botón pulsado */
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: abrirse .75s var(--salir); }
+@keyframes abrirse { from { clip-path: circle(0 at var(--desde)); } to { clip-path: circle(150vmax at var(--desde)); } }
 
 footer { padding-block: 40px 48px; font-size: 15px; color: var(--tinta-2); }
 footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px clamp(32px, 6vw, 96px); }
@@ -473,19 +532,27 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
 
 /* ── Pantallas estrechas ── */
 @media (max-width: 940px) {
-  .cabecera nav { display: none; }
+  .tira { flex-wrap: wrap; border-radius: 30px; }
+  .recogida .tira { width: calc(100% - 20px); padding-left: 16px; }
+  .abierta .tira { width: calc(100% - 20px); padding: 6px 8px 6px 16px; background: var(--panel); box-shadow: 0 0 0 1px light-dark(#17130e14, #ffffff1f), 0 24px 48px -16px light-dark(#17130e66, #000); }
+  .abrir-menu { display: block; }
+  .cabecera nav { display: none; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 0; padding: 14px 8px 10px 0; }
+  .abierta nav { display: flex; }
+  .cabecera nav a { font: 800 38px/1 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; padding: 9px 4px; }
+  .cabecera nav a[aria-current] { background: none; }
+  .cabecera nav .codigo { font: 500 17px/1.3 var(--texto); letter-spacing: 0; margin: 14px 0 0; padding: 15px; text-align: center; }
   .separar { --apilado: 1; }
   .escenario { display: flex; flex-direction: column; justify-content: space-between; padding: 32px 22px 26px; }
   .escenario .b-texto { align-self: stretch; }
-  .escenario .b-texto > p { font-size: 17px; margin-top: 14px; }
+  .escenario .b-texto > p { font-size: 18px; margin-top: 14px; }
   .montones { align-self: stretch; }
   .montones dt { font-size: 15.5px; }
   .montones dd { font-size: clamp(30px, 6.4vw, 58px); }
   .portada { display: flex; flex-direction: column; }
-  .cabecera { gap: 12px; }
+  .pilas { top: 0; left: 0; width: 100%; }
   .lema { padding-top: 8px; }
   h1 { font-size: min(19vw, 150px); }
-  .lema p { font-size: 18px; margin-top: 22px; }
+  .lema p { margin-top: 20px; }
   .terreno { flex: none; min-height: clamp(228px, 46vw, 400px); font-size: 14px; }
   .marcador { display: block; padding-block: 16px 24px; }
   .rotulos { justify-content: space-between; gap: 12px; }
@@ -501,7 +568,11 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
   .cripto .b-texto, .amigos .b-texto { order: -1; }
   .curva-grande { height: 440px; }
   .mando { max-width: none; }
-  .cierre { flex-direction: column; align-items: flex-start; }
+  .pausa { padding-block: clamp(96px, 18vh, 160px); }
+  .dentro > .avisos::before, .dentro > .amigos::before, .resumen::before { --d: 720px; top: auto; bottom: -190px; left: calc(50% - var(--d) / 2); right: auto; }
+  .caras { display: block; min-height: 0; padding: 40px 22px 470px; }
+  .caras.sin-pilas { padding-bottom: 40px; }
+  .caras .salio { margin-top: 26px; }
 }
 @media (max-width: 600px) {
   #temas-lista { grid-template-columns: repeat(3, 1fr); }

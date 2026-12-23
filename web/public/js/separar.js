@@ -4,7 +4,7 @@
  */
 import { ahora, operaciones } from "./cartera.js";
 import { valorEn } from "./datos.js";
-import { crearPilas } from "./pilas.js";
+import { GROSOR, crearPilas } from "./pilas.js";
 import { euros, eurosConSigno } from "./formato.js";
 import { quieto, tramo } from "./movimiento.js";
 import { coloresDePilas } from "./tonos.js";
@@ -12,12 +12,13 @@ import { coloresDePilas } from "./tonos.js";
 const escena = document.querySelector("#separar");
 const $ = (s) => escena.querySelector(s);
 const VALORES = [250, 500, 1000, 2500, 5000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000];
-const TOPE = 18; // monedas que caben en la pila sin que dejen de verse enormes
+const TOPE = 16; // monedas que caben en la pila sin que dejen de verse enormes
 
 let pilas = null;
 let cuentas = null;
 let avance = 0;
 let pedido = 0;
+let anterior = 0;
 
 function contar() {
   const puesto = operaciones.reduce((s, op) => s + op.importe, 0);
@@ -34,18 +35,18 @@ function encuadrar() {
   const hueco = $(".montones").getBoundingClientRect().top - caja.top;
   const techo = getComputedStyle(escena).getPropertyValue("--apilado").trim() ? $(".b-texto").getBoundingClientRect().bottom - caja.top : 40;
   const inclinacion = 0.34;
-  const radio = Math.min((centro(dos) - centro(uno)) / 2.35, (hueco - techo - 30) / ((cuentas.monedas[0] + cuentas.monedas[1] + 0.5) * 0.27 * Math.cos(inclinacion) + 1.1));
-  pilas.pintar({ cuantas: 2, radio, giro: 0, inclinacion, suelo: hueco - 26 - radio * Math.sin(inclinacion), x0: centro(uno), x1: centro(dos) });
+  const radio = Math.min((centro(dos) - centro(uno)) / 2.35, (hueco - techo - 30) / ((cuentas.monedas[0] + cuentas.monedas[1] + 0.5) * GROSOR * Math.cos(inclinacion) + 1.1));
+  pilas.encuadrar({ cuantas: 2, radio, giro: 0, inclinacion, suelo: hueco - 26 - radio * Math.sin(inclinacion), x0: centro(uno), x1: centro(dos) });
 }
 
-function pintar() {
+function pintar(enMarcha) {
   const p = tramo(0.12, 0.8, avance);
   const separado = cuentas.ganado * p;
   $(".monton-puesto dt").textContent = p < 0.5 ? "Tu saldo" : "Lo que has puesto";
   $(".monton-puesto dd").textContent = euros(cuentas.total - separado);
   $(".monton-ganado dd").textContent = eurosConSigno(separado);
   $(".monton-ganado").style.opacity = tramo(0.1, 0.3, avance);
-  pilas?.repartir(...cuentas.monedas, avance);
+  pilas?.repartir(...cuentas.monedas, avance, enMarcha);
 }
 
 /** Cuánto se ha bajado dentro de la escena, de 0 a 1. */
@@ -56,13 +57,15 @@ function objetivo() {
   return recorrido > 0 ? Math.min(1, Math.max(0, -caja.top / recorrido)) : 1;
 }
 
-// La rueda del ratón baja a saltos: la escena los sigue con un poco de inercia
-function seguir() {
+// La rueda del ratón baja a saltos: la escena los sigue con un poco de inercia, la misma a 60 que a 120 imágenes por segundo
+function seguir(ms) {
   pedido = 0;
   const falta = objetivo() - avance;
-  avance = Math.abs(falta) < 0.002 ? avance + falta : avance + falta * 0.16;
-  pintar();
-  if (Math.abs(falta) >= 0.002) mover();
+  const llega = Math.abs(falta) < 0.0015;
+  avance += llega ? falta : falta * (1 - Math.exp(-Math.min(50, anterior ? ms - anterior : 16) / 90));
+  anterior = llega ? 0 : ms;
+  pintar(!llega);
+  if (!llega) mover();
 }
 const mover = () => { pedido ||= requestAnimationFrame(seguir); };
 
@@ -73,20 +76,31 @@ escena.classList.toggle("quieta", quieto.matches);
 avance = 1;
 pintar();
 
-// Se prepara al acercarse, para no cargar la portada
-new IntersectionObserver(([e], observador) => {
-  if (!e.isIntersecting) return;
-  observador.disconnect();
+// Se prepara antes de llegar a ella, pero nunca mientras caen las monedas de la portada
+async function preparar() {
+  if (pilas) return;
   pilas = crearPilas($("canvas"));
   escena.classList.toggle("sin-pilas", !pilas);
+  if (!pilas) return;
   colorear();
   encuadrar();
+  pilas.lista.then((si) => { if (!si) { pilas = null; escena.classList.add("sin-pilas"); avance = 1; } pintar(); });
   avance = objetivo();
   pintar();
   new ResizeObserver(() => { encuadrar(); mover(); }).observe($(".escenario"));
   document.fonts?.ready.then(encuadrar);
   addEventListener("scroll", mover, { passive: true });
-}, { rootMargin: "80% 0px" }).observe(escena);
+}
+const alAcercarse = (margen, hacer) => new IntersectionObserver(([e], observador) => {
+  if (!e.isIntersecting) return;
+  observador.disconnect();
+  hacer();
+}, { rootMargin: margen }).observe(escena);
+alAcercarse("0px", preparar);
+alAcercarse("150% 0px", () => {
+  if (document.documentElement.dataset.portada === "quieta") preparar();
+  else document.addEventListener("monera:portada-quieta", preparar, { once: true });
+});
 
 quieto.addEventListener("change", () => { escena.classList.toggle("quieta", quieto.matches); encuadrar(); mover(); });
 document.addEventListener("monera:tema", colorear);

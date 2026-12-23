@@ -14,8 +14,8 @@ export function coloresDePilas() {
   return {
     puesto: mezclar(b[2], b[3], CALIDOS.includes(segundo ?? principal) ? 0.12 : 0.62),
     ganado: NARANJA,
-    sombra: noche ? "#000000" : mezclar(a[4], b[4], 0.6),
-    fuerzaSombra: noche ? 0.85 : 0.5,
+    sombra: noche ? "#000000" : mezclar(a[4], b[4], 0.18),
+    fuerzaSombra: noche ? 0.85 : 0.46,
     fondo: noche ? "#2a241f" : "#f3f1ee",
     noche
   };

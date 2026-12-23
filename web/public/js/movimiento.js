@@ -42,3 +42,19 @@ export function demostrar(bloque, { ms, paso, acabar }) {
   TOQUES.forEach((t) => bloque.addEventListener(t, parar, true));
   pedido = requestAnimationFrame(cuadro);
 }
+
+/** Cambia una cifra pasando por las de en medio, para que se vea que es la misma que sube o baja. */
+export function rodar(elemento, valor, formato, ms = 700) {
+  const antes = elemento.cifra;
+  cancelAnimationFrame(elemento.rodando);
+  elemento.cifra = valor;
+  if (antes === undefined || antes === valor || quieto.matches) { elemento.textContent = formato(valor); return; }
+  let inicio = 0;
+  const cuadro = (t) => {
+    inicio ||= t;
+    const q = Math.min(1, (t - inicio) / ms);
+    elemento.textContent = formato(q < 1 ? antes + (valor - antes) * (1 - (1 - q) ** 4) : valor);
+    if (q < 1) elemento.rodando = requestAnimationFrame(cuadro);
+  };
+  elemento.rodando = requestAnimationFrame(cuadro);
+}

@@ -12,11 +12,15 @@ python3 -m http.server 8000 --directory web/public
 ## Qué hay dentro
 
 - `public/js/cartera.js`: la pantalla Cartera de la app, funcionando con datos de ejemplo (`datos.js`).
-- `public/js/portada.js`: las cuentas de la portada, siete pilas con el dinero puesto y lo ganado. Usa las operaciones
-  de esa misma cartera, así que una compra nueva cae en la última pila.
-- `public/js/pilas.js`: dibuja esas monedas en 3D con WebGL2. Solo pinta mientras algo se mueve. Si el navegador no
-  puede, la portada se queda con las cifras.
+- `public/js/portada.js`: las cuentas de la portada, cinco pilas con el dinero puesto y lo ganado. Usa las operaciones
+  de esa misma cartera, así que una compra nueva sale del botón y cae en la última pila.
+- `public/js/pilas.js`: las monedas en 3D, con WebGL2. Decide cuándo y dónde se mueve cada una y solo pinta mientras
+  algo se mueve. Si el navegador no puede, la página se queda con las cifras.
+- `public/js/fisica.js`: cómo se mueven. Son fórmulas cerradas (parábolas, vuelcos y botes), no una simulación.
+- `public/js/materiales.js`: cómo se ven. La malla, la luz y el metal.
 - `public/js/separar.js`: la escena fija que separa lo ganado de lo puesto al bajar por la página.
+- `public/js/caras.js`: el cierre, una moneda de dos caras que se lanza.
+- `public/js/cabecera.js`: la cabecera que se recoge al bajar y vuelve al subir.
 - `public/js/movimiento.js`: las demostraciones que se ven solas una vez (alertas y resumen). Se cortan al tocarlas y no
   salen con «reducir movimiento».
 - `public/js/avisos.js`, `cripto.js` y `resumen.js`: las pantallas de alertas, detalle de una cripto y resumen semanal,
@@ -27,8 +31,18 @@ python3 -m http.server 8000 --directory web/public
   La web arranca siempre en Verano y en claro; el modo oscuro se enciende con un botón.
 - `herramientas/preparar_recursos.py`: saca de la app las letras, los logos y el catálogo, y descarga Anybody, la de los titulares.
 
-`npm test` (dentro de `web/`) prueba los cálculos y comprueba que los temas y el catálogo siguen siendo los de la app.
+`npm test` (dentro de `web/`) prueba los cálculos y el movimiento de las monedas, y comprueba que los temas y el catálogo siguen siendo los de la app.
 Si falla porque cambió el catálogo, vuelve a ejecutar `preparar_recursos.py`.
+
+### Si tocas las monedas
+
+Tres reglas evitan que la entrada se vea a tirones:
+
+1. Una moneda no se dibuja hasta que le toca salir. Nada espera flotando a la vista.
+2. El reloj de la animación empieza después del primer dibujo, cuando la gráfica ya ha compilado todo (`lista`), y
+   nunca avanza más de 1/30 s por cuadro.
+3. Mientras caen las de la portada, ninguna otra parte de la página prepara dibujos en 3D
+   (`monera:portada-quieta`).
 
 ## Publicarla
 
