@@ -3,6 +3,7 @@ import { MONEDAS, precio } from "./datos.js";
 import { semanas } from "./calculos.js";
 import { euros, eurosConSigno, eurosEnteros, porcentaje } from "./formato.js";
 import { ahora, operaciones } from "./cartera.js";
+import { alVer, demostrar, tramo } from "./movimiento.js";
 
 const bloque = document.querySelector("#resumen");
 const $ = (s) => bloque.querySelector(s);
@@ -97,3 +98,19 @@ $(".barras").addEventListener("click", (e) => {
 });
 document.addEventListener("monera:cartera", calcular);
 calcular();
+
+// Al llegar, pasa solo por las semanas hasta la que se queda abierta
+alVer($(".barras"), () => {
+  const destino = i;
+  const nombre = $(".semanas p");
+  nombre.ariaLive = "off";
+  $(".barras").classList.add("creciendo");
+  demostrar(bloque, {
+    ms: 1900,
+    paso(t) {
+      const n = Math.round((lista.length - 1) * (1 - tramo(0.1, 1, t)) + destino * tramo(0.1, 1, t));
+      if (n !== i) { i = n; pintar(); }
+    },
+    acabar() { nombre.ariaLive = "polite"; }
+  });
+});

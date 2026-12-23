@@ -183,6 +183,25 @@ h1 { font: 800 clamp(74px, 10.4vw, 160px)/.86 var(--cartel); font-stretch: 75%; 
 /* ── Bloques de color sobre el fondo neutro ── */
 .rentabilidad, .bloque, .proyecto { width: min(100% - 2 * max(10px, 1.6vw), 1440px); margin-inline: auto; border-radius: clamp(30px, 4vw, 56px); }
 
+/* ── La separación: la escena se queda fija mientras se baja y las monedas siguen el avance ── */
+.separar { height: 260vh; margin-bottom: clamp(10px, 1.2vw, 18px); }
+.escenario {
+  --aire: clamp(10px, 1.2vw, 18px);
+  position: sticky; top: var(--aire); overflow: clip; width: min(100% - 2 * max(10px, 1.6vw), 1440px); height: calc(100svh - 2 * var(--aire)); min-height: 560px; max-height: 1000px; margin-inline: auto;
+  border-radius: clamp(30px, 4vw, 56px); background: var(--campo);
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(24px, 4vw, 72px); padding: clamp(24px, 4vw, 52px) clamp(22px, 6vw, 104px);
+}
+.escenario canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.escenario .b-texto { align-self: center; position: relative; padding: 0; }
+.escenario h2 { font-size: clamp(46px, 6.6vw, 104px); }
+.montones { align-self: end; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; text-align: center; position: relative; }
+.montones dt { font-size: 17px; }
+.montones dd { font: 800 clamp(32px, 4.3vw, 66px)/1 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; margin-top: 4px; }
+.separar.quieta, .separar.sin-pilas { height: auto; }
+.quieta .escenario, .sin-pilas .escenario { position: relative; top: 0; }
+.sin-pilas canvas { display: none; }
+.sin-pilas .escenario { height: auto; min-height: 0; }
+
 /* ── Rentabilidad ── */
 .rentabilidad { background: var(--suelo); padding-block: clamp(48px, 7vw, 104px); }
 .entrada-texto { max-width: 37em; margin-top: 20px; font-size: 19px; }
@@ -281,6 +300,14 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 /* Una cripto: la misma curva en el móvil y a lo ancho del bloque */
 .cripto { background: light-dark(#17130e, #1f1a16); color: #fff; }
 .curva-grande { position: absolute; inset: auto 0 0; width: 100%; height: 26%; }
+/* La curva se dibuja a medida que el bloque entra en pantalla */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cripto { view-timeline: --cripto; }
+    .curva-grande { animation: dibujar linear both; animation-timeline: --cripto; animation-range: entry 45% entry 105%; }
+    @keyframes dibujar { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  }
+}
 .curva-grande .trazo { fill: none; stroke: var(--a-brillo); stroke-width: 6; stroke-linejoin: round; }
 .curva-grande .bajo { fill: var(--a-brillo); opacity: .16; }
 .cripto .b-texto { align-self: start; position: relative; }
@@ -317,6 +344,7 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .barras button::before { content: ""; position: absolute; inset: var(--eje) 0 auto; border-top: 2px solid var(--tinta); opacity: .3; }
 .barras i { position: absolute; inset-inline: 0; bottom: calc(100% - var(--eje)); height: max(5px, var(--n)); border-radius: 8px 8px 0 0; background: var(--ganado); }
 .barras .baja i { bottom: auto; top: var(--eje); border-radius: 0 0 8px 8px; background: var(--tinta); }
+@media (prefers-reduced-motion: no-preference) { .creciendo i { animation: crecer .7s cubic-bezier(.2, .8, .2, 1) backwards; } @keyframes crecer { from { height: 0; } } }
 .barras button:hover { background: color-mix(in srgb, var(--panel) 40%, transparent); }
 .barras [aria-pressed="true"] { background: var(--panel); }
 .semanas { display: flex; align-items: center; justify-content: space-between; text-align: center; margin-bottom: 10px; }
@@ -420,10 +448,9 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .capas p { margin-top: 5px; font-size: 16px; line-height: 1.4; }
 .capas .plataforma { background: var(--a-tinte); color: var(--a-profundo); min-height: 128px; }
 .capas .plataforma:first-child { border-radius: 26px 0 0 0; }
-.capas .futura { background: none; color: #fff; box-shadow: inset 0 0 0 2px #ffffff52; }
-.capas .plataforma.futura { border-radius: 0 26px 0 0; grid-row: span 3; }
-.capa { grid-column: span 2; }
-.capa.entera { grid-column: 1 / -1; border-radius: 0 0 26px 26px; }
+.capas .plataforma:nth-child(3) { border-radius: 0 26px 0 0; }
+.capa { grid-column: 1 / -1; }
+.capa.entera { border-radius: 0 0 26px 26px; }
 .cierre { display: flex; justify-content: space-between; align-items: center; gap: 28px; margin-top: 40px; }
 .cierre p { max-width: 32em; }
 .proyecto .boton { background: #fff; color: #17130e; }
@@ -447,6 +474,13 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
 /* ── Pantallas estrechas ── */
 @media (max-width: 940px) {
   .cabecera nav { display: none; }
+  .separar { --apilado: 1; }
+  .escenario { display: flex; flex-direction: column; justify-content: space-between; padding: 32px 22px 26px; }
+  .escenario .b-texto { align-self: stretch; }
+  .escenario .b-texto > p { font-size: 17px; margin-top: 14px; }
+  .montones { align-self: stretch; }
+  .montones dt { font-size: 15.5px; }
+  .montones dd { font-size: clamp(30px, 6.4vw, 58px); }
   .portada { display: flex; flex-direction: column; }
   .cabecera { gap: 12px; }
   .lema { padding-top: 8px; }
@@ -485,7 +519,7 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
   .capas p { font-size: 14.5px; }
   .capas h3 { font-size: 18px; }
 }
-@media (max-width: 380px) { .cuenta:not(.buena) strong { font-size: 33px; } .buena strong { font-size: 52px; } .movil { font-size: 13px; } .activos li { grid-template-columns: 32px 1fr 78px; } .activos .mini { display: none; } }
+@media (max-width: 380px) { .montones { gap: 6px; } .montones dt { font-size: 13.5px; } .cuenta:not(.buena) strong { font-size: 33px; } .buena strong { font-size: 52px; } .movil { font-size: 13px; } .activos li { grid-template-columns: 32px 1fr 78px; } .activos .mini { display: none; } }
 
 /* En móviles pequeños la pantalla de ejemplo se ve entera, a escala, en vez de partir las cifras */
 @media (max-width: 400px) { .movil.corto { width: calc(100% + 20px); max-width: none; margin-inline: -10px; } }

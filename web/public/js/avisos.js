@@ -6,6 +6,7 @@ import { MONEDAS, precio } from "./datos.js";
 import { cumplida, posicion, revisar } from "./calculos.js";
 import { euros, eurosEnteros, leerNumero, porcentaje } from "./formato.js";
 import { operaciones } from "./cartera.js";
+import { alVer, demostrar, tramo } from "./movimiento.js";
 
 const movil = document.querySelector("#movil-avisos");
 const $ = (s) => movil.querySelector(s);
@@ -56,7 +57,7 @@ const titulo = (a) => ({
 })[a.tipo]();
 
 function detalle(a) {
-  if (a.estado === "avisada") return `Avisada hoy a las ${a.hora} · en pausa`;
+  if (a.estado === "avisada") return `Avisada hoy a las ${a.hora} · enviado · en pausa`;
   if (a.estado === "pausada") return "Pausada";
   const v = valorDe(a);
   return {
@@ -238,3 +239,29 @@ document.addEventListener("monera:avisar", (e) => {
 });
 
 pintar();
+
+/* ── Al llegar al bloque, el mercado cae solo hasta que salta el primer aviso y vuelve a su sitio ── */
+
+const bloque = document.querySelector("#avisos");
+alVer(movil, () => {
+  if (Number(mercado.value)) return;
+  const antes = alertas.map((a) => ({ ...a }));
+  let tocado = true;
+  buzon.ariaLive = "off";
+  demostrar(bloque, {
+    ms: 7600,
+    paso(t) {
+      const valor = Math.round(-11 * (tramo(0, 0.36, t) - tramo(0.84, 1, t)));
+      if (valor !== Number(mercado.value) && t < 1) { mercado.value = valor; t < 0.8 ? mover() : pintar(); }
+      if (t === 1) tocado = false;
+    },
+    acabar() {
+      buzon.ariaLive = null;
+      if (tocado) return; // quien lo toca sigue desde donde está
+      mercado.value = 0;
+      alertas.forEach((a, i) => Object.assign(a, antes[i]));
+      buzon.innerHTML = "";
+      pintar();
+    }
+  });
+});

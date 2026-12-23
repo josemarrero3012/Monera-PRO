@@ -6,6 +6,7 @@ import { ahora, aportar, operaciones, reiniciar } from "./cartera.js";
 import { valorEn } from "./datos.js";
 import { crearPilas } from "./pilas.js";
 import { euros, eurosConSigno, eurosEnteros } from "./formato.js";
+import { coloresDePilas } from "./tonos.js";
 
 const portada = document.querySelector(".portada");
 const $ = (s) => portada.querySelector(s);
@@ -14,9 +15,6 @@ const terreno = $(".terreno");
 const telefono = $("#cartera");
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 const VALORES = [250, 500, 1000, 2500, 5000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000];
-const NARANJA = "#F07A12";
-// Los tonos cálidos van más claros, para que no se confundan con el naranja de lo ganado
-const CALIDOS = ["Melocoton", "Amarillo", "Coral", "Arena"];
 
 const pilas = crearPilas(lienzo);
 portada.classList.toggle("sin-pilas", !pilas);
@@ -67,24 +65,7 @@ function contar() {
   };
 }
 
-function colorear() {
-  const { a, b, principal, segundo } = window.moneraTemas.actual;
-  const noche = window.moneraTemas.oscuro;
-  const claro = CALIDOS.includes(segundo ?? principal);
-  pilas?.colores({
-    puesto: mezclar(b[2], b[3], claro ? 0.12 : 0.62),
-    ganado: NARANJA,
-    sombra: noche ? "#000000" : mezclar(a[4], b[4], 0.6),
-    fuerzaSombra: noche ? 0.85 : 0.5,
-    fondo: noche ? "#2a241f" : "#f3f1ee",
-    noche
-  });
-}
-
-function mezclar(uno, otro, t) {
-  const canal = (hex, i) => parseInt(hex.slice(i, i + 2), 16);
-  return `#${[1, 3, 5].map((i) => Math.round(canal(uno, i) + (canal(otro, i) - canal(uno, i)) * t).toString(16).padStart(2, "0")).join("")}`;
-}
+const colorear = () => pilas?.colores(coloresDePilas());
 
 function pintar(importe) {
   const { puesto, ganado, valor, alturas } = contar();

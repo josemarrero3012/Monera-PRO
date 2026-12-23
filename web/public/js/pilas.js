@@ -354,14 +354,14 @@ function preparar(lienzo) {
       const g = k.gesto;
       if (g && t < g.fin) sigue = true;
       else if (g) k.gesto = null;
-      if (k.ahora - k.y < 0.4) alturas[k.pila * 4 + 2] = Math.max(alturas[k.pila * 4 + 2], k.ahora + GROSOR / 2);
+      if (!k.vuela && k.ahora - k.y < 0.4) alturas[k.pila * 4 + 2] = Math.max(alturas[k.pila * 4 + 2], k.ahora + GROSOR / 2);
     });
     monedas.forEach((k, i) => {
       const g = k.gesto;
       const encima = monedas[i + 1]?.pila === k.pila ? monedas[i + 1].ahora - k.ahora - GROSOR : 9;
       const debajo = monedas[i - 1]?.pila === k.pila ? k.ahora - monedas[i - 1].ahora - GROSOR : k.ahora - GROSOR / 2;
       const aire = k.gesto ? Math.min(1, (k.ahora - k.y) * 0.25) : 0;
-      const cabeceo = Math.sin(t * 7 + k.semilla * 40) * 0.5 * aire;
+      const cabeceo = k.cabeceo ?? Math.sin(t * 7 + k.semilla * 40) * 0.5 * aire;
       const cerca = (d) => Math.max(0, 1 - Math.max(0, d) / 0.8);
       const [x, z] = sitios[k.pila];
       // Una compra entra de lado, por debajo de lo ganado, que espera en el aire
@@ -483,6 +483,46 @@ function preparar(lienzo) {
         }
         return lista;
       }).slice(0, 400);
+      animar();
+    },
+    /**
+     * Una sola pila con todo mezclado que se separa en dos: a la izquierda se queda lo puesto y lo ganado sale de
+     * lado hasta la derecha. `avance` va de 0 a 1 y puede ir hacia atrás.
+     */
+    repartir(puesto, ganado, avance) {
+      if (sitios.length < 2) return;
+      if (monedas.length !== puesto + ganado || monedas.filter((k) => k.tipo).length !== ganado) {
+        monedas = Array.from({ length: puesto + ganado }, (_, i) => nueva(0, i < ganado ? 1 : 0, i, i));
+        monedas.forEach((k) => { k.torcida = k.x; });
+      }
+      const total = puesto + ganado;
+      const distancia = sitios[1][0] - sitios[0][0];
+      const naranjas = monedas.filter((k) => k.tipo);
+      const azules = monedas.filter((k) => !k.tipo);
+      // Sale primero la de más arriba; las demás la siguen sin esperar a que llegue
+      const viajes = naranjas.map((k, i) => {
+        const inicio = 0.14 + (0.38 * i) / Math.max(1, ganado);
+        const v = Math.min(1, Math.max(0, (avance - inicio) / 0.44));
+        return { k, puesto: total - 1 - Math.floor(((i + 0.6) * total) / ganado), v, x: suave(v) * distancia };
+      });
+      const huecos = new Set(viajes.map((w) => w.puesto));
+      const bajada = (sitio) => viajes.reduce((s, w) => s + (w.puesto < sitio ? GROSOR * suave(Math.min(1, Math.max(0, (w.x - 1.95) / 0.7))) : 0), 0);
+      let sitio = 0;
+      azules.forEach((k) => {
+        while (huecos.has(sitio)) sitio++;
+        k.y = alturaDe(sitio) - bajada(sitio);
+        k.indice = sitio++;
+      });
+      viajes.forEach(({ k, puesto: sitioDe, v, x }, i) => {
+        const cae = suave(Math.min(1, Math.max(0, (v - 0.55) / 0.45)));
+        const salida = alturaDe(sitioDe) - bajada(sitioDe);
+        k.y = salida + (alturaDe(i) - salida) * cae;
+        k.pila = x > distancia / 2 ? 1 : 0;
+        k.x = k.torcida + x - k.pila * distancia;
+        k.indice = k.pila ? i : sitioDe;
+        k.vuela = v > 0 && v < 1;
+        k.cabeceo = k.vuela ? Math.sin(Math.PI * Math.min(1, Math.max(0, (v - 0.4) / 0.6))) * -0.32 : 0;
+      });
       animar();
     },
     /** Colores en hexadecimal: puesto, ganado, sombra y fondo. */
