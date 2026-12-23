@@ -7,7 +7,7 @@ const cabecera = document.querySelector(".cabecera");
 const boton = cabecera.querySelector(".abrir-menu");
 const menu = cabecera.querySelector("nav");
 const partes = [...document.querySelectorAll("[data-suelo]")];
-const enlaces = [...menu.querySelectorAll("a")].map((a) => [a, document.querySelector(a.hash)]);
+const enlaces = [...menu.querySelectorAll('a[href^="#"]')].map((a) => [a, document.querySelector(a.hash)]);
 
 /** Marca en qué parte de la página se está. */
 function situar() {
@@ -21,7 +21,7 @@ function tenir() {
 }
 
 // Lo que se ve encima del suelo. Si algo de esto pasa por debajo del logo, el logo se apoya en su píldora, y el botón de
-// descargar cambia a blanco
+// empezar cambia a blanco
 const COSAS = ".viaje, .dentro > *, .movil, h1, h2, h3, p, dl, ul, button, a, .ejemplo > *, .fabrica > *, #temas-lista, footer";
 function tapar() {
   for (const pieza of [cabecera.querySelector(".marca"), cabecera.querySelector(".bajar")]) {

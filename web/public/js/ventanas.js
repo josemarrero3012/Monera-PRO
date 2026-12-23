@@ -1,4 +1,4 @@
-// Las dos ventanas de la cabecera: el buscador, que lleva a cada función y a cada criptomoneda, y la de descargar.
+// Las dos ventanas de la cabecera: el buscador, que lleva a cada función y a cada criptomoneda, y la de Android y iPhone.
 import { CATALOGO } from "./catalogo.js";
 
 // Título, qué es, dónde está y otras palabras con las que alguien lo buscaría

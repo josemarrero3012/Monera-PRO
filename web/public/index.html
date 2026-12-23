@@ -57,10 +57,12 @@
       <a href="#monedas">Criptomonedas</a>
       <a href="#temas">Temas</a>
       <a href="#proyecto">El proyecto</a>
+      <a class="solo-menu" href="app/#entrar">Inicia sesión</a>
     </nav>
     <div class="acceso">
       <button class="redondo" type="button" data-abre="buscador" aria-label="Buscar"><svg class="icono" aria-hidden="true"><use href="#i-lupa"/></svg></button>
-      <button class="bajar" type="button" data-abre="descargar">Descargar</button>
+      <a class="entrar" href="app/#entrar">Inicia sesión</a>
+      <a class="bajar" href="app/#registro">Comienza ya</a>
       <button class="redondo abrir-menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menú"><svg class="icono" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
     </div>
   </div>
@@ -75,10 +77,9 @@
 </dialog>
 
 <dialog class="ventana" id="descargar" aria-labelledby="t-descargar">
-  <div class="ventana-titulo"><h2 id="t-descargar">Aún no se puede descargar</h2><button class="cerrar" type="button" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
-  <p>Monera funciona en los tres sitios, pero todavía no está publicada en ninguno.</p>
-  <dl><div><dt>Android</dt><dd>Completa. Falta subirla a Google Play</dd></div><div><dt>iPhone</dt><dd>Completa. Falta subirla a la App Store</dd></div><div><dt>Web</dt><dd>Funciona. Se abrirá en esta misma dirección</dd></div></dl>
-  <a class="boton" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código en GitHub</a>
+  <div class="ventana-titulo"><h2 id="t-descargar">Llévala contigo</h2><button class="cerrar" type="button" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
+  <dl><div><dt>Navegador</dt><dd>Lista, sin instalar nada</dd></div><div><dt>Android</dt><dd>Aún no está en Google Play</dd></div><div><dt>iPhone</dt><dd>Aún no está en la App Store</dd></div></dl>
+  <a class="boton" href="app/#registro">Comienza en el navegador</a>
 </dialog>
 
 <main id="contenido" tabindex="-1">
@@ -86,8 +87,8 @@
   <h1>Lo que aportas y lo que ganas</h1>
   <p>Tus criptomonedas en euros, y cada cosa por separado.</p>
   <div class="acciones">
-    <a class="boton" href="#dentro">Pruébala aquí</a>
-    <a class="boton suave" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código</a>
+    <a class="boton" href="app/#registro">Comienza ya</a>
+    <a class="boton suave" href="#dentro">Pruébala sin cuenta</a>
   </div>
 </section>
 
@@ -393,7 +394,7 @@
       <div class="llega">
         <figure class="android"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>Android</h3>Completa</figcaption></figure>
         <figure class="iphone"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>iPhone</h3>Sin avisos con la app cerrada</figcaption></figure>
-        <figure class="web"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>Web</h3>Aún sin publicar</figcaption></figure>
+        <figure class="web"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>Web</h3><a href="app/">Ábrela aquí</a></figcaption></figure>
       </div>
       <p class="solo-lector" role="status"></p>
     </div>
@@ -405,12 +406,13 @@
   <canvas aria-hidden="true"></canvas>
   <div class="b-texto">
     <h2>¿Y tus monedas?</h2>
-    <p>Monera aún no está publicada. Mientras, mira cómo está hecha.</p>
+    <p>Crea tu cuenta y apunta la primera compra.</p>
     <div class="acciones">
-      <a class="boton" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código en GitHub</a>
+      <a class="boton" href="app/#registro">Regístrate</a>
       <button class="boton suave" id="lanzar" type="button">Lanza la moneda</button>
     </div>
     <p class="salio" role="status"></p>
+    <p class="ya-tienes">¿Ya tienes cuenta? <a href="app/#entrar">Inicia sesión</a></p>
   </div>
 </section>
 
@@ -419,7 +421,8 @@
 <footer>
   <div class="ancho">
     <p>Diseñada y programada por <a href="https://github.com/josemarrero3012">José Manuel López Marrero</a>.</p>
-    <p>Monera no compra, vende ni guarda criptomonedas, y nada de lo que muestra es un consejo de inversión. Los logos son de sus proyectos. Esta web no usa cookies ni analítica.</p>
+    <p>Monera no compra, vende ni guarda criptomonedas, y nada de lo que muestra es un consejo de inversión. Los logos son de sus proyectos. Esta página no usa cookies ni analítica.</p>
+    <p class="enlaces"><button type="button" data-abre="descargar">Android y iPhone</button><a href="https://github.com/josemarrero3012/Monera-PRO">Código en GitHub</a></p>
   </div>
 </footer>
 

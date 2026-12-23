@@ -35,6 +35,9 @@ test("el catálogo es el de FichaCripto.kt y cada moneda tiene su logo", () => {
 
 test("los ficheros y las secciones que enlaza la portada existen", () => {
   const html = leer("../public/index.html");
-  for (const [, ruta] of html.matchAll(/(?:src|href)="((?!https?:|#)[^"]+)"/g)) assert.ok(existsSync(publico(ruta)), ruta);
+  // La app web se copia en app/ al publicar (herramientas/juntar.sh)
+  const app = [...html.matchAll(/href="(app\/[^"]*)"/g)].map(([, ruta]) => ruta);
+  assert.deepEqual([...new Set(app)].sort(), ["app/", "app/#entrar", "app/#registro"]);
+  for (const [, ruta] of html.matchAll(/(?:src|href)="((?!https?:|#|app\/)[^"]+)"/g)) assert.ok(existsSync(publico(ruta)), ruta);
   for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`), id);
 });

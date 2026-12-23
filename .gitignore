@@ -32,3 +32,4 @@ backend/tests/rules/*.log
 composeApp/src/wasmJsMain/resources/firebase-config.json
 web/video/cuadros/
 web/video/pantallas/
+web/public/app/

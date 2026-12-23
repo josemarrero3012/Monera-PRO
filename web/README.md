@@ -83,24 +83,31 @@ Tres reglas evitan que la entrada se vea a tirones:
    nunca avanza más de 1/30 s por cuadro.
 3. Caen cuando la escena se ve entera y sigue así un instante, no cuando asoma. Pasar de largo no las gasta.
 
+## La app web, en `/app/`
+
+La web de presentación y la app se publican juntas en el mismo sitio. La web enlaza a tres direcciones:
+
+- `app/#registro`: «Comienza ya» y «Regístrate».
+- `app/#entrar`: «Inicia sesión».
+- `app/`: la app sin más. Con la sesión iniciada, las tres abren la Cartera.
+
+`sh web/herramientas/juntar.sh` compila la app y la copia en `public/app/`, que git ignora. En `firebase.json`, `/app/**`
+tiene su propia política de seguridad: deja ejecutar WebAssembly y conectar solo con Firebase, Google y las fuentes de
+precios. Si la app consulta un sitio nuevo, añádelo ahí o el navegador lo cortará.
+
 ## Publicarla
 
 Va a Firebase Hosting, en el proyecto `monera-pro-ac77c`:
 
 ```sh
+sh web/herramientas/juntar.sh
 cd web
 firebase hosting:channel:deploy prueba --expires 7d   # dirección temporal para revisarla
 firebase deploy --only hosting                        # https://monera-pro-ac77c.web.app
 ```
 
+Después, prueba a entrar con correo y con Google. Google abre una ventana de `monera-pro-ac77c.firebaseapp.com`, y el
+dominio desde el que se entra tiene que estar en los autorizados de Authentication. El de una dirección temporal hay que
+añadirlo a mano.
+
 Si se usa otro dominio, cambia las direcciones absolutas de `<head>` en `public/index.html`.
-
-## La app web
-
-La versión web de la app irá en `/app/`, en este mismo sitio: `:composeApp` con destino `wasmJs`, reutilizando
-`:shared` y `:ui`. Cuando llegue habrá que:
-
-1. Añadir el destino `wasmJs` a los tres módulos, con su `Decimal` y sus formatos.
-2. Copiar la compilación en `public/app/`.
-3. Dar a `/app/**` su propia política de seguridad en `firebase.json` (WebAssembly y las conexiones a Firebase y a
-   los precios). La actual no deja conectar con nadie.
