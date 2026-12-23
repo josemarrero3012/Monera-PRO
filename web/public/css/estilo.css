@@ -133,15 +133,15 @@ h2 { font: 800 clamp(2.75rem, calc(6.3vw * var(--escala)), 6rem)/.9 var(--cartel
 .ventana dt { font: 500 1.125rem/1.4 var(--titulo); }
 .ventana dd { color: var(--tinta-2); text-align: right; }
 
-/* ── El vídeo: lo primero de la página. Llena lo que queda de ventana y recorta un poco si no es igual de ancha ── */
-.viaje { position: relative; width: var(--bloque); height: min(calc(min(100vw - 2 * var(--lado), 1440px) * 9 / 16), calc(100svh - var(--cabecera) - .5rem - var(--entre))); min-height: 22rem; margin: calc(var(--cabecera) + .5rem) auto 0; border-radius: var(--redondo); overflow: clip; background: #ffdc6e url(../video/moneda.jpg) center / cover; }
+/* ── El vídeo: lo primero de la página. Se ve entero: lleva titulares y recortarlo los partiría ── */
+.viaje { position: relative; width: var(--bloque); aspect-ratio: 16 / 9; margin: calc(var(--cabecera) + .5rem) auto 0; border-radius: var(--redondo); overflow: clip; background: #ffdc6e url(../video/moneda.jpg) center / cover; }
 .viaje video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .viaje button { position: absolute; right: clamp(.75rem, 2vw, 1.75rem); bottom: clamp(.75rem, 2vw, 1.75rem); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #17130e; color: #fff; }
 .viaje button:focus-visible { border-radius: 50%; }
 .viaje svg { width: 1.375rem; fill: none; stroke: currentColor; stroke-width: 2.75; stroke-linecap: round; stroke-linejoin: round; }
 .viaje .seguir { fill: currentColor; stroke-width: 1.5; }
 .viaje.en-marcha .seguir, .viaje:not(.en-marcha) .parar { display: none; }
-@media (max-width: 700px) and (orientation: portrait) { .viaje { height: min(125vw, 100svh - var(--cabecera) - .5rem - var(--entre)); background-image: url(../video/moneda-vertical.jpg); } }
+@media (max-width: 700px) and (orientation: portrait) { .viaje { aspect-ratio: 4 / 5; background-image: url(../video/moneda-vertical.jpg); } }
 
 /* ── Portada ── */
 .portada {
