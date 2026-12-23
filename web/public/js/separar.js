@@ -33,7 +33,7 @@ function encuadrar() {
   const [uno, dos] = [...escena.querySelectorAll(".montones > div")].map((e) => e.getBoundingClientRect());
   const centro = (r) => r.left + r.width / 2 - caja.left;
   const hueco = $(".montones").getBoundingClientRect().top - caja.top;
-  const techo = getComputedStyle(escena).getPropertyValue("--apilado").trim() ? $(".b-texto").getBoundingClientRect().bottom - caja.top : 40;
+  const techo = getComputedStyle(escena).getPropertyValue("--apilado").trim() ? $(".b-texto").getBoundingClientRect().bottom - caja.top : parseFloat(getComputedStyle($(".escenario")).paddingTop);
   const e = escala();
   const inclinacion = 0.34;
   const radio = e * Math.min((centro(dos) - centro(uno)) / 2.35, (hueco - techo - 30) / ((cuentas.monedas[0] + cuentas.monedas[1] + 0.5) * GROSOR * Math.cos(inclinacion) + 1.1));

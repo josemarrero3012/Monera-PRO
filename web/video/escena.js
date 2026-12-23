@@ -1,13 +1,14 @@
 /*
  * El vídeo de la web, cuadro a cuadro: `dibujar(t)` pinta el segundo `t` del guion (guion.md). Las monedas usan la malla,
- * los materiales y la física de la web; el resto son formas planas. Medidas en radios de moneda: 100 píxeles cada uno.
+ * los materiales y la física de la web; el resto son formas planas. Medidas en radios de moneda: 100 píxeles cada uno, si la cámara no se aleja.
  */
 import { GROSOR, alturaDe, caida, tiempoDeCaida } from "../public/js/fisica.js";
 import { DATOS_POR_MONEDA, FRAGMENTO, FRAGMENTO_SUELO, MAX_PILAS, VERTICE, VERTICE_SUELO, malla } from "../public/js/materiales.js";
 
 export const DURA = 12;
-const ANCHO = 1920;
-const ALTO = 1080;
+// Con «?vertical» sale el montaje para el móvil: el mismo guion, con la cámara más lejos donde no cabría
+const VERTICAL = new URLSearchParams(location.search).has("vertical");
+const [ANCHO, ALTO] = VERTICAL ? [1080, 1350] : [1920, 1080];
 const U = 100;
 const DISTANCIA = 30;
 const VUELTA = Math.PI * 2;
@@ -77,19 +78,22 @@ function camara(t) {
   const sigue = tramo(4.6, 6.1, t);
   const inclinacion = 0.36 * (baja - tramo(4.35, 5.05, t));
   const x = recorrido(t);
+  const pilas = VERTICAL ? 4.4 : 3.35;
   return {
-    x: mezcla(0, x + 1.2, sigue) + 1.1 * tramo(6.2, 7.3, t),
-    alto: mezcla(mezcla(13, 3.35, baja), mezcla(3.6, curva(x) + 1.1, tramo(4.8, 6.2, t)), tramo(4.4, 5.4, t)),
+    zoom: VERTICAL ? 1 - 0.39 * tramo(1.5, 2.75, t) + 0.17 * tramo(4.9, 6.1, t) + 0.22 * tramo(8.7, 9.9, t) : 1,
+    x: mezcla(0, x + (VERTICAL ? 0 : 1.2), sigue) + (VERTICAL ? 0 : 1.1) * tramo(6.2, 7.3, t),
+    alto: mezcla(mezcla(13, pilas, baja), mezcla(pilas + 0.25, curva(x) + 1.1, tramo(4.8, 6.2, t)), tramo(4.4, 5.4, t)),
     inclinacion
   };
 }
 const recorrido = (t) => mezcla(ULTIMA.x, FINAL, (() => { const s = pasar(4.95, 7.75, t); return s < 0.5 ? 2 * s * s : 1 - 2 * (1 - s) ** 2; })());
 
 const CAM = {};
+const radio = () => U * CAM.zoom;
 function proyectar(x, y, z = 0) {
   const [c, s] = [Math.cos(CAM.inclinacion), Math.sin(CAM.inclinacion)];
   const w = (DISTANCIA - (s * y + c * z)) / DISTANCIA;
-  return [ANCHO / 2 + ((x - CAM.x) * U) / w, ALTO / 2 - ((c * y - s * z - CAM.alto) / w) * U];
+  return [ANCHO / 2 + ((x - CAM.x) * radio()) / w, ALTO / 2 - ((c * y - s * z - CAM.alto) / w) * radio()];
 }
 
 /* ── Las monedas ── */
@@ -152,7 +156,7 @@ function monedasDePilas(t) {
       const s = i * 31 + j * 7;
       // Cada una tiene su instante de llegada, y sale de por encima del cuadro esté donde esté la cámara
       const llega = 2.35 + i * 0.065 + j * 0.066;
-      const alto = camara(llega - 0.7).alto + 7 - alturaDe(j);
+      const alto = camara(llega - 0.7).alto + (VERTICAL ? 12.5 : 7) - alturaDe(j);
       const angulo = 0.1 + 0.14 * azar(s + 2);
       const camino = caida({ alto, velocidad: 7, angulo, giro: 0.6 + 1.2 * azar(s + 3), rebote: 0.12 });
       const u = t - llega + tiempoDeCaida(alto - Math.sin(angulo), 7);
@@ -184,6 +188,7 @@ function monedasDeTemas(t, centro) {
 /* ── La gráfica ── */
 
 const lienzo = document.querySelector("canvas");
+[lienzo.width, lienzo.height] = [ANCHO, ALTO];
 const c = lienzo.getContext("2d");
 const capa = document.createElement("canvas");
 [capa.width, capa.height] = [ANCHO, ALTO];
@@ -242,7 +247,7 @@ function monedas(grupo, { suelo = false } = {}) {
     p.usar();
     gl.uniformMatrix3fv(p.de("uGiro"), false, [1, 0, 0, 0, k, s, 0, -s, k]);
     gl.uniform1f(p.de("uDistancia"), DISTANCIA);
-    gl.uniform4f(p.de("uCamara"), (2 * U) / ANCHO, (2 * U) / ALTO, 0, 0);
+    gl.uniform4f(p.de("uCamara"), (2 * radio()) / ANCHO, (2 * radio()) / ALTO, 0, 0);
     gl.uniform1f(p.de("uAlto"), CAM.alto);
     gl.uniform4fv(p.de("uPilas"), pilas);
     gl.uniform1i(p.de("uCuantas"), suelo ? PILAS.length : 0);
@@ -295,7 +300,7 @@ function sombraGrande(m) {
   const fuerza = 0.3 * tramo(1.6, GRANDE, m.tamano);
   if (!fuerza) return;
   const [x, y] = proyectar(m.x, m.y, m.z);
-  const r = m.tamano * U;
+  const r = m.tamano * radio();
   c.save();
   c.translate(x + r * 0.13, y + r * 0.2);
   c.scale(1, mezcla(0.3, 1, Math.abs(Math.sin(m.angulo))));
@@ -352,7 +357,7 @@ function ondasDelAviso(t, [x, y]) {
     const u = pasar(CRUCE + i * 0.17, CRUCE + 0.95 + i * 0.17, t);
     if (!u || u === 1) continue;
     c.strokeStyle = "#fff"; c.globalAlpha = (1 - u) ** 0.8; c.lineWidth = 34 * (1 - u) + 2;
-    c.beginPath(); c.arc(x, y, RUEDA * U + 330 * frenar(u), 0, VUELTA); c.stroke();
+    c.beginPath(); c.arc(x, y, RUEDA * radio() + 330 * frenar(u), 0, VUELTA); c.stroke();
     c.globalAlpha = 1;
   }
 }
@@ -365,7 +370,7 @@ function aviso(t, [mx, my]) {
   const muelle = 1 - Math.exp(-6.5 * sale) * Math.cos(9 * sale) * (1 - sale);
   const [w, h] = [840, 178];
   c.save();
-  c.translate(mx + 210 + w / 2, my - 40);
+  if (VERTICAL) c.translate(ANCHO / 2, my - 290); else c.translate(mx + 210 + w / 2, my - 40);
   c.scale(muelle, muelle);
   c.translate(-w / 2, -h / 2);
   c.fillStyle = "rgba(20,40,80,.16)"; c.beginPath(); c.roundRect(8, 22, w - 16, h, 60); c.fill();
@@ -390,7 +395,8 @@ function ondasDeTemas(t, [x, y]) {
 }
 function radioDeOnda(i, t) { const u = pasar(ondaDe(i), ondaDe(i) + 1.15, t); return 1500 * (0.3 * u + 0.7 * u * u); }
 
-const disco = (t) => (t < 6 ? 640 - 640 * tramo(1.9, 2.7, t) : 640 * frenar(pasar(11.0, 11.95, t)));
+const DISCO = VERTICAL ? 500 : 640;
+const disco = (t) => DISCO * (t < 6 ? 1 - tramo(1.9, 2.7, t) : frenar(pasar(11.0, 11.95, t)));
 
 export function dibujar(segundo) {
   const t = ((segundo % DURA) + DURA) % DURA;

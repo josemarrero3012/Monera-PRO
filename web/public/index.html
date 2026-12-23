@@ -40,25 +40,53 @@
   <symbol id="i-abajo" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9L7.5 14 3 9.6l6.2-.9z"/></symbol>
   <symbol id="i-candado" viewBox="0 0 24 24"><path d="M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24"><path d="M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M16 16l4.5 4.5"/></symbol>
   <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
 
 <header class="cabecera">
   <div class="tira">
-    <a class="marca" href="#contenido" aria-label="Monera, inicio">
+    <a class="marca" href="#inicio" aria-label="Monera, inicio">
       <svg viewBox="24 25 62 58" aria-hidden="true"><path d="M31 75 38.5 42 54 63 69.5 42 77 75"/><circle cx="69.5" cy="42" r="14"/><circle cx="69.5" cy="42" r="7"/></svg>
       Monera
     </a>
-    <button class="abrir-menu" type="button" aria-expanded="false" aria-controls="menu">Menú</button>
     <nav id="menu" aria-label="Secciones">
       <a href="#rentabilidad">Cómo calcula</a>
-      <a href="#dentro">Qué hace</a>
+      <a href="#avisos">Qué hace</a>
+      <a href="#monedas">Criptomonedas</a>
       <a href="#temas">Temas</a>
       <a href="#proyecto">El proyecto</a>
-      <a class="codigo" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código</a>
     </nav>
+    <div class="acceso">
+      <button class="redondo" type="button" data-abre="buscador" aria-label="Buscar"><svg class="icono" aria-hidden="true"><use href="#i-lupa"/></svg></button>
+      <button class="bajar" type="button" data-abre="descargar">Descargar</button>
+      <button class="redondo abrir-menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menú"><svg class="icono" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
+    </div>
   </div>
 </header>
+
+<dialog class="ventana" id="buscador" aria-label="Buscar en la web">
+  <div class="campo-buscar"><svg class="icono" aria-hidden="true"><use href="#i-lupa"/></svg>
+    <input id="buscar" type="search" placeholder="Función o cripto" autocomplete="off" aria-label="Qué buscas" aria-controls="resultados">
+    <button class="cerrar" type="button" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
+  <ul id="resultados"></ul>
+  <p class="sin-resultados" role="status"></p>
+</dialog>
+
+<dialog class="ventana" id="descargar" aria-labelledby="t-descargar">
+  <div class="ventana-titulo"><h2 id="t-descargar">Aún no se puede descargar</h2><button class="cerrar" type="button" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
+  <p>Monera funciona en los tres sitios, pero todavía no está publicada en ninguno.</p>
+  <dl><div><dt>Android</dt><dd>Completa. Falta subirla a Google Play</dd></div><div><dt>iPhone</dt><dd>Completa. Falta subirla a la App Store</dd></div><div><dt>Web</dt><dd>Funciona. Se abrirá en esta misma dirección</dd></div></dl>
+  <a class="boton" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código en GitHub</a>
+</dialog>
+
+<div class="viaje" id="inicio" data-tono="video">
+  <video muted loop playsinline preload="auto" width="1920" height="1080" aria-label="Una moneda cae en la última de siete pilas, rueda por la gráfica de la cartera, hace saltar un aviso y pasa por los colores de los temas.">
+    <source src="video/moneda-vertical.mp4" type="video/mp4" media="(max-width: 700px) and (orientation: portrait)">
+    <source src="video/moneda.mp4" type="video/mp4">
+  </video>
+  <button type="button" aria-label="Reproducir el vídeo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seguir" d="M8 5.5v13l11-6.5z"/><path class="parar" d="M8 5.5v13M16 5.5v13"/></svg></button>
+</div>
 
 <div class="portada">
   <main id="contenido" tabindex="-1">
@@ -122,7 +150,7 @@
 </div>
 
 <section class="separar" id="separar">
-  <div class="escenario">
+  <div class="escenario" data-tono="campo">
     <canvas aria-hidden="true"></canvas>
     <div class="b-texto">
       <h2>Un saldo mezcla dos cosas</h2>
@@ -135,7 +163,7 @@
   </div>
 </section>
 
-<section class="rentabilidad" id="rentabilidad">
+<section class="rentabilidad" id="rentabilidad" data-tono="suelo">
   <div class="ancho">
     <h2>El día que aportas también cuenta</h2>
     <p class="entrada-texto">Empiezas el mes con 1.000 €, metes más dinero y acabas con 60 € de resultado. ¿Qué porcentaje es ese? Depende de cuánto pusiste y de cuándo.</p>
@@ -167,17 +195,10 @@
 <section class="pausa" id="dentro">
   <h2>Aquí abajo funciona todo</h2>
   <p>Son las pantallas de la app, con una cartera inventada. Tócalas, muévelas y cambia lo que quieras.</p>
-  <div class="viaje">
-    <video muted loop playsinline preload="none" poster="video/moneda.jpg" width="1920" height="1080" aria-label="Una moneda cae en la última de siete pilas, rueda por la gráfica de la cartera, hace saltar un aviso y pasa por los colores de los temas.">
-      <source src="video/moneda-movil.mp4" type="video/mp4" media="(max-width: 700px)">
-      <source src="video/moneda.mp4" type="video/mp4">
-    </video>
-    <button type="button" aria-label="Reproducir el vídeo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seguir" d="M8 5.5v13l11-6.5z"/><path class="parar" d="M8 5.5v13M16 5.5v13"/></svg></button>
-  </div>
 </section>
 
 <div class="dentro">
-<section class="bloque avisos" id="avisos">
+<section class="bloque avisos" id="avisos" data-tono="campo">
   <div class="b-texto">
     <h2>Te avisa aunque no estés mirando</h2>
     <p>Eliges qué vigilar y Monera revisa los precios cada cinco minutos, con la app cerrada. De momento los avisos llegan a Android.</p>
@@ -216,7 +237,7 @@
   </div>
 </section>
 
-<section class="bloque cripto" id="cripto">
+<section class="bloque cripto" id="cripto" data-tono="noche">
   <svg class="curva-grande" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"></svg>
   <div class="movil corto" role="group" aria-label="Detalle de una criptomoneda, de ejemplo">
     <div class="pantalla">
@@ -243,7 +264,7 @@
 </section>
 
 <div class="vecinos">
-<section class="bloque resumen" id="resumen">
+<section class="bloque resumen" id="resumen" data-tono="suelo">
   <div class="b-texto">
     <h2>Tu semana, contada</h2>
     <p>Cada lunes empieza un resumen nuevo, con el resultado de cada cripto y las operaciones que hiciste. Lo escribe tu propio móvil.</p>
@@ -272,14 +293,14 @@
   </div>
 </section>
 
-<section class="bloque earn-web" id="earn">
+<section class="bloque earn-web" id="earn" data-tono="firme">
   <h2>El staking también es tuyo</h2>
   <p>Lo que tienes bloqueado suma en tu patrimonio, aunque no esté en la cartera. Con las subnets de Bittensor incluidas.</p>
   <div class="reparto"><div id="en-cartera"><b></b>En la cartera</div><div id="en-earn"><b></b>En Earn</div></div>
 </section>
 </div>
 
-<section class="bloque amigos" id="amigos">
+<section class="bloque amigos" id="amigos" data-tono="campo">
   <div class="movil corto" id="perfil" role="group" aria-label="Así te ve un amigo">
     <div class="pantalla">
       <div class="cab"><h3>Lucía</h3></div>
@@ -337,7 +358,7 @@
   <div id="temas-lista" role="group" aria-label="Temas"></div>
 </section>
 
-<section class="proyecto" id="proyecto">
+<section class="proyecto" id="proyecto" data-tono="noche">
   <div class="ancho">
     <h2>Un solo código para cada pantalla</h2>
     <p class="entrada-texto">Monera nació en Android. Ahora los cálculos y las pantallas viven en un código común, y cada plataforma solo pone el arranque. Un arreglo en los cálculos llega a todas a la vez.</p>
@@ -353,7 +374,7 @@
   </div>
 </section>
 
-<section class="bloque caras" id="caras">
+<section class="bloque caras" id="caras" data-tono="campo">
   <canvas aria-hidden="true"></canvas>
   <div class="b-texto">
     <h2>Dos caras de la misma moneda</h2>
@@ -377,6 +398,7 @@
 <script type="module" src="js/separar.js"></script>
 <script type="module" src="js/caras.js"></script>
 <script type="module" src="js/cabecera.js"></script>
+<script type="module" src="js/ventanas.js"></script>
 <script type="module" src="js/avisos.js"></script>
 <script type="module" src="js/cripto.js"></script>
 <script type="module" src="js/resumen.js"></script>

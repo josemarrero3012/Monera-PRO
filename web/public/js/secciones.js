@@ -54,7 +54,7 @@ const $ = (s) => document.querySelector(s);
 
 /* ── Catálogo ── */
 $("#catalogo").innerHTML = CATALOGO.map((c) =>
-  `<li><img src="img/cripto/${c.logo}.webp" alt="" width="64" height="64" loading="lazy"><span>${c.nombre}</span></li>`).join("");
+  `<li id="cripto-${c.logo}"><img src="img/cripto/${c.logo}.webp" alt="" width="64" height="64" loading="lazy"><span>${c.nombre}</span></li>`).join("");
 
 /* ── Temas: visten toda la página ── */
 {

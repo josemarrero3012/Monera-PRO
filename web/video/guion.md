@@ -1,6 +1,7 @@
 # El viaje de una moneda
 
-Vídeo de 12 segundos, sin sonido y en bucle, para la web de Monera. 1920 × 1080 a 60 imágenes por segundo.
+Vídeo de 12 segundos, sin sonido y en bucle, para la web de Monera. 1920 × 1080 a 60 imágenes por segundo,
+y un montaje vertical de 1080 × 1350 para el móvil.
 
 **Idea.** Una sola moneda, con lo puesto por una cara y lo ganado por la otra, recorre todo lo que hace la app. No hay
 cortes: cada plano se convierte en el siguiente y el último es otra vez el primero.
@@ -26,8 +27,10 @@ cortes: cada plano se convierte en el siguiente y el último es otra vez el prim
 Con Playwright y ffmpeg instalados, desde `web/`:
 
 ```
-node video/rodar.cjs cuadros 0 720   # deja los cuadros en video/cuadros
-node video/rodar.cjs montar          # crea los vídeos y la imagen fija en public/video
+node video/rodar.cjs cuadros 0 720   # deja los cuadros en video/cuadros/horizontal
+node video/rodar.cjs montar          # crea el vídeo y la imagen fija en public/video
 ```
+
+Con `vertical` delante de la orden se hace el montaje del móvil: `node video/rodar.cjs vertical cuadros 0 720`.
 
 `node video/rodar.cjs prueba 1.5 6.2` saca solo esos segundos, para mirar un cambio.

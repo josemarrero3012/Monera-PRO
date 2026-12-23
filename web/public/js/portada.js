@@ -104,6 +104,15 @@ document.addEventListener("monera:tema", colorear);
 $("#aportar").addEventListener("click", (e) => { desdeBoton = e.currentTarget; aportar("bitcoin", 500); desdeBoton = null; });
 $("#reiniciar").addEventListener("click", () => { reiniciar(); $("#aportar").focus({ preventScroll: true }); });
 
+/** Se cumple cuando la portada asoma: arriba del todo está el vídeo, y si cayeran antes no las vería nadie. */
+const alAsomar = () => new Promise((asoma) => {
+  new IntersectionObserver((avisos, observador) => {
+    if (!avisos.at(-1).isIntersecting) return;
+    observador.disconnect();
+    asoma();
+  }, { rootMargin: "0px 0px -45% 0px" }).observe(portada);
+});
+
 // Las monedas entran cuando la gráfica está lista y el texto ya no va a cambiar de sitio. Hasta que se posan, nada
 // más de la página prepara dibujos en 3D
 async function entrar() {
@@ -111,6 +120,7 @@ async function entrar() {
   const [puede] = await Promise.all([pilas?.lista ?? false, letras]);
   portada.classList.toggle("sin-pilas", !puede);
   if (puede) {
+    if (!sinMovimiento.matches) await alAsomar();
     encuadrar();
     lista = true;
     pilas.colocar(contar().alturas, { entrada: true, quieto: sinMovimiento.matches });
