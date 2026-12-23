@@ -80,7 +80,17 @@
   <a class="boton" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código en GitHub</a>
 </dialog>
 
-<div class="viaje" id="inicio" data-suelo="papel">
+<main id="contenido" tabindex="-1">
+<section class="entrada" id="inicio" data-suelo="papel">
+  <h1>Aportar no es ganar</h1>
+  <p>Monera lleva la cuenta de tus criptomonedas en euros y separa lo que has puesto tú de lo que han hecho ellas.</p>
+  <div class="acciones">
+    <a class="boton" href="#prueba">Pruébala aquí</a>
+    <a class="boton suave" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código</a>
+  </div>
+</section>
+
+<div class="viaje">
   <video muted loop playsinline preload="auto" width="1920" height="1080" aria-label="Presentación de Monera en 40 segundos. Una moneda pasa por sus funciones: separar lo puesto de lo ganado, avisos, cartera, apuntar una compra, 43 criptomonedas, amigos y 18 temas.">
     <source src="video/moneda-vertical.mp4" type="video/mp4" media="(max-width: 700px) and (orientation: portrait)">
     <source src="video/moneda.mp4" type="video/mp4">
@@ -88,11 +98,11 @@
   <button type="button" aria-label="Reproducir el vídeo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seguir" d="M8 5.5v13l11-6.5z"/><path class="parar" d="M8 5.5v13M16 5.5v13"/></svg></button>
 </div>
 
-<div class="portada">
-  <main id="contenido" tabindex="-1">
+<section class="portada" id="prueba">
+  <div class="columna">
     <div class="lema">
-      <h1>Aportar no&nbsp;es&nbsp;ganar</h1>
-      <p>Monera lleva la cuenta de tus criptomonedas en euros y separa lo que has puesto tú de lo que han hecho ellas.</p>
+      <h2>Tu año, moneda a&nbsp;moneda</h2>
+      <p>Abajo, el dinero que has puesto. Encima, en naranja, lo que has ganado. Añade una compra y mira dónde cae.</p>
       <div class="acciones">
         <button class="boton" id="aportar" type="button">Aporta 500 € de prueba</button>
         <button class="boton suave" id="reiniciar" type="button" hidden>Empezar de nuevo</button>
@@ -104,7 +114,7 @@
       <div class="r-ganado"><dt>Lo que has ganado</dt><dd id="ganado"></dd></div>
     </dl>
     <p class="lectura" id="lectura" role="status"></p></div>
-  </main>
+  </div>
 
   <canvas class="pilas" aria-hidden="true"></canvas>
   <div class="disco" aria-hidden="true"></div>
@@ -147,7 +157,7 @@
     </div>
       </section>
   <p class="nota-ejemplo">Cartera y precios de ejemplo.</p>
-</div>
+</section>
 
 <section class="separar" id="separar" data-suelo="campo">
   <div class="escenario">
@@ -386,6 +396,8 @@
     <p class="salio" role="status"><span></span><strong></strong></p>
   </div>
 </section>
+
+</main>
 
 <footer>
   <div class="ancho">
