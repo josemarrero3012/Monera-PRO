@@ -6,3 +6,5 @@ import androidx.compose.runtime.Composable
 actual fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Unit) = Unit
 
 internal actual fun vigilarEscriturasPendientes() = Unit
+
+internal actual fun enlacePideRegistro(): Boolean = false

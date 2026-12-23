@@ -372,16 +372,22 @@ private fun PantallaPrincipal(
             amigosIphone.cambiarConfig { it.copy(watchlist = if (c.name in it.watchlist) it.watchlist - c.name else it.watchlist + c.name) }
         } } else null
         val cerrarSesion: () -> Unit = { scope.launch { runCatching { Firebase.auth.signOut() } } }
-        val guardarAvatar: (String, String, String) -> Unit = { dibujo, color, fondo ->
+        fun guardarDelPerfil(fallo: String, accion: suspend () -> Unit) {
             scope.launch {
                 try {
-                    cambiarAvatar(uid, dibujo, color, fondo)
+                    accion()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    mostrarAviso(Aviso("No se ha podido guardar el avatar", "Revisa tu conexión", esError = true))
+                    mostrarAviso(Aviso(fallo, "Revisa tu conexión", esError = true))
                 }
             }
+        }
+        val guardarAvatar: (String, String, String) -> Unit = { dibujo, color, fondo ->
+            guardarDelPerfil("No se ha podido guardar el avatar") { cambiarAvatar(uid, dibujo, color, fondo) }
+        }
+        val guardarFoto: (ByteArray) -> Unit = { jpeg ->
+            guardarDelPerfil("No se ha podido guardar la foto") { cambiarFoto(uid, jpeg) }
         }
         CompositionLocalProvider(LocalRecarga provides datos.recarga) {
             // Lo que se ve en cada sitio de la pila; null es el formulario de quien aún no tiene perfil
@@ -402,18 +408,21 @@ private fun PantallaPrincipal(
                         CrearPerfilScreen(
                             formulario = formulario,
                             onGuardado = { pila = listOf(Pantalla.Cartera, Pantalla.TemaBienvenida) },
-                            onSalir = null
+                            onSalir = null,
+                            fotos = { BotonesFotoApp(formulario::preparandoFoto, formulario::usarFoto) }
                         )
                     }
                     Pantalla.EditarPerfil -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-                        // De momento sin hacer ni elegir fotos en el iPhone; la que ya tengas se puede seguir usando
                         val formulario = remember(uid) {
                             FormularioPerfil(
                                 alcanceFormulario, RepositorioPerfilIphone(uid), perfil?.perfil,
                                 (perfil?.avatar as? Avatar.Foto)?.imagen
                             )
                         }
-                        CrearPerfilScreen(formulario = formulario, onGuardado = volver, onSalir = volver)
+                        CrearPerfilScreen(
+                            formulario = formulario, onGuardado = volver, onSalir = volver,
+                            fotos = { BotonesFotoApp(formulario::preparandoFoto, formulario::usarFoto) }
+                        )
                     }
                     Pantalla.TemaBienvenida -> Box(Modifier.fillMaxSize()) {
                         ElegirTemaScreen(
@@ -728,6 +737,8 @@ private fun PantallaPrincipal(
                         modoOscuro = modoOscuro,
                         onModoOscuro = onModoOscuroChange,
                         onCambiarAvatar = guardarAvatar,
+                        fotos = { preparando, lista -> BotonesFotoApp(preparando, lista) },
+                        onCambiarFoto = guardarFoto,
                         onEditarPerfil = { abrir(Pantalla.EditarPerfil) },
                         onCuenta = { abrir(Pantalla.Cuenta) },
                         correoSinConfirmar = acceso?.verificado == false,
@@ -751,6 +762,8 @@ private fun PantallaPrincipal(
                             onPrivacidadClick = { abrir(Pantalla.Privacidad) },
                             onContactoClick = { abrir(Pantalla.Contacto()) },
                             onCambiarAvatar = guardarAvatar,
+                            fotos = { preparando, lista -> BotonesFotoApp(preparando, lista) },
+                            onCambiarFoto = guardarFoto,
                             stakingsActivos = datos.stakings.count { it.activo },
                             siguiendo = configAmigos.watchlist.size,
                             onEarnClick = { abrir(Pantalla.Earn) },
@@ -996,7 +1009,7 @@ private enum class Entrada { INICIAR_SESION, REGISTRO, RECUPERAR }
 @Composable
 private fun PantallaEntrar() {
     var estado by remember { mutableStateOf(CuentaUiState()) }
-    var entrada by rememberSaveable { mutableStateOf(Entrada.INICIAR_SESION) }
+    var entrada by rememberSaveable { mutableStateOf(if (enlacePideRegistro()) Entrada.REGISTRO else Entrada.INICIAR_SESION) }
     var correoRecuperar by rememberSaveable { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val limpiar: () -> Unit = { if (estado.error != null) estado = estado.copy(error = null) }

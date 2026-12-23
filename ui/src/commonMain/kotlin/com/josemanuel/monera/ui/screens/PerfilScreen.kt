@@ -1,9 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
@@ -106,6 +103,9 @@ fun PerfilScreen(
     onVolver: (() -> Unit)? = null,
     /** Guarda el dibujo del avatar y sus colores (ids de DibujoAvatar, ColorAvatar y FondoAvatar). */
     onCambiarAvatar: ((dibujo: String, color: String, fondo: String) -> Unit)? = null,
+    /** Los botones para poner una foto (cada app los suyos) y qué hacer con el JPEG elegido. */
+    fotos: BotonesFoto? = null,
+    onCambiarFoto: (ByteArray) -> Unit = {},
     stakingsActivos: Int = 0,
     siguiendo: Int = 0,
     numeroAmigos: Int = 0,
@@ -146,6 +146,7 @@ fun PerfilScreen(
                         avatar = avatar,
                         iniciales = iniciales,
                         tamano = 84.dp,
+                        animado = true,
                         modifier = Modifier
                             .hundir(toque, 0.92f)
                             .clip(CircleShape)
@@ -212,98 +213,81 @@ fun PerfilScreen(
                 onCambiarAvatar(d.id, c.id, f.id)
                 editandoAvatar = false
             },
-            onCerrar = { editandoAvatar = false }
+            onCerrar = { editandoAvatar = false },
+            fotos = fotos,
+            onGuardarFoto = { onCambiarFoto(it); editandoAvatar = false }
         )
     }
 }
 
-/** Personalización rápida del avatar: dibujo, color y fondo, con la vista previa en vivo. */
+/** Cambiar el avatar sin pasar por todo el formulario: un personaje con sus colores o, si [fotos] no es null, una foto. */
 @Composable
 internal fun HojaAvatar(
     actual: Avatar,
     iniciales: String,
     onGuardar: (DibujoAvatar, ColorAvatar, FondoAvatar) -> Unit,
-    onCerrar: () -> Unit
+    onCerrar: () -> Unit,
+    fotos: BotonesFoto? = null,
+    onGuardarFoto: (ByteArray) -> Unit = {}
 ) {
     val inicial = actual as? Avatar.Dibujo
     var dibujo by rememberSaveable { mutableStateOf(inicial?.dibujo ?: DibujoAvatar.entries.first()) }
     var color by rememberSaveable { mutableStateOf(inicial?.color ?: ColorAvatar.PREDETERMINADO) }
     var fondo by rememberSaveable { mutableStateOf(inicial?.fondo ?: FondoAvatar.PREDETERMINADO) }
+    // Lo que se ve en grande; hasta tocar algo, el avatar que ya hay
+    var elegido by remember { mutableStateOf(actual) }
+    var jpeg by remember { mutableStateOf<ByteArray?>(null) }
+    var preparando by remember { mutableStateOf(false) }
+    var fallo by remember { mutableStateOf(false) }
+    fun usarDibujo() {
+        jpeg = null
+        fallo = false
+        elegido = Avatar.Dibujo(dibujo, color, fondo)
+    }
 
-    HojaInferior(titulo = "Tu avatar", onCerrar = onCerrar) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
-            CirculoAvatar(avatar = Avatar.Dibujo(dibujo, color, fondo), iniciales = iniciales, tamano = 96.dp)
-        }
-        if (actual is Avatar.Foto) {
-            Text(
-                "Ahora usas una foto. Si guardas un dibujo, la foto se queda guardada y puedes volver a ella en Editar perfil.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 10.dp)
-            )
-        }
-        Text("Dibujo", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier
-                .horizontalScroll(rememberScrollState())
-                .padding(vertical = 10.dp)
-        ) {
-            DibujoAvatar.entries.forEach { d ->
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .border(if (d == dibujo) 3.dp else 0.dp, if (d == dibujo) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
-                        .clickable(onClickLabel = d.etiqueta) { dibujo = d }
-                        .padding(3.dp)
-                ) {
-                    CirculoAvatar(avatar = Avatar.Dibujo(d, color, fondo), iniciales = iniciales, tamano = 52.dp)
+    HojaInferior(titulo = "¿Cómo te ven?", onCerrar = onCerrar) {
+        EditorAvatar(
+            avatar = elegido, iniciales = iniciales, dibujo = dibujo, color = color, fondo = fondo,
+            onDibujo = { dibujo = it; usarDibujo() },
+            onColor = { color = it; usarDibujo() },
+            onFondo = { fondo = it; usarDibujo() },
+            preparandoFoto = preparando,
+            fotos = fotos?.let { botones ->
+                {
+                    botones({ preparando = true; fallo = false }) { bytes, imagen ->
+                        preparando = false
+                        fallo = bytes == null || imagen == null
+                        if (bytes != null && imagen != null) {
+                            jpeg = bytes
+                            elegido = Avatar.Foto(imagen)
+                        }
+                    }
                 }
             }
-        }
-        Text("Color", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FilaMuestras(ColorAvatar.entries, color, { it.color }, { it.etiqueta }) { color = it }
-        Text("Fondo", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FilaMuestras(FondoAvatar.entries, fondo, { it.color }, { it.etiqueta }) { fondo = it }
-        Spacer(modifier = Modifier.height(8.dp))
+        )
+        if (fallo) Text(
+            "No se ha podido leer la foto",
+            style = EstilosMonera.sub,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 10.dp)
+        )
+        Spacer(modifier = Modifier.height(18.dp))
         BotonPrincipal(
-            texto = "Guardar avatar",
-            onClick = { onGuardar(dibujo, color, fondo) },
+            texto = "Guardar",
+            onClick = {
+                val foto = jpeg
+                when {
+                    foto != null -> onGuardarFoto(foto)
+                    elegido is Avatar.Dibujo && elegido != actual -> onGuardar(dibujo, color, fondo)
+                    else -> onCerrar()
+                }
+            },
             icono = Icons.Default.Check,
+            activo = !preparando,
             modifier = Modifier.fillMaxWidth()
         )
     }
 }
-
-/** Fila de círculos de color para elegir uno; el elegido lleva un anillo y una marca. */
-@Composable
-private fun <T> FilaMuestras(opciones: List<T>, elegida: T, color: (T) -> Color, etiqueta: (T) -> String, onElegir: (T) -> Unit) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier
-            .horizontalScroll(rememberScrollState())
-            .padding(vertical = 10.dp)
-    ) {
-        opciones.forEach { o ->
-            val sel = o == elegida
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .border(if (sel) 3.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                    .padding(4.dp)
-                    .clip(CircleShape)
-                    .background(color(o))
-                    .clickable(onClickLabel = etiqueta(o)) { onElegir(o) }
-            ) {
-                if (sel) Icon(Icons.Default.Check, contentDescription = etiqueta(o), tint = if (color(o).luminanceClara()) Color(0xFF111418) else Color.White, modifier = Modifier.size(16.dp))
-            }
-        }
-    }
-}
-
-private fun Color.luminanceClara(): Boolean = (0.299 * red + 0.587 * green + 0.114 * blue) > 0.6
 
 @Composable
 fun OpcionPerfil(

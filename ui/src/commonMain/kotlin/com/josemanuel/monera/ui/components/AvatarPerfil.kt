@@ -16,7 +16,7 @@ fun Perfil.aAvatar(foto: ImageBitmap?): Avatar = when {
 
 /** Avatar de otra persona a partir de su perfil público. */
 @Composable
-fun AvatarDe(perfil: Perfil?, foto: ImageBitmap?, tamano: Dp, modifier: Modifier = Modifier) {
+fun AvatarDe(perfil: Perfil?, foto: ImageBitmap?, tamano: Dp, modifier: Modifier = Modifier, animado: Boolean = false) {
     val avatar = perfil?.aAvatar(foto) ?: Avatar.Iniciales
-    CirculoAvatar(avatar = avatar, iniciales = perfil?.iniciales.orEmpty(), tamano = tamano, modifier = modifier)
+    CirculoAvatar(avatar = avatar, iniciales = perfil?.iniciales.orEmpty(), tamano = tamano, modifier = modifier, animado = animado)
 }

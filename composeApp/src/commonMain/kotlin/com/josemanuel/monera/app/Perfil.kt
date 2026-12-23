@@ -83,6 +83,19 @@ suspend fun cambiarAvatar(uid: String, dibujo: String, color: String, fondo: Str
     )
 }
 
+/** Pone una foto de perfil: primero se sube y después la ficha pasa a usarla. Los colores del personaje se conservan. */
+suspend fun cambiarFoto(uid: String, jpeg: ByteArray) {
+    Firebase.firestore.compat.collection("fotosPerfil").document(uid).setData(
+        mapOf<String, Any>(
+            "jpeg" to Blob.fromBytes(jpeg),
+            "actualizado" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+        )
+    ).await()
+    usuario(uid).update(
+        *arrayOf<Pair<String, Any?>>("avatar" to Perfil.AVATAR_FOTO, "actualizado" to FieldValue.serverTimestamp)
+    )
+}
+
 /**
  * Guardar el perfil desde el iPhone, igual que PerfilRepository de Android: la foto en fotosPerfil/{uid} y, en una
  * transacción, el nombre de usuario reservado en nombresUsuario (liberando el anterior), la ficha pública y los

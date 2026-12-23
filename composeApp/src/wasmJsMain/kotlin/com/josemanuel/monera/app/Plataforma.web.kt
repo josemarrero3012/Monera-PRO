@@ -58,3 +58,9 @@ internal actual fun vigilarEscriturasPendientes() {
         avisarAlCerrar(false)
     }
 }
+
+/** Lee lo que va tras la almohadilla y lo quita de la dirección, sin añadir nada al historial. */
+private fun consumirAncla(): String =
+    js("{ const a = location.hash; if (a) history.replaceState(history.state, '', location.pathname + location.search); return a; }")
+
+internal actual fun enlacePideRegistro(): Boolean = consumirAncla() == "#registro"

@@ -88,7 +88,7 @@ fun AmigoPerfilScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AvatarDe(amigo.perfil, amigo.foto, 64.dp)
+                AvatarDe(amigo.perfil, amigo.foto, 64.dp, animado = true)
                 Column(modifier = Modifier.padding(start = 14.dp)) {
                     Text(amigo.nombre, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(

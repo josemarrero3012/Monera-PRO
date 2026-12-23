@@ -10,6 +10,12 @@ import com.josemanuel.monera.viewmodel.ResultadoGuardado
 @Composable
 expect fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Unit)
 
+/**
+ * Si se ha llegado desde un enlace que pide crear cuenta (`#registro` en la web). Solo cuenta la primera vez: al cerrar
+ * sesión después se vuelve a «Iniciar sesión». Con `#entrar`, o sin nada, se empieza por iniciar sesión.
+ */
+internal expect fun enlacePideRegistro(): Boolean
+
 /** El servidor no ha contestado: la escritura queda pendiente de subir (en la web, mientras no se cierre la pestaña). */
 internal fun guardadoSinRed(): ResultadoGuardado {
     vigilarEscriturasPendientes()
