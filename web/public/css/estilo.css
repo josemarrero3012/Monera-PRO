@@ -140,9 +140,17 @@ h2 { font: 800 clamp(2.75rem, calc(5.6vw * var(--escala)), 5.5rem)/.92 var(--car
 .entrada h1 { font-size: clamp(3.75rem, calc(7.7vw * var(--escala)), 8.25rem); text-wrap: balance; }
 .entrada p { max-width: 27em; margin-top: 1.375rem; text-wrap: balance; }
 .entrada .acciones { justify-content: center; margin-top: 1.5rem; }
+/* En ordenador, el alto manda: en un portátil, con las barras del navegador, tiene que verse casi todo el vídeo */
+@media (min-width: 941px) {
+  .entrada { padding-block: calc(var(--cabecera) + clamp(.75rem, 6vh - 1.75rem, 3.75rem)) clamp(1.5rem, 4vh, 3.25rem); }
+  .entrada h1 { font-size: clamp(3.75rem, min(calc(7.7vw * var(--escala)), 11.5vh), 8.25rem); }
+  .entrada p { max-width: none; margin-top: clamp(.75rem, 2vh, 1.375rem); }
+  .entrada .acciones { margin-top: clamp(1rem, 2.4vh, 1.5rem); }
+  .viaje.viaje { width: max(40rem, min(var(--bloque), (100svh - var(--cabecera) - 1rem) * 16 / 9)); } /* ya crecido, cabe entero debajo de la cabecera */
+}
 
 /*
- * ── El vídeo ── Se ve entero: lleva titulares y recortarlo los partiría. En ordenador empieza a siete décimas de su tamaño
+ * ── El vídeo ── Se ve entero: lleva titulares y recortarlo los partiría. En ordenador empieza más pequeño, según el alto de la pantalla,
  * y js/video.js lo hace crecer (--crece) hasta llegar a la cabecera. Ocupa siempre el mismo sitio, así que nada se mueve con él.
  */
 .viaje { position: relative; width: var(--bloque); aspect-ratio: 16 / 9; margin-inline: auto; transform: scale(var(--crece, 1)); transform-origin: 50% 0; border-radius: var(--redondo); overflow: clip; background: #ffdc6e url(../video/moneda.jpg) center / cover; }

@@ -16,15 +16,18 @@ const mostrar = () => {
   boton.setAttribute("aria-label", video.paused ? "Reproducir el vídeo" : "Parar el vídeo");
 };
 
-// En ordenador empieza más pequeño, debajo del titular, y crece con el desplazamiento hasta que su borde llega a la cabecera
+// En ordenador empieza más pequeño, para que quepa debajo del titular, y crece con el desplazamiento hasta que su borde llega a la cabecera
 const grande = matchMedia("(min-width: 941px)");
-const DE_ENTRADA = 0.7;
+const DE_ENTRADA = [0.55, 0.75];
+const A_LA_VISTA = 0.92; // cuánto del vídeo se ve nada más entrar, si con esos tamaños se puede
 let pedido = 0;
 function crecer() {
   pedido = 0;
   const cabecera = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
   const avance = Math.min(1, Math.max(0, scrollY / Math.max(1, caja.offsetTop - cabecera)));
-  const cuanto = grande.matches && !quieto.matches ? DE_ENTRADA + (1 - DE_ENTRADA) * avance : 1;
+  const cabe = (innerHeight - caja.offsetTop) / caja.offsetHeight / A_LA_VISTA;
+  const entrada = Math.min(DE_ENTRADA[1], Math.max(DE_ENTRADA[0], cabe));
+  const cuanto = grande.matches && !quieto.matches ? entrada + (1 - entrada) * avance : 1;
   caja.style.setProperty("--crece", cuanto.toFixed(4));
 }
 const medir = () => { pedido ||= requestAnimationFrame(crecer); };
