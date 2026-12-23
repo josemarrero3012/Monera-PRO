@@ -2,7 +2,7 @@
  * Las monedas en 3D de la web, con WebGL2 y sin librerías. Cada moneda es una copia de la misma malla. Cómo se ven
  * está en materiales.js y cómo se mueven, en fisica.js; aquí se decide cuándo y dónde. Solo dibuja mientras algo se mueve.
  */
-import { GROSOR, arco, caida, hundimiento, lanzamiento, salida, suave } from "./fisica.js";
+import { GROSOR, alturaDe, arco, caida, lanzamiento, separar, suave } from "./fisica.js";
 import { DATOS_POR_MONEDA, FRAGMENTO, FRAGMENTO_SUELO, MAX_PILAS, VERTICE, VERTICE_SUELO, malla } from "./materiales.js";
 
 export { GROSOR };
@@ -15,7 +15,6 @@ const PASO_MAXIMO = 1 / 30; // si el navegador se atasca, la animación sigue do
 const lineal = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 const mezcla = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const azar = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const alturaDe = (indice) => GROSOR / 2 + indice * GROSOR;
 
 function programa(gl, vertice, fragmento) {
   const p = gl.createProgram();
@@ -356,33 +355,10 @@ export function crearPilas(lienzo) {
       siguiendo = enMarcha;
       if (monedas.length !== puesto + ganado || monedas.filter((k) => k.tipo).length !== ganado) {
         monedas = Array.from({ length: puesto + ganado }, (_, i) => nueva(0, i < ganado ? 1 : 0, i));
-        monedas.forEach((k) => { k.torcida = k.x; });
+        monedas.forEach((k, i) => { k.torcida = k.x; k.orden = i; });
       }
-      const total = puesto + ganado;
-      const distancia = sitios[1][0] - sitios[0][0];
-      // Sale primero la de más arriba; las demás la siguen sin esperar a que llegue
-      const viajes = monedas.filter((k) => k.tipo).map((k, i) => {
-        const inicio = 0.12 + (0.38 * i) / Math.max(1, ganado);
-        const sitio = total - 1 - Math.floor(((i + 0.6) * total) / ganado);
-        return { k, i, sitio, v: Math.min(1, Math.max(0, (avance - inicio) / 0.46)) };
-      });
-      // Primero cuánto se ha apartado cada una y luego las alturas, porque las de encima bajan cuando dejan hueco
-      viajes.forEach((w) => { w.x = salida(w.v, distancia, 0, 0).x; });
-      const bajada = (sitio) => viajes.reduce((s, w) => s + (w.sitio < sitio ? hundimiento(w.x) : 0), 0);
-      const huecos = new Set(viajes.map((w) => w.sitio));
-      let sitio = 0;
-      monedas.filter((k) => !k.tipo).forEach((k) => {
-        while (huecos.has(sitio)) sitio++;
-        k.y = alturaDe(sitio) - bajada(sitio);
-        sitio++;
-      });
-      viajes.forEach(({ k, i, sitio: suyo, v }) => {
-        const p = salida(v, distancia, alturaDe(suyo) - bajada(suyo), alturaDe(i));
-        k.pila = p.x > distancia / 2 ? 1 : 0;
-        k.x = k.torcida + p.x - k.pila * distancia;
-        k.y = p.y;
-        k.libre = v > 0 && v < 1 ? { rumbo: Math.PI / 2, angulo: p.angulo } : null;
-      });
+      separar(monedas, avance, sitios[1][0] - sitios[0][0]);
+      // Se dibujan de abajo arriba. Ese orden cambia por el camino, así que nunca sirve para saber cuál es cuál
       monedas.sort((a, b) => a.pila - b.pila || a.y - b.y);
       if (!preparada || !visible) return;
       cancelAnimationFrame(pedido);

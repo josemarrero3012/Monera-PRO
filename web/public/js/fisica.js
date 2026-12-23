@@ -11,6 +11,9 @@ const VUELCO = 0.8 * GRAVEDAD;
 const limitar = (x) => Math.min(1, Math.max(0, x));
 export const suave = (t) => t * t * (3 - 2 * t);
 
+/** Altura del centro de la moneda que ocupa ese puesto en una pila. */
+export const alturaDe = (indice) => GROSOR / 2 + indice * GROSOR;
+
 /** Segundos que tarda en caer `alto` si ya baja a `velocidad`. */
 export const tiempoDeCaida = (alto, velocidad = 0) => (Math.sqrt(velocidad ** 2 + 2 * GRAVEDAD * alto) - velocidad) / GRAVEDAD;
 
@@ -97,3 +100,36 @@ export function salida(avance, distancia, desde, hasta) {
 
 /** Lo que han bajado las de encima cuando la que sale ha dejado libre su hueco. */
 export const hundimiento = (x) => GROSOR * limitar((x - 1.4) / 0.55) ** 2;
+
+/**
+ * Coloca las monedas de una pila mezclada según cuánto se ha avanzado, de 0 a 1: las ganadas (`tipo` 1) salen y forman
+ * la suya a `distancia`. Cada moneda se reconoce por su `orden`, no por su puesto en la lista, que cambia al dibujar.
+ */
+export function separar(monedas, avance, distancia) {
+  const enOrden = [...monedas].sort((a, b) => a.orden - b.orden);
+  const ganadas = enOrden.filter((k) => k.tipo);
+  const total = monedas.length;
+  // Sale primero la de más arriba; las demás la siguen sin esperar a que llegue
+  const viajes = ganadas.map((k, i) => {
+    const inicio = 0.12 + (0.38 * i) / Math.max(1, ganadas.length);
+    const sitio = total - 1 - Math.floor(((i + 0.6) * total) / ganadas.length);
+    return { k, i, sitio, v: limitar((avance - inicio) / 0.46) };
+  });
+  // Primero cuánto se ha apartado cada una y luego las alturas, porque las de encima bajan cuando dejan hueco
+  viajes.forEach((w) => { w.x = salida(w.v, distancia, 0, 0).x; });
+  const bajada = (sitio) => viajes.reduce((s, w) => s + (w.sitio < sitio ? hundimiento(w.x) : 0), 0);
+  const huecos = new Set(viajes.map((w) => w.sitio));
+  let sitio = 0;
+  enOrden.filter((k) => !k.tipo).forEach((k) => {
+    while (huecos.has(sitio)) sitio++;
+    k.y = alturaDe(sitio) - bajada(sitio);
+    sitio++;
+  });
+  viajes.forEach(({ k, i, sitio: suyo, v }) => {
+    const p = salida(v, distancia, alturaDe(suyo) - bajada(suyo), alturaDe(i));
+    k.pila = p.x > distancia / 2 ? 1 : 0;
+    k.x = k.torcida + p.x - k.pila * distancia;
+    k.y = p.y;
+    k.libre = v > 0 && v < 1 ? { rumbo: Math.PI / 2, angulo: p.angulo } : null;
+  });
+}

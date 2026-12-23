@@ -1,7 +1,7 @@
 // Las monedas se mueven con fórmulas: estas pruebas aseguran que no hay saltos, temblores ni monedas a medio caer.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GRAVEDAD, GROSOR, arco, caida, hundimiento, lanzamiento, salida } from "../public/js/fisica.js";
+import { GRAVEDAD, GROSOR, arco, caida, hundimiento, lanzamiento, salida, separar } from "../public/js/fisica.js";
 import { malla } from "../public/js/materiales.js";
 
 const PASO = 1 / 240;
@@ -77,4 +77,20 @@ test("la malla cabe en índices de 16 bits y mide lo que dice", () => {
   assert.ok(vertices.length / 6 < 65_536);
   const alturas = vertices.filter((_, i) => i % 6 === 1);
   assert.ok(Math.abs(Math.max(...alturas) - GROSOR / 2) < 1e-6);
+});
+
+test("al separarlas, cada moneda ganada sigue siendo la misma aunque la lista se reordene para dibujar", () => {
+  const monedas = Array.from({ length: 15 }, (_, i) => ({ orden: i, tipo: i < 2 ? 1 : 0, pila: 0, x: 0, y: 0, torcida: i / 100 }));
+  const [una, otra] = monedas;
+  const distancia = 2.4;
+  const recorrido = [];
+  for (let i = 0; i <= 2000; i++) {
+    separar(monedas, i / 2000, distancia);
+    recorrido.push([una, otra].map((k) => ({ x: k.x + k.pila * distancia, y: k.y })));
+    monedas.sort((a, b) => a.pila - b.pila || a.y - b.y);
+  }
+  for (const i of [0, 1]) {
+    assert.ok(saltoMayor(recorrido.map((r) => r[i].x)) < 0.02);
+    assert.ok(saltoMayor(recorrido.map((r) => r[i].y)) < 0.05);
+  }
 });
