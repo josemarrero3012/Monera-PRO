@@ -1,22 +1,19 @@
 package com.josemanuel.monera.ui.screens
 
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -24,38 +21,42 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.josemanuel.monera.ui.components.BarraSuperior
+import com.josemanuel.monera.data.Criptomoneda
+import com.josemanuel.monera.ui.components.BotonPrincipal
+import com.josemanuel.monera.ui.components.CabeceraPantalla
 import com.josemanuel.monera.ui.components.GraficaLinea
-import com.josemanuel.monera.ui.theme.Outfit
+import com.josemanuel.monera.ui.components.PilaMonedas
+import com.josemanuel.monera.ui.components.colorPanel
+import com.josemanuel.monera.ui.theme.EstilosMonera
+import com.josemanuel.monera.ui.theme.MoneraTheme
 import com.josemanuel.monera.ui.theme.TemaMonera
-import com.josemanuel.monera.ui.theme.fondoAurora
+import com.josemanuel.monera.ui.theme.paleta
 import kotlinx.coroutines.launch
 
-private val TextoTema = Color(0xFF16161A)
-private val TextoSuave = Color(0xFF5A5A62)
-private val Marco = Color(0xFF1C1C20)
+private const val PROPORCION_MOVIL = 0.55f
 
 /**
- * Personalización: los temas se ven de uno en uno. Arriba, la tarjeta del tema con flechas a los lados
- * (también se puede deslizar); debajo, un móvil que simula la cartera con datos de ejemplo en ese tema.
+ * Personalización: los temas se ven de uno en uno en un móvil con la cartera de ejemplo, que se desliza o se cambia
+ * con las flechas. Toda la pantalla se viste con el tema que se está mirando, en claro o en oscuro según la app.
  */
 @Composable
 fun ElegirTemaScreen(
@@ -68,205 +69,122 @@ fun ElegirTemaScreen(
     val pager = rememberPagerState(initialPage = temas.indexOf(temaActual)) { temas.size }
     val scope = rememberCoroutineScope()
     val tema = temas[pager.currentPage]
+    val oscura = paleta.oscura
     val irA: (Int) -> Unit = { destino -> scope.launch { pager.animateScrollToPage((destino + temas.size) % temas.size) } }
 
-    Column(modifier = Modifier.fillMaxSize().background(tema.fondo).safeDrawingPadding()) {
-        if (bienvenida) {
-            Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Elige tu tema", style = MaterialTheme.typography.headlineMedium, color = TextoTema)
-                Text(
-                    "Desliza para verlos todos. Puedes cambiarlo cuando quieras en Ajustes.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextoSuave
-                )
-            }
-        } else {
-            BarraSuperior(titulo = "Tema", onVolver = onVolver)
-        }
+    MoneraTheme(darkTheme = oscura, tema = tema) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+            Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
+                CabeceraPantalla(titulo = if (bienvenida) "Elige tu color" else "Tema", onVolver = if (bienvenida) null else onVolver, grande = bienvenida)
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Flecha(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Tema anterior") { irA(pager.currentPage - 1) }
-            HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { pagina ->
-                val t = temas[pagina]
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    TarjetaTema(t)
-                    Spacer(Modifier.height(8.dp))
-                    Text(t.nombre, style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp), color = TextoTema)
-                    Text(
-                        "${t.descripcion.replaceFirstChar { it.uppercase() }} · ${pagina + 1} de ${temas.size}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextoSuave
-                    )
+                BoxWithConstraints(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 4.dp)) {
+                    // El móvil ocupa el alto disponible, sin pasar de 3/4 del ancho ni de un tamaño razonable
+                    val alto = minOf(maxHeight, maxWidth * 0.8f / PROPORCION_MOVIL, 620.dp)
+                    HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { pagina ->
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            MoneraTheme(darkTheme = oscura, tema = temas[pagina]) {
+                                MovilDeMuestra(temas[pagina], Modifier.size(width = alto * PROPORCION_MOVIL, height = alto))
+                            }
+                        }
+                    }
                 }
-            }
-            Flecha(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Tema siguiente") { irA(pager.currentPage + 1) }
-        }
 
-        BoxWithConstraints(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 4.dp)) {
-            // El móvil ocupa el alto disponible, sin pasar de 2/3 del ancho ni de un tamaño razonable
-            val alto = minOf(maxHeight, maxWidth * 0.68f / PROPORCION_MOVIL, 540.dp)
-            MovilDeMuestra(tema, Modifier.size(width = alto * PROPORCION_MOVIL, height = alto))
-        }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp)
+                ) {
+                    Flecha(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Tema anterior") { irA(pager.currentPage - 1) }
+                    Text(tema.nombre, style = EstilosMonera.tituloGrande.copy(fontSize = 30.sp), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f))
+                    Flecha(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Tema siguiente") { irA(pager.currentPage + 1) }
+                }
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-            modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-        ) {
-            temas.forEachIndexed { i, _ ->
-                Box(
-                    Modifier.size(6.dp).clip(CircleShape)
-                        .background(if (i == pager.currentPage) tema.principal.profundo else Color(0xFFDAD6D0))
+                BotonPrincipal(
+                    texto = if (tema == temaActual && !bienvenida) "Es tu tema" else "Usar ${tema.nombre}",
+                    onClick = { onElegir(tema) },
+                    icono = Icons.Default.Check,
+                    modifier = Modifier.fillMaxWidth().padding(20.dp)
                 )
             }
         }
-
-        Button(
-            onClick = { onElegir(tema) },
-            colors = ButtonDefaults.buttonColors(containerColor = tema.principal.profundo, contentColor = Color.White),
-            modifier = Modifier.fillMaxWidth().padding(20.dp).height(54.dp)
-        ) {
-            Text(
-                text = if (tema == temaActual && !bienvenida) "Tema actual: «${tema.nombre}»" else "Usar «${tema.nombre}»",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
     }
 }
 
 @Composable
-private fun Flecha(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, onClick: () -> Unit) {
-    OutlinedIconButton(
-        onClick = onClick,
-        border = BorderStroke(1.dp, Color(0xFFE4E1DC)),
-        modifier = Modifier.size(44.dp)
-    ) {
-        Icon(icono, contentDescription = descripcion, tint = TextoTema)
-    }
-}
-
-/** La tarjeta pequeña del tema: su degradado, una cifra y los colores del botón y de Earn. */
-@Composable
-private fun TarjetaTema(tema: TemaMonera) {
-    Column(
-        verticalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .size(width = 170.dp, height = 84.dp)
-            .fondoAurora(tema, RoundedCornerShape(16.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-            .semantics { contentDescription = "Vista previa del tema ${tema.nombre}" }
-    ) {
-        Text("2.639 €", style = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.ExtraLight, fontSize = 22.sp), color = TextoTema)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.size(width = 44.dp, height = 14.dp).clip(CircleShape).background(tema.principal.profundo))
-            Box(Modifier.size(14.dp).clip(RoundedCornerShape(5.dp)).background(tema.secundario.tinte))
-        }
+private fun Flecha(icono: ImageVector, descripcion: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).clip(CircleShape).background(colorPanel())) {
+        Icon(icono, contentDescription = descripcion)
     }
 }
 
 private val DatosMuestra = listOf(2410.0, 2455.0, 2398.0, 2480.0, 2460.0, 2510.0, 2488.0, 2560.0, 2540.0, 2600.0, 2585.0, 2639.91)
 
-private const val PROPORCION_MOVIL = 0.52f
-
-/** Un móvil con la cartera de ejemplo pintada en el tema, para ver cómo quedaría la app. */
+/** Un móvil con la cartera de ejemplo pintada en el tema: los mismos bloques, monedas y barra que la app. */
 @Composable
 private fun MovilDeMuestra(tema: TemaMonera, modifier: Modifier) {
+    val p = paleta
+    val suave = p.tinta.copy(alpha = 0.7f)
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(32.dp))
-            .border(6.dp, Marco, RoundedCornerShape(32.dp))
-            .background(tema.fondo)
+            .clip(RoundedCornerShape(34.dp))
+            .background(MaterialTheme.colorScheme.background)
+            .border(6.dp, if (p.oscura) Color(0xFF3A332D) else Color(0xFF17130E), RoundedCornerShape(34.dp))
             .padding(6.dp)
-            .semantics { contentDescription = "Así se vería tu cartera con el tema ${tema.nombre}" }
+            .clearAndSetSemantics { contentDescription = "Así se vería tu cartera con el tema ${tema.nombre}" }
     ) {
-        Column(modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Cartera", style = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Medium, fontSize = 15.sp), color = TextoTema, modifier = Modifier.weight(1f))
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(22.dp).clip(CircleShape).background(tema.principal.tinte2)) {
-                    Text("J", fontSize = 10.sp, color = tema.principal.profundo)
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Cartera", style = EstilosMonera.titulo.copy(fontSize = 21.sp, lineHeight = 24.sp), modifier = Modifier.padding(start = 3.dp))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.campo).padding(top = 11.dp)) {
+                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Patrimonio total", fontSize = 9.sp, lineHeight = 12.sp, color = suave)
+                        Text("2.639 €", style = EstilosMonera.cifra.copy(fontSize = 29.sp, lineHeight = 33.sp), color = p.tinta)
+                        MiniOrigen("Pusiste", "2.110 €", p.puesto)
+                        MiniOrigen("Ganaste", "529 €", p.ganado)
+                    }
+                    PilaMonedas(2110.0, 529.0, ancho = 56.dp, monedas = 5)
                 }
+                GraficaLinea(DatosMuestra, p.tinta, Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp).height(38.dp), grosorLinea = 2.dp)
             }
-            Column(
-                modifier = Modifier.fillMaxWidth().fondoAurora(tema, RoundedCornerShape(14.dp)).padding(9.dp),
-                verticalArrangement = Arrangement.spacedBy(1.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.suelo).padding(horizontal = 12.dp, vertical = 9.dp)
             ) {
-                Text("Patrimonio total", fontSize = 8.sp, fontWeight = FontWeight.Medium, color = tema.principal.profundo)
-                Text("2.639,91 €", style = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.ExtraLight, fontSize = 22.sp), color = TextoTema)
-                Text("+48,20 € hoy", fontSize = 7.sp, fontWeight = FontWeight.SemiBold, color = tema.principal.profundo)
-                GraficaLinea(
-                    valores = DatosMuestra,
-                    color = tema.principal.acento,
-                    relleno = false,
-                    grosorLinea = 1.5.dp,
-                    modifier = Modifier.fillMaxWidth().height(30.dp)
-                )
+                Text("Earn", style = EstilosMonera.tituloBloque.copy(fontSize = 14.sp, lineHeight = 17.sp), color = p.tinta, modifier = Modifier.weight(1f))
+                Text("973 €", style = EstilosMonera.tituloBloque.copy(fontSize = 14.sp, lineHeight = 17.sp), color = p.tinta)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                MiniTarjeta("Earn", "973,25 €", tema, Modifier.weight(1f))
-                MiniTarjeta("Amigos", "4 activos", tema, Modifier.weight(1f))
-            }
-            Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(Color.White)
-                    .border(1.dp, tema.linea, RoundedCornerShape(11.dp)).padding(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                MiniFila("X", "XRP", "727,29 €", tema)
-                MiniFila("Ξ", "Ethereum", "713,27 €", tema)
-                MiniFila("τ", "Bittensor", "117,90 €", tema)
-            }
+            MiniFila(Criptomoneda.BITCOIN, "1.208 €")
+            MiniFila(Criptomoneda.ETHEREUM, "713 €")
+            MiniFila(Criptomoneda.SOLANA, "718 €")
         }
+        // La barra inferior, en pequeño
         Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp).fillMaxWidth().clip(CircleShape).background(colorPanel()).padding(4.dp)
         ) {
-            MiniBoton("Buscar", fondo = Color.White, colorTexto = tema.principal.profundo, borde = tema.principal.tinte2, modifier = Modifier.weight(1f))
-            MiniBoton("Nueva operación +", fondo = tema.principal.profundo, colorTexto = Color.White, borde = null, modifier = Modifier.weight(1.8f))
+            Box(Modifier.size(width = 38.dp, height = 26.dp).clip(CircleShape).background(p.campo))
+            Box(Modifier.size(7.dp).clip(CircleShape).background(suave))
+            Box(Modifier.size(28.dp).clip(CircleShape).background(p.boton))
+            Box(Modifier.size(7.dp).clip(CircleShape).background(suave))
+            Box(Modifier.padding(end = 12.dp).size(7.dp).clip(CircleShape).background(suave))
         }
     }
 }
 
 @Composable
-private fun MiniTarjeta(titulo: String, valor: String, tema: TemaMonera, modifier: Modifier) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = modifier.clip(RoundedCornerShape(11.dp)).background(Color.White)
-            .border(1.dp, tema.linea, RoundedCornerShape(11.dp)).padding(7.dp)
-    ) {
-        Box(Modifier.size(16.dp).clip(RoundedCornerShape(5.dp)).background(tema.secundario.tinte))
-        Column {
-            Text(titulo, fontSize = 7.sp, color = TextoSuave)
-            Text(valor, style = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Light, fontSize = 11.sp), color = TextoTema)
-        }
+private fun MiniOrigen(verbo: String, importe: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(color))
+        Text(verbo, fontSize = 8.5.sp, lineHeight = 11.sp, color = paleta.tinta.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp).width(38.dp))
+        Text(importe, style = EstilosMonera.valorPar.copy(fontSize = 9.5.sp, lineHeight = 11.sp), color = paleta.tinta)
     }
 }
 
 @Composable
-private fun MiniFila(simbolo: String, nombre: String, valor: String, tema: TemaMonera) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(tema.principal.tinte)) {
-            Text(simbolo, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = tema.principal.profundo)
-        }
-        Text(nombre, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = TextoTema, modifier = Modifier.weight(1f).padding(start = 7.dp))
-        Text(valor, style = TextStyle(fontFamily = Outfit, fontSize = 10.sp), color = TextoTema)
-    }
-}
-
-@Composable
-private fun MiniBoton(etiqueta: String, fondo: Color, colorTexto: Color, borde: Color?, modifier: Modifier) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier.height(26.dp).clip(CircleShape).background(fondo)
-            .then(if (borde != null) Modifier.border(1.dp, borde, CircleShape) else Modifier)
-    ) {
-        BasicText(
-            etiqueta,
-            style = TextStyle(fontSize = 8.sp, fontWeight = FontWeight.SemiBold, color = colorTexto),
-            maxLines = 1,
-            softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 8.sp),
-            modifier = Modifier.padding(horizontal = 6.dp)
-        )
+private fun MiniFila(cripto: Criptomoneda, valor: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 2.dp)) {
+        LogoCripto(cripto, tamano = 22.dp)
+        Text(cripto.nombre, style = EstilosMonera.nombre.copy(fontSize = 11.sp, lineHeight = 14.sp), modifier = Modifier.weight(1f).padding(start = 8.dp))
+        Text(valor, style = EstilosMonera.valorPar.copy(fontSize = 11.sp, lineHeight = 14.sp))
     }
 }

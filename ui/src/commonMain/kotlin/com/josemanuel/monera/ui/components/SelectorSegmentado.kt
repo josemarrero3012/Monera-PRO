@@ -16,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -30,15 +32,22 @@ import androidx.compose.ui.unit.sp
 /** Selector de pestañas con el mismo estilo que el de Comprar / Vender / Saldo inicial. */
 @Composable
 fun SelectorSegmentado(opciones: List<String>, seleccion: Int, onSeleccion: (Int) -> Unit, modifier: Modifier = Modifier) {
-    // Rediseño: carril en forma de píldora y la opción elegida en una píldora blanca con sombra suave
+    // Carril en forma de píldora; la elegida va en otra que se desliza de una opción a otra
+    val posicion = posicionPildora(seleccion)
+    val pildora = colorPanel()
+    val hueco = 3.dp
     Row(
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(hueco),
         modifier = modifier
             .fillMaxWidth()
             .height(44.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(colorCarril())
             .padding(4.dp)
+            .drawBehind {
+                val ancho = (size.width + hueco.toPx()) / opciones.size
+                drawRoundRect(pildora, Offset(ancho * posicion(), 0f), Size(ancho - hueco.toPx(), size.height), CornerRadius(size.height / 2))
+            }
     ) {
         opciones.forEachIndexed { i, texto ->
             val sel = i == seleccion
@@ -47,9 +56,7 @@ fun SelectorSegmentado(opciones: List<String>, seleccion: Int, onSeleccion: (Int
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .then(if (sel) Modifier.shadow(2.dp, RoundedCornerShape(25.dp)) else Modifier)
                     .clip(RoundedCornerShape(25.dp))
-                    .background(if (sel) colorPanel() else Color.Transparent)
                     .semantics { selected = sel; role = Role.Tab }
                     .clickable { onSeleccion(i) }
             ) {

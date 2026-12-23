@@ -1,40 +1,42 @@
 package com.josemanuel.monera.ui.screens
 
-import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.components.colorPanel
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Switch
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.josemanuel.monera.ui.components.BarraSuperior
-import com.josemanuel.monera.ui.theme.TemaMonera
-import com.josemanuel.monera.ui.theme.fondoAurora
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import com.josemanuel.monera.ui.components.BarraSuperior
+import com.josemanuel.monera.ui.components.Medidas
+import com.josemanuel.monera.ui.components.SelectorSegmentado
+import com.josemanuel.monera.ui.components.colorPanel
+import com.josemanuel.monera.ui.components.coloresInterruptor
+import com.josemanuel.monera.ui.theme.EstilosMonera
+import com.josemanuel.monera.ui.theme.TemaMonera
+import com.josemanuel.monera.ui.theme.paleta
 
 @Composable
 fun AjustesScreen(
@@ -53,63 +55,31 @@ fun AjustesScreen(
         BarraSuperior(titulo = "Ajustes", onVolver = onVolver)
 
         Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp)) {
-            Text(
-                text = "Personalización",
-                style = EstilosMonera.tituloBloque,
-                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
-            )
-            Card(shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = colorPanel()), onClick = onTemaClick, modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 48.dp, height = 32.dp)
-                            .fondoAurora(tema, RoundedCornerShape(10.dp))
-                    )
-                    Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text(text = "Tema", style = EstilosMonera.nombre)
-                        Text(
-                            text = "${tema.nombre} · ${tema.descripcion}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            if (modoOscuro) {
-                Text(
-                    text = "Los temas se ven en modo claro.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp, top = 6.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = "Apariencia",
-                style = EstilosMonera.tituloBloque,
-                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
-            )
-            Card(
-                shape = RoundedCornerShape(21.dp),
-                colors = CardDefaults.cardColors(containerColor = colorPanel()),
+            SelectorSegmentado(listOf("Claro", "Oscuro"), if (modoOscuro) 1 else 0, { onModoOscuroChange(it == 1) })
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .selectableGroup()
+                    .clip(RoundedCornerShape(Medidas.radioPanel))
+                    .background(colorPanel())
+                    .clickable(onClick = onTemaClick)
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                OpcionApariencia(texto = "Modo claro", seleccionada = !modoOscuro) { onModoOscuroChange(false) }
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                // Los dos bloques del tema, solapados como en la app
+                Row(horizontalArrangement = Arrangement.spacedBy((-14).dp)) {
+                    Box(Modifier.size(38.dp).clip(CircleShape).background(paleta.campo))
+                    Box(Modifier.size(38.dp).clip(CircleShape).background(colorPanel()).padding(2.dp).clip(CircleShape).background(paleta.puesto))
+                }
+                Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(text = "Tema", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text = tema.nombre, style = EstilosMonera.nombre)
+                }
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OpcionApariencia(texto = "Modo oscuro", seleccionada = modoOscuro) { onModoOscuroChange(true) }
             }
             if (resumenConIA != null) ResumenIA(resumenConIA, onResumenConIA)
             extra()
@@ -119,36 +89,23 @@ fun AjustesScreen(
 
 @Composable
 private fun ResumenIA(activada: Boolean, onCambio: (Boolean) -> Unit) {
-    Text("Resumen semanal", style = EstilosMonera.tituloBloque,
-        modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp))
-    Card(shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = colorPanel()), modifier = Modifier.fillMaxWidth()) {
+    Card(
+        shape = RoundedCornerShape(Medidas.radioPanel),
+        colors = CardDefaults.cardColors(containerColor = colorPanel()),
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+    ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Redactarlo con IA (Gemini)", Modifier.weight(1f))
-                Switch(checked = activada, onCheckedChange = onCambio)
+                Text("Resumen semanal con IA", style = EstilosMonera.nombre, modifier = Modifier.weight(1f))
+                Switch(checked = activada, onCheckedChange = onCambio, colors = coloresInterruptor())
             }
             Text(
-                if (activada) "Se envían a Google tus porcentajes, el reparto de tu cartera, tu estilo, tu racha, tu experiencia y tu objetivo. " +
-                    "No se envían importes en euros, ni los nombres de tus amigos ni sus tesis."
-                else "Desactivado: el resumen se escribe en tu dispositivo y no sale ningún dato.",
+                if (activada) "Gemini (Google) recibe porcentajes, el reparto de tu cartera, tu estilo, racha, experiencia y objetivo. Nunca euros, ni los nombres o las tesis de tus amigos."
+                else "Ahora se escribe en tu dispositivo: no sale ningún dato.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
-    }
-}
-
-@Composable
-private fun OpcionApariencia(texto: String, seleccionada: Boolean, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = seleccionada, onClick = onClick, role = Role.RadioButton)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Text(text = texto, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        RadioButton(selected = seleccionada, onClick = null)
     }
 }

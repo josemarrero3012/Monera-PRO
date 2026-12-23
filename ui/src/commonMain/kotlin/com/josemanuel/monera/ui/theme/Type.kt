@@ -4,13 +4,20 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /**
- * Outfit: cifras grandes y finas y títulos. Es una fuente variable (en Android 7 se ve con un solo grosor).
+ * Outfit: nombres e importes de las filas. Es una fuente variable (en Android 7 se ve con un solo grosor).
  * Cada plataforma la carga a su manera: Android desde sus recursos e iOS desde los de Compose.
  */
 expect val Outfit: FontFamily
+
+/**
+ * Anybody (ancho 75, grosor 800): titulares y cifras grandes, la misma letra que los titulares de la web.
+ * Lleva solo un corte (licencia OFL, en docs/licencias).
+ */
+expect val Anybody: FontFamily
 
 /**
  * Letra del texto normal. En Android es la del sistema (Roboto): null deja la de siempre.
@@ -26,22 +33,25 @@ internal val PESOS_OUTFIT = listOf(200, 260, 300, 400, 500, 550, 600)
 
 /** Estilos del rediseño (medidas de las maquetas aprobadas). Las cifras usan números tabulares para que no bailen. */
 object EstilosMonera {
-    /** Patrimonio y cifras destacadas: grandes y finas. */
+    /** Patrimonio y cifras destacadas: el elemento más grande de cada pantalla. */
     val cifra = TextStyle(
-        fontFamily = Outfit,
-        fontWeight = FontWeight(260),
-        fontSize = 42.sp,
-        lineHeight = 49.sp,
-        letterSpacing = (-1.6).sp,
+        fontFamily = Anybody,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 50.sp,
+        lineHeight = 54.sp,
+        letterSpacing = (-0.02).em,
         fontFeatureSettings = "tnum"
     )
 
-    /** Título de pantalla; [tituloGrande] para Cartera. */
-    val titulo = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Medium, fontSize = 25.sp, lineHeight = 29.sp, letterSpacing = (-0.65).sp)
-    val tituloGrande = titulo.copy(fontSize = 31.sp, lineHeight = 36.sp)
+    /** Título de pantalla; [tituloGrande] para las secciones de la barra inferior. */
+    val titulo = TextStyle(fontFamily = Anybody, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.02).em)
+    val tituloGrande = titulo.copy(fontSize = 36.sp, lineHeight = 40.sp)
 
     /** Título de una sección («Mis activos», «Tu posición»…). */
-    val tituloBloque = TextStyle(fontFamily = Outfit, fontWeight = FontWeight(550), fontSize = 19.sp, lineHeight = 24.sp, letterSpacing = (-0.35).sp)
+    val tituloBloque = titulo.copy(fontSize = 21.sp, lineHeight = 25.sp, letterSpacing = (-0.01).em)
+
+    /** Cifra mediana: los datos de un mosaico o de una fila protagonista. */
+    val cifraMedia = cifra.copy(fontSize = 27.sp, lineHeight = 31.sp)
 
     /** Nombre de un activo o de una opción dentro de una fila. */
     val nombre = TextStyle(fontFamily = Outfit, fontWeight = FontWeight(550), fontSize = 16.sp, lineHeight = 21.sp, letterSpacing = (-0.15).sp)
@@ -96,7 +106,7 @@ val Typography = Typography(
 /** Pone [FuenteTexto] en los estilos que usan la letra del sistema. */
 private fun TextStyle.conFuenteTexto(): TextStyle {
     val fuente = FuenteTexto ?: return this
-    return if (fontFamily == null || fontFamily == FontFamily.Default) copy(fontFamily = fuente) else this
+    return if (fontFamily == null || fontFamily == FontFamily.Default || fontFamily == FontFamily.SansSerif) copy(fontFamily = fuente) else this
 }
 
 /** [Typography] con la letra de texto de cada plataforma (la que usa MoneraTheme). */

@@ -1,22 +1,10 @@
 package com.josemanuel.monera.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.runtime.remember
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import com.josemanuel.monera.data.LONGITUD_CONTRASENA
-import com.josemanuel.monera.ui.components.IconosMonera
-import com.josemanuel.monera.ui.recursos.logo_google
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -25,8 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +23,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -44,27 +34,40 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.josemanuel.monera.data.LONGITUD_CONTRASENA
+import com.josemanuel.monera.ui.components.IconosMonera
+import com.josemanuel.monera.ui.components.Medidas
+import com.josemanuel.monera.ui.components.MonedaCargando
+import com.josemanuel.monera.ui.components.PilaMonedas
+import com.josemanuel.monera.ui.components.pantallaEstrecha
 import com.josemanuel.monera.ui.recursos.Res
-import com.josemanuel.monera.ui.recursos.logo_monera
-import org.jetbrains.compose.resources.painterResource
+import com.josemanuel.monera.ui.recursos.logo_google
+import com.josemanuel.monera.ui.theme.EstilosMonera
+import com.josemanuel.monera.ui.theme.SobreBloque
+import com.josemanuel.monera.ui.theme.paleta
 import com.josemanuel.monera.viewmodel.CuentaUiState
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun IniciarSesionScreen(
@@ -87,8 +90,8 @@ fun IniciarSesionScreen(
     }
 
     PlantillaAcceso(
-        titulo = "Bienvenido a Monera",
-        subtitulo = "Inicia sesión para ver tu cartera",
+        titulo = "Lo que pones y lo que ganas",
+        subtitulo = "",
         estado = estado,
         textoBoton = "Iniciar sesión",
         onBoton = enviar,
@@ -118,7 +121,7 @@ fun IniciarSesionScreen(
             enabled = !estado.cargando,
             modifier = Modifier.align(Alignment.End)
         ) {
-            Text("¿Has olvidado tu contraseña?", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            Text("¿Olvidaste la contraseña?", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -144,7 +147,7 @@ fun RegistroScreen(
 
     PlantillaAcceso(
         titulo = "Crea tu cuenta",
-        subtitulo = "Empieza a llevar tu diario de criptomonedas",
+        subtitulo = "",
         estado = estado,
         textoBoton = "Crear cuenta",
         onBoton = enviar,
@@ -181,10 +184,7 @@ fun RegistroScreen(
     }
 }
 
-/** Mismo color que el fondo del icono de la app (ic_launcher_background). */
-private val FondoIcono = Color.White
-
-/** Estructura común de las dos pantallas: logo, títulos, campos, error, botón negro y enlace naranja. */
+/** Estructura común de las pantallas de acceso: bloque de color con la pila de monedas, campos, error, botón y enlace. */
 @Composable
 internal fun PlantillaAcceso(
     titulo: String,
@@ -205,40 +205,33 @@ internal fun PlantillaAcceso(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
-        // Logo de la app: la capa delantera del icono sobre su fondo blanco, recortado en círculo
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(88.dp)
-                .clip(CircleShape)
-                .background(FondoIcono)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-        ) {
-            Image(
-                painter = painterResource(Res.drawable.logo_monera),
-                contentDescription = "Logo de Monera",
-                modifier = Modifier.requiredSize(132.dp)
-            )
+        SobreBloque {
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(Medidas.radioDestacada))
+                    .background(paleta.campo)
+                    .padding(start = 22.dp, end = 20.dp, top = 20.dp, bottom = 22.dp)
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Monera", style = EstilosMonera.nombre)
+                    Spacer(Modifier.height(34.dp))
+                    Text(titulo, style = EstilosMonera.tituloGrande.copy(fontSize = 34.sp, lineHeight = 35.sp))
+                }
+                PilaMonedas(puesto = 4.0, ganado = 2.0, ancho = if (pantallaEstrecha()) 84.dp else 104.dp, monedas = 6)
+            }
         }
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = titulo,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
+        if (subtitulo.isNotEmpty()) Text(
             text = subtitulo,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
         )
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -269,21 +262,17 @@ internal fun PlantillaAcceso(
         Button(
             onClick = onBoton,
             enabled = !estado.cargando && botonActivo,
-            shape = RoundedCornerShape(20.dp),
+            shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface
+                containerColor = paleta.boton,
+                contentColor = paleta.sobreBoton
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(60.dp)
+                .height(56.dp)
         ) {
             if (estado.cargando) {
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.inverseOnSurface,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(22.dp)
-                )
+                MonedaCargando(tamano = 30.dp)
             } else {
                 Text(
                     text = textoBoton,
@@ -329,7 +318,7 @@ internal fun BotonGoogle(onClick: () -> Unit, activo: Boolean, texto: String = "
     Button(
         onClick = onClick,
         enabled = activo,
-        shape = RoundedCornerShape(20.dp),
+        shape = CircleShape,
         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF1F1F1F)),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth().height(56.dp)

@@ -21,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +43,9 @@ import com.josemanuel.monera.data.alertas.TipoAlerta
 import com.josemanuel.monera.data.alertas.UmbralesAlerta
 import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.TipoStaking
+import com.josemanuel.monera.ui.components.coloresInterruptor
+import com.josemanuel.monera.ui.components.colorBoton
+import com.josemanuel.monera.ui.components.sobreColorBoton
 import com.josemanuel.monera.ui.components.AvisoSuave
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
@@ -59,7 +61,6 @@ import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.components.Medidas
-import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.data.DECIMAL_CERO
 import com.josemanuel.monera.data.Decimal
 import com.josemanuel.monera.data.decimal
@@ -184,10 +185,7 @@ fun NuevaAlertaScreen(
                 Switch(
                     checked = unaVez,
                     onCheckedChange = { unaVez = it },
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = coloresMonera.botonNaranja,
-                        checkedThumbColor = coloresMonera.sobreBotonNaranja
-                    )
+                    colors = coloresInterruptor()
                 )
             }
         }
@@ -208,8 +206,8 @@ private fun PildoraTipo(texto: String, elegida: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = if (elegida) coloresMonera.botonNaranja else colorPanel(),
-        contentColor = if (elegida) coloresMonera.sobreBotonNaranja else MaterialTheme.colorScheme.onSurface,
+        color = if (elegida) colorBoton() else colorPanel(),
+        contentColor = if (elegida) sobreColorBoton() else MaterialTheme.colorScheme.onSurface,
         border = if (elegida) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .heightIn(min = 40.dp)
@@ -229,7 +227,7 @@ private fun PildoraTipo(texto: String, elegida: Boolean, onClick: () -> Unit) {
 private fun SelectorStaking(staking: Staking?, datos: DatosAlertas, onSeleccion: (Staking) -> Unit) {
     var abierta by rememberSaveable { mutableStateOf(false) }
     if (datos.stakings.isEmpty()) {
-        AvisoSuave("No tienes ningún staking activo. Añádelo en Earn para poder vigilarlo.")
+        AvisoSuave("Primero añade un staking en Earn")
         return
     }
     Surface(
@@ -356,7 +354,7 @@ private fun calcularBorrador(
             if (datos.posicionesCartera.isEmpty()) return Borrador(null, ayuda, "", "Tu cartera está vacía: añade alguna operación primero.")
             // Si el servidor no puede valorar algo, no podría vigilar la cartera entera: mejor no crearla que avisar en falso
             if (!datos.servidorPuedeValorarla) return Borrador(null, ayuda, "",
-                "Tienes criptomonedas sin cotización, así que no podemos vigilar tu cartera entera. Usa alertas de precio o de staking.")
+                "Falta la cotización de alguna cripto: usa alertas de precio o de staking.")
             val objetivo = decimal(carteraTexto) ?: return Borrador(null, ayuda, "")
             val dir = UmbralesAlerta.direccionHacia(objetivo, datos.valorCartera.decimal())
             val verbo = if (dir == DireccionAlerta.ARRIBA) "alcance los" else "baje de"

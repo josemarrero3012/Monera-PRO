@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import com.josemanuel.monera.ui.components.colorBoton
+import com.josemanuel.monera.ui.components.sobreColorBoton
 import com.josemanuel.monera.ui.components.colorPanel
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -99,7 +101,7 @@ fun AmigoPerfilScreen(
 
             when {
                 e == null -> Text(
-                    "${amigo.nombreCorto} aún no ha compartido nada. Aparecerá aquí cuando abra Monera.",
+                    "${amigo.nombreCorto} aún no ha compartido nada",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -122,7 +124,7 @@ fun AmigoPerfilScreen(
                         TarjetaComposicion(e)
                         if (e.nivel == NivelPrivacidad.COMPOSICION) {
                             Text(
-                                "${amigo.nombreCorto} solo comparte la composición de su cartera.",
+                                "${amigo.nombreCorto} solo comparte su reparto",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
@@ -149,7 +151,7 @@ fun AmigoPerfilScreen(
         AlertDialog(
             onDismissRequest = { confirmar = false },
             title = { Text("¿Dejar de ser amigos?") },
-            text = { Text("Dejaréis de ver vuestras estadísticas. Podréis volver a enviaros una solicitud cuando queráis.") },
+            text = { Text("Dejaréis de ver vuestras estadísticas.") },
             confirmButton = { TextButton(onClick = { confirmar = false; onEliminar() }) { Text("Dejar de ser amigos") } },
             dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } }
         )
@@ -171,7 +173,7 @@ private fun PerfilPrivado(nombre: String) {
         }
         Text("$nombre tiene su perfil en privado", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(
-            "Seguís siendo amigos. Cuando vuelva a abrirlo, verás aquí su composición y sus ideas.",
+            "Seguís siendo amigos",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -266,7 +268,7 @@ fun TarjetaRacha(e: EstadisticasAmigo) {
                             .weight(1f)
                             .height(18.dp)
                             .background(
-                                if (compro) coloresMonera.botonNaranja else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                if (compro) colorBoton() else MaterialTheme.colorScheme.surfaceContainerHigh,
                                 RoundedCornerShape(5.dp)
                             )
                     )
@@ -342,8 +344,8 @@ private fun Watchlist(e: EstadisticasAmigo) {
 private fun BotonYSi(nombre: String, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = coloresMonera.botonNaranja,
-        contentColor = coloresMonera.sobreBotonNaranja,
+        color = colorBoton(),
+        contentColor = sobreColorBoton(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClick = onClick)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {

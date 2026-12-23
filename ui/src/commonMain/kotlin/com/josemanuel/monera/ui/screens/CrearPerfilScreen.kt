@@ -69,13 +69,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.josemanuel.monera.ui.components.colorBoton
+import com.josemanuel.monera.ui.components.sobreColorBoton
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.ColorAvatar
 import com.josemanuel.monera.ui.components.DibujoAvatar
 import com.josemanuel.monera.ui.components.FondoAvatar
 import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.ui.components.Medidas
-import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.ui.components.margenPantalla
 import androidx.compose.foundation.layout.offset
 import com.josemanuel.monera.viewmodel.CrearPerfilUiState
@@ -258,7 +259,7 @@ private fun ColumnScope.PasoNombre(estado: CrearPerfilUiState, viewModel: Formul
     val foco = LocalFocusManager.current
     Titulo(
         titulo = "¿Cómo te llamas?",
-        subtitulo = "Tu nombre aparece en tu perfil. El usuario es único y sirve para que otros te encuentren."
+        subtitulo = "Con tu usuario te encuentran tus amigos"
     )
     Spacer(modifier = Modifier.height(28.dp))
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -478,7 +479,7 @@ private fun ColumnScope.PasoAvatar(estado: CrearPerfilUiState, viewModel: Formul
     }
     Spacer(modifier = Modifier.height(8.dp))
     Text(
-        text = "Claros a la izquierda, oscuros a la derecha. En los fondos claros el dibujo lleva un contorno oscuro.",
+        text = "Claros a la izquierda, oscuros a la derecha",
         style = MaterialTheme.typography.bodySmall,
         color = esquema.onSurfaceVariant
     )
@@ -582,7 +583,7 @@ private fun ColumnScope.PasoPreferencias(estado: CrearPerfilUiState, viewModel: 
     Titulo(
         etiqueta = "Opcional",
         titulo = "Cuéntanos un poco más",
-        subtitulo = "Con esto la IA de Monera adapta sus explicaciones a ti."
+        subtitulo = "Para que tu resumen hable tu idioma"
     )
 
     Subtitulo("Moneda principal")
@@ -701,10 +702,10 @@ private fun BotonPaso(texto: String, cargando: Boolean, onClick: () -> Unit) {
         // Mismo botón principal que el resto de la app (BotonPrincipal)
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = coloresMonera.botonNaranja,
-            contentColor = coloresMonera.sobreBotonNaranja,
-            disabledContainerColor = coloresMonera.botonNaranja,
-            disabledContentColor = coloresMonera.sobreBotonNaranja
+            containerColor = colorBoton(),
+            contentColor = sobreColorBoton(),
+            disabledContainerColor = colorBoton(),
+            disabledContentColor = sobreColorBoton()
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -712,7 +713,7 @@ private fun BotonPaso(texto: String, cargando: Boolean, onClick: () -> Unit) {
     ) {
         if (cargando) {
             CircularProgressIndicator(
-                color = coloresMonera.sobreBotonNaranja,
+                color = sobreColorBoton(),
                 strokeWidth = 2.dp,
                 modifier = Modifier.size(22.dp)
             )
