@@ -1,10 +1,10 @@
 package com.josemanuel.monera.data
 
-/** Longitud de una contraseña nueva. La exige también Firebase (política de contraseñas del proyecto). */
-const val LONGITUD_MINIMA_CONTRASENA = 12
-const val LONGITUD_MAXIMA_CONTRASENA = 16
+/** Longitud de una contraseña nueva. La política de contraseñas de Firebase lleva las mismas cifras. */
+const val LONGITUD_MINIMA_CONTRASENA = 6
+const val LONGITUD_MAXIMA_CONTRASENA = 24
 
-/** «de 12 a 16 caracteres», para los textos que la piden. */
+/** «de 6 a 24 caracteres», para los textos que la piden. */
 const val LONGITUD_CONTRASENA = "de $LONGITUD_MINIMA_CONTRASENA a $LONGITUD_MAXIMA_CONTRASENA caracteres"
 
 /** La misma expresión que android.util.Patterns.EMAIL_ADDRESS. */

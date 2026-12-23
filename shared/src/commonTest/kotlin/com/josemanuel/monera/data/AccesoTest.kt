@@ -12,12 +12,12 @@ class AccesoTest {
     fun una_contrasena_larga_y_repetida_vale() = assertNull(errorRegistro(" ana@ejemplo.com ", buena, buena))
 
     @Test
-    fun valen_de_doce_a_dieciseis_caracteres() {
-        fun error(largo: Int) = "abcdefghijklmnopq".take(largo).let { errorRegistro("ana@ejemplo.com", it, it) }
-        assertEquals("La contraseña debe ser de 12 a 16 caracteres", error(11))
-        assertNull(error(12))
-        assertNull(error(16))
-        assertEquals("La contraseña debe ser de 12 a 16 caracteres", error(17))
+    fun valen_de_seis_a_veinticuatro_caracteres() {
+        fun error(largo: Int) = "abcdefghijklmnopqrstuvwxyz".take(largo).let { errorRegistro("ana@ejemplo.com", it, it) }
+        assertEquals("La contraseña debe ser de 6 a 24 caracteres", error(5))
+        assertNull(error(6))
+        assertNull(error(24))
+        assertEquals("La contraseña debe ser de 6 a 24 caracteres", error(25))
     }
 
     @Test
