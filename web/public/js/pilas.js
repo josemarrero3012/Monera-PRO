@@ -271,7 +271,8 @@ export function crearPilas(lienzo) {
     return true;
   }).catch((error) => { console.warn("Sin monedas en 3D:", error); lienzo.hidden = true; return false; });
 
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; ultimo = 0; if (visible) animar(); }).observe(lienzo);
+  // Con la página ocupada llegan varios avisos juntos, y el que vale es el último
+  new IntersectionObserver((avisos) => { visible = avisos.at(-1).isIntersecting; ultimo = 0; if (visible) animar(); }).observe(lienzo);
   lienzo.addEventListener("webglcontextlost", (e) => { e.preventDefault(); visible = false; lienzo.hidden = true; });
 
   return {

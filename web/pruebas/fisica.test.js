@@ -57,8 +57,8 @@ test("la moneda que sale de la pila avanza siempre y nunca atraviesa la de desti
   assert.ok(saltoMayor(viaje.map((p) => p.x)) < 0.02);
   assert.ok(viaje.every((p) => p.y - Math.sin(Math.abs(p.angulo)) >= 0.45 - 1e-9));
   assert.ok(Math.abs(viaje.at(-1).x - 2.4) < 1e-9 && Math.abs(viaje.at(-1).y - 0.45) < 1e-9, "llega a su sitio");
-  assert.equal(hundimiento(0.5), 0);
-  assert.equal(hundimiento(2.4), GROSOR);
+  assert.equal(hundimiento(0), 0);
+  assert.equal(hundimiento(1), GROSOR);
 });
 
 test("la moneda lanzada cae de la cara que toca y se para", () => {
@@ -92,5 +92,25 @@ test("al separarlas, cada moneda ganada sigue siendo la misma aunque la lista se
   for (const i of [0, 1]) {
     assert.ok(saltoMayor(recorrido.map((r) => r[i].x)) < 0.02);
     assert.ok(saltoMayor(recorrido.map((r) => r[i].y)) < 0.05);
+  }
+});
+
+/** Cuánto se meten una en otra dos monedas vistas de lado, como rectángulos girados. Negativo si no se tocan. */
+function solape(a, b) {
+  const ejes = [a, b].flatMap(({ angulo }) => [[Math.cos(angulo), Math.sin(angulo)], [-Math.sin(angulo), Math.cos(angulo)]]);
+  const medio = ({ angulo }, [ex, ey]) => Math.abs(Math.cos(angulo) * ex + Math.sin(angulo) * ey) + (GROSOR / 2) * Math.abs(-Math.sin(angulo) * ex + Math.cos(angulo) * ey);
+  return Math.min(...ejes.map((e) => medio(a, e) + medio(b, e) - Math.abs((a.x - b.x) * e[0] + (a.y - b.y) * e[1])));
+}
+
+test("al separarlas, ninguna moneda se mete en otra", () => {
+  for (const distancia of [2.35, 2.9, 3.6]) {
+    for (const [puesto, ganado] of [[13, 2], [15, 1], [7, 1], [9, 2]]) {
+      const monedas = Array.from({ length: puesto + ganado }, (_, i) => ({ orden: i, tipo: i < ganado ? 1 : 0, pila: 0, x: 0, y: 0, torcida: i % 2 ? 0.0425 : -0.0425 }));
+      for (let i = 0; i <= 600; i++) {
+        separar(monedas, i / 600, distancia);
+        const cajas = monedas.map((k) => ({ x: k.x + k.pila * distancia, y: k.y, angulo: k.libre?.angulo ?? 0 }));
+        cajas.forEach((a, n) => cajas.slice(n + 1).forEach((b) => assert.ok(solape(a, b) < 0.012, `${puesto}+${ganado} a ${distancia}, avance ${i / 600}: ${solape(a, b).toFixed(3)}`)));
+      }
+    }
   }
 });

@@ -47,8 +47,8 @@ async function lanzar(sale) {
 
 const colorear = () => pilas?.colores(coloresDePilas());
 
-new IntersectionObserver(async ([e], observador) => {
-  if (!e.isIntersecting) return;
+new IntersectionObserver(async (avisos, observador) => {
+  if (!avisos.at(-1).isIntersecting) return;
   observador.disconnect();
   pilas = crearPilas(lienzo);
   colorear();

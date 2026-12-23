@@ -83,23 +83,29 @@ export function lanzamiento({ dura, medias, angulo = 0.34, rodar = 1.25, graveda
   };
 }
 
-const VUELCA = 1.06; // a esta distancia el peso ya está fuera de la pila
+const LIBRE = 2.1;  // a esta distancia la moneda ya no toca la pila, ni siquiera inclinada
+const DENTRO = 0.55; // parte del viaje que pasa saliendo de su hueco
 
 /**
- * La moneda que sale de una pila deslizándose y cae en la de al lado, según lo avanzado que vaya el viaje (0 a 1).
- * Resbala cada vez más deprisa, se vence al perder apoyo y cae en parábola con la misma velocidad horizontal.
+ * La moneda que sale de una pila y cae en la de al lado, según lo avanzado que vaya el viaje (0 a 1). En su hueco cabe
+ * justa, así que sale tumbada; solo cuando ha dejado atrás la pila se inclina y cae en parábola. `aire` es cuánto lleva
+ * de esa caída.
  */
 export function salida(avance, distancia, desde, hasta) {
-  const corte = (2 * VUELCA) / (VUELCA + distancia);
-  if (avance <= corte) return { x: VUELCA * (avance / corte) ** 2, y: desde, angulo: 0 };
-  const s = limitar((avance - corte) / (1 - corte));
+  if (avance <= DENTRO) {
+    const t = avance / DENTRO;
+    // Llega al borde con la misma velocidad que llevará en el aire
+    const impulso = ((distancia - LIBRE) * DENTRO) / (1 - DENTRO);
+    return { x: LIBRE * suave(t) + impulso * (t - 1) * t * t, y: desde, angulo: 0, aire: 0 };
+  }
+  const s = limitar((avance - DENTRO) / (1 - DENTRO));
   const y = desde - (desde - hasta) * s * s;
   const hueco = Math.max(0, y - hasta);
-  return { x: VUELCA + (distancia - VUELCA) * s, y, angulo: -Math.min(0.62 * Math.sin(Math.PI * s ** 0.8), Math.asin(limitar(hueco * 0.85))) };
+  return { x: LIBRE + (distancia - LIBRE) * s, y, angulo: -Math.min(0.62 * Math.sin(Math.PI * s ** 0.8), Math.asin(limitar(hueco * 0.85))), aire: s };
 }
 
-/** Lo que han bajado las de encima cuando la que sale ha dejado libre su hueco. */
-export const hundimiento = (x) => GROSOR * limitar((x - 1.4) / 0.55) ** 2;
+/** Lo que han bajado las de encima, que no se mueven hasta que la que sale ha dejado libre todo su hueco. */
+export const hundimiento = (aire) => GROSOR * limitar(aire / 0.55) ** 2;
 
 /**
  * Coloca las monedas de una pila mezclada según cuánto se ha avanzado, de 0 a 1: las ganadas (`tipo` 1) salen y forman
@@ -109,15 +115,16 @@ export function separar(monedas, avance, distancia) {
   const enOrden = [...monedas].sort((a, b) => a.orden - b.orden);
   const ganadas = enOrden.filter((k) => k.tipo);
   const total = monedas.length;
-  // Sale primero la de más arriba; las demás la siguen sin esperar a que llegue
+  // Sale primero la de más arriba. La siguiente asoma cuando la anterior está a punto de posarse: antes chocarían
+  const relevo = 0.9;
+  const dura = 0.84 / (1 + relevo * (ganadas.length - 1));
   const viajes = ganadas.map((k, i) => {
-    const inicio = 0.12 + (0.38 * i) / Math.max(1, ganadas.length);
     const sitio = total - 1 - Math.floor(((i + 0.6) * total) / ganadas.length);
-    return { k, i, sitio, v: limitar((avance - inicio) / 0.46) };
+    return { k, i, sitio, v: limitar((avance - 0.12) / dura - relevo * i) };
   });
   // Primero cuánto se ha apartado cada una y luego las alturas, porque las de encima bajan cuando dejan hueco
-  viajes.forEach((w) => { w.x = salida(w.v, distancia, 0, 0).x; });
-  const bajada = (sitio) => viajes.reduce((s, w) => s + (w.sitio < sitio ? hundimiento(w.x) : 0), 0);
+  viajes.forEach((w) => { w.aire = salida(w.v, distancia, 0, 0).aire; });
+  const bajada = (sitio) => viajes.reduce((s, w) => s + (w.sitio < sitio ? hundimiento(w.aire) : 0), 0);
   const huecos = new Set(viajes.map((w) => w.sitio));
   let sitio = 0;
   enOrden.filter((k) => !k.tipo).forEach((k) => {

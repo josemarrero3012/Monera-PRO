@@ -91,8 +91,8 @@ async function preparar() {
   document.fonts?.ready.then(encuadrar);
   addEventListener("scroll", mover, { passive: true });
 }
-const alAcercarse = (margen, hacer) => new IntersectionObserver(([e], observador) => {
-  if (!e.isIntersecting) return;
+const alAcercarse = (margen, hacer) => new IntersectionObserver((avisos, observador) => {
+  if (!avisos.at(-1).isIntersecting) return;
   observador.disconnect();
   hacer();
 }, { rootMargin: margen }).observe(escena);

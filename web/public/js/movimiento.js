@@ -4,8 +4,8 @@ export const quieto = matchMedia("(prefers-reduced-motion: reduce)");
 /** Ejecuta `hacer` una sola vez, cuando se ve la mayor parte del elemento. */
 export function alVer(elemento, hacer) {
   if (quieto.matches) return;
-  const observador = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return;
+  const observador = new IntersectionObserver((avisos) => {
+    if (!avisos.at(-1).isIntersecting) return;
     observador.disconnect();
     hacer();
   }, { threshold: 0.6 });
