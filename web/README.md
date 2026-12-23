@@ -36,6 +36,9 @@ Los titulares tienen dos tamaños: el de los capítulos (`h2`) y el de lo que va
 - `public/js/ventanas.js`: el buscador y la ventana de descargar, que se abren desde la cabecera.
 - `public/js/video.js` y `public/video/`: el vídeo del inicio, que asoma bajo el titular y en ordenador crece al bajar hasta caber justo en la pantalla, apaisado y vertical para el móvil. Se hace con `video/`: el guion y cómo volver a
   rodarlo están en `video/guion.md`. No sigue al tema de la página, porque sus colores van grabados.
+- `public/js/pulso.js`: el punto del logotipo, que recorre el titular a saltos al entrar y al pulsar el logotipo. Si cambia
+  el titular, revisa `PISADAS` y `HUECO`: dicen qué letras pisa y en cuál se atasca.
+- `public/img/vuelo/`: las monedas de los lados del vídeo, a tres distancias. Salen de `node video/sueltas.cjs`.
 - `public/js/movimiento.js`: las demostraciones que se ven solas una vez (alertas y resumen). Se cortan al tocarlas y no
   salen con «reducir movimiento».
 - `public/js/avisos.js`, `cripto.js` y `resumen.js`: las pantallas de alertas, detalle de una cripto y resumen semanal,

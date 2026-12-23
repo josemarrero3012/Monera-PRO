@@ -763,3 +763,15 @@ export function dibujar(segundo) {
 await Promise.all(["600 41px Outfit", "400 33px Outfit", "500 90px Outfit", "800 condensed 90px Anybody"].map((l) => document.fonts.load(l)));
 window.dibujar = dibujar;
 window.cuadro = (t) => { dibujar(t); return lienzo.toDataURL("image/jpeg", 0.95); };
+/** Una moneda suelta con el fondo transparente, para los lados de la portada (sueltas.cjs). `desenfoque`, en partes de su radio. */
+window.suelta = ({ angulo, giro, color, lado, desenfoque = 0 }) => {
+  Object.assign(CAM, FIJA);
+  monedas([{ ...enCuadro(ANCHO / 2, ALTO / 2, 4, angulo, giro), puesto: color, ganado: color }]);
+  const salida = Object.assign(document.createElement("canvas"), { width: lado, height: lado });
+  const d = salida.getContext("2d");
+  const escala = lado / (2 * 400 * (1.06 + desenfoque * 2.6));
+  if (desenfoque) d.filter = `blur(${desenfoque * 400 * escala}px)`;
+  d.imageSmoothingQuality = "high";
+  d.drawImage(capa, lado / 2 - (ANCHO / 2) * escala, lado / 2 - (ALTO / 2) * escala, ANCHO * escala, ALTO * escala);
+  return salida.toDataURL("image/webp", 0.9);
+};

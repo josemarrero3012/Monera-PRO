@@ -149,6 +149,29 @@ h2 { font: 800 clamp(2.75rem, calc(5.6vw * var(--escala)), 5.5rem)/.92 var(--car
   .viaje.viaje { width: max(40rem, min(var(--bloque), (100svh - var(--cabecera) - 1rem) * 16 / 9)); } /* ya crecido, cabe entero debajo de la cabecera */
 }
 
+/* Las letras del titular, que js/pulso.js pisa con el punto del logotipo. Sin ajuste entre pares, no se mueven al separarlas */
+.entrada h1 { font-kerning: none; }
+.entrada h1 .palabra { display: inline-block; white-space: nowrap; }
+.entrada h1 i { display: inline-block; font-style: normal; }
+.entrada h1 b { display: inline-block; width: 0; height: 0; }
+.pulso { position: absolute; z-index: 21; top: 0; left: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+.pulso i { position: absolute; inset: -1px; border-radius: 50%; background: light-dark(#c25f00, #ff9a3d); }
+.marca svg { transform-origin: 50% 90%; }
+
+/*
+ * ── Los lados del vídeo ── Seis monedas a tres distancias, detrás de él: las de cerca, enormes y desenfocadas; las de lejos,
+ * pequeñas y pálidas. Al bajar se apartan como si la cámara avanzara, más cuanto más cerca están (--avance, de js/video.js).
+ */
+.vuelo { display: none; }
+@media (min-width: 941px) {
+  .vuelo { display: block; position: relative; height: 0; overflow-x: clip; }
+  .vuelo img { position: absolute; left: var(--x); top: var(--y); width: var(--d); height: var(--d); max-width: none; margin-left: calc(var(--d) / -2); translate: calc(var(--sale) * var(--avance, 0)) calc(var(--cae) * var(--avance, 0)); scale: calc(1 + var(--crece-mas) * var(--avance, 0)); }
+  .vuelo .cerca { --crece-mas: .5; --cae: 9rem; }
+  .vuelo .medio { --crece-mas: .28; --cae: 3rem; }
+  .vuelo .lejos { --crece-mas: .1; --cae: -2rem; opacity: .75; }
+  .viaje { box-shadow: 0 3rem 5rem -2.5rem light-dark(#7a540459, #000); }
+}
+
 /*
  * ── El vídeo ── Se ve entero: lleva titulares y recortarlo los partiría. En ordenador empieza más pequeño, según el alto de la pantalla,
  * y js/video.js lo hace crecer (--crece) hasta llegar a la cabecera. Ocupa siempre el mismo sitio, así que nada se mueve con él.

@@ -2,6 +2,7 @@
 import { quieto } from "./movimiento.js";
 
 const caja = document.querySelector(".viaje");
+const fondo = document.querySelector(".vuelo"); // las monedas de los lados, que se apartan a la vez
 const video = caja.querySelector("video");
 const boton = caja.querySelector("button");
 let quiere = !quieto.matches;
@@ -29,6 +30,7 @@ function crecer() {
   const entrada = Math.min(DE_ENTRADA[1], Math.max(DE_ENTRADA[0], cabe));
   const cuanto = grande.matches && !quieto.matches ? entrada + (1 - entrada) * avance : 1;
   caja.style.setProperty("--crece", cuanto.toFixed(4));
+  fondo.style.setProperty("--avance", quieto.matches ? 0 : avance.toFixed(4));
 }
 const medir = () => { pedido ||= requestAnimationFrame(crecer); };
 addEventListener("scroll", medir, { passive: true });
