@@ -218,7 +218,7 @@ class CuentaRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance
 
     private companion object {
         const val CREDENCIALES = "Correo o contraseña incorrectos"
-        const val DEBIL = "La contraseña debe tener al menos $LONGITUD_MINIMA_CONTRASENA caracteres"
+        const val DEBIL = "La contraseña debe ser $LONGITUD_CONTRASENA"
         const val ERROR_GENERICO = "No se ha podido completar. Inténtalo de nuevo"
     }
 }

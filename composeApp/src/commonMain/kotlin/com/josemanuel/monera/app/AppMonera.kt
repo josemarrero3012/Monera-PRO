@@ -280,6 +280,8 @@ private fun PantallaPrincipal(
     val perfil by remember(uid) { perfilDe(uid) }.collectAsState(null)
     // Cómo se entra en la cuenta; se vuelve a leer cuando se abre un enlace del correo
     var acceso by remember(uid) { mutableStateOf(datosAcceso()) }
+    // Si el correo o la contraseña se cambiaron desde un enlace, esta sesión ya no vale: Firebase la cierra aquí
+    LaunchedEffect(uid) { CuentaFirebase.actualizar()?.let { acceso = it } }
     val scope = rememberCoroutineScope()
     val avisos = remember { SnackbarHostState() }
     val alertas by remember(uid) { alertasDe(uid) }.collectAsState(emptyList())

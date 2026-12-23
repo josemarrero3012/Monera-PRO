@@ -6,15 +6,18 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class AccesoTest {
-    private val buena = "caballo-lampara-7"
+    private val buena = "caballo-luna-7"
 
     @Test
     fun una_contrasena_larga_y_repetida_vale() = assertNull(errorRegistro(" ana@ejemplo.com ", buena, buena))
 
     @Test
-    fun once_caracteres_no_bastan_y_doce_si() {
-        assertEquals("La contraseña debe tener al menos 12 caracteres", errorRegistro("ana@ejemplo.com", "abcdefghijk", "abcdefghijk"))
-        assertNull(errorRegistro("ana@ejemplo.com", "abcdefghijkl", "abcdefghijkl"))
+    fun valen_de_doce_a_dieciseis_caracteres() {
+        fun error(largo: Int) = "abcdefghijklmnopq".take(largo).let { errorRegistro("ana@ejemplo.com", it, it) }
+        assertEquals("La contraseña debe ser de 12 a 16 caracteres", error(11))
+        assertNull(error(12))
+        assertNull(error(16))
+        assertEquals("La contraseña debe ser de 12 a 16 caracteres", error(17))
     }
 
     @Test

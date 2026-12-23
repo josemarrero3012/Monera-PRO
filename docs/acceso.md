@@ -5,7 +5,7 @@ Igual en Android, iPhone y web. Las pantallas están en `:ui` (`AccesoScreens.kt
 
 - **Google.** Android: Credential Manager. iPhone: `ASWebAuthenticationSession` con OAuth 2.0 y PKCE (`Google.ios.kt`), sin
   añadir el SDK de Google. Web: ventana del navegador.
-- **Registro con correo.** Contraseña de 12 caracteres o más. Llega un enlace y no se puede crear el perfil hasta abrirlo.
+- **Registro con correo.** Contraseña de 12 a 16 caracteres. Llega un enlace y no se puede crear el perfil hasta abrirlo.
   Las cuentas anteriores que ya tenían perfil siguen entrando, y ven «Sin confirmar» en Perfil › Correo y contraseña.
 - **Contraseña.** Se cambia siempre con un enlace enviado al correo, desde «¿Has olvidado tu contraseña?» o desde el perfil.
 - **Cambio de correo.** Pide la contraseña actual (o volver a confirmar con Google) y manda un enlace al correo nuevo. Hasta
@@ -14,7 +14,7 @@ Igual en Android, iPhone y web. Las pantallas están en `:ui` (`AccesoScreens.kt
 ## Lo que hay que tener en la consola de Firebase
 
 - Authentication › Método de acceso: «Correo electrónico/contraseña» y «Google».
-- Authentication › Configuración › Política de contraseñas: exigir un mínimo de 12. La página donde se elige la contraseña
+- Authentication › Configuración › Política de contraseñas: exigir un mínimo de 12 y un máximo de 16. La página donde se elige la contraseña
   nueva es de Firebase; sin esta política aceptaría 6.
 - La huella SHA-1 de cada certificado con el que se firme la app de Android. Está puesta la de depuración del Mac; falta la de
   publicación cuando exista. Después de añadirla hay que volver a descargar `app/google-services.json`.

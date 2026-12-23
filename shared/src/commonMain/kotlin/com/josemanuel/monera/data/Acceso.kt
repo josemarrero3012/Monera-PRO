@@ -1,7 +1,11 @@
 package com.josemanuel.monera.data
 
-/** Longitud mínima de una contraseña nueva. La exige también Firebase (política de contraseñas del proyecto). */
+/** Longitud de una contraseña nueva. La exige también Firebase (política de contraseñas del proyecto). */
 const val LONGITUD_MINIMA_CONTRASENA = 12
+const val LONGITUD_MAXIMA_CONTRASENA = 16
+
+/** «de 12 a 16 caracteres», para los textos que la piden. */
+const val LONGITUD_CONTRASENA = "de $LONGITUD_MINIMA_CONTRASENA a $LONGITUD_MAXIMA_CONTRASENA caracteres"
 
 /** La misma expresión que android.util.Patterns.EMAIL_ADDRESS. */
 private val CORREO = Regex(
@@ -13,8 +17,8 @@ fun errorCorreo(correo: String): String? = if (CORREO.matches(correo.trim())) nu
 /** Lo que se comprueba antes de crear la cuenta; null si todo está bien. */
 fun errorRegistro(correo: String, contrasena: String, repetir: String): String? =
     errorCorreo(correo) ?: when {
-        contrasena.length < LONGITUD_MINIMA_CONTRASENA ->
-            "La contraseña debe tener al menos $LONGITUD_MINIMA_CONTRASENA caracteres"
+        contrasena.length !in LONGITUD_MINIMA_CONTRASENA..LONGITUD_MAXIMA_CONTRASENA ->
+            "La contraseña debe ser $LONGITUD_CONTRASENA"
         contrasena.all { it == contrasena.first() } -> "Esa contraseña es demasiado fácil de adivinar"
         contrasena.trim().equals(correo.trim(), ignoreCase = true) -> "La contraseña no puede ser tu correo"
         contrasena != repetir -> "Las contraseñas no coinciden"

@@ -9,7 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import com.josemanuel.monera.data.LONGITUD_MINIMA_CONTRASENA
+import com.josemanuel.monera.data.LONGITUD_CONTRASENA
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.recursos.logo_google
 import androidx.compose.foundation.Image
@@ -164,7 +164,7 @@ fun RegistroScreen(
         CampoAcceso(
             valor = contrasena,
             onCambio = { contrasena = it; onCambioCampo() },
-            etiqueta = "Contraseña (mínimo $LONGITUD_MINIMA_CONTRASENA caracteres)",
+            etiqueta = "Contraseña ($LONGITUD_CONTRASENA)",
             tipoTeclado = KeyboardType.Password,
             esContrasena = true,
             onSiguiente = siguiente

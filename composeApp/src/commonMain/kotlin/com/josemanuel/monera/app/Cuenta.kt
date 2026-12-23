@@ -2,7 +2,7 @@ package com.josemanuel.monera.app
 
 import com.josemanuel.monera.data.AccionesCuenta
 import com.josemanuel.monera.data.DatosAcceso
-import com.josemanuel.monera.data.LONGITUD_MINIMA_CONTRASENA
+import com.josemanuel.monera.data.LONGITUD_CONTRASENA
 import com.josemanuel.monera.data.ResultadoCuenta
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.FirebaseNetworkException
@@ -112,7 +112,7 @@ private suspend fun intentar(accion: suspend () -> Unit): ResultadoCuenta = try 
 
 private const val CREDENCIALES = "Correo o contraseña incorrectos"
 private const val GENERICO = "No se ha podido completar. Inténtalo de nuevo"
-private const val DEBIL = "La contraseña debe tener al menos $LONGITUD_MINIMA_CONTRASENA caracteres"
+private const val DEBIL = "La contraseña debe ser $LONGITUD_CONTRASENA"
 
 /** Los mismos mensajes que CuentaRepository de Android. */
 internal fun mensajeErrorCuenta(e: Exception): String = when (e) {

@@ -32,7 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.data.AccionesCuenta
 import com.josemanuel.monera.data.DatosAcceso
-import com.josemanuel.monera.data.LONGITUD_MINIMA_CONTRASENA
+import com.josemanuel.monera.data.LONGITUD_CONTRASENA
 import com.josemanuel.monera.data.ResultadoCuenta
 import com.josemanuel.monera.data.errorCambioCorreo
 import com.josemanuel.monera.data.errorCorreo
@@ -83,7 +83,7 @@ fun RecuperarContrasenaScreen(correoInicial: String, cuenta: AccionesCuenta, onV
     }
     PlantillaAcceso(
         titulo = "Recupera tu cuenta",
-        subtitulo = "Te enviamos un enlace para elegir una contraseña nueva, de $LONGITUD_MINIMA_CONTRASENA caracteres o más",
+        subtitulo = "Te enviamos un enlace para elegir una contraseña nueva, $LONGITUD_CONTRASENA",
         estado = estado,
         textoBoton = when {
             espera > 0 -> "Enviar otro en $espera s"
@@ -243,13 +243,26 @@ fun CuentaScreen(
 
             TituloBloque(if (datos.conContrasena) "Cambiar la contraseña" else "Crear una contraseña", arriba = 6.dp)
             Text(
-                if (datos.conContrasena) "Te enviamos un enlace a ${datos.correo} para elegir otra, de $LONGITUD_MINIMA_CONTRASENA caracteres o más. Después tendrás que volver a entrar."
+                if (datos.conContrasena) "Te enviamos un enlace a ${datos.correo} para elegir otra, $LONGITUD_CONTRASENA. Después tendrás que volver a entrar."
                 else "Entras con Google. Si también quieres entrar con contraseña, te enviamos un enlace a ${datos.correo} para crearla. Después tendrás que volver a entrar.",
                 style = MaterialTheme.typography.bodyMedium, color = suave
             )
             BotonPrincipal(
                 "Enviar enlace",
-                { hacer({ mensajeContrasena = it }, "Enviado a ${datos.correo}. Mira también en spam.") { cuenta.enviarCambioContrasena(datos.correo) } },
+                {
+                    hacer({ mensajeContrasena = it }, "Enviado a ${datos.correo}. Mira también en spam.") {
+                        // Si el correo ha cambiado desde otro sitio, el que hay aquí ya no tiene cuenta y Firebase no avisa
+                        val ahora = cuenta.actualizar()
+                        when {
+                            ahora == null -> ResultadoCuenta.Error("No se ha podido comprobar tu cuenta. Revisa tu conexión y, si has cambiado el correo, vuelve a entrar con el nuevo")
+                            ahora.correo != datos.correo -> {
+                                actualizado(ahora)
+                                ResultadoCuenta.Error("Tu correo ahora es ${ahora.correo}. Vuelve a pulsar para enviar el enlace ahí")
+                            }
+                            else -> cuenta.enviarCambioContrasena(ahora.correo)
+                        }
+                    }
+                },
                 icono = null, secundario = true, activo = !ocupado, modifier = Modifier.fillMaxWidth()
             )
             TextoMensaje(mensajeContrasena)
