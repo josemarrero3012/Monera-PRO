@@ -1,13 +1,12 @@
 /*
- * La cabecera se queda siempre arriba y toma el color del bloque que tiene debajo: cada bloque dice cuál es el suyo con
- * data-tono. Sobre el vídeo, el color se lee de la propia imagen, así que cambia con ella.
+ * El suelo de la página y la cabecera, que cambian de color a la vez. Cada parte dice el suyo con data-suelo; cuando una
+ * pasa del centro de la pantalla, <html> toma su color y el CSS lo tiñe todo poco a poco.
  */
+const raiz = document.documentElement;
 const cabecera = document.querySelector(".cabecera");
-const tira = cabecera.querySelector(".tira");
 const boton = cabecera.querySelector(".abrir-menu");
 const menu = cabecera.querySelector("nav");
-const video = document.querySelector(".viaje video");
-const bloques = [...document.querySelectorAll("[data-tono]")].filter((b) => b !== tira);
+const partes = [...document.querySelectorAll("[data-suelo]")];
 const enlaces = [...menu.querySelectorAll("a")].map((a) => [a, document.querySelector(a.hash)]);
 
 /** Marca en qué parte de la página se está. */
@@ -16,51 +15,36 @@ function situar() {
   enlaces.forEach(([a]) => { if (a === aqui?.[0]) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
 }
 
-const muestra = document.createElement("canvas");
-[muestra.width, muestra.height] = [48, 1];
-const pincel = muestra.getContext("2d", { willReadFrequently: true });
-
-/** El color que más se repite en la fila del vídeo que asoma justo bajo la cabecera. Así no lo cambia una moneda al pasar. */
-function colorDelVideo() {
-  if (video.readyState < 2) return;
-  const caja = video.getBoundingClientRect();
-  // El vídeo se recorta para llenar su caja: hay que deshacer ese encaje para saber qué fila se ve
-  const escala = Math.max(caja.width / video.videoWidth, caja.height / video.videoHeight);
-  const fila = video.videoHeight / 2 + (tira.offsetHeight + 4 - caja.top - caja.height / 2) / escala;
-  if (fila < 0 || fila >= video.videoHeight) return;
-  pincel.drawImage(video, 0, fila, video.videoWidth, 1, 0, 0, 48, 1);
-  const { data } = pincel.getImageData(0, 0, 48, 1);
-  const veces = new Map();
-  for (let i = 0; i < data.length; i += 4) {
-    const clave = `${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`;
-    const grupo = veces.get(clave) ?? { n: 0, color: `rgb(${data[i]} ${data[i + 1]} ${data[i + 2]})` };
-    grupo.n++;
-    veces.set(clave, grupo);
-  }
-  tira.style.setProperty("--vivo", [...veces.values()].reduce((a, b) => (b.n > a.n ? b : a)).color);
-}
-
-let mirando = 0;
 function tenir() {
-  // Cuenta lo que toca el borde de abajo. Entre dos bloques seguidos hay una rendija: ahí se adelanta el color del siguiente
-  const linea = tira.offsetHeight - 1;
-  const cajas = bloques.map((b) => [b, b.getBoundingClientRect()]);
-  const [debajo, caja] = cajas.find(([, r]) => r.top <= linea && r.bottom > linea)
-    ?? (tira.dataset.tono ? cajas.find(([, r]) => r.top > linea && r.top < linea + 24) : null) ?? [];
-  const tono = debajo?.dataset.tono ?? "";
-  if (tono === "video") {
-    colorDelVideo();
-    mirando ||= setInterval(colorDelVideo, 120);
-  } else {
-    clearInterval(mirando);
-    mirando = 0;
-  }
-  if (tira.dataset.tono !== tono) tira.dataset.tono = tono;
-  tira.classList.toggle("unida", Boolean(caja) && caja.top <= linea && caja.top > linea - 70);
+  const { suelo } = (partes.filter((p) => p.getBoundingClientRect().top < innerHeight * 0.55).at(-1) ?? partes[0]).dataset;
+  if (raiz.dataset.piso !== suelo) raiz.dataset.piso = suelo;
 }
+
+// Lo que se ve encima del suelo. Si algo de esto pasa por debajo del logo, el logo se apoya en su píldora, y el botón de
+// descargar cambia a blanco
+const COSAS = ".viaje, .dentro > *, .disco, .movil, h1, h2, h3, p, dl, ul, button, a, .ejemplo > *, .capas, #temas-lista, footer";
+function tapar() {
+  for (const pieza of [cabecera.querySelector(".marca"), cabecera.querySelector(".bajar")]) {
+    const r = pieza.getBoundingClientRect();
+    pieza.classList.toggle("tapa", [r.top, r.bottom].some((y) => [r.left, r.left + r.width / 2, r.right - 1].some((x) =>
+      document.elementsFromPoint(x, y).some((e) => !cabecera.contains(e) && e.closest(COSAS)))));
+  }
+}
+
+/** La barra del navegador del móvil, del color del suelo. */
+const barra = document.querySelector('meta[name="theme-color"]');
+const pintarBarra = () => { barra.content = getComputedStyle(raiz).backgroundColor; };
+raiz.addEventListener("transitionend", (e) => { if (e.target === raiz) pintarBarra(); });
+
+// Al cambiar de tema ya hay una animación que abre el nuevo en redondo: el suelo no se funde también
+document.addEventListener("monera:tema", () => {
+  raiz.classList.add("de-golpe");
+  pintarBarra();
+  raiz.classList.remove("de-golpe");
+});
 
 let pedido = 0;
-const colocar = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; tenir(); situar(); }); };
+const colocar = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; tenir(); tapar(); situar(); }); };
 addEventListener("scroll", colocar, { passive: true });
 addEventListener("resize", colocar);
 colocar();

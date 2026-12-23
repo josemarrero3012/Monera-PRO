@@ -1,5 +1,5 @@
 /*
- * Web de Monera. Fondo neutro y color solo en los bloques. Los colores salen del tema elegido (js/temas.js pone
+ * Web de Monera. El suelo de toda la página cambia de color según la parte en la que se está; lo demás se apoya en él. Los colores salen del tema elegido (js/temas.js pone
  * --a-*, el tono principal, y --b-*, el segundo): --campo es el primero y --suelo, el dinero puesto, el segundo.
  * El naranja del logo significa siempre lo mismo: lo ganado. Titulares en Anybody; Outfit y Roboto son las de la app.
  */
@@ -29,23 +29,35 @@
   --texto: Roboto, system-ui, sans-serif;
   /* Todo se mide en rem: el tamaño de letra de <html> y esta escala, que es la misma cifra, agrandan o encogen la web entera */
   --escala: 1;
-  --cabecera: 4rem;
+  --cabecera: 4.5rem;
+  --borde: max(var(--margen), calc((100vw - var(--hoja)) / 2 + var(--margen))); /* donde empieza el texto que va sobre el suelo */
+  --lado: max(.875rem, 3vw); /* el blanco de los lados: la cabecera y todos los bloques empiezan en la misma línea */
+  --entre: clamp(.875rem, 2.2vw, 2.25rem); /* y el que separa un bloque de otro */
   --redondo: clamp(1.875rem, calc(4vw * var(--escala)), 3.5rem);
   --margen: max(1.25rem, calc(5vw * var(--escala)));
   --hoja: 85rem;
-  --bloque: min(100% - 2 * max(10px, 1.6vw), 1440px);
+  --bloque: min(100% - 2 * var(--lado), 1440px);
   /* Lo de dentro de los bloques se alinea con la portada */
-  --dentro: max(clamp(1.375rem, calc(6vw * var(--escala)), 6.5rem), calc((min(100vw - 2 * max(10px, 1.6vw), 1440px) - var(--hoja)) / 2 + var(--margen)));
+  --dentro: max(clamp(1.375rem, calc(6vw * var(--escala)), 6.5rem), calc((min(100vw - 2 * var(--lado), 1440px) - var(--hoja)) / 2 + var(--margen)));
   --salir: cubic-bezier(.22, 1, .36, 1); /* arranca con decisión y se posa: la misma curva en todo lo que responde */
 }
 /* En ordenador, un 15 % más pequeña */
-@media (min-width: 941px) { :root { --escala: .85; --cabecera: 5.5rem; font-size: 85%; } }
+@media (min-width: 941px) { :root { --escala: .85; --cabecera: 6.5rem; font-size: 85%; } }
 :root:root[data-modo="oscuro"] { color-scheme: dark !important; }
 
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--cabecera) - 2px); -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--papel); color: var(--tinta); font: 1.0625rem/1.55 var(--texto); overflow-x: clip; }
+/*
+ * ── El suelo ── js/cabecera.js pone en <html> data-piso, el de la parte de la página que ocupa la pantalla. Se tiñe todo a la
+ * vez y poco a poco: página, letra y cabecera. Las partes de la página no llevan fondo propio, así que no hay ningún borde.
+ */
+html { background: var(--piso); color: var(--sobre-piso); --piso: var(--papel); --sobre-piso: var(--tinta); transition: background-color .5s var(--salir), color .5s var(--salir); }
+[data-piso="campo"] { --piso: var(--campo); }
+[data-piso="suelo"] { --piso: var(--suelo); }
+[data-piso="noche"] { --piso: light-dark(#17130e, #1f1a16); --sobre-piso: #fff; }
+.de-golpe, .de-golpe * { transition: none !important; }
+body { margin: 0; font: 1.0625rem/1.55 var(--texto); overflow-x: clip; }
 h1, h2, h3, p, ul, dl, dd, fieldset { margin: 0; padding: 0; border: 0; }
 ul { list-style: none; }
 img { display: block; max-width: 100%; }
@@ -55,7 +67,7 @@ a { color: inherit; text-underline-offset: .2em; }
 :focus-visible { outline: .1875rem solid var(--tinta); outline-offset: .1875rem; border-radius: .375rem; }
 h2:focus, h3:focus, main:focus { outline: none; }
 h2 { font: 800 clamp(2.75rem, calc(6.3vw * var(--escala)), 6rem)/.9 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; text-wrap: balance; }
-.ancho { max-width: 77.5rem; margin-inline: auto; padding-inline: var(--margen); }
+.ancho { max-width: var(--hoja); margin-inline: auto; padding-inline: var(--margen); }
 .icono { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .sube { color: var(--sube); }
 .baja { color: var(--baja); }
@@ -64,43 +76,32 @@ h2 { font: 800 clamp(2.75rem, calc(6.3vw * var(--escala)), 6rem)/.9 var(--cartel
 .saltar:focus { top: .75rem; }
 
 /*
- * ── Cabecera: siempre a la vista. Al pasar sobre un bloque de color, la tira toma ese color y parece parte de él. ──
- * Cada tono dice su fondo, su tinta y su botón; la píldora sale del fondo. js/cabecera.js pone data-tono, y --vivo cuando
- * lo que hay debajo es el vídeo.
+ * ── Cabecera: siempre a la vista y sin fondo. ── Son piezas sueltas sobre el suelo de la página: cambian con él y a la vez.
+ * El logo va suelto; solo lleva píldora mientras le pasa algo por debajo (.tapa), para que se lea siempre.
  */
-.cabecera { position: fixed; z-index: 20; inset: 0 0 auto; background: var(--papel); }
+.cabecera { position: fixed; z-index: 20; inset: 0 0 auto; pointer-events: none; }
 .tira {
-  --c-fondo: var(--papel); --c-tinta: var(--tinta); --c-pildora: var(--panel); --c-boton: light-dark(var(--campo), var(--a-brillo)); --c-sobre: #17130e;
-  position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: var(--bloque); height: var(--cabecera); margin-inline: auto; padding-inline: clamp(.75rem, calc(2vw * var(--escala)), 1.75rem);
-  background: var(--c-fondo); color: var(--c-tinta);
+  --c-pildora: var(--panel); --c-boton: light-dark(var(--campo), var(--a-brillo)); --c-sobre: #17130e;
+  position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: var(--bloque); height: var(--cabecera); margin-inline: auto;
 }
-.tira[data-tono="campo"] { --c-fondo: var(--campo); }
-.tira[data-tono="suelo"] { --c-fondo: var(--suelo); }
-.tira[data-tono="firme"] { --c-fondo: var(--firme); --c-tinta: var(--sobre-marca); }
-.tira[data-tono="noche"] { --c-fondo: light-dark(#17130e, #1f1a16); --c-tinta: #fff; }
-.tira[data-tono="video"] { --c-fondo: var(--vivo, #ffdc6e); --c-tinta: #17130e; }
-.tira:is([data-tono="campo"], [data-tono="suelo"]) { --c-pildora: color-mix(in oklab, var(--c-fondo), light-dark(#ffffff80, #ffffff1f)); --c-boton: var(--tinta); --c-sobre: var(--papel); }
-.tira[data-tono="video"] { --c-pildora: color-mix(in oklab, var(--c-fondo), #ffffff80); --c-boton: #17130e; --c-sobre: #fff; }
-.tira:is([data-tono="noche"], [data-tono="firme"]) { --c-pildora: color-mix(in oklab, var(--c-fondo), light-dark(#ffffff24, #00000024)); --c-boton: var(--a-brillo); }
-.tira[data-tono="noche"] { --c-pildora: color-mix(in oklab, var(--c-fondo), #ffffff24); }
-/* Al tocar un bloque, la tira le rellena las esquinas de arriba para que se vean como una sola pieza */
-.tira::before, .tira::after { content: ""; position: absolute; top: calc(100% - 1px); width: var(--redondo); height: var(--redondo); pointer-events: none; visibility: hidden; background: var(--c-fondo); transition: background-color .4s; }
-.tira::before { left: 0; -webkit-mask: radial-gradient(circle at 100% 100%, #0000 calc(100% / 1.4142 - 1px), #000 calc(100% / 1.4142)); mask: radial-gradient(circle at 100% 100%, #0000 calc(100% / 1.4142 - 1px), #000 calc(100% / 1.4142)); }
-.tira::after { right: 0; -webkit-mask: radial-gradient(circle at 0 100%, #0000 calc(100% / 1.4142 - 1px), #000 calc(100% / 1.4142)); mask: radial-gradient(circle at 0 100%, #0000 calc(100% / 1.4142 - 1px), #000 calc(100% / 1.4142)); }
-.tira.unida::before, .tira.unida::after { visibility: visible; }
-.tira, .cabecera nav, .cabecera .redondo, .bajar { transition: background-color .4s, color .4s; }
-.cabecera nav { display: flex; align-items: center; padding: .4375rem; border-radius: 6.1875rem; background: var(--c-pildora); }
+.tira > * { pointer-events: auto; }
+:is([data-piso="campo"], [data-piso="suelo"]) .tira { --c-pildora: light-dark(color-mix(in oklab, var(--piso), #fff 72%), color-mix(in oklab, var(--piso), #000 28%)); --c-boton: var(--tinta); --c-sobre: var(--papel); }
+[data-piso="noche"] .tira { --c-pildora: color-mix(in oklab, var(--piso), #fff 13%); --c-boton: var(--a-brillo); }
+/* Sobre una tarjeta de color, el botón amarillo se perdería: se vuelve blanco como las demás piezas */
+[data-piso="papel"] .bajar.tapa { --c-boton: var(--c-pildora); --c-sobre: var(--tinta); }
+.cabecera nav, .cabecera .redondo, .bajar { transition: background-color .5s var(--salir), color .5s var(--salir); }
+.cabecera nav { display: flex; align-items: center; padding: .5rem; border-radius: 6.1875rem; background: var(--c-pildora); }
 .cabecera nav a { font-size: 1.0625rem; font-weight: 500; line-height: 1.4; text-decoration: none; padding: .625rem 1.125rem; border-radius: 6.1875rem; white-space: nowrap; transition: background-color .3s; }
 .cabecera nav a[aria-current] { background: color-mix(in srgb, currentColor 10%, transparent); }
 .acceso { display: flex; justify-content: flex-end; align-items: center; gap: .5rem; }
-.redondo { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--c-pildora); }
+.redondo { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--c-pildora); }
 .redondo .icono { width: 1.375rem; height: 1.375rem; stroke-width: 2.1; }
-.bajar { height: 3.25rem; padding-inline: 1.625rem; border-radius: 6.1875rem; background: var(--c-boton); color: var(--c-sobre); font-weight: 500; font-size: 1.0625rem; white-space: nowrap; }
+.bajar { height: 3.5rem; padding-inline: 1.625rem; border-radius: 6.1875rem; background: var(--c-boton); color: var(--c-sobre); font-weight: 500; font-size: 1.0625rem; white-space: nowrap; }
 .cabecera :focus-visible { outline-color: currentColor; }
-.cabecera .bajar:focus-visible { outline-color: var(--c-tinta); }
+.cabecera .bajar:focus-visible { outline-color: var(--sobre-piso); }
 @media (hover: hover) {
   .cabecera nav a:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
-  .cabecera .redondo:hover { background: color-mix(in oklab, var(--c-pildora), var(--c-tinta) 12%); }
+  .cabecera .redondo:hover { background: color-mix(in oklab, var(--c-pildora), var(--sobre-piso) 12%); }
   .bajar:hover { background: color-mix(in oklab, var(--c-boton), var(--c-sobre) 14%); }
 }
 .redondo:active, .bajar:active { scale: .96; }
@@ -133,26 +134,27 @@ h2 { font: 800 clamp(2.75rem, calc(6.3vw * var(--escala)), 6rem)/.9 var(--cartel
 .ventana dd { color: var(--tinta-2); text-align: right; }
 
 /* ── El vídeo: lo primero de la página. Llena lo que queda de ventana y recorta un poco si no es igual de ancha ── */
-.viaje { position: relative; width: var(--bloque); height: min(calc(min(100vw - 2 * max(10px, 1.6vw), 1440px) * 9 / 16), calc(100svh - var(--cabecera) - 1rem)); min-height: 22rem; margin: var(--cabecera) auto 0; border-radius: var(--redondo); overflow: clip; background: #ffdc6e url(../video/moneda.jpg) center / cover; }
+.viaje { position: relative; width: var(--bloque); height: min(calc(min(100vw - 2 * var(--lado), 1440px) * 9 / 16), calc(100svh - var(--cabecera) - .5rem - var(--entre))); min-height: 22rem; margin: calc(var(--cabecera) + .5rem) auto 0; border-radius: var(--redondo); overflow: clip; background: #ffdc6e url(../video/moneda.jpg) center / cover; }
 .viaje video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .viaje button { position: absolute; right: clamp(.75rem, 2vw, 1.75rem); bottom: clamp(.75rem, 2vw, 1.75rem); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #17130e; color: #fff; }
 .viaje button:focus-visible { border-radius: 50%; }
 .viaje svg { width: 1.375rem; fill: none; stroke: currentColor; stroke-width: 2.75; stroke-linecap: round; stroke-linejoin: round; }
 .viaje .seguir { fill: currentColor; stroke-width: 1.5; }
 .viaje.en-marcha .seguir, .viaje:not(.en-marcha) .parar { display: none; }
-@media (max-width: 700px) and (orientation: portrait) { .viaje { height: min(125vw, 100svh - var(--cabecera) - 1rem); background-image: url(../video/moneda-vertical.jpg); } }
+@media (max-width: 700px) and (orientation: portrait) { .viaje { height: min(125vw, 100svh - var(--cabecera) - .5rem - var(--entre)); background-image: url(../video/moneda-vertical.jpg); } }
 
 /* ── Portada ── */
 .portada {
   position: relative; overflow: clip;
   display: grid; grid-template-columns: minmax(0, 1fr) 22.25rem; grid-template-rows: 1fr auto; column-gap: clamp(1.5rem, calc(4vw * var(--escala)), 4rem); padding-top: 5.25rem;
-  --borde: max(var(--margen), calc((100vw - var(--hoja)) / 2 + var(--margen)));
   padding-inline: var(--borde);
 }
-.marca { display: flex; align-items: center; gap: .5rem; font: 500 1.5625rem/1 var(--titulo); letter-spacing: -.03em; text-decoration: none; justify-self: start; min-height: 2.75rem; }
+.marca { display: flex; align-items: center; gap: .5rem; font: 500 1.5625rem/1 var(--titulo); letter-spacing: -.03em; text-decoration: none; justify-self: start; min-height: 2.75rem; position: relative; isolation: isolate; }
+.marca::before { content: ""; position: absolute; z-index: -1; inset: -.375rem -1.125rem -.375rem -.75rem; border-radius: 6.1875rem; background: var(--c-pildora); opacity: 0; scale: .92; transition: opacity .3s, scale .4s var(--salir), background-color .5s var(--salir); }
+.marca.tapa::before { opacity: 1; scale: 1; }
 .marca svg { width: 2.25rem; height: 2.125rem; fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
 .marca circle { fill: light-dark(#c25f00, #ff9a3d); stroke: none; }
-.tira:is([data-tono="noche"], [data-tono="firme"]) .marca circle { fill: #ff9a3d; }
+[data-piso="noche"] .marca circle { fill: #ff9a3d; }
 .marca circle:nth-of-type(1) { opacity: .22; }
 
 main { position: relative; z-index: 1; display: flex; flex-direction: column; }
@@ -164,7 +166,7 @@ h1 { font: 800 clamp(4.625rem, calc(10.4vw * var(--escala)), 10rem)/.86 var(--ca
 .boton { display: inline-block; background: var(--tinta); color: var(--papel); padding: 1rem 1.625rem; border-radius: 6.1875rem; font-weight: 600; line-height: 1.3; text-decoration: none; white-space: nowrap; transition: scale .4s var(--salir), box-shadow .4s var(--salir); }
 @media (hover: hover) { .boton:hover { box-shadow: inset 0 0 0 2.5rem color-mix(in srgb, var(--campo) 20%, transparent); scale: 1.03; } .boton.suave:hover { box-shadow: inset 0 0 0 2.5rem color-mix(in srgb, var(--tinta) 8%, transparent); } }
 .boton:active { scale: .96; transition-duration: .1s; }
-.boton.suave { background: color-mix(in srgb, var(--tinta) 10%, transparent); color: inherit; }
+.boton.suave { background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; }
 .terreno { flex: 1; min-height: 15.75rem; display: flex; align-items: flex-end; justify-content: space-between; font-size: .9375rem; color: var(--tinta-2); }
 .terreno span:first-letter { text-transform: uppercase; }
 .marcador { display: flex; align-items: flex-end; gap: .875rem 2.75rem; padding-block: .875rem 1.75rem; }
@@ -272,16 +274,14 @@ h1 { font: 800 clamp(4.625rem, calc(10.4vw * var(--escala)), 10rem)/.86 var(--ca
 #calculo { margin-top: .5rem; font-size: .8438rem; color: var(--t-sub); min-height: 2.7em; }
 .nota-ejemplo { grid-column: 2; position: relative; z-index: 3; text-align: center; font-size: .875rem; padding-bottom: 1.375rem; }
 
-/* ── Bloques de color sobre el fondo neutro ── */
-.rentabilidad, .bloque, .proyecto { width: var(--bloque); margin-inline: auto; border-radius: var(--redondo); }
+/* ── Bloques: tarjetas de color, con blanco alrededor ── */
+.bloque { width: var(--bloque); margin-inline: auto; border-radius: var(--redondo); color: var(--tinta); }
 
 /* ── La separación: la escena se queda fija mientras se baja y las monedas siguen el avance ── */
-.separar { height: 260vh; margin-bottom: clamp(.625rem, calc(1.2vw * var(--escala)), 1.125rem); }
+.separar { height: 260vh; margin-top: clamp(3rem, 8vw, 7rem); }
 .escenario {
-  --aire: clamp(.625rem, calc(1.2vw * var(--escala)), 1.125rem);
-  position: sticky; top: 0; overflow: clip; width: var(--bloque); height: calc(100svh - var(--aire)); min-height: 35rem; max-height: 62.5rem; margin-inline: auto;
-  border-radius: var(--redondo); background: var(--campo);
-  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(1.5rem, calc(4vw * var(--escala)), 4.5rem); padding: calc(var(--cabecera) + 1rem) var(--dentro) clamp(1.5rem, calc(4vw * var(--escala)), 3.25rem);
+  position: sticky; top: 0; overflow: clip; height: 100svh; min-height: 35rem; max-height: 62.5rem;
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(1.5rem, calc(4vw * var(--escala)), 4.5rem); padding: calc(var(--cabecera) + 1rem) var(--borde) clamp(1.5rem, calc(4vw * var(--escala)), 3.25rem);
 }
 .escenario canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .escenario .b-texto { align-self: center; position: relative; padding: 0; }
@@ -295,7 +295,7 @@ h1 { font: 800 clamp(4.625rem, calc(10.4vw * var(--escala)), 10rem)/.86 var(--ca
 .sin-pilas .escenario { height: auto; min-height: 0; }
 
 /* ── Rentabilidad ── */
-.rentabilidad { background: var(--suelo); padding-block: clamp(3rem, calc(7vw * var(--escala)), 6.5rem); }
+.rentabilidad { padding-block: clamp(5rem, calc(11vw * var(--escala)), 11rem); }
 .entrada-texto { max-width: 30em; margin-top: 1.375rem; }
 .ejemplo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2.75rem clamp(2rem, calc(6vw * var(--escala)), 6rem); margin-top: 2.75rem; align-items: end; }
 .mandos label { display: block; font-size: 1.0625rem; }
@@ -327,7 +327,7 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 .pausa p { max-width: 27em; margin: 1.75rem auto 0; }
 
 /* ── Lo que hace la app: cada función, un bloque de color con su pantalla asomando por el borde de abajo ── */
-.dentro { display: grid; gap: clamp(.625rem, calc(1.2vw * var(--escala)), 1.125rem); }
+.dentro { display: grid; gap: var(--entre); }
 .bloque { position: relative; overflow: clip; }
 .dentro > .bloque, .resumen {
   display: grid; grid-template-columns: minmax(0, 1fr) 22.25rem; column-gap: clamp(2rem, calc(6vw * var(--escala)), 6.875rem); align-items: center; isolation: isolate;
@@ -558,10 +558,10 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 #temas-lista button:focus-visible { outline-offset: -.3125rem; outline-color: #17130e; border-radius: 0; }
 
 /* ── Proyecto ── */
-.proyecto { background: light-dark(#17130e, #1f1a16); color: #fff; padding-block: clamp(4rem, calc(9vw * var(--escala)), 7.5rem); }
-.proyecto :focus-visible { outline-color: #fff; }
+.proyecto { padding-block: clamp(5rem, calc(11vw * var(--escala)), 11rem); }
+.proyecto :focus-visible { outline-color: currentColor; }
 .capas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem; margin-top: 3rem; }
-.capas > div { padding: 1.25rem 1.375rem; background: #ffffff1c; }
+.capas > div { padding: 1.25rem 1.375rem; background: color-mix(in srgb, currentColor 11%, transparent); }
 .capas h3 { font: 500 clamp(1.1875rem, calc(2vw * var(--escala)), 1.5625rem)/1.2 var(--titulo); letter-spacing: -.02em; }
 .capas p { margin-top: .3125rem; font-size: 1rem; line-height: 1.4; }
 .capas .plataforma { background: var(--a-tinte); color: var(--a-profundo); min-height: 8rem; }
@@ -573,8 +573,8 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 
 /* ── El cierre: la moneda de dos caras ── */
 .caras {
-  background: var(--campo); margin-top: clamp(.625rem, calc(1.2vw * var(--escala)), 1.125rem); min-height: min(88svh, 51.25rem); display: grid; align-items: center;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); padding: clamp(2.5rem, calc(5vw * var(--escala)), 4.75rem) var(--dentro);
+  position: relative; overflow: clip; min-height: min(92svh, 56rem); display: grid; align-items: center;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); padding: clamp(2.5rem, calc(5vw * var(--escala)), 4.75rem) var(--borde);
 }
 .caras canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .caras .b-texto { position: relative; padding: 0; }
@@ -589,7 +589,8 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 ::view-transition-new(root) { animation: abrirse .75s var(--salir); }
 @keyframes abrirse { from { clip-path: circle(0 at var(--desde)); } to { clip-path: circle(150vmax at var(--desde)); } }
 
-footer { padding-block: 2.5rem 3rem; font-size: .9375rem; color: var(--tinta-2); }
+/* El pie es una tarjeta blanca sobre el último color */
+footer { width: var(--bloque); margin: var(--entre) auto var(--lado); padding-block: 2.75rem 3rem; border-radius: var(--redondo); background: var(--panel); font-size: .9375rem; color: var(--tinta-2); }
 footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1rem clamp(2rem, calc(6vw * var(--escala)), 6rem); }
 
 .error { min-height: 100vh; background: var(--campo); display: grid; align-content: center; justify-items: start; padding: var(--margen); }
@@ -609,20 +610,21 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
 
 /* ── Pantallas estrechas ── */
 @media (max-width: 940px) {
-  .tira { grid-template-columns: 1fr auto; padding-inline: .875rem .625rem; }
+  .tira { grid-template-columns: 1fr auto; }
   .abrir-menu { display: grid; }
   .redondo, .bajar { width: 2.75rem; height: 2.75rem; }
   .bajar { width: auto; padding-inline: 1.125rem; font-size: 1rem; }
   .marca { font-size: 1.375rem; }
   .marca svg { width: 2rem; }
   .acceso { gap: .375rem; }
-  /* El menú cuelga de la tira, con su mismo color */
-  .cabecera nav { position: absolute; inset: 100% 0 auto; display: none; flex-direction: column; align-items: stretch; padding: .25rem .875rem 1.25rem; border-radius: 0 0 1.875rem 1.875rem; background: var(--c-fondo); box-shadow: 0 2.5rem 2.5rem -1.5rem #0004; }
+  .marca::before { inset: 0 -.875rem 0 -.5rem; }
+  /* El menú es otra pieza suelta, con el color de los botones */
+  .cabecera nav { position: absolute; inset: 100% 0 auto; display: none; flex-direction: column; align-items: stretch; padding: 1rem 1.375rem 1.125rem; border-radius: 1.875rem; box-shadow: 0 2rem 3rem -1.5rem #0005; }
   .abierta nav { display: flex; }
   .cabecera nav a { font: 800 2.375rem/1 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; padding: .5625rem 0; }
   .cabecera nav a[aria-current] { background: none; }
   .separar { --apilado: 1; }
-  .escenario { display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--cabecera) + .75rem) 1.375rem 1.625rem; }
+  .escenario { display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--cabecera) + .75rem) var(--margen) 1.625rem; }
   .escenario .b-texto { align-self: stretch; }
   .escenario .b-texto > p { font-size: 1.125rem; margin-top: .875rem; }
   .montones { align-self: stretch; }
@@ -650,7 +652,7 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
   .mando { max-width: none; }
   .pausa { padding-block: clamp(6rem, 18vh, 10rem); }
   .dentro > .avisos::before, .dentro > .amigos::before, .resumen::before { --d: 45rem; top: auto; bottom: -11.875rem; left: calc(50% - var(--d) / 2); right: auto; }
-  .caras { display: block; min-height: 0; padding: 2.5rem 1.375rem 29.375rem; }
+  .caras { display: block; min-height: 0; padding: 2.5rem var(--margen) 29.375rem; }
   .caras.sin-pilas { padding-bottom: 2.5rem; }
   .caras .salio { margin-top: 1.625rem; }
 }

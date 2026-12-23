@@ -20,9 +20,9 @@ python3 -m http.server 8000 --directory web/public
 - `public/js/materiales.js`: cómo se ven. La malla, la luz y el metal.
 - `public/js/separar.js`: la escena fija que separa lo ganado de lo puesto al bajar por la página.
 - `public/js/caras.js`: el cierre, una moneda de dos caras que se lanza.
-- `public/js/cabecera.js`: la cabecera, siempre a la vista. Toma el color del bloque que tiene debajo, que cada uno dice con
-  `data-tono`; sobre el vídeo lo lee de la imagen. Un bloque de color nuevo necesita su `data-tono` y, si el color es nuevo,
-  su línea en `estilo.css`.
+- `public/js/cabecera.js`: el suelo de la página y la cabecera. Cada parte dice su color con `data-suelo` (papel, campo, suelo o
+  noche); al pasar del centro de la pantalla, `<html>` lo toma en `data-piso` y se tiñe todo a la vez. La cabecera no tiene
+  fondo: son piezas sueltas sobre ese suelo. Una parte con `data-suelo` no debe llevar fondo propio, o se vería el borde.
 - `public/js/ventanas.js`: el buscador y la ventana de descargar, que se abren desde la cabecera.
 - `public/js/video.js` y `public/video/`: el vídeo del inicio, apaisado y vertical para el móvil. Se hace con `video/`: el guion y cómo volver a
   rodarlo están en `video/guion.md`. No sigue al tema de la página, porque sus colores van grabados.
