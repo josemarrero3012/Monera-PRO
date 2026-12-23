@@ -23,6 +23,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -168,6 +169,11 @@ class Mercado(
             dto.prices.orEmpty()
         } catch (e: ClientRequestException) {
             if (e.response.status.value !in listOf(401, 403, 429)) throw e
+            historicoAlternativo(idCoinGecko, dias)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // En el navegador, un corte por exceso de peticiones puede llegar como error de red, sin su código
             historicoAlternativo(idCoinGecko, dias)
         }
         val validos = puntos.filter { it.size >= 2 && it[0] > 0 && it[1] > 0 && it[1].isFinite() }

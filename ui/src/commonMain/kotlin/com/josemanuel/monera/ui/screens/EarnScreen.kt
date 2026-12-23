@@ -234,11 +234,11 @@ fun EarnScreen(
     }
 }
 
-private fun formatearPorcentajeCorto(valor: Double): String =
+internal fun formatearPorcentajeCorto(valor: Double): String =
     formatearNumero(valor, if (valor < 10) 1 else 0) + " %"
 
 @Composable
-private fun RepartoPatrimonio(earn: Double, patrimonio: Double) {
+internal fun RepartoPatrimonio(earn: Double, patrimonio: Double) {
     if (patrimonio <= 0) return
     val proporcion = (earn / patrimonio).toFloat().coerceIn(0f, 1f)
     Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(colorCarril())) {
@@ -294,11 +294,11 @@ private fun BarraDistribucion(activos: List<Staking>, precios: PreciosEarn, tota
 }
 
 /** Una cripto de la cartera con lo que tienes disponible y lo que tienes en staking (las subnets cuentan con TAO). */
-private data class GrupoEarn(val cripto: Criptomoneda, val disponible: Double, val enStaking: Double) {
+internal data class GrupoEarn(val cripto: Criptomoneda, val disponible: Double, val enStaking: Double) {
     val total: Double get() = disponible + enStaking
 }
 
-private fun agruparPorCripto(activos: List<Staking>, precios: PreciosEarn, posiciones: List<Posicion>): List<GrupoEarn> =
+internal fun agruparPorCripto(activos: List<Staking>, precios: PreciosEarn, posiciones: List<Posicion>): List<GrupoEarn> =
     activos.groupBy { it.criptoCartera }
         .mapNotNull { (cripto, lista) ->
             cripto ?: return@mapNotNull null

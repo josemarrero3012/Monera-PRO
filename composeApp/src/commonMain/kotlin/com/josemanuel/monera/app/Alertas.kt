@@ -110,7 +110,7 @@ private suspend fun conEsperaAlerta(escritura: suspend () -> Unit): ResultadoGua
     withTimeout(3_000L) { escritura() }
     ResultadoGuardado.SUBIDO
 } catch (e: TimeoutCancellationException) {
-    ResultadoGuardado.EN_EL_MOVIL
+    guardadoSinRed()
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {

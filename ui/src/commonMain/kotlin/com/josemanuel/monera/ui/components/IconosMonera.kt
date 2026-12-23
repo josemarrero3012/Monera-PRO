@@ -47,6 +47,10 @@ object IconosMonera {
             "M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"
         )
     }
+    val Cartera: ImageVector by lazy {
+        icono("cartera", "M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6", "M17 14h.01")
+    }
+    val Mercado: ImageVector by lazy { icono("mercado", "M7 4v3", "M7 15v5", "M5 7h4v8H5z", "M17 4v5", "M17 17v3", "M15 9h4v8h-4z") }
     val Sube: ImageVector by lazy { icono("sube", "M22 7l-8.5 8.5-5-5L2 17", "M16 7h6v6") }
     val Baja: ImageVector by lazy { icono("baja", "M22 17l-8.5-8.5-5 5L2 7", "M16 17h6v-6") }
     val Alternar: ImageVector by lazy { icono("alternar", "M3 16l4 4 4-4", "M7 20V4", "M21 8l-4-4-4 4", "M17 4v16") }

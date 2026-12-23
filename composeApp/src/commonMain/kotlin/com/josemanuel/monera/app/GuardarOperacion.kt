@@ -70,7 +70,7 @@ suspend fun guardarOperacion(uid: String, operacion: OperacionEntity, actuales: 
         withTimeout(ESPERA_SERVIDOR_MS) { documento.set(DocumentoOperacion.de(nueva)) }
         ResultadoGuardado.SUBIDO
     } catch (e: TimeoutCancellationException) {
-        ResultadoGuardado.EN_EL_MOVIL
+        guardadoSinRed()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -85,7 +85,7 @@ suspend fun eliminarOperacion(uid: String, operacion: OperacionEntity): Resultad
         withTimeout(ESPERA_SERVIDOR_MS) { documento.delete() }
         ResultadoGuardado.SUBIDO
     } catch (e: TimeoutCancellationException) {
-        ResultadoGuardado.EN_EL_MOVIL
+        guardadoSinRed()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

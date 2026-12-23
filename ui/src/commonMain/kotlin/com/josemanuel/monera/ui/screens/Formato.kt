@@ -74,3 +74,14 @@ fun fechaLocalDesdeCalendario(utc: Long, ahora: Long = ahoraMs()): Long? {
 
 /** Fecha de una operación: «21/12/2026». */
 fun formatearFecha(fecha: Long): String = formatearFechaPatron(fecha, "dd/MM/yyyy")
+
+/** «-1234.5» → «-1.234,5»: miles con punto y decimales con coma, sin tocar las cifras. */
+internal fun agruparUnidades(plano: String): String {
+    val negativo = plano.startsWith("-")
+    val sinSigno = plano.removePrefix("-")
+    val entera = sinSigno.substringBefore('.')
+    val decimales = sinSigno.substringAfter('.', "").trimEnd('0')
+    val miles = entera.reversed().chunked(3).joinToString(".").reversed()
+    val numero = if (decimales.isEmpty()) miles else "$miles,$decimales"
+    return if (negativo && numero.any { it in '1'..'9' }) "-$numero" else numero
+}

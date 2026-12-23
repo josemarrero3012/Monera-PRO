@@ -39,7 +39,9 @@ data class GraficaCartera(
     /** true si el periodo empieza en la primera operación (es más corto que el pedido). */
     val desdePrimeraOperacion: Boolean,
     val porActivo: List<ResultadoActivo> = emptyList(),
-    val limitacion: String? = null
+    val limitacion: String? = null,
+    /** Dinero que entró (+) o salió (−) en el periodo: la gráfica de escritorio pinta con él lo aportado. */
+    val flujos: List<Pair<Long, Double>> = emptyList()
 )
 
 /**
@@ -100,7 +102,7 @@ fun calcularGraficaCartera(
     return GraficaCartera(
         resultado.puntos, resultado.desglose,
         if (resultado.limitacion != null) EstadoGrafica.PARCIAL else EstadoGrafica.LISTA,
-        primera > periodo.inicio(ahora), resultado.activos, resultado.limitacion
+        primera > periodo.inicio(ahora), resultado.activos, resultado.limitacion, resultado.flujos
     )
 }
 

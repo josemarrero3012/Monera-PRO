@@ -304,7 +304,7 @@ fun PerfilScreen(
 
 /** Personalización rápida del avatar: dibujo, color y fondo, con la vista previa en vivo. */
 @Composable
-private fun HojaAvatar(
+internal fun HojaAvatar(
     actual: Avatar,
     iniciales: String,
     onGuardar: (DibujoAvatar, ColorAvatar, FondoAvatar) -> Unit,

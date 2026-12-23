@@ -42,7 +42,8 @@ import com.josemanuel.monera.data.sinFecha
 import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.IconosMonera
-import com.josemanuel.monera.ui.components.Medidas
+import com.josemanuel.monera.ui.components.alturaBoton
+import com.josemanuel.monera.ui.components.formaBoton
 import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import androidx.compose.ui.text.style.TextAlign
@@ -101,13 +102,14 @@ fun DetalleOperacion(
 
                     FilledTonalButton(
                         onClick = { mostrarDialogo = true },
+                        shape = formaBoton(),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                             contentColor = MaterialTheme.colorScheme.onErrorContainer
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .height(Medidas.alturaBoton)
+                            .height(alturaBoton())
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))

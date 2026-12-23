@@ -4,7 +4,7 @@ plugins {
 }
 
 /*
- * Código común de Monera para Android e iOS.
+ * Código común de Monera para Android, iOS y web.
  * Solo lógica pura: modelos de operaciones, el motor financiero y la valoración de la cartera.
  * Nada de Android, Firebase ni Compose aquí, para que compile igual en el iPhone.
  */
@@ -26,6 +26,13 @@ kotlin {
             baseName = "MoneraShared"
             isStatic = true
         }
+    }
+
+    // App web (WebAssembly)
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs {
+        browser { testTask { enabled = false } }
+        nodejs()
     }
 
     sourceSets {
