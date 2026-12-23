@@ -106,7 +106,7 @@ export function crearPilas(lienzo) {
   const animar = () => { if (!pedido && visible && preparada) pedido = requestAnimationFrame(cuadro); };
 
   function medir(nitidez) {
-    const densidad = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5_500_000 / (ancho * alto))) * nitidez;
+    const densidad = Math.min(devicePixelRatio || 1, 3, Math.sqrt(5_500_000 / (ancho * alto))) * nitidez;
     const medidas = [Math.round(ancho * densidad), Math.round(alto * densidad)];
     if (lienzo.width === medidas[0] && lienzo.height === medidas[1]) return;
     [lienzo.width, lienzo.height] = medidas;

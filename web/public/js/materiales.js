@@ -136,13 +136,17 @@ void main() {
   float plana = tramo(.90, 1., abs(dot(normalize(vNormal), vEje)));
   float cara = step(r, .775) * plana;
   float relieve = 0.;
+  // Cuánto dibujo cabe en un píxel, a lo ancho y a lo alto. Se mide aquí porque dentro de un «if» no está definido
+  vec2 p = vec2(vLocal.x, vLocal.z * lado) * 48. + vec2(54., 58.5);
+  vec2 px = dFdx(p), py = dFdy(p);
+  float lejos = cara * tramo(.55, 1.7, max(length(px), length(py)));
   if (cara > 0.) {
-    vec2 p = vec2(vLocal.x, vLocal.z * lado) * 48. + vec2(54., 58.5);
     vec3 m = letra(p);
-    float pixel = length(vec2(dFdx(m.x), dFdy(m.x)));
-    float chaflan = max(3., pixel * 1.4);
+    // El chaflán ocupa siempre un par de píxeles: en una moneda pequeña es más ancho y más tendido, y no se dentella
+    float pixel = length(vec2(dot(px, m.yz), dot(py, m.yz)));
+    float chaflan = max(3., pixel * 2.4);
     relieve = tramo(chaflan * .5, -chaflan * .5, m.x);
-    float cuesta = relieve * (1. - relieve) * 4. * 1.1 * min(1., 3. / chaflan * 1.2);
+    float cuesta = relieve * (1. - relieve) * 4. * 1.1 * min(1., 3. / chaflan) * mix(1., .55, lejos);
     vec2 radial = vLocal.xz / max(r, 1e-3);
     vec2 g = vec2(m.y, m.z * lado);
     n = normalize(n + (cross(tangente, vEje) * dot(g, radial) + tangente * dot(g, vec2(-radial.y, radial.x))) * cuesta);
@@ -173,7 +177,7 @@ void main() {
 
   // Reflejo del estudio teñido por el metal: la cara es satinada; la M y el borde, pulidos. El barniz es blanco
   float satinado = cara * (1. - relieve);
-  float reflejo = dot(estudio(reflect(-v, abombada), mix(mix(.06, .34, canto), .45, satinado)), vec3(.333));
+  float reflejo = dot(estudio(reflect(-v, abombada), mix(mix(.06, .34, canto) + .22 * lejos, .45, satinado)), vec3(.333));
   vec3 metal = mix(mix(honda, base, tramo(.1, .8, reflejo)), clara, tramo(.8, 2.2, reflejo)) * reflejo * mix(1.12, .74, satinado);
   vec3 barniz = estudio(reflect(-v, normalize(lisa + combada)), .04) * (.025 + .55 * roce) * (1. - .75 * canto) * (1. - .7 * satinado) * mix(clara, vec3(1.), .45);
 
@@ -184,7 +188,7 @@ void main() {
 
   vec3 c = difusa * mix(.80, .60, cara) + (metal * .70 + barniz) * mix(.45, 1., luz);
   c += clara * torneado * .40 * mix(.6, 1., luz) * (1. - .45 * uNoche);
-  c *= hueco * suelo * fondo * mix(1., mix(.84, 1.16, relieve), cara);
+  c *= hueco * suelo * fondo * mix(1., mix(mix(.84, .80, lejos), mix(1.16, 1.34, lejos), relieve), cara);
   // En las ranuras la luz rebota entre monedas del mismo color y no llega a negro
   c += honda * .13 * (1. - hueco);
 
