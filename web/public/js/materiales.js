@@ -18,9 +18,10 @@ layout(location=4) in vec3 aPila;    // índice de pila, tapada por debajo, tama
 uniform mat3 uGiro;
 uniform vec4 uCamara;  // escala x, escala y, desplazamiento x, desplazamiento y
 uniform float uDistancia;
+uniform float uAlto;    // cuánto sube la cámara; la web no la mueve y lo deja a cero
 out vec3 vMundo; out vec3 vNormal; out vec3 vLocal; out vec3 vTangente; out vec3 vEje; out vec3 vGesto; out vec3 vCentro; flat out int vPila;
 vec4 proyectar(vec3 p) {
-  vec3 v = uGiro * p;
+  vec3 v = uGiro * p - vec3(0., uAlto, 0.);
   float w = (uDistancia - v.z) / uDistancia;
   return vec4(v.xy * uCamara.xy + uCamara.zw * w, 1.35 * w - .55, w);
 }
@@ -78,6 +79,7 @@ uniform vec3 uColores[2];
 uniform vec3 uAmbiente;
 uniform mat3 uGiro;
 uniform float uDistancia;
+uniform float uAlto;
 uniform float uNoche;
 out vec4 color;
 ${COMUN}
@@ -116,7 +118,7 @@ vec3 letra(vec2 p) {
   return cerca(m, vec3(d - 8.2, r / max(d, 1e-4)));
 }
 void main() {
-  vec3 ojo = transpose(uGiro) * vec3(0., 0., uDistancia) - vMundo;
+  vec3 ojo = transpose(uGiro) * vec3(0., uAlto, uDistancia) - vMundo;
   vec3 v = normalize(ojo);
   vec3 n = normalize(vNormal);
   float r = length(vLocal.xz);
@@ -203,11 +205,11 @@ void main() {
 export const VERTICE_SUELO = `#version 300 es
 precision highp float;
 layout(location=0) in vec2 aEsquina;
-uniform mat3 uGiro; uniform vec4 uCamara; uniform float uDistancia; uniform vec4 uCaja;
+uniform mat3 uGiro; uniform vec4 uCamara; uniform float uDistancia; uniform float uAlto; uniform vec4 uCaja;
 out vec3 vMundo;
 void main() {
   vMundo = vec3(mix(uCaja.x, uCaja.y, aEsquina.x), 0., mix(uCaja.z, uCaja.w, aEsquina.y));
-  vec3 v = uGiro * vMundo;
+  vec3 v = uGiro * vMundo - vec3(0., uAlto, 0.);
   float w = (uDistancia - v.z) / uDistancia;
   gl_Position = vec4(v.xy * uCamara.xy + uCamara.zw * w, 1.35 * w - .55, w);
 }`;
