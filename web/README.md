@@ -97,17 +97,22 @@ precios. Si la app consulta un sitio nuevo, añádelo ahí o el navegador lo cor
 
 ## Publicarla
 
-Va a Firebase Hosting, en el proyecto `monera-pro-ac77c`:
+Está en https://tumonera.web.app, un sitio de Firebase Hosting dentro del proyecto `monera-pro-ac77c`:
 
 ```sh
 sh web/herramientas/juntar.sh
 cd web
+firebase apps:sdkconfig WEB <id de la app web>        # guarda el JSON en public/app/firebase-config.json
 firebase hosting:channel:deploy prueba --expires 7d   # dirección temporal para revisarla
-firebase deploy --only hosting                        # https://monera-pro-ac77c.web.app
+firebase deploy --only hosting
 ```
 
+`firebase-config.json` lleva los identificadores públicos de la app web, que no son secretos, y git lo ignora.
+
 Después, prueba a entrar con correo y con Google. Google abre una ventana de `monera-pro-ac77c.firebaseapp.com`, y el
-dominio desde el que se entra tiene que estar en los autorizados de Authentication. El de una dirección temporal hay que
-añadirlo a mano.
+dominio desde el que se entra tiene que estar en los autorizados de Authentication. Los que no son del sitio principal,
+como este o el de una dirección temporal, hay que añadirlos a mano.
+
+Google da 10 GB de visitas gratis al mes y cobra lo que pase de ahí.
 
 Si se usa otro dominio, cambia las direcciones absolutas de `<head>` en `public/index.html`.
