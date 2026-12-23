@@ -87,13 +87,17 @@ private suspend fun credencialGoogle(correo: String?): AuthCredential? {
     if (respuesta["error"] == "access_denied") return null
     // Una respuesta que no es de esta petición no vale, aunque traiga un código
     val codigo = respuesta["code"]?.takeIf { respuesta["state"] == estado } ?: throw ErrorGoogle(NO_COMPLETADO)
-    return GoogleAuthProvider.credential(identidad(cliente, codigo, secreto, vuelta), null)
+    val (identidad, acceso) = tokens(cliente, codigo, secreto, vuelta)
+    return GoogleAuthProvider.credential(identidad, acceso)
 }
 
 private const val NO_COMPLETADO = "Google no ha podido completar el acceso. Inténtalo de nuevo"
 
-/** Cambia el código por la identidad (id_token). Va directo a Google por HTTPS y solo sirve con [secreto]. */
-private suspend fun identidad(cliente: String, codigo: String, secreto: String, vuelta: String): String {
+/**
+ * Cambia el código por la identidad (id_token) y el permiso de acceso (access_token): el SDK de Firebase para iOS
+ * exige los dos. Va directo a Google por HTTPS y solo sirve con [secreto].
+ */
+private suspend fun tokens(cliente: String, codigo: String, secreto: String, vuelta: String): Pair<String, String> {
     val cuerpo = try {
         HttpClient().use { http ->
             val respuesta = http.submitForm(
@@ -113,8 +117,10 @@ private suspend fun identidad(cliente: String, codigo: String, secreto: String, 
     } catch (_: Exception) {
         throw ErrorGoogle("No hay conexión a internet. Inténtalo de nuevo")
     }
-    return cuerpo?.let { Json.parseToJsonElement(it).jsonObject["id_token"]?.jsonPrimitive?.content }
-        ?: throw ErrorGoogle(NO_COMPLETADO)
+    val datos = cuerpo?.let { Json.parseToJsonElement(it).jsonObject } ?: throw ErrorGoogle(NO_COMPLETADO)
+    val identidad = datos["id_token"]?.jsonPrimitive?.content ?: throw ErrorGoogle(NO_COMPLETADO)
+    val acceso = datos["access_token"]?.jsonPrimitive?.content ?: throw ErrorGoogle(NO_COMPLETADO)
+    return identidad to acceso
 }
 
 /** CLIENT_ID de GoogleService-Info.plist: Firebase lo pone ahí al activar el acceso con Google. */
