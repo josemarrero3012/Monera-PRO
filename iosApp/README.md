@@ -25,6 +25,7 @@ ejecuta la fase «Compilar Kotlin» (`embedAndSignAppleFrameworkForXcode`).
 
 Copia `GoogleService-Info.plist` (Consola de Firebase › Configuración del proyecto › app de iOS
 `com.josemanuel.monera`) en `iosApp/Monera/`. No se sube al repositorio. El CI usa uno ficticio.
+Tiene que ser posterior a la activación de Google en Authentication: el botón «Continuar con Google» usa su `CLIENT_ID`.
 
 ## Instalar en tu iPhone con un Apple ID gratuito
 

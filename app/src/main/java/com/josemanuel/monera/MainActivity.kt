@@ -91,6 +91,7 @@ import com.josemanuel.monera.data.posicionesConEarn
 import com.josemanuel.monera.data.amigos.calcularEstadisticas
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.CrearPerfilScreen
+import com.josemanuel.monera.ui.screens.CuentaScreen
 import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
 import com.josemanuel.monera.ui.screens.calcularSemanaCartera
 import com.josemanuel.monera.ui.screens.inicioSemana
@@ -103,7 +104,9 @@ import com.josemanuel.monera.ui.screens.InicioScreen
 import com.josemanuel.monera.ui.screens.IconoPerfil
 import com.josemanuel.monera.ui.screens.PantallaPrincipal
 import com.josemanuel.monera.ui.screens.PerfilScreen
+import com.josemanuel.monera.ui.screens.RecuperarContrasenaScreen
 import com.josemanuel.monera.ui.screens.RegistroScreen
+import com.josemanuel.monera.ui.screens.VerificarCorreoScreen
 import com.josemanuel.monera.ui.theme.MoneraTheme
 import com.josemanuel.monera.viewmodel.CrearPerfilViewModel
 import com.josemanuel.monera.viewmodel.CrearPerfilViewModelFactory
@@ -221,6 +224,11 @@ fun MoneraApp(
     val estadoCuenta by cuentaViewModel.uiState.collectAsStateWithLifecycle()
     val usuarioActual by cuentaViewModel.usuarioActual.collectAsStateWithLifecycle()
     val estadoPerfil by app.perfiles.estado.collectAsStateWithLifecycle()
+    // La hoja de cuentas de Google se abre sobre esta actividad
+    val pantallaActual = LocalContext.current
+    val accionesCuenta = remember(pantallaActual) { app.cuentas.acciones(pantallaActual) }
+    // Cómo se entra en la cuenta; se vuelve a leer cuando se abre un enlace del correo
+    var acceso by remember(usuarioActual?.uid) { mutableStateOf(app.cuentas.datosAcceso()) }
     // Redactar el resumen con IA: lo elige cada cuenta y está desactivado mientras no lo active
     var resumenConIA by remember(usuarioActual?.uid) {
         mutableStateOf(usuarioActual?.uid?.let(app.resumenes::usaIA) ?: false)
@@ -314,6 +322,17 @@ fun MoneraApp(
         }
     }
 
+    // Al cambiar la contraseña o el correo desde el enlace, Firebase cierra las sesiones abiertas: se vuelve a entrar
+    LaunchedEffect(usuarioActual) {
+        val rutaActual = navController.currentDestination?.route
+        val rutasSinSesion = listOf(Ruta.IniciarSesionScreen.path, Ruta.RegistroScreen.path, Ruta.RecuperarContrasenaScreen.path)
+        if (usuarioActual == null && rutaActual != null && rutaActual !in rutasSinSesion) {
+            navController.navigate(Ruta.IniciarSesionScreen.path) {
+                popUpTo(navController.graph.id) { inclusive = true }
+            }
+        }
+    }
+
     // Una cuenta sin perfil (recién creada, o de antes de existir el formulario) va directa a crearlo
     LaunchedEffect(estadoPerfil, usuarioActual) {
         val rutaActual = navController.currentDestination?.route
@@ -353,8 +372,30 @@ fun MoneraApp(
                                 launchSingleTop = true
                             }
                         },
-                        onCambioCampo = cuentaViewModel::limpiarError
+                        onCambioCampo = cuentaViewModel::limpiarError,
+                        onGoogle = { cuentaViewModel.entrarConGoogle(accionesCuenta) { navController.irAInicioBorrandoHistorial() } },
+                        onOlvidada = { correo ->
+                            cuentaViewModel.limpiarError()
+                            navController.navigate(Ruta.RecuperarContrasenaScreen.crearRuta(correo)) { launchSingleTop = true }
+                        }
                     )
+                }
+
+                composable(
+                    route = Ruta.RecuperarContrasenaScreen.path,
+                    arguments = listOf(navArgument("correo") { type = NavType.StringType; defaultValue = "" })
+                ) { backStackEntry ->
+                    RecuperarContrasenaScreen(
+                        correoInicial = backStackEntry.arguments?.getString("correo").orEmpty(),
+                        cuenta = accionesCuenta,
+                        onVolver = volver
+                    )
+                }
+
+                composable(Ruta.CuentaScreen.path) {
+                    acceso?.let { datosCuenta ->
+                        CuentaScreen(datosCuenta, accionesCuenta, onActualizado = { acceso = it }, onVolver = volver)
+                    }
                 }
 
                 composable(Ruta.RegistroScreen.path) {
@@ -373,11 +414,30 @@ fun MoneraApp(
                                 navController.navigate(Ruta.IniciarSesionScreen.path)
                             }
                         },
-                        onCambioCampo = cuentaViewModel::limpiarError
+                        onCambioCampo = cuentaViewModel::limpiarError,
+                        onGoogle = { cuentaViewModel.entrarConGoogle(accionesCuenta) { navController.irAInicioBorrandoHistorial() } }
                     )
                 }
 
                 composable(Ruta.CrearPerfilScreen.path) {
+                    // Cuenta nueva con correo: hasta abrir el enlace que le ha llegado no se sigue
+                    if (acceso?.verificado == false) {
+                        VerificarCorreoScreen(
+                            correo = acceso?.correo.orEmpty(),
+                            cuenta = accionesCuenta,
+                            onActualizado = { acceso = it },
+                            onSalir = {
+                                scope.launch {
+                                    app.dispositivos.olvidar()
+                                    cuentaViewModel.cerrarSesion()
+                                }
+                                navController.navigate(Ruta.IniciarSesionScreen.path) {
+                                    popUpTo(navController.graph.id) { inclusive = true }
+                                }
+                            }
+                        )
+                        return@composable
+                    }
                     val perfilViewModel: CrearPerfilViewModel =
                         viewModel(factory = CrearPerfilViewModelFactory(app, app.perfiles, null, null))
                     CrearPerfilScreen(
@@ -631,6 +691,7 @@ fun MoneraApp(
                             scope.launch {
                                 app.dispositivos.olvidar()
                                 cuentaViewModel.cerrarSesion()
+                                app.cuentas.olvidarGoogle(app)
                                 // Los avisos de esta cuenta que sigan en la barra no se quedan para la siguiente
                                 androidx.core.app.NotificationManagerCompat.from(app).cancelAll()
                                 // La última foto hecha con la cámara para el avatar no debe quedar para la siguiente cuenta
@@ -662,7 +723,9 @@ fun MoneraApp(
                         nombreTema = if (modoOscuro) "Oscuro" else temaActual.nombre,
                         onTemaClick = { navController.navigate(Ruta.ElegirTemaScreen.crearRuta()) },
                         modoOscuro = modoOscuro,
-                        onModoOscuroChange = onModoOscuroChange
+                        onModoOscuroChange = onModoOscuroChange,
+                        onCuentaClick = { navController.navigate(Ruta.CuentaScreen.path) },
+                        correoSinConfirmar = acceso?.verificado == false
                     )
                 }
 

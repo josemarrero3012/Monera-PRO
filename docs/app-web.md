@@ -19,6 +19,8 @@ Lo propio de la web está en las carpetas `wasmJsMain` de cada módulo.
   que quizá no sea tuyo. Lo que se guarda sin conexión se sube al volver la red, pero solo mientras la pestaña siga
   abierta: si se intenta cerrar antes, el navegador avisa. El tema, el modo oscuro, el ojo de los importes y los
   resúmenes semanales sí se guardan en el navegador (`localStorage`).
+- **Entrar con Google:** abre una ventana del navegador (`Google.web.kt`). El dominio donde se publique tiene que estar en
+  los dominios autorizados de Authentication.
 - **Aún no tiene:** elegir una foto de perfil nueva, resumen con IA ni avisos con la app cerrada.
 - **Límite conocido:** los campos son de Compose, no del navegador, y el gestor de contraseñas no los rellena solo.
   Si las teclas llegan a menos de unos 25 ms una de otra, Compose 1.13 puede desordenarlas.

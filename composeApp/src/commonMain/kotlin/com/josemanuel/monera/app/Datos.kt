@@ -74,7 +74,7 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
                 EstadoHistorico.Listo(mercado.grafica(id, dias))
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (_: Throwable) { // en el navegador, un corte de red llega como Error y no como Exception
                 // Un fallo no borra un histórico bueno que ya hubiera
                 historicos[clave] as? EstadoHistorico.Listo ?: EstadoHistorico.Error
             }
@@ -88,7 +88,7 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
                 estado = MercadoUiState.Exito(mercado.monedas(), ahoraMs())
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 estado = (estado as? MercadoUiState.Exito)?.copy(aviso = "Sin conexión con el mercado")
                     ?: MercadoUiState.Error("No se han podido cargar los precios")
             }
