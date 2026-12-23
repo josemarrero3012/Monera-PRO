@@ -5,7 +5,7 @@
 import { ahora, operaciones } from "./cartera.js";
 import { valorEn } from "./datos.js";
 import { euros, eurosConSigno } from "./formato.js";
-import { alVer, quieto } from "./movimiento.js";
+import { alVer, escala, quieto } from "./movimiento.js";
 import { crearPilas } from "./pilas.js";
 import { coloresDePilas } from "./tonos.js";
 
@@ -30,7 +30,7 @@ function encuadrar() {
   const ancho = caja.width - izquierda - (alLado ? 40 : 0);
   // El hueco de alto tiene que dar para la moneda y para verla subir
   const alto = alLado ? caja.height : caja.bottom - texto.bottom;
-  const radio = Math.min(ancho * 0.4, alto * 0.235, 230);
+  const radio = Math.min(ancho * 0.4, alto * 0.235, 230) * escala();
   const x = izquierda + ancho / 2;
   pilas?.encuadrar({ cuantas: 1, radio, giro: 0, inclinacion: 0.74, suelo: caja.height - radio * 0.95 - (alLado ? caja.height * 0.06 : 12), x0: x, x1: x });
 }

@@ -6,7 +6,7 @@ import { ahora, aportar, operaciones, reiniciar } from "./cartera.js";
 import { valorEn } from "./datos.js";
 import { GROSOR, crearPilas } from "./pilas.js";
 import { euros, eurosConSigno, eurosEnteros } from "./formato.js";
-import { rodar } from "./movimiento.js";
+import { escala, rodar } from "./movimiento.js";
 import { coloresDePilas } from "./tonos.js";
 
 const portada = document.querySelector(".portada");
@@ -34,17 +34,18 @@ function encuadrar() {
   const movil = telefono.getBoundingClientRect();
   const alLado = movil.left > suelo.left + 200;
   const izquierda = suelo.left - caja.left;
-  const derecha = (alLado ? movil.left - 38 : suelo.right) - caja.left;
+  const e = escala();
+  const derecha = (alLado ? movil.left - 38 * e : suelo.right) - caja.left;
   // Las pilas se reparten el ancho; el radio sale del hueco que toca a cada una
-  const radio = Math.min(92, (derecha - izquierda) / (CUANTAS * 2 + (CUANTAS - 1) * 0.36));
+  const radio = Math.min(92 * e, (derecha - izquierda) / (CUANTAS * 2 + (CUANTAS - 1) * 0.36));
   const giro = -0.16;
   const inclinacion = 0.38;
   // La fila va algo girada: la primera pila queda más arriba que la última
   const desnivel = ((derecha - izquierda) / 2 - radio) * Math.tan(-giro) * Math.sin(inclinacion);
-  const base = suelo.bottom - caja.top - 32 - desnivel - radio * Math.sin(inclinacion);
-  const techo = alLado ? 100 : suelo.top - caja.top;
+  const base = suelo.bottom - caja.top - 32 * e - desnivel - radio * Math.sin(inclinacion);
+  const techo = alLado ? 100 * e : suelo.top - caja.top;
   terreno.children[0].style.translate = `0 ${-2 * desnivel}px`;
-  lienzo.style.height = `${Math.ceil(suelo.bottom - caja.top + 30)}px`;
+  lienzo.style.height = `${Math.ceil(suelo.bottom - caja.top + 30 * e)}px`;
   maximo = Math.floor((base - techo) / (radio * GROSOR * Math.cos(inclinacion)) - 1);
   pilas?.encuadrar({ cuantas: CUANTAS, radio, giro, inclinacion, suelo: base, x0: izquierda + radio, x1: derecha - radio });
 }

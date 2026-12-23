@@ -96,7 +96,7 @@ $(".avisarme").addEventListener("click", () => document.dispatchEvent(new Custom
 const grafica = $(".evolucion");
 function leerPunto(e) {
   const caja = grafica.getBoundingClientRect();
-  const i = Math.min(MUESTRAS - 1, Math.max(0, Math.round(((e.clientX - caja.left) / (caja.width - 22)) * (MUESTRAS - 1))));
+  const i = Math.min(MUESTRAS - 1, Math.max(0, Math.round(((e.clientX - caja.left) / (caja.width - (22 * caja.height) / 104)) * (MUESTRAS - 1))));
   const p = $(".cambio");
   p.className = "cambio";
   p.textContent = `${instante(dias * (1 - i / (MUESTRAS - 1)))}: ${euros(valores[i])}`;

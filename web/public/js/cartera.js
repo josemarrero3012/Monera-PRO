@@ -187,7 +187,7 @@ export function reiniciar() {
 function leerPunto(evento) {
   if (ocultos) return;
   const caja = grafica.getBoundingClientRect();
-  const i = Math.round(((evento.clientX - caja.left) / (caja.width - 22)) * (puntos.length - 1));
+  const i = Math.round(((evento.clientX - caja.left) / (caja.width - (22 * caja.height) / 104)) * (puntos.length - 1));
   const punto = puntos[Math.min(puntos.length - 1, Math.max(0, i))];
   const lectura = $(".aportacion");
   lectura.textContent = `${fecha(punto.t)}: ${euros(punto.valor)}`;

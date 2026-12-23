@@ -29,6 +29,8 @@ python3 -m http.server 8000 --directory web/public
 - `public/js/motor.js`: la misma cuenta que `MotorFinanciero.variacion`, de `:shared`.
 - `public/js/temas.js`: los 18 temas de `Temas.kt`. Todos los colores de la página salen del tema elegido.
   La web arranca siempre en Verano y en claro; el modo oscuro se enciende con un botón.
+- El tamaño de toda la web en ordenador está en una línea de `public/css/estilo.css`: `--escala` y el `font-size` de
+  `:root`, que tienen que ser la misma cifra. Por eso las medidas van en `rem`.
 - `herramientas/preparar_recursos.py`: saca de la app las letras, los logos y el catálogo, y descarga Anybody, la de los titulares.
 
 `npm test` (dentro de `web/`) prueba los cálculos y el movimiento de las monedas, y comprueba que los temas y el catálogo siguen siendo los de la app.

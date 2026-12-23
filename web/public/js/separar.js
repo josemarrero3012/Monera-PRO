@@ -6,7 +6,7 @@ import { ahora, operaciones } from "./cartera.js";
 import { valorEn } from "./datos.js";
 import { GROSOR, crearPilas } from "./pilas.js";
 import { euros, eurosConSigno } from "./formato.js";
-import { quieto, tramo } from "./movimiento.js";
+import { escala, quieto, tramo } from "./movimiento.js";
 import { coloresDePilas } from "./tonos.js";
 
 const escena = document.querySelector("#separar");
@@ -34,9 +34,10 @@ function encuadrar() {
   const centro = (r) => r.left + r.width / 2 - caja.left;
   const hueco = $(".montones").getBoundingClientRect().top - caja.top;
   const techo = getComputedStyle(escena).getPropertyValue("--apilado").trim() ? $(".b-texto").getBoundingClientRect().bottom - caja.top : 40;
+  const e = escala();
   const inclinacion = 0.34;
-  const radio = Math.min((centro(dos) - centro(uno)) / 2.35, (hueco - techo - 30) / ((cuentas.monedas[0] + cuentas.monedas[1] + 0.5) * GROSOR * Math.cos(inclinacion) + 1.1));
-  pilas.encuadrar({ cuantas: 2, radio, giro: 0, inclinacion, suelo: hueco - 26 - radio * Math.sin(inclinacion), x0: centro(uno), x1: centro(dos) });
+  const radio = e * Math.min((centro(dos) - centro(uno)) / 2.35, (hueco - techo - 30) / ((cuentas.monedas[0] + cuentas.monedas[1] + 0.5) * GROSOR * Math.cos(inclinacion) + 1.1));
+  pilas.encuadrar({ cuantas: 2, radio, giro: 0, inclinacion, suelo: hueco - 26 * e - radio * Math.sin(inclinacion), x0: centro(uno), x1: centro(dos) });
 }
 
 function pintar(enMarcha) {
