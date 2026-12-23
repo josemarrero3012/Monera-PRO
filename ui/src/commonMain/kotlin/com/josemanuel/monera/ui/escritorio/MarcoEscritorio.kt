@@ -3,10 +3,10 @@ package com.josemanuel.monera.ui.escritorio
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,13 +15,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.ui.components.IconosMonera
+import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.recursos.Res
 import com.josemanuel.monera.ui.recursos.logo_monera
 import com.josemanuel.monera.ui.theme.EstilosMonera
@@ -183,7 +184,7 @@ fun BuscadorEscritorio(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = com.josemanuel.monera.ui.components.colorPanel().copy(alpha = 0.72f),
+        color = colorPanel().copy(alpha = 0.72f),
         modifier = modifier.width(260.dp).pointerHoverIcon(PointerIcon.Text)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.height(40.dp).padding(horizontal = 13.dp)) {
@@ -210,5 +211,23 @@ fun DialogoEscritorio(ancho: Dp, alto: Dp, onFuera: (() -> Unit)?, contenido: @C
             color = MaterialTheme.colorScheme.background,
             modifier = Modifier.widthIn(max = ancho).heightIn(max = alto).fillMaxSize().pointerInput(Unit) { detectTapGestures { } }
         ) { contenido() }
+    }
+}
+
+/** Acción secundaria de una página: icono y texto sobre un fondo claro. */
+@Composable
+internal fun BotonSuave(texto: String, icono: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, iconoAlFinal: Boolean = false) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = colorPanel(),
+        contentColor = MaterialTheme.colorScheme.primary,
+        modifier = modifier.pointerHoverIcon(PointerIcon.Hand)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(40.dp).padding(horizontal = 14.dp)) {
+            if (icono != null && !iconoAlFinal) Icon(icono, contentDescription = null, modifier = Modifier.size(17.dp))
+            Text(texto, style = EstilosMonera.boton, maxLines = 1)
+            if (icono != null && iconoAlFinal) Icon(icono, contentDescription = null, modifier = Modifier.size(17.dp))
+        }
     }
 }

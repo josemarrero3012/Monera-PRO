@@ -6,9 +6,11 @@ Lo propio de la web está en las carpetas `wasmJsMain` de cada módulo.
 
 ## Qué cambia respecto al móvil
 
-- **Interfaz de ordenador** (desde 900 × 560, en `ui/.../ui/escritorio`): menú lateral fijo, Cartera propia a todo el ancho
-  (lo que vale frente a lo que tenías más lo aportado, y tabla de activos ordenable) y formularios y fichas en un diálogo.
-  Las demás secciones siguen usando, de momento, la pantalla del móvil. Por debajo de ese tamaño se ve la app del móvil.
+- **Interfaz de ordenador** (desde 900 × 560, en `ui/.../ui/escritorio`): menú lateral fijo y una versión propia de cada
+  sección, a todo el ancho y con tablas ordenables. El detalle de una cripto compara el precio con tu precio medio de
+  compra, y perfil, ajustes y temas están en una sola página. Los formularios y las fichas se abren en un diálogo.
+  Resumen y el perfil de un amigo son la pantalla común repartida en dos columnas; Privacidad y «¿Y si…?», la común en
+  una columna. `LocalMarco` dice a las piezas comunes dónde están. Por debajo de ese tamaño se ve la app del móvil.
 - **Precios**: CoinGecko, Frankfurter, llama y el nodo de Bittensor aceptan peticiones desde un navegador (comprobado el
   22/12/2026). Si CoinGecko corta sin decir el código, el histórico se pide a la fuente alternativa.
 - **Botón Atrás del navegador:** cierra la última pantalla abierta.

@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.data.PeriodoGrafica
 import com.josemanuel.monera.data.PuntoEvolucion
@@ -86,11 +88,44 @@ fun GraficaAportado(
     periodo: PeriodoGrafica,
     color: Color,
     ocultos: Boolean,
-    margenIzquierdo: androidx.compose.ui.unit.Dp,
+    margenIzquierdo: Dp,
     modifier: Modifier = Modifier
 ) {
     if (puntos.size < 2) return
     val aportado = remember(puntos, flujos) { lineaAportado(puntos, flujos) }
+    GraficaEscritorio(
+        puntos, periodo, color, margenIzquierdo, modifier,
+        base = aportado,
+        etiquetaEje = if (ocultos) null else { v, rango -> formatearNumero(v, if (rango < 8) 1 else 0) + " €" },
+        datos = if (ocultos) null else { i ->
+            val valor = puntos[i].valor
+            listOf(
+                "Tenías" to formatearEuros(valor),
+                "Al empezar + aportado" to formatearEuros(aportado[i]),
+                (if (valor >= aportado[i]) "Ganado" else "Perdido") to eurosConSigno(valor - aportado[i])
+            )
+        }
+    )
+}
+
+/**
+ * Gráfica grande con ejes. Con [base] se pinta también esa línea y el hueco entre las dos: en [color] si se va por
+ * encima y en rojo si se va por debajo. Sin ella, el relleno llega abajo.
+ */
+@Composable
+fun GraficaEscritorio(
+    puntos: List<PuntoEvolucion>,
+    periodo: PeriodoGrafica,
+    color: Color,
+    margenIzquierdo: Dp,
+    modifier: Modifier = Modifier,
+    base: List<Double>? = null,
+    /** Texto de una marca del eje, según el valor y el rango que se ve; null para no enseñar cifras. */
+    etiquetaEje: ((valor: Double, rango: Double) -> String)?,
+    /** Lo que se dice de un punto al pasar el ratón; null para no decir nada. */
+    datos: ((indice: Int) -> List<Pair<String, String>>)?
+) {
+    if (puntos.size < 2) return
     var raton by remember(puntos) { mutableStateOf<Float?>(null) }
     val medidor = rememberTextMeasurer()
     val tinta = MaterialTheme.colorScheme.onSurface
@@ -119,7 +154,7 @@ fun GraficaAportado(
         val indice = raton?.let { px -> puntos.indices.minByOrNull { abs(x(puntos[it].instante) - px) } }
 
         Canvas(Modifier.matchParentSize()) {
-            val todos = puntos.map { it.valor } + aportado
+            val todos = puntos.map { it.valor } + base.orEmpty()
             val alto = todos.max()
             val bajo = todos.min()
             // Un cambio pequeño no debe parecer una montaña: el eje abarca al menos un 3 % del patrimonio
@@ -134,8 +169,8 @@ fun GraficaAportado(
             for (marca in marcasEje(minimo, maximo)) {
                 val ym = y(marca)
                 drawLine(tinta.copy(alpha = 0.09f), Offset(0f, ym), Offset(derecha, ym), 1.dp.toPx())
-                if (!ocultos) {
-                    val texto = medidor.measure(formatearNumero(marca, if (maximo - minimo < 8) 1 else 0) + " €", estiloEje)
+                if (etiquetaEje != null) {
+                    val texto = medidor.measure(etiquetaEje(marca, maximo - minimo), estiloEje)
                     drawText(texto, topLeft = Offset(derecha + 14.dp.toPx(), ym - texto.size.height / 2f))
                 }
             }
@@ -148,41 +183,45 @@ fun GraficaAportado(
             }
 
             val linea = Path().apply { puntos.forEachIndexed { i, p -> if (i == 0) moveTo(x(p.instante), y(p.valor)) else lineTo(x(p.instante), y(p.valor)) } }
-            // Lo puesto va a escalones: una compra es un salto, no una cuesta
-            val puesto = Path().apply {
-                puntos.forEachIndexed { i, p ->
-                    if (i == 0) moveTo(x(p.instante), y(aportado[0]))
-                    else { lineTo(x(p.instante), y(aportado[i - 1])); lineTo(x(p.instante), y(aportado[i])) }
+            if (base != null) {
+                // Lo puesto va a escalones: una compra es un salto, no una cuesta
+                val puesto = Path().apply {
+                    puntos.forEachIndexed { i, p ->
+                        if (i == 0) moveTo(x(p.instante), y(base[0]))
+                        else { lineTo(x(p.instante), y(base[i - 1])); lineTo(x(p.instante), y(base[i])) }
+                    }
                 }
-            }
-            val hueco = Path().apply {
-                addPath(linea)
-                for (i in puntos.indices.reversed()) {
-                    lineTo(x(puntos[i].instante), y(aportado[i]))
-                    if (i > 0) lineTo(x(puntos[i].instante), y(aportado[i - 1]))
+                val hueco = Path().apply {
+                    addPath(linea)
+                    for (i in puntos.indices.reversed()) {
+                        lineTo(x(puntos[i].instante), y(base[i]))
+                        if (i > 0) lineTo(x(puntos[i].instante), y(base[i - 1]))
+                    }
+                    close()
                 }
-                close()
+                val sobre = Path().apply { addPath(puesto); lineTo(derecha, 0f); lineTo(izquierda, 0f); close() }
+                val bajoPuesto = Path().apply { addPath(puesto); lineTo(derecha, size.height); lineTo(izquierda, size.height); close() }
+                clipPath(sobre) { drawPath(hueco, color.copy(alpha = 0.42f)) }
+                clipPath(bajoPuesto) { drawPath(hueco, perdida.copy(alpha = 0.22f)) }
+                drawPath(puesto, tinta.copy(alpha = 0.55f), style = Stroke(1.4.dp.toPx()))
+            } else {
+                val relleno = Path().apply { addPath(linea); lineTo(derecha, abajo); lineTo(izquierda, abajo); close() }
+                drawPath(relleno, Brush.verticalGradient(listOf(color.copy(alpha = 0.38f), color.copy(alpha = 0.04f)), arriba, abajo))
             }
-            val sobre = Path().apply { addPath(puesto); lineTo(derecha, 0f); lineTo(izquierda, 0f); close() }
-            val bajoPuesto = Path().apply { addPath(puesto); lineTo(derecha, size.height); lineTo(izquierda, size.height); close() }
-            clipPath(sobre) { drawPath(hueco, color.copy(alpha = 0.42f)) }
-            clipPath(bajoPuesto) { drawPath(hueco, perdida.copy(alpha = 0.22f)) }
-            drawPath(puesto, tinta.copy(alpha = 0.55f), style = Stroke(1.4.dp.toPx()))
             drawPath(linea, color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 
             val i = indice ?: puntos.lastIndex
             val px = x(puntos[i].instante)
             if (indice != null) {
                 drawLine(tinta.copy(alpha = 0.35f), Offset(px, arriba), Offset(px, abajo), 1.dp.toPx())
-                drawCircle(tinta, 3.dp.toPx(), Offset(px, y(aportado[i])))
+                if (base != null) drawCircle(tinta, 3.dp.toPx(), Offset(px, y(base[i])))
             }
             drawCircle(papel, 6.dp.toPx(), Offset(px, y(puntos[i].valor)))
             drawCircle(color, 4.dp.toPx(), Offset(px, y(puntos[i].valor)))
         }
 
-        if (indice != null && !ocultos) {
+        if (indice != null && datos != null) {
             val px = x(puntos[indice].instante)
-            val valor = puntos[indice].valor
             Column(
                 Modifier
                     .layout { medible, restricciones ->
@@ -197,9 +236,7 @@ fun GraficaAportado(
             ) {
                 val claro = MaterialTheme.colorScheme.background
                 Text(formatearInstante(puntos[indice].instante, periodo), style = EstilosMonera.sub, color = claro.copy(alpha = 0.7f))
-                DatoRaton("Tenías", formatearEuros(valor), claro)
-                DatoRaton("Al empezar + aportado", formatearEuros(aportado[indice]), claro)
-                DatoRaton(if (valor >= aportado[indice]) "Ganado" else "Perdido", eurosConSigno(valor - aportado[indice]), claro)
+                datos(indice).forEach { (etiqueta, valor) -> DatoRaton(etiqueta, valor, claro) }
             }
         }
     }

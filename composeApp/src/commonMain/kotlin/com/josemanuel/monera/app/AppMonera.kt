@@ -1,112 +1,117 @@
 package com.josemanuel.monera.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.josemanuel.monera.data.Criptomoneda
+import com.josemanuel.monera.data.EstadoCarga
+import com.josemanuel.monera.data.FichaCripto
+import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.ResultadoCuenta
+import com.josemanuel.monera.data.ValoracionCartera
+import com.josemanuel.monera.data.alertas.Alerta
+import com.josemanuel.monera.data.alertas.DatosAlertas
+import com.josemanuel.monera.data.amigos.ResumenRepository
+import com.josemanuel.monera.data.amigos.calcularEstadisticas
+import com.josemanuel.monera.data.amigos.semanaDe
+import com.josemanuel.monera.data.claveCartera
+import com.josemanuel.monera.data.contacto.TipoMensaje
+import com.josemanuel.monera.data.earn.ajustesCartera
+import com.josemanuel.monera.data.posiciones
+import com.josemanuel.monera.data.posicionesConEarn
+import com.josemanuel.monera.data.valorarCartera
+import com.josemanuel.monera.ui.components.Avatar
+import com.josemanuel.monera.ui.components.Aviso
+import com.josemanuel.monera.ui.components.AvisoHost
+import com.josemanuel.monera.ui.components.CabeceraPantalla
 import com.josemanuel.monera.ui.components.LocalCambiarImportesOcultos
 import com.josemanuel.monera.ui.components.LocalImportesOcultos
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.ui.text.style.TextAlign
-import com.josemanuel.monera.ui.theme.EstilosMonera
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.background
-import com.josemanuel.monera.ui.components.Avatar
-import com.josemanuel.monera.ui.screens.ElegirTemaScreen
-import com.josemanuel.monera.ui.screens.PerfilScreen
+import com.josemanuel.monera.ui.components.LocalMarco
+import com.josemanuel.monera.ui.components.Marco
+import com.josemanuel.monera.ui.components.mostrarAviso
+import com.josemanuel.monera.ui.escritorio.AlertasEscritorio
+import com.josemanuel.monera.ui.escritorio.AmigosEscritorio
+import com.josemanuel.monera.ui.escritorio.CarteraEscritorio
+import com.josemanuel.monera.ui.escritorio.DetalleCriptoEscritorio
+import com.josemanuel.monera.ui.escritorio.DialogoEscritorio
+import com.josemanuel.monera.ui.escritorio.EarnEscritorio
+import com.josemanuel.monera.ui.escritorio.MenuLateral
+import com.josemanuel.monera.ui.escritorio.MercadoEscritorio
+import com.josemanuel.monera.ui.escritorio.OperacionesEscritorio
+import com.josemanuel.monera.ui.escritorio.PerfilEscritorio
+import com.josemanuel.monera.ui.escritorio.Seccion
 import com.josemanuel.monera.ui.screens.AjustesScreen
-import com.josemanuel.monera.ui.screens.PrivacidadScreen
-import com.josemanuel.monera.ui.screens.AmigosScreen
+import com.josemanuel.monera.ui.screens.AlertasScreen
 import com.josemanuel.monera.ui.screens.AmigoPerfilScreen
-import com.josemanuel.monera.ui.screens.IconoPerfil
-import com.josemanuel.monera.ui.screens.ResumenScreen
+import com.josemanuel.monera.ui.screens.AmigosScreen
+import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.ContactoScreen
+import com.josemanuel.monera.ui.screens.CrearPerfilScreen
+import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
+import com.josemanuel.monera.ui.screens.DetalleOperacion
+import com.josemanuel.monera.ui.screens.DetalleStakingScreen
+import com.josemanuel.monera.ui.screens.EarnScreen
+import com.josemanuel.monera.ui.screens.ElegirTemaScreen
+import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
+import com.josemanuel.monera.ui.screens.IconoPerfil
+import com.josemanuel.monera.ui.screens.IniciarSesionScreen
+import com.josemanuel.monera.ui.screens.InicioScreen
+import com.josemanuel.monera.ui.screens.ListaOperaciones
+import com.josemanuel.monera.ui.screens.LocalRecarga
+import com.josemanuel.monera.ui.screens.NuevaAlertaScreen
+import com.josemanuel.monera.ui.screens.NuevoStakingScreen
+import com.josemanuel.monera.ui.screens.PerfilScreen
+import com.josemanuel.monera.ui.screens.PrivacidadScreen
+import com.josemanuel.monera.ui.screens.RegistroScreen
+import com.josemanuel.monera.ui.screens.ResumenScreen
 import com.josemanuel.monera.ui.screens.YSiScreen
-import com.josemanuel.monera.data.contacto.TipoMensaje
-import com.josemanuel.monera.ui.screens.datosSemana
-import com.josemanuel.monera.ui.screens.inicioSemana
-import com.josemanuel.monera.ui.screens.calcularSemanaCartera
 import com.josemanuel.monera.ui.screens.ahoraMs
-import com.josemanuel.monera.data.amigos.ResumenRepository
-import com.josemanuel.monera.data.amigos.semanaDe
-import com.josemanuel.monera.data.amigos.calcularEstadisticas
-import com.josemanuel.monera.data.posicionesConEarn
-import androidx.compose.runtime.DisposableEffect
+import com.josemanuel.monera.ui.screens.calcularSemanaCartera
+import com.josemanuel.monera.ui.screens.datosSemana
+import com.josemanuel.monera.ui.screens.formatearUnidades
+import com.josemanuel.monera.ui.screens.inicioSemana
+import com.josemanuel.monera.ui.screens.tituloAlerta
+import com.josemanuel.monera.ui.theme.MoneraTheme
+import com.josemanuel.monera.ui.theme.TemaMonera
+import com.josemanuel.monera.viewmodel.CuentaUiState
+import com.josemanuel.monera.viewmodel.FormularioPerfil
+import com.josemanuel.monera.viewmodel.MercadoUiState
+import com.josemanuel.monera.viewmodel.ResultadoGuardado
+import dev.gitlive.firebase.Firebase
+import dev.gitlive.firebase.auth.auth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
-import com.josemanuel.monera.ui.screens.EarnScreen
-import com.josemanuel.monera.ui.screens.AlertasScreen
-import com.josemanuel.monera.ui.screens.NuevaAlertaScreen
-import com.josemanuel.monera.ui.screens.tituloAlerta
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import com.josemanuel.monera.data.alertas.DatosAlertas
-import com.josemanuel.monera.ui.screens.NuevoStakingScreen
-import com.josemanuel.monera.ui.screens.DetalleStakingScreen
-import com.josemanuel.monera.ui.screens.formatearUnidades
-import com.josemanuel.monera.data.posiciones
-import com.josemanuel.monera.ui.screens.ListaOperaciones
-import com.josemanuel.monera.ui.screens.DetalleOperacion
-import com.josemanuel.monera.ui.components.CabeceraPantalla
-import com.josemanuel.monera.viewmodel.ResultadoGuardado
-import androidx.compose.foundation.layout.Column
-import com.josemanuel.monera.ui.components.Aviso
-import com.josemanuel.monera.ui.components.AvisoHost
-import com.josemanuel.monera.ui.components.mostrarAviso
-import com.josemanuel.monera.data.earn.ajustesCartera
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
-import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
-import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
-import com.josemanuel.monera.data.Criptomoneda
-import com.josemanuel.monera.ui.screens.IniciarSesionScreen
-import com.josemanuel.monera.ui.screens.RegistroScreen
-import com.josemanuel.monera.ui.screens.CrearPerfilScreen
-import com.josemanuel.monera.viewmodel.FormularioPerfil
-import com.josemanuel.monera.data.ResultadoCuenta
-import com.josemanuel.monera.viewmodel.CuentaUiState
-import androidx.compose.foundation.layout.imePadding
-import com.josemanuel.monera.ui.theme.TemaMonera
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
-import com.josemanuel.monera.data.EstadoCarga
-import com.josemanuel.monera.data.FichaCripto
-import com.josemanuel.monera.data.OperacionEntity
-import com.josemanuel.monera.data.ValoracionCartera
-import com.josemanuel.monera.data.claveCartera
-import com.josemanuel.monera.data.valorarCartera
-import com.josemanuel.monera.ui.escritorio.CarteraEscritorio
-import com.josemanuel.monera.ui.escritorio.DialogoEscritorio
-import com.josemanuel.monera.ui.escritorio.MenuLateral
-import com.josemanuel.monera.ui.escritorio.Seccion
-import com.josemanuel.monera.ui.screens.InicioScreen
-import com.josemanuel.monera.ui.screens.LocalRecarga
-import com.josemanuel.monera.ui.theme.MoneraTheme
-import com.josemanuel.monera.viewmodel.MercadoUiState
-import dev.gitlive.firebase.Firebase
-import dev.gitlive.firebase.auth.auth
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** La app de iPhone y de la web: si no hay sesión, entrar; si la hay, la Cartera. Mismo tema que Android. */
@@ -159,6 +164,7 @@ private val ANCHO_ACCESO = 460.dp
 /** Formularios y fichas pequeñas, en ordenador: se abren sobre lo que estabas viendo. */
 private val ANCHO_DIALOGO = 560.dp
 private val ALTO_DIALOGO = 780.dp
+private val ALTO_FICHA = 600.dp
 /** Las pantallas están pensadas para un móvil: más anchas que esto se leen peor. */
 private val ANCHO_CONTENIDO = 680.dp
 
@@ -194,6 +200,9 @@ private val Seccion.pantalla: Pantalla
         Seccion.ALERTAS -> Pantalla.Alertas
         Seccion.AMIGOS -> Pantalla.Amigos()
     }
+
+private val Pantalla.enColumna: Boolean
+    get() = this == Pantalla.Privacidad || this == Pantalla.Ajustes || this is Pantalla.YSi
 
 private val PANTALLAS_PERFIL = listOf(Pantalla.Perfil, Pantalla.Ajustes, Pantalla.Privacidad, Pantalla.Tema)
 
@@ -311,6 +320,22 @@ private fun PantallaPrincipal(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val escritorio = maxWidth >= ANCHO_ESCRITORIO && maxHeight >= ALTO_ESCRITORIO &&
             !sinPerfil && pila.last() != Pantalla.TemaBienvenida
+        // Seguir una cripto, como en Android: va a tu watchlist de Amigos
+        val alternarSeguir: ((Criptomoneda) -> Unit)? = if (configCargada) { { c ->
+            amigosIphone.cambiarConfig { it.copy(watchlist = if (c.name in it.watchlist) it.watchlist - c.name else it.watchlist + c.name) }
+        } } else null
+        val cerrarSesion: () -> Unit = { scope.launch { runCatching { Firebase.auth.signOut() } } }
+        val guardarAvatar: (String, String, String) -> Unit = { dibujo, color, fondo ->
+            scope.launch {
+                try {
+                    cambiarAvatar(uid, dibujo, color, fondo)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    mostrarAviso(Aviso("No se ha podido guardar el avatar", "Revisa tu conexión", esError = true))
+                }
+            }
+        }
         CompositionLocalProvider(LocalRecarga provides datos.recarga) {
             // Lo que se ve en cada sitio de la pila; null es el formulario de quien aún no tiene perfil
             val verPantalla: @Composable (Pantalla?) -> Unit = { visible ->
@@ -378,22 +403,49 @@ private fun PantallaPrincipal(
                             )
                         }
                     }
-                    Pantalla.Buscar -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                    Pantalla.Buscar -> {
                         val operaciones = datos.operaciones.orEmpty()
-                        BuscarCriptoScreen(
+                        // Como Android: las criptos de las que aún tienes unidades
+                        val enCartera = remember(operaciones) {
+                            operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.name }
+                                .filter { (nombre, ops) -> nombre != null && ops.sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades } > 0 }
+                                .keys.filterNotNull()
+                        }
+                        if (escritorio) MercadoEscritorio(
                             estado = datos.estado,
                             onReintentar = datos::reintentar,
-                            onVolver = volver,
-                            onCriptoClick = { abrir(Pantalla.Detalle(it)) },
-                            // Como Android: las criptos de las que aún tienes unidades
-                            enCartera = remember(operaciones) {
-                                operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.name }
-                                    .filter { (nombre, ops) -> nombre != null && ops.sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades } > 0 }
-                                    .keys.filterNotNull()
-                            }
-                        )
+                            onCripto = { abrir(Pantalla.Detalle(it)) },
+                            siguiendo = configAmigos.watchlist,
+                            enCartera = enCartera,
+                            onSeguir = alternarSeguir
+                        ) else Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                            BuscarCriptoScreen(
+                                estado = datos.estado,
+                                onReintentar = datos::reintentar,
+                                onVolver = volver,
+                                onCriptoClick = { abrir(Pantalla.Detalle(it)) },
+                                siguiendo = configAmigos.watchlist,
+                                enCartera = enCartera,
+                                onSeguir = alternarSeguir
+                            )
+                        }
                     }
-                    is Pantalla.Detalle -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    is Pantalla.Detalle -> if (escritorio) DetalleCriptoEscritorio(
+                        cripto = pantalla.cripto,
+                        moneda = datos.monedas.find { it.id == pantalla.cripto.idCoinGecko },
+                        operaciones = datos.operaciones.orEmpty(),
+                        stakings = datos.stakings,
+                        actualizado = datos.actualizado,
+                        historicos = datos.historicos,
+                        onCargarHistorico = { id, dias -> datos.cargarHistoricos(listOf(id), dias) },
+                        siguiendo = pantalla.cripto.name in configAmigos.watchlist,
+                        onSeguir = alternarSeguir?.let { { it(pantalla.cripto) } },
+                        onVolver = volver,
+                        onOperar = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
+                        onHistorial = { abrir(Pantalla.Historial(pantalla.cripto)) },
+                        onAvisar = { abrir(Pantalla.NuevaAlerta(cripto = pantalla.cripto)) },
+                        onOperacion = { abrir(Pantalla.DetalleOperacion(it)) }
+                    ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         DetalleCriptoScreen(
                             cripto = pantalla.cripto,
                             moneda = datos.monedas.find { it.id == pantalla.cripto.idCoinGecko },
@@ -407,13 +459,8 @@ private fun PantallaPrincipal(
                             actualizado = datos.actualizado,
                             historicos = datos.historicos,
                             onCargarHistorico = { id, dias -> datos.cargarHistoricos(listOf(id), dias) },
-                            // Seguir una cripto, como en Android: va a tu watchlist de Amigos
                             siguiendo = pantalla.cripto.name in configAmigos.watchlist,
-                            onSeguir = if (configCargada) { {
-                                amigosIphone.cambiarConfig { c ->
-                                    c.copy(watchlist = if (pantalla.cripto.name in c.watchlist) c.watchlist - pantalla.cripto.name else c.watchlist + pantalla.cripto.name)
-                                }
-                            } } else null
+                            onSeguir = alternarSeguir?.let { { it(pantalla.cripto) } }
                         )
                     }
                     Pantalla.Tema -> Box(Modifier.fillMaxSize()) {
@@ -444,7 +491,15 @@ private fun PantallaPrincipal(
                             operaciones = operaciones + ajustesCartera(datos.stakings)
                         )
                     }
-                    Pantalla.Earn -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    Pantalla.Earn -> if (escritorio) EarnEscritorio(
+                        stakings = datos.stakings,
+                        precios = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn },
+                        valoracion = valoracionCartera,
+                        onStaking = { abrir(Pantalla.DetalleStaking(it.id)) },
+                        onNuevo = { abrir(Pantalla.NuevoStaking) },
+                        onContacto = { abrir(Pantalla.Contacto(staking = true)) },
+                        onCripto = { abrir(Pantalla.Detalle(it)) }
+                    ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
                         val operaciones = datos.operaciones.orEmpty()
                         EarnScreen(
@@ -509,39 +564,48 @@ private fun PantallaPrincipal(
                             onAvisar = { abrir(Pantalla.NuevaAlerta(staking = pantalla.id)) }
                         )
                     }
-                    Pantalla.Alertas -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                        val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
-                        val operaciones = datos.operaciones.orEmpty()
-                        AlertasScreen(
-                            alertas = alertas,
-                            datos = remember(operaciones, datos.stakings, preciosEarn) { DatosAlertas(operaciones, datos.stakings, preciosEarn) },
-                            onVolver = volver,
-                            onNueva = { abrir(Pantalla.NuevaAlerta()) },
-                            onActivar = { id, activa ->
-                                scope.launch {
-                                    if (activarAlerta(uid, id, activa) == ResultadoGuardado.RECHAZADO)
-                                        mostrarAviso(Aviso("No se ha podido cambiar la alerta", esError = true))
-                                }
-                            },
-                            onEliminar = { alerta ->
-                                scope.launch {
-                                    mostrarAviso(
-                                        if (eliminarAlerta(uid, alerta.id) == ResultadoGuardado.RECHAZADO) Aviso("No se ha podido borrar la alerta", esError = true)
-                                        else Aviso("Alerta borrada", tituloAlerta(alerta))
-                                    )
-                                }
-                            },
-                            // Con un Apple ID gratuito no hay notificaciones push: avisan los móviles Android de la cuenta
-                            // (una vez por sesión, como la hoja del permiso en Android)
-                            permisoAvisos = {
-                                LaunchedEffect(Unit) {
-                                    if (!avisoPushDado) {
-                                        avisoPushDado = true
-                                        mostrarAviso(Aviso("Avisos en Android", "Aquí ves tus alertas; el aviso con la app cerrada llega a tus móviles Android"))
-                                    }
+                    Pantalla.Alertas -> {
+                        val activar: (String, Boolean) -> Unit = { id, activa ->
+                            scope.launch {
+                                if (activarAlerta(uid, id, activa) == ResultadoGuardado.RECHAZADO)
+                                    mostrarAviso(Aviso("No se ha podido cambiar la alerta", esError = true))
+                            }
+                        }
+                        val eliminar: (Alerta) -> Unit = { alerta ->
+                            scope.launch {
+                                mostrarAviso(
+                                    if (eliminarAlerta(uid, alerta.id) == ResultadoGuardado.RECHAZADO) Aviso("No se ha podido borrar la alerta", esError = true)
+                                    else Aviso("Alerta borrada", tituloAlerta(alerta))
+                                )
+                            }
+                        }
+                        // Con un Apple ID gratuito no hay notificaciones push: avisan los móviles Android de la cuenta
+                        // (una vez por sesión, como la hoja del permiso en Android)
+                        val permisoAvisos: @Composable () -> Unit = {
+                            LaunchedEffect(Unit) {
+                                if (!avisoPushDado) {
+                                    avisoPushDado = true
+                                    mostrarAviso(Aviso("Avisos en Android", "Aquí ves tus alertas; el aviso con la app cerrada llega a tus móviles Android"))
                                 }
                             }
-                        )
+                        }
+                        if (escritorio) AlertasEscritorio(
+                            alertas = alertas,
+                            datos = datosAlertas,
+                            onNueva = { abrir(Pantalla.NuevaAlerta()) },
+                            onActivar = activar,
+                            onEliminar = eliminar
+                        ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                            AlertasScreen(
+                                alertas = alertas,
+                                datos = datosAlertas,
+                                onVolver = volver,
+                                onNueva = { abrir(Pantalla.NuevaAlerta()) },
+                                onActivar = activar,
+                                onEliminar = eliminar,
+                                permisoAvisos = permisoAvisos
+                            )
+                        }
                     }
                     is Pantalla.NuevaAlerta -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
                         val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
@@ -566,7 +630,13 @@ private fun PantallaPrincipal(
                             onVolver = volver
                         )
                     }
-                    is Pantalla.Historial -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    is Pantalla.Historial -> if (escritorio) OperacionesEscritorio(
+                        operaciones = datos.operaciones.orEmpty(),
+                        carga = if (datos.operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA,
+                        criptoInicial = pantalla.cripto,
+                        onOperacion = { abrir(Pantalla.DetalleOperacion(it)) },
+                        onNueva = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) }
+                    ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         ListaOperaciones(
                             operaciones = datos.operaciones.orEmpty(),
                             onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) },
@@ -598,7 +668,22 @@ private fun PantallaPrincipal(
                             error = if (operaciones != null && operaciones.none { it.id == pantalla.id }) "Operación no encontrada" else null
                         )
                     }
-                    Pantalla.Perfil -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    Pantalla.Perfil -> if (escritorio) PerfilEscritorio(
+                        perfil = perfil?.perfil,
+                        avatar = perfil?.avatar ?: Avatar.Iniciales,
+                        iniciales = perfil?.iniciales.orEmpty(),
+                        estilo = estadisticas.estilo,
+                        operaciones = datos.operaciones.orEmpty(),
+                        tema = tema,
+                        onTema = onCambiarTema,
+                        modoOscuro = modoOscuro,
+                        onModoOscuro = onModoOscuroChange,
+                        onCambiarAvatar = guardarAvatar,
+                        onEditarPerfil = { abrir(Pantalla.EditarPerfil) },
+                        onPrivacidad = { abrir(Pantalla.Privacidad) },
+                        onContacto = { abrir(Pantalla.Contacto()) },
+                        onCerrarSesion = cerrarSesion
+                    ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         PerfilScreen(
                             perfil = perfil?.perfil,
                             avatar = perfil?.avatar ?: Avatar.Iniciales,
@@ -607,7 +692,7 @@ private fun PantallaPrincipal(
                             operaciones = datos.operaciones.orEmpty(),
                             onOperacionesClick = { abrir(Pantalla.Historial(null)) },
                             onAjustesClick = { abrir(Pantalla.Ajustes) },
-                            onCerrarSesion = { scope.launch { runCatching { Firebase.auth.signOut() } } },
+                            onCerrarSesion = cerrarSesion,
                             estilo = estadisticas.estilo,
                             solicitudesPendientes = recibidas.size,
                             privacidadNueva = configCargada && !configAmigos.privacidadVista,
@@ -616,17 +701,7 @@ private fun PantallaPrincipal(
                             onResumenClick = { abrir(Pantalla.Resumen) },
                             onContactoClick = { abrir(Pantalla.Contacto()) },
                             onVolver = volver,
-                            onCambiarAvatar = { dibujo, color, fondo ->
-                                scope.launch {
-                                    try {
-                                        cambiarAvatar(uid, dibujo, color, fondo)
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        mostrarAviso(Aviso("No se ha podido guardar el avatar", "Revisa tu conexión", esError = true))
-                                    }
-                                }
-                            },
+                            onCambiarAvatar = guardarAvatar,
                             stakingsActivos = datos.stakings.count { it.activo },
                             siguiendo = configAmigos.watchlist.size,
                             onEarnClick = { abrir(Pantalla.Earn) },
@@ -660,7 +735,16 @@ private fun PantallaPrincipal(
                             onVolver = volver
                         )
                     }
-                    is Pantalla.Amigos -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                    is Pantalla.Amigos -> if (escritorio) AmigosEscritorio(
+                        amigos = amigos,
+                        recibidas = recibidas,
+                        onBuscar = amigosIphone::buscar,
+                        onEnviar = amigosIphone::enviarSolicitud,
+                        onAceptar = amigosIphone::aceptar,
+                        onRechazar = amigosIphone::rechazar,
+                        onAmigo = { abrir(Pantalla.AmigoPerfil(it)) },
+                        onMensaje = { mostrarAviso(Aviso(it, esError = true)) }
+                    ) else Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
                         AmigosScreen(
                             amigos = amigos,
                             recibidas = recibidas,
@@ -783,16 +867,27 @@ private fun PantallaPrincipal(
                         onPerfil = { irA(Pantalla.Perfil) }
                     )
                     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-                        Box(if (fondo == Pantalla.Cartera) Modifier else Modifier.widthIn(max = ANCHO_CONTENIDO)) {
-                            estadosPantallas.SaveableStateProvider(claveDePantalla(indiceFondo, fondo)) { verPantalla(fondo) }
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopStart) {
+                        // Las que no tienen versión de escritorio son textos y opciones: se leen mejor en una columna
+                        Box(
+                            when {
+                                fondo.enColumna -> Modifier.padding(start = 16.dp).widthIn(max = ANCHO_CONTENIDO)
+                                fondo is Pantalla.AmigoPerfil -> Modifier.padding(horizontal = 16.dp)
+                                else -> Modifier
+                            }
+                        ) {
+                            CompositionLocalProvider(LocalMarco provides Marco.PAGINA) {
+                                estadosPantallas.SaveableStateProvider(claveDePantalla(indiceFondo, fondo)) { verPantalla(fondo) }
+                            }
                         }
                     }
                 }
                 if (dialogo != null) {
                     // Pulsar fuera cierra una ficha, pero no un formulario: se perdería lo escrito
-                    DialogoEscritorio(ANCHO_DIALOGO, ALTO_DIALOGO, onFuera = if (dialogo.esFormulario) null else volver) {
-                        estadosPantallas.SaveableStateProvider(claveActual) { verPantalla(dialogo) }
+                    DialogoEscritorio(ANCHO_DIALOGO, if (dialogo.esFormulario) ALTO_DIALOGO else ALTO_FICHA, onFuera = if (dialogo.esFormulario) null else volver) {
+                        CompositionLocalProvider(LocalMarco provides Marco.DIALOGO) {
+                            estadosPantallas.SaveableStateProvider(claveActual) { verPantalla(dialogo) }
+                        }
                     }
                 }
             } else {

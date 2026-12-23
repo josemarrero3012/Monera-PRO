@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import com.josemanuel.monera.ui.components.colorPanel
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -198,7 +200,7 @@ private fun TituloSeccion(texto: String) {
 }
 
 @Composable
-private fun PanelAnadir(
+internal fun PanelAnadir(
     onBuscar: suspend (String) -> UsuarioEncontrado?,
     onEnviar: (String) -> Unit,
     onMensaje: (String) -> Unit
@@ -219,7 +221,7 @@ private fun PanelAnadir(
         Unit
     }
 
-    Card(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp).fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp).fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 value = texto,
@@ -275,7 +277,7 @@ private fun PanelAnadir(
 }
 
 @Composable
-private fun TarjetaSolicitud(solicitud: Solicitud, onAceptar: () -> Unit, onRechazar: () -> Unit) {
+internal fun TarjetaSolicitud(solicitud: Solicitud, onAceptar: () -> Unit, onRechazar: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
@@ -315,7 +317,7 @@ fun lineaAmigo(a: Amigo): String {
 }
 
 @Composable
-private fun FilaAmigo(a: Amigo, onClick: () -> Unit) {
+internal fun FilaAmigo(a: Amigo, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick).padding(vertical = 8.dp)
@@ -330,8 +332,8 @@ private fun FilaAmigo(a: Amigo, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TarjetaNovedad(n: NovedadAmigo, onClick: () -> Unit) {
-    Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+internal fun TarjetaNovedad(n: NovedadAmigo, onClick: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(modifier = Modifier.padding(14.dp)) {
             AvatarDe(n.amigo.perfil, n.amigo.foto, 36.dp)
             Column(modifier = Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

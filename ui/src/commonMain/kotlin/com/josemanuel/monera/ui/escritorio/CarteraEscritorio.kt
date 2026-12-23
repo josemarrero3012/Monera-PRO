@@ -2,15 +2,11 @@ package com.josemanuel.monera.ui.escritorio
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,9 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -71,7 +64,6 @@ import com.josemanuel.monera.ui.components.LocalImportesOcultos
 import com.josemanuel.monera.ui.components.LogoActivo
 import com.josemanuel.monera.ui.components.OCULTO
 import com.josemanuel.monera.ui.components.colorCambio
-import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.components.eurosConSigno
 import com.josemanuel.monera.ui.components.porcentajeConSigno
 import com.josemanuel.monera.ui.components.privado
@@ -97,7 +89,6 @@ import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.MercadoUiState
 import kotlin.math.abs
 
-private val MARGEN = 36.dp
 /** Desde este ancho, la cuenta del periodo y los últimos movimientos van al lado de la tabla y no debajo. */
 private val ANCHO_CON_LATERAL = 980.dp
 private val ANCHO_LATERAL = 284.dp
@@ -113,8 +104,6 @@ private data class FilaTabla(
 ) {
     val nombre: String get() = posicion.cripto?.nombre ?: posicion.nombreGuardado
 }
-
-private enum class Columna(val titulo: String) { ACTIVO("Activo"), PRECIO("Precio"), CAMBIO("24 h"), SEMANA("7 días"), VALOR("Valor"), PESO("Peso"), GANANCIA("Ganancia") }
 
 /** La Cartera en ordenador: el patrimonio frente a lo que has puesto, a todo el ancho, y debajo la tabla de activos. */
 @Composable
@@ -268,7 +257,7 @@ private fun CabeceraPatrimonio(
             Spacer(Modifier.width(20.dp))
             Leyenda(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), "Lo que tenías al empezar, más lo aportado", 1.5.dp)
             Spacer(Modifier.weight(1f))
-            Periodos(periodo, onPeriodo)
+            Opciones(PeriodoGrafica.etiquetas, periodo.ordinal, { onPeriodo(PeriodoGrafica.entries[it]) }, conCarril = false)
         }
         Box(Modifier.fillMaxWidth().padding(bottom = 8.dp).height(290.dp), contentAlignment = Alignment.Center) {
             when {
@@ -310,7 +299,7 @@ private fun FraseCambio(grafica: GraficaCartera, periodo: PeriodoGrafica, estado
     }
 }
 
-private fun enPalabras(p: PeriodoGrafica) = when (p) {
+internal fun enPalabras(p: PeriodoGrafica) = when (p) {
     PeriodoGrafica.DIA -> "las últimas 24 horas"
     PeriodoGrafica.SEMANA -> "7 días"
     PeriodoGrafica.MES -> "un mes"
@@ -319,145 +308,53 @@ private fun enPalabras(p: PeriodoGrafica) = when (p) {
 }
 
 @Composable
-private fun Leyenda(color: Color, texto: String, grosor: Dp) {
+internal fun Leyenda(color: Color, texto: String, grosor: Dp) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(width = 18.dp, height = grosor).background(color, CircleShape))
         Text(texto, style = EstilosMonera.sub)
     }
 }
 
-@Composable
-private fun Periodos(periodo: PeriodoGrafica, onPeriodo: (PeriodoGrafica) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        PeriodoGrafica.entries.forEach { p ->
-            val sel = p == periodo
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(if (sel) colorPanel() else Color.Transparent)
-                    .pointerHoverIcon(PointerIcon.Hand)
-                    .clickable { onPeriodo(p) }
-                    .semantics { selected = sel; role = Role.Tab }
-                    .height(32.dp)
-                    .padding(horizontal = 12.dp)
-            ) { Text(p.etiqueta, style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.primary) }
-        }
-    }
-}
-
 /** Tabla de lo que tienes. Al pulsar el título de una columna se ordena por ella. */
 @Composable
 private fun TablaActivos(filas: List<FilaTabla>, ocultos: Boolean, cargando: Boolean, onCripto: (Criptomoneda) -> Unit) {
-    var orden by rememberSaveable { mutableStateOf(Columna.VALOR) }
-    var ascendente by rememberSaveable { mutableStateOf(false) }
-    val ordenadas = remember(filas, orden, ascendente) {
-        val lista = when (orden) {
-            Columna.ACTIVO -> filas.sortedByDescending { it.nombre.lowercase() }
-            Columna.PRECIO -> filas.sortedBy { it.posicion.precio }
-            Columna.CAMBIO, Columna.SEMANA -> filas.sortedBy { it.moneda?.porcentajeCambio24h ?: Double.NEGATIVE_INFINITY }
-            Columna.VALOR, Columna.PESO -> filas.sortedBy { it.posicion.valor }
-            Columna.GANANCIA -> filas.sortedBy { it.ganancia ?: Double.NEGATIVE_INFINITY }
-        }
-        if (ascendente) lista else lista.reversed()
-    }
-    BoxWithConstraints {
-        val columnas = Columna.entries.filter { (it != Columna.PESO || maxWidth > 760.dp) && (it != Columna.SEMANA || maxWidth > 600.dp) }
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                columnas.forEach { c ->
-                    Celda(c) {
-                        val elegida = c == orden
-                        Text(
-                            c.titulo + if (elegida) (if (ascendente) " ↑" else " ↓") else "",
-                            style = EstilosMonera.antetitulo,
-                            color = if (elegida) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            modifier = if (c == Columna.SEMANA) Modifier else Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .pointerHoverIcon(PointerIcon.Hand)
-                                .clickable(onClickLabel = "Ordenar por ${c.titulo}") {
-                                    if (elegida) ascendente = !ascendente else { orden = c; ascendente = false }
-                                }
-                                .padding(vertical = 6.dp)
-                        )
-                    }
-                }
-            }
-            ordenadas.forEach { f ->
-                Divisor(Modifier.padding(horizontal = 12.dp))
-                FilaActivoTabla(f, columnas, ocultos, cargando) { f.posicion.cripto?.let(onCripto) }
-            }
-        }
-    }
-}
-
-/** Una celda: el nombre ocupa lo que sobra y las cifras tienen su ancho fijo, alineadas a la derecha. */
-@Composable
-private fun RowScope.Celda(columna: Columna, contenido: @Composable () -> Unit) {
-    val m = when (columna) {
-        Columna.ACTIVO -> Modifier.weight(1f)
-        Columna.PRECIO -> Modifier.width(104.dp)
-        Columna.CAMBIO -> Modifier.width(84.dp)
-        Columna.SEMANA -> Modifier.width(118.dp)
-        Columna.VALOR -> Modifier.width(112.dp)
-        Columna.PESO -> Modifier.width(76.dp)
-        Columna.GANANCIA -> Modifier.width(124.dp)
-    }
-    Box(m, contentAlignment = if (columna == Columna.ACTIVO) Alignment.CenterStart else Alignment.CenterEnd) { contenido() }
-}
-
-@Composable
-private fun FilaActivoTabla(f: FilaTabla, columnas: List<Columna>, ocultos: Boolean, cargando: Boolean, onClick: () -> Unit) {
-    val interaccion = remember { MutableInteractionSource() }
-    val encima by interaccion.collectIsHoveredAsState()
-    val cripto = f.posicion.cripto
-    val cambio = f.moneda?.porcentajeCambio24h
     val suave = MaterialTheme.colorScheme.onSurfaceVariant
-    val cifra = EstilosMonera.valor.copy(fontSize = 15.sp)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (encima && cripto != null) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f) else Color.Transparent)
-            .hoverable(interaccion)
-            .then(if (cripto != null) Modifier.pointerHoverIcon(PointerIcon.Hand).clickable(onClick = onClick) else Modifier)
-            .height(62.dp)
-            .padding(horizontal = 12.dp)
-    ) {
-        columnas.forEach { c ->
-            Celda(c) {
-                when (c) {
-                    Columna.ACTIVO -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        LogoActivo(cripto, 34.dp)
-                        Column {
-                            Text(f.nombre, style = EstilosMonera.nombre, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                (if (ocultos) OCULTO else formatearCantidad(f.posicion.unidades)) + " " + cripto?.simbolo.orEmpty(),
-                                style = EstilosMonera.sub, color = suave, maxLines = 1
-                            )
-                        }
-                    }
-                    Columna.PRECIO -> Text(if (cargando) "—" else formatearPrecio(f.posicion.precio), style = cifra, maxLines = 1)
-                    Columna.CAMBIO -> Text(cambio?.let { porcentajeConSigno(it) } ?: "—", style = cifra, color = colorCambio(cambio ?: 0.0), maxLines = 1)
-                    Columna.SEMANA -> f.moneda?.evolucion7d?.takeIf { it.size >= 2 }?.let { serie ->
-                        GraficaLinea(serie, colorCambio(serie.last() - serie.first()), Modifier.size(width = 88.dp, height = 30.dp), grosorLinea = 1.7.dp)
-                    }
-                    Columna.VALOR -> Text(if (cargando) "—" else privado(formatearEuros(f.posicion.valor)), style = cifra, maxLines = 1)
-                    Columna.PESO -> Text(if (cargando) "—" else formatearNumero(f.peso, 1) + " %", style = cifra, color = suave, maxLines = 1)
-                    Columna.GANANCIA -> Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            f.ganancia?.let { if (ocultos) "$OCULTO €" else eurosConSigno(it) } ?: "—",
-                            style = cifra, color = colorCambio(f.ganancia ?: 0.0), maxLines = 1
-                        )
-                        f.gananciaPorcentaje?.let { Text(porcentajeConSigno(it), style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"), color = suave) }
-                    }
-                }
+    val columnas = listOf<Columna<FilaTabla>>(
+        Columna("Activo", valor = { it.nombre.lowercase() }) { f ->
+            CeldaActivo(
+                f.posicion.cripto, f.nombre,
+                (if (ocultos) OCULTO else formatearCantidad(f.posicion.unidades)) + " " + f.posicion.cripto?.simbolo.orEmpty()
+            )
+        },
+        Columna("Precio", 104.dp, valor = { it.posicion.precio }) { Cifra(if (cargando) "—" else formatearPrecio(it.posicion.precio)) },
+        columnaCambio { it.moneda },
+        columnaSemana(desde = 600.dp) { it.moneda },
+        Columna("Valor", 112.dp, valor = { it.posicion.valor }) { Cifra(if (cargando) "—" else privado(formatearEuros(it.posicion.valor))) },
+        Columna("Peso", 76.dp, desde = 760.dp, valor = { it.peso }) { Cifra(if (cargando) "—" else formatearNumero(it.peso, 1) + " %", suave) },
+        Columna("Ganancia", 124.dp, valor = { it.ganancia }) { f ->
+            Column(horizontalAlignment = Alignment.End) {
+                Cifra(f.ganancia?.let { if (ocultos) "$OCULTO €" else eurosConSigno(it) } ?: "—", colorCambio(f.ganancia ?: 0.0))
+                f.gananciaPorcentaje?.let { Text(porcentajeConSigno(it), style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"), color = suave) }
             }
         }
-    }
+    )
+    Tabla(columnas, filas, recordarOrden("Valor"), onFila = { f -> f.posicion.cripto?.let(onCripto) })
 }
+
+/** Cambio en 24 h, con signo y color. */
+internal fun <T> columnaCambio(moneda: (T) -> MonedaMercado?) =
+    Columna<T>("24 h", 84.dp, valor = { moneda(it)?.porcentajeCambio24h }) {
+        val cambio = moneda(it)?.porcentajeCambio24h
+        Cifra(cambio?.let { c -> porcentajeConSigno(c) } ?: "—", colorCambio(cambio ?: 0.0))
+    }
+
+/** El precio de los últimos 7 días, en miniatura. */
+internal fun <T> columnaSemana(desde: Dp, moneda: (T) -> MonedaMercado?) =
+    Columna<T>("7 días", 118.dp, desde = desde) {
+        moneda(it)?.evolucion7d?.takeIf { s -> s.size >= 2 }?.let { serie ->
+            GraficaLinea(serie, colorCambio(serie.last() - serie.first()), Modifier.size(width = 88.dp, height = 30.dp), grosorLinea = 1.7.dp)
+        }
+    }
 
 /** De dónde sale el patrimonio: con lo que empezaste, lo que pusiste y lo que ganaste. */
 @Composable
@@ -466,7 +363,7 @@ private fun CuentaPeriodo(grafica: GraficaCartera, periodo: PeriodoGrafica, tota
     val ocultos = LocalImportesOcultos.current
     fun signo(v: Double) = if (ocultos) "$OCULTO €" else eurosConSigno(v)
     Column {
-        TituloLateral("La cuenta de ${if (periodo == PeriodoGrafica.DIA) "hoy" else enPalabras(periodo)}")
+        TituloSeccion("La cuenta de ${if (periodo == PeriodoGrafica.DIA) "hoy" else enPalabras(periodo)}")
         LineaCuenta("Tenías el ${formatearInstante(d.desde, PeriodoGrafica.MES).substringBeforeLast(' ')}", privado(formatearEuros(d.inicial)))
         if (abs(d.aportacion) >= 0.005) LineaCuenta(if (d.aportacion > 0) "Pusiste" else "Retiraste", signo(d.aportacion))
         LineaCuenta(if (d.resultado < 0) "Perdiste" else "Ganaste", signo(d.resultado), colorCambio(d.resultado))
@@ -476,25 +373,9 @@ private fun CuentaPeriodo(grafica: GraficaCartera, periodo: PeriodoGrafica, tota
 }
 
 @Composable
-private fun TituloLateral(texto: String, accion: (@Composable () -> Unit)? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).height(32.dp)) {
-        Text(texto, style = EstilosMonera.tituloBloque.copy(fontSize = 17.sp), modifier = Modifier.weight(1f), maxLines = 1)
-        accion?.invoke()
-    }
-}
-
-@Composable
-private fun LineaCuenta(etiqueta: String, valor: String, color: Color = Color.Unspecified, fuerte: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(32.dp)) {
-        Text(etiqueta, style = MaterialTheme.typography.bodyMedium, color = if (fuerte) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        Text(valor, style = EstilosMonera.valor.copy(fontSize = if (fuerte) 17.sp else 15.sp), color = color, textAlign = TextAlign.End, maxLines = 1)
-    }
-}
-
-@Composable
 private fun EnEarn(valor: Double?, activas: Int, onEarn: () -> Unit) {
     Column {
-        TituloLateral("Earn") { EnlaceAccion("Ver", onEarn, Modifier.pointerHoverIcon(PointerIcon.Hand)) }
+        TituloSeccion("Earn") { EnlaceAccion("Ver", onEarn, Modifier.pointerHoverIcon(PointerIcon.Hand)) }
         LineaCuenta(if (activas == 1) "1 posición, ya sumada" else "$activas posiciones, ya sumadas", valor?.let { privado(formatearEuros(it)) } ?: "—")
     }
 }
@@ -504,7 +385,7 @@ private fun UltimosMovimientos(operaciones: List<OperacionEntity>, onHistorial: 
     if (operaciones.isEmpty()) return
     val ocultos = LocalImportesOcultos.current
     Column {
-        TituloLateral("Últimas operaciones") { EnlaceAccion("Todas", onHistorial, Modifier.pointerHoverIcon(PointerIcon.Hand)) }
+        TituloSeccion("Últimas operaciones") { EnlaceAccion("Todas", onHistorial, Modifier.pointerHoverIcon(PointerIcon.Hand)) }
         operaciones.sortedByDescending { it.fecha }.take(5).forEach { op ->
             val cripto = Criptomoneda.desdeNombreGuardado(op.nombreCriptomoneda)
             Row(
