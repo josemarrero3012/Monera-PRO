@@ -68,6 +68,7 @@ import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.components.colorBoton
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.components.sobreColorBoton
+import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.viewmodel.CrearPerfilUiState
 import com.josemanuel.monera.viewmodel.EstadoUsuario
 import com.josemanuel.monera.viewmodel.Experiencia
@@ -231,7 +232,7 @@ private fun Titulo(titulo: String, subtitulo: String, etiqueta: String? = null) 
         }
         Spacer(modifier = Modifier.height(8.dp))
     }
-    Text(text = titulo, style = MaterialTheme.typography.headlineMedium)
+    Text(text = titulo, style = EstilosMonera.tituloGrande)
     Spacer(modifier = Modifier.height(8.dp))
     Text(
         text = subtitulo,
