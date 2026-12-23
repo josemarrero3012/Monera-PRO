@@ -1,16 +1,11 @@
 package com.josemanuel.monera.ui.screens
 
-import kotlin.math.roundToInt
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.foundation.layout.FlowRow
-import com.josemanuel.monera.data.color
-import com.josemanuel.monera.data.MotorFinanciero
-import com.josemanuel.monera.data.sumaDecimal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,17 +38,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.josemanuel.monera.data.CambioOperacion
 import com.josemanuel.monera.data.Criptomoneda
-import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.EstadoCarga
+import com.josemanuel.monera.data.EstadoSync
+import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.ORDEN_CRONOLOGICO
+import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.color
 import com.josemanuel.monera.data.sinFecha
+import com.josemanuel.monera.data.sumaDecimal
+import com.josemanuel.monera.ui.components.BotonIcono
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
+import com.josemanuel.monera.ui.components.CifraRodante
 import com.josemanuel.monera.ui.components.Divisor
 import com.josemanuel.monera.ui.components.HojaInferior
 import com.josemanuel.monera.ui.components.IconosMonera
@@ -61,20 +64,17 @@ import com.josemanuel.monera.ui.components.LogoActivo
 import com.josemanuel.monera.ui.components.MosaicoIcono
 import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.components.PieAcciones
+import com.josemanuel.monera.ui.components.SeccionDesplegable
 import com.josemanuel.monera.ui.components.SelectorSegmentado
 import com.josemanuel.monera.ui.components.TarjetaDestacada
+import com.josemanuel.monera.ui.components.VacioConMoneda
 import com.josemanuel.monera.ui.components.colorCarril
 import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.components.privado
-import com.josemanuel.monera.ui.components.SeccionDesplegable
-import com.josemanuel.monera.ui.components.BotonIcono
 import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.theme.MoneraTheme
 import com.josemanuel.monera.ui.theme.coloresMonera
-import com.josemanuel.monera.data.CambioOperacion
-import com.josemanuel.monera.data.EstadoCarga
-import com.josemanuel.monera.data.EstadoSync
+import kotlin.math.roundToInt
 
 enum class FiltroOperaciones(val etiqueta: String) {
     TODAS("Todas"),
@@ -299,15 +299,15 @@ fun TarjetaResumen(operaciones: List<OperacionEntity>) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Text(text = privado(formatearEuros(netoInvertido)), style = EstilosMonera.cifra, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+        CifraRodante(privado(formatearEuros(netoInvertido)), Modifier.padding(top = 2.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
             Text("Compras · ${privado(formatearEuros(totalCompras))}", style = EstilosMonera.sub, modifier = Modifier.weight(1f))
             Text("Ventas · ${privado(formatearEuros(totalVentas))}", style = EstilosMonera.sub, modifier = Modifier.weight(1f))
         }
         if (saldos.isNotEmpty()) {
             Text(
-                text = if (saldos.size == 1) "Y 1 saldo inicial, que no cuenta como dinero invertido"
-                else "Y ${saldos.size} saldos iniciales, que no cuentan como dinero invertido",
+                text = if (saldos.size == 1) "+ 1 saldo inicial, aparte"
+                else "+ ${saldos.size} saldos iniciales, aparte",
                 style = EstilosMonera.sub,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 10.dp)
@@ -424,43 +424,10 @@ fun CabeceraMes(mes: String) {
 
 @Composable
 fun EstadoVacio(onNuevaOperacionClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(104.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.List,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        VacioConMoneda("Aquí empieza tu historia", ganada = true) {
+            BotonPrincipal(texto = "Apuntar una compra", onClick = onNuevaOperacionClick)
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(text = "Empieza tu cartera", style = EstilosMonera.titulo, textAlign = TextAlign.Center)
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = "Registra tu primera compra o venta de criptomonedas y aquí verás tu resumen y tu historial.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        BotonPrincipal(texto = "Añadir operación", onClick = onNuevaOperacionClick)
     }
 }
 

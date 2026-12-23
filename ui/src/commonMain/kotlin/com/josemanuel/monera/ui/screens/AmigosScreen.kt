@@ -1,7 +1,5 @@
 package com.josemanuel.monera.ui.screens
 
-import androidx.compose.foundation.shape.CircleShape
-import com.josemanuel.monera.ui.components.CabeceraPantalla
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import com.josemanuel.monera.ui.components.colorPanel
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -60,10 +58,14 @@ import com.josemanuel.monera.data.amigos.Relacion
 import com.josemanuel.monera.data.amigos.Solicitud
 import com.josemanuel.monera.data.amigos.UsuarioEncontrado
 import com.josemanuel.monera.ui.components.AvatarDe
+import com.josemanuel.monera.ui.components.CabeceraPantalla
 import com.josemanuel.monera.ui.components.Etiqueta
 import com.josemanuel.monera.ui.components.SelectorSegmentado
+import com.josemanuel.monera.ui.components.VacioConMoneda
+import com.josemanuel.monera.ui.components.colorBoton
+import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.components.haceCuanto
-import com.josemanuel.monera.ui.theme.coloresMonera
+import com.josemanuel.monera.ui.components.sobreColorBoton
 import kotlinx.coroutines.launch
 
 /** Una novedad de un amigo, lista para el feed. */
@@ -113,8 +115,8 @@ fun AmigosScreen(
                 onClick = { anadir = !anadir },
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = coloresMonera.botonNaranja,
-                    contentColor = coloresMonera.sobreBotonNaranja
+                    containerColor = colorBoton(),
+                    contentColor = sobreColorBoton()
                 ),
                 contentPadding = PaddingValues(horizontal = 14.dp),
                 modifier = Modifier.padding(end = 7.dp).height(40.dp)
@@ -153,15 +155,9 @@ fun AmigosScreen(
                     }
                     item { Spacer(Modifier.height(6.dp)) }
                 }
-                item { TituloSeccion("TUS AMIGOS · ${amigos.size}") }
                 if (amigos.isEmpty()) {
                     item {
-                        Text(
-                            "Aún no tienes amigos en Monera. Pulsa «Añadir» y búscalos por su nombre de usuario.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 8.dp)
-                        )
+                        VacioConMoneda("Mejor con amigos", nota = "Compartís ideas y hábitos. Nunca importes")
                     }
                 }
                 items(amigos, key = { it.uid }) { a -> FilaAmigo(a, onClick = { onAmigoClick(a.uid) }) }
@@ -176,8 +172,8 @@ fun AmigosScreen(
                 items(novedades) { n -> TarjetaNovedad(n, onClick = { onAmigoClick(n.amigo.uid) }) }
                 item {
                     Text(
-                        text = if (novedades.isEmpty()) "Cuando tus amigos sigan una cripto nueva, escriban una tesis o cumplan una racha, lo verás aquí."
-                        else "Aquí solo aparecen ideas y hábitos de tus amigos. Nunca importes ni quién gana más.",
+                        text = if (novedades.isEmpty()) "Todavía no hay novedades"
+                        else "Ideas y hábitos, nunca importes",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -257,8 +253,8 @@ internal fun PanelAnadir(
                         enabled = activo,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = coloresMonera.botonNaranja,
-                            contentColor = coloresMonera.sobreBotonNaranja
+                            containerColor = colorBoton(),
+                            contentColor = sobreColorBoton()
                         ),
                         contentPadding = PaddingValues(horizontal = 12.dp)
                     ) { Text(textoBoton, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
@@ -268,7 +264,7 @@ internal fun PanelAnadir(
                 Text("No hay nadie con ese nombre de usuario.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             Text(
-                "Solo veréis vuestras estadísticas cuando acepte la solicitud. Nadie puede verte sin que le aceptes.",
+                "Os veréis cuando acepte tu solicitud",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -294,8 +290,8 @@ internal fun TarjetaSolicitud(solicitud: Solicitud, onAceptar: () -> Unit, onRec
                 onClick = onAceptar,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = coloresMonera.botonNaranja,
-                    contentColor = coloresMonera.sobreBotonNaranja
+                    containerColor = colorBoton(),
+                    contentColor = sobreColorBoton()
                 ),
                 contentPadding = PaddingValues(horizontal = 14.dp)
             ) { Text("Aceptar", fontWeight = FontWeight.Bold) }

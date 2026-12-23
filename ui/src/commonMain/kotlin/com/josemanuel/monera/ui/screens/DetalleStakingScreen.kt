@@ -240,7 +240,7 @@ private fun HojaRetirada(
             Column(modifier = Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("Marcar como retirado", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
-                    text = "Apúntalo el día que el stake quede libre en tu cartera.",
+                    text = "Cuando ya esté libre en tu cartera",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

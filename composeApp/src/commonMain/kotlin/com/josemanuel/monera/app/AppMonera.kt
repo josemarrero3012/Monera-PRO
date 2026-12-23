@@ -1,18 +1,29 @@
 package com.josemanuel.monera.app
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -31,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.EstadoCarga
@@ -53,12 +65,16 @@ import com.josemanuel.monera.data.valorarCartera
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.Aviso
 import com.josemanuel.monera.ui.components.AvisoHost
+import com.josemanuel.monera.ui.components.BarraMonera
 import com.josemanuel.monera.ui.components.CabeceraPantalla
 import com.josemanuel.monera.ui.components.LocalCambiarImportesOcultos
 import com.josemanuel.monera.ui.components.LocalImportesOcultos
 import com.josemanuel.monera.ui.components.LocalMarco
 import com.josemanuel.monera.ui.components.Marco
+import com.josemanuel.monera.ui.components.PasoPantalla
+import com.josemanuel.monera.ui.components.SeccionMovil
 import com.josemanuel.monera.ui.components.mostrarAviso
+import com.josemanuel.monera.ui.components.movimientoReducido
 import com.josemanuel.monera.ui.escritorio.AlertasEscritorio
 import com.josemanuel.monera.ui.escritorio.AmigosEscritorio
 import com.josemanuel.monera.ui.escritorio.CarteraEscritorio
@@ -84,7 +100,6 @@ import com.josemanuel.monera.ui.screens.DetalleStakingScreen
 import com.josemanuel.monera.ui.screens.EarnScreen
 import com.josemanuel.monera.ui.screens.ElegirTemaScreen
 import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
-import com.josemanuel.monera.ui.screens.IconoPerfil
 import com.josemanuel.monera.ui.screens.IniciarSesionScreen
 import com.josemanuel.monera.ui.screens.InicioScreen
 import com.josemanuel.monera.ui.screens.ListaOperaciones
@@ -215,10 +230,29 @@ private val PANTALLAS_PERFIL = listOf(Pantalla.Perfil, Pantalla.Ajustes, Pantall
 /** Clave del estado guardado de una pantalla según su sitio en la pila. */
 private fun claveDePantalla(indice: Int, pantalla: Pantalla): String = "$indice:$pantalla"
 
+/** Lo que enseña el móvil en cada momento, para animar el paso de una pantalla a otra. */
+private data class Destino(val clave: String, val pantalla: Pantalla?, val profundidad: Int, val seccion: SeccionMovil?)
+
+/** La pantalla de cada sitio de la barra inferior. */
+private val SeccionMovil.pantalla: Pantalla
+    get() = when (this) {
+        SeccionMovil.CARTERA -> Pantalla.Cartera
+        SeccionMovil.MERCADO -> Pantalla.Buscar
+        SeccionMovil.SEMANA -> Pantalla.Resumen
+        SeccionMovil.PERFIL -> Pantalla.Perfil
+    }
+
+/** La sección abierta, o null si se está dentro de otra pantalla (entonces no hay barra, sino «volver»). */
+private val List<Pantalla>.seccionMovil: SeccionMovil?
+    get() = if (size > 2) null else SeccionMovil.entries.find { it.pantalla == last() }
+
 /** Pantallas con sesión abierta; la última de la pila es la que se ve. */
 private sealed interface Pantalla {
     data object Cartera : Pantalla
     data object Buscar : Pantalla
+
+    /** Mercado abierto por las que sigues, desde Perfil. */
+    data object Siguiendo : Pantalla
     data class Detalle(val cripto: Criptomoneda) : Pantalla
     data object Tema : Pantalla
     /** Último paso de la bienvenida tras crear el perfil, como en Android. */
@@ -268,6 +302,7 @@ private fun PantallaPrincipal(
     // El botón Atrás del navegador, en la web
     AtrasDelSistema(profundidad = pila.lastIndex, onIrA = { hasta -> pila = pila.take(hasta + 1) })
     val estadosPantallas = rememberSaveableStateHolder()
+    val quieto = movimientoReducido()
     val clavesGuardadas = remember(uid) { mutableSetOf<String>() }
     LaunchedEffect(pila) {
         // Lo de las pantallas que ya no están en la pila se olvida (un formulario vuelve a abrirse vacío)
@@ -407,23 +442,16 @@ private fun PantallaPrincipal(
                     ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         PantallaCartera(
                             datos,
-                            onBuscar = { abrir(Pantalla.Buscar) },
                             onCripto = { abrir(Pantalla.Detalle(it)) },
                             onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) },
                             onEarn = { abrir(Pantalla.Earn) },
                             onHistorial = { abrir(Pantalla.Historial(null)) },
                             alertasActivas = alertas.count { it.vigilando },
                             onAlertas = { abrir(Pantalla.Alertas) },
-                            onResumen = { abrir(Pantalla.Resumen) }
-                        ) {
-                            IconoPerfil(
-                                avatar = perfil?.avatar ?: Avatar.Iniciales,
-                                iniciales = perfil?.iniciales.orEmpty(),
-                                onClick = { abrir(Pantalla.Perfil) }
-                            )
-                        }
+                            onResumen = { irA(Pantalla.Resumen) }
+                        )
                     }
-                    Pantalla.Buscar -> {
+                    Pantalla.Buscar, Pantalla.Siguiendo -> {
                         val operaciones = datos.operaciones.orEmpty()
                         // Como Android: las criptos de las que aún tienes unidades
                         val enCartera = remember(operaciones) {
@@ -431,7 +459,7 @@ private fun PantallaPrincipal(
                                 .filter { (nombre, ops) -> nombre != null && ops.sumOf { if (it.esVenta) -it.totalUnidades else it.totalUnidades } > 0 }
                                 .keys.filterNotNull()
                         }
-                        if (escritorio) MercadoEscritorio(
+                        if (escritorio && pantalla == Pantalla.Buscar) MercadoEscritorio(
                             estado = datos.estado,
                             onReintentar = datos::reintentar,
                             onCripto = { abrir(Pantalla.Detalle(it)) },
@@ -442,7 +470,8 @@ private fun PantallaPrincipal(
                             BuscarCriptoScreen(
                                 estado = datos.estado,
                                 onReintentar = datos::reintentar,
-                                onVolver = volver,
+                                onVolver = volver.takeIf { pantalla == Pantalla.Siguiendo },
+                                mostrarSiguiendo = pantalla == Pantalla.Siguiendo,
                                 onCriptoClick = { abrir(Pantalla.Detalle(it)) },
                                 siguiendo = configAmigos.watchlist,
                                 enCartera = enCartera,
@@ -720,19 +749,14 @@ private fun PantallaPrincipal(
                             privacidadNueva = configCargada && !configAmigos.privacidadVista,
                             onAmigosClick = { abrir(Pantalla.Amigos()) },
                             onPrivacidadClick = { abrir(Pantalla.Privacidad) },
-                            onResumenClick = { abrir(Pantalla.Resumen) },
                             onContactoClick = { abrir(Pantalla.Contacto()) },
-                            onVolver = volver,
                             onCambiarAvatar = guardarAvatar,
                             stakingsActivos = datos.stakings.count { it.activo },
                             siguiendo = configAmigos.watchlist.size,
                             onEarnClick = { abrir(Pantalla.Earn) },
-                            onSiguiendoClick = { abrir(Pantalla.Buscar) },
+                            onSiguiendoClick = { abrir(Pantalla.Siguiendo) },
                             numeroAmigos = amigos.size,
-                            nombreTema = if (modoOscuro) "Oscuro" else tema.nombre,
-                            onTemaClick = { abrir(Pantalla.Tema) },
-                            modoOscuro = modoOscuro,
-                            onModoOscuroChange = onModoOscuroChange,
+                            nombreTema = tema.nombre,
                             onCuentaClick = { abrir(Pantalla.Cuenta) },
                             correoSinConfirmar = acceso?.verificado == false
                         )
@@ -834,7 +858,6 @@ private fun PantallaPrincipal(
                                 )
                             },
                             onVerNovedades = { abrir(Pantalla.Amigos(pestana = 1)) },
-                            onVolver = volver,
                             operaciones = operaciones,
                             stakings = datos.stakings,
                             preciosEarn = datos.preciosEarn,
@@ -920,8 +943,37 @@ private fun PantallaPrincipal(
                     }
                 }
             } else {
-                Box(Modifier.align(Alignment.TopCenter).widthIn(max = ANCHO_CONTENIDO)) {
-                    estadosPantallas.SaveableStateProvider(claveActual) { verPantalla(if (sinPerfil) null else pila.last()) }
+                val seccionActual = pila.seccionMovil.takeUnless { sinPerfil }
+                // Con el teclado abierto la barra solo quitaría sitio
+                val barra = seccionActual != null && WindowInsets.ime.getBottom(LocalDensity.current) == 0
+                Column(Modifier.align(Alignment.TopCenter).widthIn(max = ANCHO_CONTENIDO)) {
+                    AnimatedContent(
+                        targetState = Destino(claveActual, if (sinPerfil) null else pila.last(), pila.size, seccionActual),
+                        contentKey = { it.clave },
+                        transitionSpec = {
+                            val avanza = targetState.profundidad >= initialState.profundidad
+                            when {
+                                quieto -> EnterTransition.None togetherWith ExitTransition.None
+                                initialState.seccion != null && targetState.seccion != null ->
+                                    PasoPantalla.entraSeccion() togetherWith PasoPantalla.saleSeccion()
+                                else -> PasoPantalla.entra(avanza) togetherWith PasoPantalla.sale(avanza)
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(if (barra) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) else Modifier)
+                    ) { destino ->
+                        estadosPantallas.SaveableStateProvider(destino.clave) { verPantalla(destino.pantalla) }
+                    }
+                    if (barra) BarraMonera(
+                        actual = seccionActual,
+                        onSeccion = { irA(it.pantalla) },
+                        onNueva = { abrir(Pantalla.NuevaOperacion(null)) },
+                        avisoPerfil = recibidas.isNotEmpty(),
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.background)
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    )
                 }
             }
         }
@@ -993,23 +1045,19 @@ private fun PantallaEntrar() {
 @Composable
 private fun PantallaCartera(
     datos: DatosMonera,
-    onBuscar: () -> Unit,
     onCripto: (Criptomoneda) -> Unit,
     onNuevaOperacion: () -> Unit,
     onEarn: () -> Unit,
     onHistorial: () -> Unit,
     alertasActivas: Int,
     onAlertas: () -> Unit,
-    onResumen: () -> Unit,
-    iconoPerfil: @Composable () -> Unit
+    onResumen: () -> Unit
 ) {
     val operaciones = datos.operaciones
     val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
     InicioScreen(
         operaciones = operaciones.orEmpty(),
         estadoMercado = datos.estado,
-        iconoPerfil = iconoPerfil,
-        onBuscarClick = onBuscar,
         onNuevaOperacionClick = onNuevaOperacion,
         onEarnClick = onEarn,
         onHistorialClick = onHistorial,

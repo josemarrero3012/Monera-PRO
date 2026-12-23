@@ -143,6 +143,27 @@ fun esquemaClaro(tema: TemaMonera) = LightColorScheme.copy(
     inversePrimary = tema.principal.tinte2
 )
 
+/** Esquema oscuro de un tema: los fondos son siempre los mismos y el brillo del tema hace de color principal. */
+fun esquemaOscuro(tema: TemaMonera): ColorScheme {
+    val p = paletaDe(tema, oscura = true)
+    return DarkColorScheme.copy(
+        primary = tema.principal.brillo,
+        onPrimary = p.sobreBoton,
+        primaryContainer = p.campo,
+        onPrimaryContainer = tema.principal.tinte,
+        secondary = tema.secundario.brillo,
+        onSecondary = p.sobreBoton,
+        secondaryContainer = p.suelo,
+        onSecondaryContainer = tema.secundario.tinte,
+        inversePrimary = tema.principal.profundo
+    )
+}
+
+private fun coloresOscuros(tema: TemaMonera) = ColoresMoneraOscuro.copy(
+    botonNaranja = tema.principal.brillo,
+    sobreBotonNaranja = paletaDe(tema, oscura = true).sobreBoton
+)
+
 private fun coloresClaros(tema: TemaMonera) = ColoresMoneraClaro.copy(
     botonNaranja = tema.principal.profundo,
     sobreBotonNaranja = Color.White
@@ -152,7 +173,7 @@ private fun coloresClaros(tema: TemaMonera) = ColoresMoneraClaro.copy(
 @Composable
 internal expect fun esquemaDinamico(oscuro: Boolean): ColorScheme?
 
-/** Tema elegido en Personalización. Es null en modo oscuro, que no usa temas. */
+/** Tema elegido en Personalización. Es null en modo oscuro: sus colores están en [paleta], que sirve para los dos modos. */
 val LocalTemaMonera = staticCompositionLocalOf<TemaMonera?> { null }
 
 @Composable
@@ -166,12 +187,13 @@ fun MoneraTheme(
     val colorScheme = when {
         dinamico != null -> dinamico
 
-        darkTheme -> DarkColorScheme
+        darkTheme -> esquemaOscuro(tema)
         else -> esquemaClaro(tema)
     }
 
     CompositionLocalProvider(
-        LocalColoresMonera provides if (darkTheme) ColoresMoneraOscuro else coloresClaros(tema),
+        LocalColoresMonera provides if (darkTheme) coloresOscuros(tema) else coloresClaros(tema),
+        LocalPaleta provides paletaDe(tema, darkTheme),
         LocalTemaMonera provides if (darkTheme) null else tema
     ) {
         MaterialTheme(

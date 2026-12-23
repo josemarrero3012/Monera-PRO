@@ -2,111 +2,114 @@ package com.josemanuel.monera
 
 import android.content.Intent
 import android.graphics.Color
-import com.josemanuel.monera.avisos.EXTRA_ALERTA
-import com.josemanuel.monera.avisos.EXTRA_UID
-import com.josemanuel.monera.data.alertas.DatosAlertas
-import com.josemanuel.monera.ui.screens.AlertasScreen
-import com.josemanuel.monera.ui.screens.NuevaAlertaScreen
-import com.josemanuel.monera.ui.screens.tituloAlerta
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import com.josemanuel.monera.ui.screens.fechaMercado
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
-import com.josemanuel.monera.ui.components.LocalCambiarImportesOcultos
-import com.josemanuel.monera.ui.components.LocalImportesOcultos
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.NavHost
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.coroutineScope
-import com.josemanuel.monera.ui.screens.AvisoMercado
-import com.josemanuel.monera.ui.screens.LocalRecarga
-import com.josemanuel.monera.ui.screens.RecargaMercado
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.josemanuel.monera.avisos.EXTRA_ALERTA
+import com.josemanuel.monera.avisos.EXTRA_UID
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.EstadoPerfil
 import com.josemanuel.monera.data.ResultadoCuenta
-import com.josemanuel.monera.ui.components.Aviso
-import com.josemanuel.monera.ui.components.AvisoHost
-import com.josemanuel.monera.ui.components.avatar
-import com.josemanuel.monera.ui.components.mostrarAviso
-import com.josemanuel.monera.ui.components.iniciales
-import com.josemanuel.monera.ui.components.BarraSuperior
-import com.josemanuel.monera.ui.navigation.Ruta
-import com.josemanuel.monera.ui.screens.AjustesScreen
-import com.josemanuel.monera.ui.screens.AlmacenamientoMercado
-import com.josemanuel.monera.ui.screens.AmigoPerfilScreen
-import com.josemanuel.monera.ui.screens.AmigosScreen
-import com.josemanuel.monera.ui.screens.PrivacidadScreen
-import com.josemanuel.monera.ui.screens.ResumenScreen
-import com.josemanuel.monera.ui.screens.YSiScreen
-import com.josemanuel.monera.ui.screens.ContactoScreen
-import com.josemanuel.monera.ui.screens.DetalleStakingScreen
-import com.josemanuel.monera.ui.screens.EarnScreen
-import com.josemanuel.monera.ui.screens.ElegirTemaScreen
-import com.josemanuel.monera.ui.screens.NuevoStakingScreen
-import com.josemanuel.monera.ui.screens.formatearUnidades
+import com.josemanuel.monera.data.alertas.DatosAlertas
+import com.josemanuel.monera.data.amigos.calcularEstadisticas
+import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.data.contacto.TipoMensaje
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.TipoStaking
 import com.josemanuel.monera.data.earn.ajustesCartera
-import com.josemanuel.monera.viewmodel.EarnViewModel
-import com.josemanuel.monera.viewmodel.EarnViewModelFactory
-import com.josemanuel.monera.ui.screens.datosSemana
 import com.josemanuel.monera.data.posiciones
-import com.josemanuel.monera.data.valorarCartera
 import com.josemanuel.monera.data.posicionesConEarn
-import com.josemanuel.monera.data.amigos.calcularEstadisticas
+import com.josemanuel.monera.data.valorarCartera
+import com.josemanuel.monera.ui.components.Aviso
+import com.josemanuel.monera.ui.components.AvisoHost
+import com.josemanuel.monera.ui.components.BarraMonera
+import com.josemanuel.monera.ui.components.BarraSuperior
+import com.josemanuel.monera.ui.components.LocalCambiarImportesOcultos
+import com.josemanuel.monera.ui.components.LocalImportesOcultos
+import com.josemanuel.monera.ui.components.PasoPantalla
+import com.josemanuel.monera.ui.components.SeccionMovil
+import com.josemanuel.monera.ui.components.avatar
+import com.josemanuel.monera.ui.components.iniciales
+import com.josemanuel.monera.ui.components.mostrarAviso
+import com.josemanuel.monera.ui.navigation.Ruta
+import com.josemanuel.monera.ui.screens.AjustesScreen
+import com.josemanuel.monera.ui.screens.AlertasScreen
+import com.josemanuel.monera.ui.screens.AlmacenamientoMercado
+import com.josemanuel.monera.ui.screens.AmigoPerfilScreen
+import com.josemanuel.monera.ui.screens.AmigosScreen
+import com.josemanuel.monera.ui.screens.AvisoMercado
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
+import com.josemanuel.monera.ui.screens.ContactoScreen
 import com.josemanuel.monera.ui.screens.CrearPerfilScreen
 import com.josemanuel.monera.ui.screens.CuentaScreen
 import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
-import com.josemanuel.monera.ui.screens.calcularSemanaCartera
-import com.josemanuel.monera.ui.screens.inicioSemana
-import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.ui.screens.DetalleOperacionScreen
+import com.josemanuel.monera.ui.screens.DetalleStakingScreen
+import com.josemanuel.monera.ui.screens.EarnScreen
+import com.josemanuel.monera.ui.screens.ElegirTemaScreen
 import com.josemanuel.monera.ui.screens.FormularioNuevaOperacion
-import com.josemanuel.monera.ui.screens.PermisoAvisos
 import com.josemanuel.monera.ui.screens.IniciarSesionScreen
 import com.josemanuel.monera.ui.screens.InicioScreen
-import com.josemanuel.monera.ui.screens.IconoPerfil
+import com.josemanuel.monera.ui.screens.LocalRecarga
+import com.josemanuel.monera.ui.screens.NuevaAlertaScreen
+import com.josemanuel.monera.ui.screens.NuevoStakingScreen
 import com.josemanuel.monera.ui.screens.PantallaPrincipal
 import com.josemanuel.monera.ui.screens.PerfilScreen
+import com.josemanuel.monera.ui.screens.PermisoAvisos
+import com.josemanuel.monera.ui.screens.PrivacidadScreen
+import com.josemanuel.monera.ui.screens.RecargaMercado
 import com.josemanuel.monera.ui.screens.RecuperarContrasenaScreen
 import com.josemanuel.monera.ui.screens.RegistroScreen
+import com.josemanuel.monera.ui.screens.ResumenScreen
 import com.josemanuel.monera.ui.screens.VerificarCorreoScreen
+import com.josemanuel.monera.ui.screens.YSiScreen
+import com.josemanuel.monera.ui.screens.calcularSemanaCartera
+import com.josemanuel.monera.ui.screens.datosSemana
+import com.josemanuel.monera.ui.screens.fechaMercado
+import com.josemanuel.monera.ui.screens.formatearUnidades
+import com.josemanuel.monera.ui.screens.inicioSemana
+import com.josemanuel.monera.ui.screens.tituloAlerta
 import com.josemanuel.monera.ui.theme.MoneraTheme
 import com.josemanuel.monera.viewmodel.CrearPerfilViewModel
 import com.josemanuel.monera.viewmodel.CrearPerfilViewModelFactory
@@ -114,11 +117,15 @@ import com.josemanuel.monera.viewmodel.CuentaViewModel
 import com.josemanuel.monera.viewmodel.CuentaViewModelFactory
 import com.josemanuel.monera.viewmodel.DetalleOperacionViewModel
 import com.josemanuel.monera.viewmodel.DetalleOperacionViewModelFactory
+import com.josemanuel.monera.viewmodel.EarnViewModel
+import com.josemanuel.monera.viewmodel.EarnViewModelFactory
 import com.josemanuel.monera.viewmodel.MercadoUiState
 import com.josemanuel.monera.viewmodel.MercadoViewModel
 import com.josemanuel.monera.viewmodel.MercadoViewModelFactory
 import com.josemanuel.monera.viewmodel.OperacionViewModel
 import com.josemanuel.monera.viewmodel.OperacionViewModelFactory
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -352,6 +359,10 @@ fun MoneraApp(
             NavHost(
                 navController = navController,
                 startDestination = destinoInicial,
+                enterTransition = { if (entreSecciones()) PasoPantalla.entraSeccion() else PasoPantalla.entra(avanza = true) },
+                exitTransition = { if (entreSecciones()) PasoPantalla.saleSeccion() else PasoPantalla.sale(avanza = true) },
+                popEnterTransition = { if (entreSecciones()) PasoPantalla.entraSeccion() else PasoPantalla.entra(avanza = false) },
+                popExitTransition = { if (entreSecciones()) PasoPantalla.saleSeccion() else PasoPantalla.sale(avanza = false) },
                 modifier = Modifier
                     .widthIn(max = 600.dp)
                     .fillMaxWidth()
@@ -487,16 +498,8 @@ fun MoneraApp(
 
                 composable(Ruta.InicioScreen.path) {
                     InicioScreen(
-                        iconoPerfil = {
-                            IconoPerfil(
-                                avatar = estadoPerfil.avatar(),
-                                iniciales = estadoPerfil.iniciales(),
-                                onClick = { navController.navigate(Ruta.PerfilScreen.path) }
-                            )
-                        },
                         operaciones = listaOperaciones,
                         estadoMercado = estadoMercado,
-                        onBuscarClick = { navController.navigate(Ruta.BuscarCriptoScreen.path) },
                         onNuevaOperacionClick = {
                             navController.navigate(Ruta.FormularioNuevaOperacionScreen.crearRuta())
                         },
@@ -507,7 +510,7 @@ fun MoneraApp(
                         preciosEarn = preciosEarn,
                         onEarnClick = { navController.navigate(Ruta.EarnScreen.path) },
                         onHistorialClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
-                        onResumenClick = { navController.navigate(Ruta.ResumenScreen.path) },
+                        onResumenClick = { navController.irASeccion(SeccionMovil.SEMANA) },
                         historicos = historicos,
                         onCargarHistoricos = mercadoViewModel::cargarHistoricos,
                         verPeso = verPeso,
@@ -593,15 +596,17 @@ fun MoneraApp(
                     route = Ruta.BuscarCriptoScreen.path + "?siguiendo={siguiendo}",
                     arguments = listOf(navArgument("siguiendo") { type = NavType.BoolType; defaultValue = false })
                 ) { entrada ->
+                    val desdePerfil = entrada.arguments?.getBoolean("siguiendo") == true
                     BuscarCriptoScreen(
                         estado = estadoMercado,
                         onReintentar = reintentar,
-                        onVolver = volver,
+                        // Como sección de la barra inferior no hay adónde volver
+                        onVolver = volver.takeIf { desdePerfil },
                         onCriptoClick = { cripto ->
                             navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(cripto.name))
                         },
                         siguiendo = configAmigos.watchlist,
-                        mostrarSiguiendo = entrada.arguments?.getBoolean("siguiendo") == true,
+                        mostrarSiguiendo = desdePerfil,
                         enCartera = posiciones.filter { it.unidades > 0 }.mapNotNull { it.cripto?.name },
                         onSeguir = if (configCargada) { { cripto ->
                             amigosRepo.cambiarConfig { c ->
@@ -706,9 +711,7 @@ fun MoneraApp(
                         privacidadNueva = configCargada && !configAmigos.privacidadVista,
                         onAmigosClick = { navController.navigate(Ruta.AmigosScreen.crearRuta()) },
                         onPrivacidadClick = { navController.navigate(Ruta.PrivacidadScreen.path) },
-                        onResumenClick = { navController.navigate(Ruta.ResumenScreen.path) },
                         onContactoClick = { navController.navigate(Ruta.ContactoScreen.crearRuta()) },
-                        onVolver = volver,
                         onCambiarAvatar = { dibujo, color, fondo ->
                             scope.launch {
                                 val resultado = app.perfiles.cambiarAvatar(dibujo, color, fondo)
@@ -720,10 +723,7 @@ fun MoneraApp(
                         onEarnClick = { navController.navigate(Ruta.EarnScreen.path) },
                         onSiguiendoClick = { navController.navigate(Ruta.BuscarCriptoScreen.path + "?siguiendo=true") },
                         numeroAmigos = amigos.size,
-                        nombreTema = if (modoOscuro) "Oscuro" else temaActual.nombre,
-                        onTemaClick = { navController.navigate(Ruta.ElegirTemaScreen.crearRuta()) },
-                        modoOscuro = modoOscuro,
-                        onModoOscuroChange = onModoOscuroChange,
+                        nombreTema = temaActual.nombre,
                         onCuentaClick = { navController.navigate(Ruta.CuentaScreen.path) },
                         correoSinConfirmar = acceso?.verificado == false
                     )
@@ -862,7 +862,6 @@ fun MoneraApp(
                             )
                         },
                         onVerNovedades = { navController.navigate(Ruta.AmigosScreen.crearRuta(novedades = true)) },
-                        onVolver = volver,
                         operaciones = listaOperaciones,
                         stakings = stakings,
                         preciosEarn = preciosEarn,
@@ -976,9 +975,19 @@ fun MoneraApp(
                     val actualizando = (avisoMercado ?: avisoEarn.takeIf { error == null }) == "Actualizando"
                     AvisoMercado(aviso, if (actualizando) null else reintentar)
                 }
-                CompositionLocalProvider(LocalRecarga provides RecargaMercado(revision, aviso != null, reintentar)) {
-                    navegacion()
+                Box(Modifier.weight(1f)) {
+                    CompositionLocalProvider(LocalRecarga provides RecargaMercado(revision, aviso != null, reintentar)) {
+                        navegacion()
+                    }
                 }
+                val seccion = entrada?.seccionMovil
+                // Con el teclado abierto la barra solo quitaría sitio
+                if (seccion != null && WindowInsets.ime.getBottom(LocalDensity.current) == 0) BarraMonera(
+                    actual = seccion,
+                    onSeccion = navController::irASeccion,
+                    onNueva = { navController.navigate(Ruta.FormularioNuevaOperacionScreen.crearRuta()) },
+                    avisoPerfil = solicitudesRecibidas.isNotEmpty()
+                )
             }
             // Los avisos salen arriba para no tapar nunca los botones flotantes de abajo
             AvisoHost(
@@ -996,5 +1005,39 @@ fun MoneraApp(
 private fun NavHostController.irAInicioBorrandoHistorial() {
     navigate(Ruta.InicioScreen.path) {
         popUpTo(graph.id) { inclusive = true }
+    }
+}
+
+/** La sección de la barra inferior que se está viendo, o null si se está dentro de otra pantalla. */
+private val NavBackStackEntry.seccionMovil: SeccionMovil?
+    get() = when (destination.route) {
+        Ruta.InicioScreen.path -> SeccionMovil.CARTERA
+        // «Siguiendo», desde Perfil, es la misma pantalla pero con «volver»
+        Ruta.BuscarCriptoScreen.path + "?siguiendo={siguiendo}" ->
+            SeccionMovil.MERCADO.takeIf { arguments?.getBoolean("siguiendo") != true }
+        Ruta.ResumenScreen.path -> SeccionMovil.SEMANA
+        Ruta.PerfilScreen.path -> SeccionMovil.PERFIL
+        else -> null
+    }
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.entreSecciones(): Boolean =
+    initialState.seccionMovil != null && targetState.seccionMovil != null
+
+/** Cambia de sección. La Cartera queda siempre debajo («atrás» vuelve a ella) y cada sección recuerda dónde estaba. */
+private fun NavHostController.irASeccion(seccion: SeccionMovil) {
+    if (currentBackStackEntry?.seccionMovil == seccion) return
+    val ruta = when (seccion) {
+        SeccionMovil.CARTERA -> {
+            popBackStack(Ruta.InicioScreen.path, inclusive = false, saveState = true)
+            return
+        }
+        SeccionMovil.MERCADO -> Ruta.BuscarCriptoScreen.path
+        SeccionMovil.SEMANA -> Ruta.ResumenScreen.path
+        SeccionMovil.PERFIL -> Ruta.PerfilScreen.path
+    }
+    navigate(ruta) {
+        popUpTo(Ruta.InicioScreen.path) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }

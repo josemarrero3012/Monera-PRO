@@ -33,3 +33,5 @@ actual val Outfit: FontFamily = FontFamily(
 
 /** Android ya usa Roboto como letra del sistema. */
 actual val FuenteTexto: FontFamily? = null
+
+actual val Anybody: FontFamily = FontFamily(Font(R.font.anybody, weight = FontWeight.ExtraBold))

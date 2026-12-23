@@ -1,10 +1,14 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,12 +17,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,28 +33,37 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.remote.MonedaMercado
+import com.josemanuel.monera.data.ultimasHoras
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
+import com.josemanuel.monera.ui.components.CifraRodante
 import com.josemanuel.monera.ui.components.FilaActivo
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.LogoActivo
+import com.josemanuel.monera.ui.components.Medidas
+import com.josemanuel.monera.ui.components.MonedaCargando
 import com.josemanuel.monera.ui.components.SelectorSegmentado
+import com.josemanuel.monera.ui.components.VacioConMoneda
 import com.josemanuel.monera.ui.components.colorCambio
 import com.josemanuel.monera.ui.components.colorPanel
+import com.josemanuel.monera.ui.components.hundir
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.components.porcentajeConSigno
 import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.theme.coloresMonera
+import com.josemanuel.monera.ui.theme.SobreBloque
+import com.josemanuel.monera.ui.theme.paleta
 import com.josemanuel.monera.viewmodel.MercadoUiState
 
 private val FILTROS = listOf("Todas", "Siguiendo", "En cartera")
@@ -63,7 +76,8 @@ private val FILTROS = listOf("Todas", "Siguiendo", "En cartera")
 fun BuscarCriptoScreen(
     estado: MercadoUiState,
     onReintentar: () -> Unit,
-    onVolver: () -> Unit,
+    /** null cuando es la sección «Mercado» de la barra inferior. */
+    onVolver: (() -> Unit)?,
     onCriptoClick: (Criptomoneda) -> Unit,
     siguiendo: Collection<String> = emptyList(),
     enCartera: Collection<String> = emptyList(),
@@ -75,7 +89,7 @@ fun BuscarCriptoScreen(
     val margen = margenPantalla()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        CabeceraPantalla(titulo = "Criptomonedas", onVolver = onVolver)
+        CabeceraPantalla(titulo = "Mercado", onVolver = onVolver, grande = onVolver == null)
 
         CampoBusqueda(
             texto = busqueda,
@@ -96,7 +110,7 @@ fun BuscarCriptoScreen(
             contentAlignment = Alignment.Center
         ) {
             when (estado) {
-                is MercadoUiState.Cargando -> CircularProgressIndicator()
+                is MercadoUiState.Cargando -> MonedaCargando(tamano = 64.dp)
 
                 is MercadoUiState.Error -> {
                     Column(
@@ -124,37 +138,28 @@ fun BuscarCriptoScreen(
                     }
 
                     if (filtradas.isEmpty()) {
-                        Text(
-                            text = when {
-                                consulta.isNotEmpty() -> "No hay criptomonedas que coincidan con «$consulta»"
-                                filtro == 1 -> "Aún no sigues ninguna. Pulsa la estrella de una cripto para seguirla"
-                                filtro == 2 -> "Aún no tienes criptomonedas en tu cartera"
-                                else -> "No hay criptomonedas disponibles"
+                        VacioConMoneda(
+                            titulo = when {
+                                consulta.isNotEmpty() -> "Ni rastro de «$consulta»"
+                                filtro == 1 -> "Aún no sigues ninguna"
+                                filtro == 2 -> "Tu cartera está vacía"
+                                else -> "Sin precios ahora"
                             },
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(24.dp)
+                            nota = if (consulta.isEmpty() && filtro == 1) "Toca la estrella de una cripto" else null
                         )
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = margen - 3.dp, end = margen - 3.dp, bottom = 8.dp)
                         ) {
-                            item {
-                                Row(modifier = Modifier.padding(start = 3.dp, end = 3.dp, top = 14.dp, bottom = 6.dp)) {
-                                    Text(
-                                        text = if (filtradas.size == 1) "1 criptomoneda" else "${filtradas.size} criptomonedas",
-                                        style = EstilosMonera.sub,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text(
-                                        text = "Precio · 24 h",
-                                        style = EstilosMonera.sub,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                            // Lo que más se mueve hoy, solo al mirar todo el mercado
+                            val movidas = filtradas.filter { it.porcentajeCambio24h != null }
+                            if (filtro == 0 && consulta.isEmpty() && movidas.size >= 2) item(key = "movidas") {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(start = 3.dp, end = 3.dp, top = 14.dp, bottom = 8.dp)) {
+                                    listOf(movidas.maxBy { it.porcentajeCambio24h ?: 0.0 } to paleta.campo, movidas.minBy { it.porcentajeCambio24h ?: 0.0 } to paleta.suelo)
+                                        .forEach { (moneda, fondo) -> MasMovida(moneda, fondo, Modifier.weight(1f), onCriptoClick) }
                                 }
-                            }
+                            } else item { Spacer(Modifier.height(10.dp)) }
                             items(filtradas, key = { it.id }) { moneda ->
                                 val cripto = Criptomoneda.desdeIdCoinGecko(moneda.id)
                                 FilaMoneda(
@@ -179,6 +184,32 @@ fun BuscarCriptoScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** La que más sube o más baja del día, en un bloque de color con su cambio en grande. */
+@Composable
+private fun MasMovida(moneda: MonedaMercado, fondo: Color, modifier: Modifier, onCripto: (Criptomoneda) -> Unit) {
+    val cripto = Criptomoneda.desdeIdCoinGecko(moneda.id)
+    val cambio = moneda.porcentajeCambio24h ?: 0.0
+    val toque = remember { MutableInteractionSource() }
+    SobreBloque {
+        Column(
+            modifier
+                .hundir(toque)
+                .clip(RoundedCornerShape(Medidas.radioPanel))
+                .background(fondo)
+                .clickable(toque, null, enabled = cripto != null) { cripto?.let(onCripto) }
+                .padding(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LogoActivo(cripto, 30.dp)
+                Spacer(Modifier.weight(1f))
+                Icon(if (cambio < 0) IconosMonera.Baja else IconosMonera.Sube, contentDescription = null, modifier = Modifier.size(22.dp))
+            }
+            CifraRodante(porcentajeConSigno(cambio), Modifier.padding(top = 10.dp), EstilosMonera.cifraMedia)
+            Text(moneda.nombre, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
 }
@@ -231,6 +262,8 @@ private fun FilaMoneda(
         valor = formatearPrecio(moneda.precioActual),
         detalle = moneda.porcentajeCambio24h?.let { porcentajeConSigno(it) } ?: "—",
         colorDetalle = moneda.porcentajeCambio24h?.let { colorCambio(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant,
+        minigrafica = moneda.evolucion7d?.ultimasHoras(24),
+        colorGrafica = colorCambio(moneda.porcentajeCambio24h ?: 0.0),
         anchoValor = 92.dp,
         onClick = onClick,
         final = onSeguir?.let { seguir ->
@@ -239,7 +272,7 @@ private fun FilaMoneda(
                     Icon(
                         if (seguida) Icons.Filled.Star else IconosMonera.Estrella,
                         contentDescription = if (seguida) "Dejar de seguir ${moneda.nombre}" else "Seguir ${moneda.nombre}",
-                        tint = if (seguida) coloresMonera.botonNaranja else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (seguida) paleta.tinta else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                 }

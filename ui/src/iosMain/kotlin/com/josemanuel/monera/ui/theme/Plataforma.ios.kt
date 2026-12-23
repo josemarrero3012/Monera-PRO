@@ -45,3 +45,8 @@ actual val FuenteTexto: FontFamily? = run {
         }
     )
 }
+
+@OptIn(ExperimentalResourceApi::class)
+actual val Anybody: FontFamily = FontFamily(
+    Font(identity = "Anybody", data = runBlocking { Res.readBytes("font/anybody.ttf") }, weight = FontWeight.ExtraBold)
+)

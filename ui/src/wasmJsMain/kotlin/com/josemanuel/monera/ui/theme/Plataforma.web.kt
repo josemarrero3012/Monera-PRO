@@ -15,6 +15,7 @@ internal actual fun esquemaDinamico(oscuro: Boolean): ColorScheme? = null
 
 private var datosOutfit: ByteArray? = null
 private var datosRoboto: ByteArray? = null
+private var datosAnybody: ByteArray? = null
 
 /**
  * Descarga las fuentes. En el navegador no se puede esperar a una descarga a mitad de un cálculo, así que hay que
@@ -24,6 +25,7 @@ private var datosRoboto: ByteArray? = null
 suspend fun cargarFuentes() {
     datosOutfit = Res.readBytes("font/outfit.ttf")
     datosRoboto = Res.readBytes("font/roboto.ttf")
+    datosAnybody = Res.readBytes("font/anybody.ttf")
 }
 
 private fun familia(nombre: String, datos: ByteArray?, pesos: List<Int>): FontFamily {
@@ -44,3 +46,8 @@ actual val Outfit: FontFamily by lazy { familia("Outfit", datosOutfit, PESOS_OUT
 
 /** Roboto, para que el texto mida lo mismo que en Android. */
 actual val FuenteTexto: FontFamily? by lazy { familia("Roboto", datosRoboto, PESOS_TEXTO) }
+
+actual val Anybody: FontFamily by lazy {
+    val bytes = checkNotNull(datosAnybody) { "Falta llamar a cargarFuentes()" }
+    FontFamily(Font(identity = "Anybody", data = bytes, weight = FontWeight.ExtraBold))
+}

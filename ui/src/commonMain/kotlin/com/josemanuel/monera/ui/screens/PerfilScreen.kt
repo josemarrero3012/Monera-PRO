@@ -1,23 +1,18 @@
 package com.josemanuel.monera.ui.screens
 
-import kotlin.math.roundToInt
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.toggleable
-import com.josemanuel.monera.data.MotorFinanciero
-import com.josemanuel.monera.data.sumaDecimal
-import com.josemanuel.monera.data.Perfil
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,35 +21,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.josemanuel.monera.data.amigos.EstiloInversor
-import com.josemanuel.monera.ui.components.Etiqueta
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,41 +42,47 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.Perfil
+import com.josemanuel.monera.data.amigos.EstiloInversor
+import com.josemanuel.monera.data.sumaDecimal
 import com.josemanuel.monera.ui.components.Avatar
-import com.josemanuel.monera.ui.components.BotonIcono
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
 import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.ui.components.ColorAvatar
 import com.josemanuel.monera.ui.components.DibujoAvatar
 import com.josemanuel.monera.ui.components.Divisor
+import com.josemanuel.monera.ui.components.Etiqueta
 import com.josemanuel.monera.ui.components.FilaOpcion
 import com.josemanuel.monera.ui.components.FilaPar
 import com.josemanuel.monera.ui.components.FondoAvatar
 import com.josemanuel.monera.ui.components.HojaInferior
 import com.josemanuel.monera.ui.components.IconosMonera
-import com.josemanuel.monera.ui.components.MosaicoIcono
+import com.josemanuel.monera.ui.components.Mosaico
 import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.components.SeccionDesplegable
 import com.josemanuel.monera.ui.components.TarjetaDestacada
-import com.josemanuel.monera.ui.components.TituloBloque
 import com.josemanuel.monera.ui.components.colorCarril
 import com.josemanuel.monera.ui.components.colorPanel
+import com.josemanuel.monera.ui.components.entrada
+import com.josemanuel.monera.ui.components.hundir
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.theme.EstilosMonera
+import com.josemanuel.monera.ui.theme.paleta
 import com.josemanuel.monera.viewmodel.Experiencia
-import com.josemanuel.monera.ui.theme.coloresMonera
+import kotlin.math.roundToInt
 
 /**
- * Perfil: avatar centrado con su personalización rápida, el resumen semanal, tu actividad, las
- * preferencias (apariencia, modo oscuro, amigos, privacidad) y la cuenta.
+ * Perfil: quién eres (el avatar abre su personalización), cuatro cifras que llevan a su pantalla
+ * (operaciones, Earn, amigos y seguidas) y una sola lista con los ajustes y la cuenta.
  */
 @Composable
 fun PerfilScreen(
@@ -116,7 +101,6 @@ fun PerfilScreen(
     privacidadNueva: Boolean = false,
     onAmigosClick: () -> Unit = {},
     onPrivacidadClick: () -> Unit = {},
-    onResumenClick: () -> Unit = {},
     onContactoClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     onVolver: (() -> Unit)? = null,
@@ -125,10 +109,8 @@ fun PerfilScreen(
     stakingsActivos: Int = 0,
     siguiendo: Int = 0,
     numeroAmigos: Int = 0,
+    /** El tema puesto, junto a «Ajustes». */
     nombreTema: String? = null,
-    onTemaClick: (() -> Unit)? = null,
-    modoOscuro: Boolean = false,
-    onModoOscuroChange: ((Boolean) -> Unit)? = null,
     onEarnClick: () -> Unit = {},
     onSiguiendoClick: () -> Unit = {},
     onCuentaClick: () -> Unit = {},
@@ -136,11 +118,6 @@ fun PerfilScreen(
     correoSinConfirmar: Boolean = false
 ) {
     val numeroOperaciones = operaciones.size
-
-    val numeroCriptomonedas = operaciones
-        .map { it.nombreCriptomoneda.uppercase() }
-        .distinct()
-        .size
 
     val compras = operaciones.filter { !it.esVenta && !it.esSaldoInicial }
     val balance = MotorFinanciero.balance(operaciones)
@@ -151,9 +128,7 @@ fun PerfilScreen(
     val margen = margenPantalla()
 
     Column(modifier = modifier.fillMaxSize()) {
-        CabeceraPantalla(titulo = "Perfil", onVolver = onVolver) {
-            BotonIcono(IconosMonera.Ajustes, "Ajustes", onAjustesClick)
-        }
+        CabeceraPantalla(titulo = "Perfil", onVolver = onVolver, grande = onVolver == null)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -163,134 +138,69 @@ fun PerfilScreen(
         ) {
             val experiencia = Experiencia.desdeId(perfil?.experiencia)
 
-            // Avatar centrado; el lápiz abre la personalización rápida
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                Box {
+            TarjetaDestacada {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    val toque = remember { MutableInteractionSource() }
+                    val editable = onCambiarAvatar != null && perfil != null
                     CirculoAvatar(
                         avatar = avatar,
                         iniciales = iniciales,
                         tamano = 84.dp,
-                        modifier = Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                    )
-                    if (onCambiarAvatar != null && perfil != null) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .offset(x = 4.dp, y = 2.dp)
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(coloresMonera.botonNaranja)
-                                .border(2.dp, MaterialTheme.colorScheme.background, CircleShape)
-                                .clickable(onClickLabel = "Personalizar el avatar") { editandoAvatar = true }
-                        ) {
-                            Icon(IconosMonera.Paleta, contentDescription = "Personalizar el avatar", tint = coloresMonera.sobreBotonNaranja, modifier = Modifier.size(17.dp))
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(text = perfil?.nombreCompleto.orEmpty(), style = EstilosMonera.titulo, textAlign = TextAlign.Center)
-                if (perfil != null) {
-                    Text(text = "@${perfil.usuario}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (experiencia != null || estilo != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        if (experiencia != null) {
-                            Etiqueta("${experiencia.etiqueta} en cripto", fondo = MaterialTheme.colorScheme.primaryContainer, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        }
-                        if (estilo != null) {
-                            Etiqueta("Estilo: ${estilo.etiqueta}", fondo = colorCarril(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-
-            TarjetaResumenPerfil(onClick = onResumenClick)
-
-            TituloBloque("Mi actividad", arriba = 0.dp)
-            Panel {
-                FilaOpcion(IconosMonera.Historial, "Mis operaciones", onOperacionesClick, nota = numeroOperaciones.toString())
-                Divisor()
-                FilaOpcion(IconosMonera.Brote, "Earn", onEarnClick, nota = if (stakingsActivos == 1) "1 activa" else "$stakingsActivos activas")
-                Divisor()
-                FilaOpcion(IconosMonera.Estrella, "Siguiendo", onSiguiendoClick, nota = siguiendo.toString())
-                if (numeroOperaciones > 0) {
-                    Divisor()
-                    SeccionDesplegable("Estadísticas", verEstadisticas, { verEstadisticas = it }) {
-                        FilaPar("Criptomonedas", numeroCriptomonedas.toString())
-                        FilaPar("Capital aportado", privado(formatearEuros(totalInvertido)))
-                        FilaPar("Recuperado con ventas", privado(formatearEuros(totalRecuperado)), colorValor = coloresMonera.venta)
-                        FilaPar("Neto invertido", privado(formatearEuros(balance.inversionNeta)))
-                        FilaPar("Comisiones incluidas", privado(formatearEuros(balance.comisiones)))
-                        if (totalInvertido > 0) MisCriptomonedas(compras, totalInvertido)
-                    }
-                }
-            }
-
-            // Preferencias
-            TituloBloque("Preferencias", arriba = 6.dp)
-            Panel {
-                if (onTemaClick != null) {
-                    FilaOpcion(IconosMonera.Paleta, "Apariencia", onTemaClick, nota = nombreTema)
-                    Divisor()
-                }
-                if (onModoOscuroChange != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            // Fila e interruptor son un solo control con nombre para VoiceOver y TalkBack
-                            .toggleable(value = modoOscuro, role = Role.Switch, onValueChange = onModoOscuroChange)
-                            .padding(vertical = 6.dp)
-                    ) {
-                        Icon(IconosMonera.Ojo, contentDescription = null, modifier = Modifier.size(19.dp))
-                        Text("Modo oscuro", style = MaterialTheme.typography.bodyLarge, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                        Switch(checked = modoOscuro, onCheckedChange = null)
+                            .hundir(toque, 0.92f)
+                            .clip(CircleShape)
+                            .clickable(toque, null, enabled = editable, onClickLabel = "Personalizar el avatar") { editandoAvatar = true }
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(text = perfil?.nombreCompleto.orEmpty(), style = EstilosMonera.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (perfil != null) Text(text = "@${perfil.usuario}", style = EstilosMonera.nombre, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        listOfNotNull(experiencia?.let { "${it.etiqueta} en cripto" }, estilo?.etiqueta).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
+                            Text(it, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
+                        }
                     }
-                    Divisor()
                 }
-                if (onCambiarAvatar != null && perfil != null) {
-                    FilaOpcion(IconosMonera.Usuario, "Personalizar avatar", { editandoAvatar = true })
-                    Divisor()
-                }
-                FilaOpcion(
-                    IconosMonera.Usuarios, "Amigos", onAmigosClick,
-                    nota = if (numeroAmigos > 0 && solicitudesPendientes == 0) numeroAmigos.toString() else null,
-                    tinteIcono = MaterialTheme.colorScheme.primary,
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Mosaico("Operaciones", numeroOperaciones.toString(), IconosMonera.Historial, onOperacionesClick, Modifier.weight(1f).entrada(1))
+                Mosaico("En Earn", stakingsActivos.toString(), IconosMonera.Brote, onEarnClick, Modifier.weight(1f).entrada(2))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Mosaico(
+                    "Amigos", numeroAmigos.toString(), IconosMonera.Usuarios, onAmigosClick, Modifier.weight(1f).entrada(3),
                     extra = if (solicitudesPendientes > 0) { { Insignia(solicitudesPendientes) } } else null
                 )
+                Mosaico("Siguiendo", siguiendo.toString(), IconosMonera.Estrella, onSiguiendoClick, Modifier.weight(1f).entrada(4))
+            }
+
+            if (numeroOperaciones > 0) Panel {
+                SeccionDesplegable("Tus números", verEstadisticas, { verEstadisticas = it }) {
+                    FilaPar("Neto invertido", privado(formatearEuros(balance.inversionNeta)))
+                    FilaPar("Aportado", privado(formatearEuros(totalInvertido)))
+                    FilaPar("Recuperado con ventas", privado(formatearEuros(totalRecuperado)))
+                    FilaPar("Comisiones", privado(formatearEuros(balance.comisiones)))
+                    if (totalInvertido > 0) MisCriptomonedas(compras, totalInvertido)
+                }
+            }
+
+            Panel {
+                FilaOpcion(IconosMonera.Ajustes, "Ajustes", onAjustesClick, nota = nombreTema)
+                Divisor()
+                FilaOpcion(IconosMonera.Lapiz, "Editar perfil", onEditarPerfil)
                 Divisor()
                 FilaOpcion(
-                    IconosMonera.Escudo, "Privacidad entre amigos", onPrivacidadClick,
-                    tinteIcono = MaterialTheme.colorScheme.primary,
+                    IconosMonera.Escudo, "Privacidad", onPrivacidadClick,
                     extra = if (privacidadNueva) { {
                         Etiqueta("NUEVO", fondo = MaterialTheme.colorScheme.primaryContainer, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     } } else null
                 )
                 Divisor()
-                FilaOpcion(IconosMonera.Ajustes, "Ajustes", onAjustesClick)
-            }
-
-            // Cuenta
-            TituloBloque("Cuenta", arriba = 6.dp)
-            Panel {
-                FilaOpcion(IconosMonera.Lapiz, "Editar perfil", onEditarPerfil)
+                FilaOpcion(IconosMonera.Usuario, "Correo y contraseña", onCuentaClick, nota = if (correoSinConfirmar) "Sin confirmar" else null)
                 Divisor()
-                FilaOpcion(IconosMonera.Escudo, "Correo y contraseña", onCuentaClick, nota = if (correoSinConfirmar) "Sin confirmar" else null)
-                Divisor()
-                FilaOpcion(IconosMonera.Mensaje, "Contacto y sugerencias", onContactoClick)
+                FilaOpcion(IconosMonera.Mensaje, "Contacto", onContactoClick)
                 Divisor()
                 FilaOpcion(IconosMonera.Salir, "Cerrar sesión", onCerrarSesion, tinteIcono = MaterialTheme.colorScheme.error)
             }
-
-            Text(
-                text = "Monera es tu diario de criptomonedas: apunta cada compra y venta, consulta su detalle y lleva la cuenta de lo que has invertido.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-            )
         }
     }
 
@@ -395,21 +305,6 @@ private fun <T> FilaMuestras(opciones: List<T>, elegida: T, color: (T) -> Color,
 
 private fun Color.luminanceClara(): Boolean = (0.299 * red + 0.587 * green + 0.114 * blue) > 0.6
 
-/** Acceso al resumen semanal, en la tarjeta destacada del tema. */
-@Composable
-private fun TarjetaResumenPerfil(onClick: () -> Unit) {
-    TarjetaDestacada(modifier = Modifier.clip(RoundedCornerShape(26.dp)).clickable(onClickLabel = "Abrir el resumen semanal", onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MosaicoIcono(IconosMonera.Calendario, fondo = coloresMonera.botonNaranja, tinte = coloresMonera.sobreBotonNaranja)
-            Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                Text("Tu resumen semanal", style = EstilosMonera.nombre)
-                Text("Aportaciones, resultado y amigos", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        }
-    }
-}
-
 @Composable
 fun OpcionPerfil(
     icono: ImageVector,
@@ -444,7 +339,7 @@ fun OpcionPerfil(
     }
 }
 
-/** Número de solicitudes pendientes, en un círculo naranja. */
+/** Número de solicitudes pendientes, en un círculo. */
 @Composable
 private fun Insignia(numero: Int) {
     Box(
@@ -452,14 +347,14 @@ private fun Insignia(numero: Int) {
         modifier = Modifier
             .size(22.dp)
             .clip(CircleShape)
-            .background(coloresMonera.botonNaranja)
+            .background(paleta.boton)
             .semantics { contentDescription = if (numero == 1) "1 solicitud" else "$numero solicitudes" }
     ) {
         Text(
             text = numero.toString(),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = coloresMonera.sobreBotonNaranja
+            color = paleta.sobreBoton
         )
     }
 }
@@ -478,7 +373,7 @@ fun MisCriptomonedas(operaciones: List<OperacionEntity>, totalInvertido: Double)
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(text = "Lo que has comprado", style = EstilosMonera.nombre)
+            Text(text = "Tus compras", style = EstilosMonera.nombre)
 
             porCripto.forEach { (nombre, importe) ->
                 val cripto = buscarCripto(nombre)
@@ -507,7 +402,7 @@ fun MisCriptomonedas(operaciones: List<OperacionEntity>, totalInvertido: Double)
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(6.dp),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = paleta.puesto,
                             trackColor = colorCarril(),
                             strokeCap = StrokeCap.Round,
                             gapSize = 0.dp,
