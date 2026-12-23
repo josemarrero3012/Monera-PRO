@@ -1,10 +1,7 @@
 /*
  * El cierre: una sola moneda con lo puesto por una cara y lo ganado por la otra. Se lanza una vez al verla y luego,
- * cada vez que se pulsa el botón. Las cifras son las de la cartera de la portada.
+ * cada vez que se pulsa el botón.
  */
-import { ahora, operaciones } from "./cartera.js";
-import { valorEn } from "./datos.js";
-import { euros, eurosConSigno } from "./formato.js";
 import { alVer, escala, quieto } from "./movimiento.js";
 import { crearPilas } from "./pilas.js";
 import { coloresDePilas } from "./tonos.js";
@@ -16,11 +13,7 @@ let pilas = null;
 let cara = 0;
 let enElAire = false;
 
-function decir() {
-  const puesto = operaciones.reduce((s, op) => s + op.importe, 0);
-  $(".salio span").textContent = cara ? "Lo que has ganado" : "Lo que has puesto";
-  $(".salio strong").textContent = cara ? eurosConSigno(valorEn(operaciones, ahora, ahora) - puesto) : euros(puesto);
-}
+const decir = () => { $(".salio").textContent = cara ? "Ha salido lo que has ganado." : "Ha salido lo que has puesto."; };
 
 function encuadrar() {
   const caja = bloque.getBoundingClientRect();
@@ -61,7 +54,5 @@ new IntersectionObserver(async (avisos, observador) => {
   alVer(bloque, () => lanzar(1));
 }, { rootMargin: "100% 0px" }).observe(bloque);
 
-decir();
 $("#lanzar").addEventListener("click", () => lanzar(Math.random() < 0.5 ? 0 : 1));
 document.addEventListener("monera:tema", colorear);
-document.addEventListener("monera:cartera", decir);

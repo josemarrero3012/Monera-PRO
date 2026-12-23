@@ -22,7 +22,7 @@ function tenir() {
 
 // Lo que se ve encima del suelo. Si algo de esto pasa por debajo del logo, el logo se apoya en su píldora, y el botón de
 // descargar cambia a blanco
-const COSAS = ".viaje, .dentro > *, .disco, .movil, h1, h2, h3, p, dl, ul, button, a, .ejemplo > *, .capas, #temas-lista, footer";
+const COSAS = ".viaje, .dentro > *, .movil, h1, h2, h3, p, dl, ul, button, a, .ejemplo > *, .capas, #temas-lista, footer";
 function tapar() {
   for (const pieza of [cabecera.querySelector(".marca"), cabecera.querySelector(".bajar")]) {
     const r = pieza.getBoundingClientRect();

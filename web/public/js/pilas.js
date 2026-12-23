@@ -2,7 +2,7 @@
  * Las monedas en 3D de la web, con WebGL2 y sin librerías. Cada moneda es una copia de la misma malla. Cómo se ven
  * está en materiales.js y cómo se mueven, en fisica.js; aquí se decide cuándo y dónde. Solo dibuja mientras algo se mueve.
  */
-import { GROSOR, alturaDe, arco, caida, lanzamiento, separar, suave } from "./fisica.js";
+import { GROSOR, alturaDe, arco, caida, lanzamiento, suave } from "./fisica.js";
 import { DATOS_POR_MONEDA, FRAGMENTO, FRAGMENTO_SUELO, MAX_PILAS, VERTICE, VERTICE_SUELO, malla } from "./materiales.js";
 
 export { GROSOR };
@@ -99,7 +99,6 @@ export function crearPilas(lienzo) {
   let ultimo = 0;
   let calidad = 1;       // baja si la gráfica no llega; en reposo siempre se dibuja a tamaño completo
   let lentos = 0;
-  let siguiendo = false; // el movimiento lo marca quien baja por la página
   let alReposar = [];
 
   const animar = () => { if (!pedido && visible && preparada) pedido = requestAnimationFrame(cuadro); };
@@ -119,7 +118,6 @@ export function crearPilas(lienzo) {
       const g = k.gesto;
       const p = k.postura;
       Object.assign(p, { x: k.x, y: k.y, z: k.z, angulo: 0, rumbo: k.rumbo, tamano: 1, ver: true });
-      if (k.libre) Object.assign(p, k.libre);
       if (g) {
         const u = t - g.inicio;
         const q = g.camino.en(Math.max(0, u));
@@ -142,7 +140,7 @@ export function crearPilas(lienzo) {
         if (u >= g.camino.fin) { k.gesto = null; k.fuera = Boolean(g.mengua); }
       }
       // Dos monedas de la misma pila nunca se atraviesan: la de arriba se apoya en la de abajo
-      if (debajo && debajo.pila === k.pila && p.ver && debajo.postura.ver && !k.libre && !debajo.libre && Math.abs(p.x - debajo.postura.x) < 1.2) {
+      if (debajo && debajo.pila === k.pila && p.ver && debajo.postura.ver && Math.abs(p.x - debajo.postura.x) < 1.2) {
         const [a, b] = [p, debajo.postura];
         const torcidas = Math.hypot(a.angulo * Math.cos(a.rumbo) - b.angulo * Math.cos(b.rumbo), a.angulo * Math.sin(a.rumbo) - b.angulo * Math.sin(b.rumbo));
         p.y = Math.max(p.y, b.y + GROSOR + Math.sin(Math.min(0.9, torcidas)) * 0.55);
@@ -161,7 +159,6 @@ export function crearPilas(lienzo) {
     sitios.forEach(([x, z], i) => { pilas[i * 4] = x; pilas[i * 4 + 1] = z; });
     const vistas = monedas.filter((k) => k.postura.ver);
     for (const k of vistas) {
-      if (k.libre) continue;
       const falta = k.postura.y - k.y;
       // La sombra de una pila nace según se acerca la primera moneda y crece con cada una que se posa
       const cerca = suave(Math.max(0, 1 - Math.max(0, falta) / 3.2)) * k.postura.tamano;
@@ -231,10 +228,10 @@ export function crearPilas(lienzo) {
     if (lentos > 5 && calidad > 0.5) { calidad -= 0.25; lentos = 0; }
     const seMueve = mover(reloj);
     const tinte = reloj - cambioTinta < 0.5;
-    medir(seMueve || tinte || siguiendo ? calidad : 1);
+    medir(seMueve || tinte ? calidad : 1);
     dibujar(reloj);
     if (seMueve || tinte) return animar();
-    if (!siguiendo) ultimo = 0;
+    ultimo = 0;
     const avisar = alReposar;
     alReposar = [];
     avisar.forEach((f) => f());
@@ -244,7 +241,7 @@ export function crearPilas(lienzo) {
   function repintar() {
     if (!preparada || !tinta || !vista || !ancho) return;
     const seMueve = mover(reloj);
-    medir(seMueve || siguiendo ? calidad : 1);
+    medir(seMueve ? calidad : 1);
     dibujar(reloj);
     animar();
   }
@@ -288,6 +285,7 @@ export function crearPilas(lienzo) {
       [ancho, alto] = medidas;
       vista = encuadre;
       const n = encuadre.cuantas;
+      monedas = monedas.filter((k) => k.pila < n);
       const largo = (vista.x1 - vista.x0) / vista.radio / Math.cos(vista.giro);
       sitios = Array.from({ length: n }, (_, i) => [n > 1 ? (i / (n - 1) - 0.5) * largo : 0, 0]);
       repintar();
@@ -346,24 +344,6 @@ export function crearPilas(lienzo) {
       });
       monedas = siguientes.sort((a, b) => a.pila - b.pila || a.y - b.y).slice(0, MAX_MONEDAS);
       repintar();
-    },
-    /**
-     * Una sola pila con todo mezclado que se separa en dos: a la izquierda se queda lo puesto y lo ganado sale de
-     * lado hasta la derecha. `avance` va de 0 a 1 y puede ir hacia atrás.
-     */
-    repartir(puesto, ganado, avance, enMarcha) {
-      if (sitios.length < 2) return;
-      siguiendo = enMarcha;
-      if (monedas.length !== puesto + ganado || monedas.filter((k) => k.tipo).length !== ganado) {
-        monedas = Array.from({ length: puesto + ganado }, (_, i) => nueva(0, i < ganado ? 1 : 0, i));
-        monedas.forEach((k, i) => { k.torcida = k.x; k.orden = i; });
-      }
-      separar(monedas, avance, sitios[1][0] - sitios[0][0]);
-      // Se dibujan de abajo arriba. Ese orden cambia por el camino, así que nunca sirve para saber cuál es cuál
-      monedas.sort((a, b) => a.pila - b.pila || a.y - b.y);
-      if (!preparada || !visible) return;
-      cancelAnimationFrame(pedido);
-      cuadro(performance.now());
     },
     /** Una moneda sola, con lo puesto por una cara y lo ganado por la otra. Cae de `cara` (0 o 1). */
     lanzar(cara, quieto, alCaer) {

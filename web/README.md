@@ -9,16 +9,26 @@ La página de presentación de Monera. Es HTML, CSS y JavaScript sin dependencia
 python3 -m http.server 8000 --directory web/public
 ```
 
+## El recorrido
+
+Cada parte dice una cosa y ninguna repite la anterior. Si añades una, busca primero si ya está dicha.
+
+1. Portada: qué es Monera. 2. Vídeo: cómo es. 3. Tu año: lo puesto y lo ganado, mes a mes. 4. Rentabilidad: por qué
+cuenta el día. 5. Las pantallas, para usarlas: cartera, avisos, cripto, semana, staking y amigos. 6. Privacidad.
+7. Criptomonedas y temas. 8. Cómo está hecha. 9. Cierre: en qué punto está y dónde ver el código.
+
+Los titulares tienen dos tamaños: el de los capítulos (`h2`) y el de lo que va dentro (`.bloque h2`, `.lema h2`…).
+
 ## Qué hay dentro
 
 - `public/js/cartera.js`: la pantalla Cartera de la app, funcionando con datos de ejemplo (`datos.js`).
-- `public/js/portada.js`: las cuentas de la portada, cinco pilas con el dinero puesto y lo ganado. Usa las operaciones
-  de esa misma cartera, así que una compra nueva sale del botón y cae en la última pila.
+- `public/js/anio.js`: «Tu año, moneda a moneda», una pila por mes (seis en el móvil) con lo puesto y lo ganado. Usa las
+  operaciones de esa misma cartera. La escena se queda fija un momento y las monedas esperan a que se vea entera
+  (`alVerEntero`, en `movimiento.js`). Tiene que caber en una pantalla: si añades algo, míralo a 320×568 y 390×664.
 - `public/js/pilas.js`: las monedas en 3D, con WebGL2. Decide cuándo y dónde se mueve cada una y solo pinta mientras
   algo se mueve. Si el navegador no puede, la página se queda con las cifras.
 - `public/js/fisica.js`: cómo se mueven. Son fórmulas cerradas (parábolas, vuelcos y botes), no una simulación.
 - `public/js/materiales.js`: cómo se ven. La malla, la luz y el metal.
-- `public/js/separar.js`: la escena fija que separa lo ganado de lo puesto al bajar por la página.
 - `public/js/caras.js`: el cierre, una moneda de dos caras que se lanza.
 - `public/js/cabecera.js`: el suelo de la página y la cabecera. Cada parte dice su color con `data-suelo` (papel, campo, suelo o
   noche); al pasar del centro de la pantalla, `<html>` lo toma en `data-piso` y se tiñe todo a la vez. La cabecera no tiene
@@ -48,8 +58,7 @@ Tres reglas evitan que la entrada se vea a tirones:
 1. Una moneda no se dibuja hasta que le toca salir. Nada espera flotando a la vista.
 2. El reloj de la animación empieza después del primer dibujo, cuando la gráfica ya ha compilado todo (`lista`), y
    nunca avanza más de 1/30 s por cuadro.
-3. Mientras caen las de la portada, ninguna otra parte de la página prepara dibujos en 3D
-   (`monera:portada-quieta`).
+3. Caen cuando la escena se ve entera y sigue así un instante, no cuando asoma. Pasar de largo no las gasta.
 
 ## Publicarla
 

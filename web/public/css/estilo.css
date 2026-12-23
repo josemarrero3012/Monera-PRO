@@ -66,7 +66,9 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 a { color: inherit; text-underline-offset: .2em; }
 :focus-visible { outline: .1875rem solid var(--tinta); outline-offset: .1875rem; border-radius: .375rem; }
 h2:focus, h3:focus, main:focus { outline: none; }
-h2 { font: 800 clamp(2.75rem, calc(6.3vw * var(--escala)), 6rem)/.9 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; text-wrap: balance; }
+h2 { font: 800 clamp(2.75rem, calc(5.6vw * var(--escala)), 5.5rem)/.92 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; text-wrap: balance; }
+/* Dos escalones: el de los capítulos, que es el de arriba, y el de lo que va dentro de cada uno */
+.bloque h2, .lema h2, .privado h2, .monedas-web h2 { font-size: clamp(2.625rem, calc(4.7vw * var(--escala)), 4.5rem); }
 .ancho { max-width: var(--hoja); margin-inline: auto; padding-inline: var(--margen); }
 .icono { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .sube { color: var(--sube); }
@@ -152,12 +154,6 @@ h2 { font: 800 clamp(2.75rem, calc(6.3vw * var(--escala)), 6rem)/.9 var(--cartel
 .viaje.en-marcha .seguir, .viaje:not(.en-marcha) .parar { display: none; }
 @media (max-width: 700px) and (orientation: portrait) { .viaje { aspect-ratio: 4 / 5; background-image: url(../video/moneda-vertical.jpg); } }
 
-/* ── Portada ── */
-.portada {
-  position: relative; overflow: clip;
-  display: grid; grid-template-columns: minmax(0, 1fr) 22.25rem; grid-template-rows: 1fr auto; column-gap: clamp(1.5rem, calc(4vw * var(--escala)), 4rem); padding-top: 5.25rem;
-  padding-inline: var(--borde);
-}
 .marca { display: flex; align-items: center; gap: .5rem; font: 500 1.5625rem/1 var(--titulo); letter-spacing: -.03em; text-decoration: none; justify-self: start; min-height: 2.75rem; position: relative; isolation: isolate; }
 .marca::before { content: ""; position: absolute; z-index: -1; inset: -.375rem -1.125rem -.375rem -.75rem; border-radius: 6.1875rem; background: var(--c-pildora); opacity: 0; scale: .92; transition: opacity .3s, scale .4s var(--salir), background-color .5s var(--salir); }
 .marca.tapa::before { opacity: 1; scale: 1; }
@@ -166,40 +162,41 @@ h2 { font: 800 clamp(2.75rem, calc(6.3vw * var(--escala)), 6rem)/.9 var(--cartel
 [data-piso="noche"] .marca circle { fill: #ff9a3d; }
 .marca circle:nth-of-type(1) { opacity: .22; }
 
-.columna { position: relative; z-index: 1; display: flex; flex-direction: column; }
-.lema { padding-top: .875rem; }
 h1 { font: 800 clamp(4.625rem, calc(10.4vw * var(--escala)), 10rem)/.86 var(--cartel); font-stretch: 75%; letter-spacing: -.028em; }
 .entrada p, .lema p, .b-texto > p, .entrada-texto, .pausa p, .temas p { font: 350 clamp(1.25rem, calc(1.6vw * var(--escala)), 1.5rem)/1.42 var(--titulo); letter-spacing: -.012em; text-wrap: pretty; }
-.lema h2 { font-size: clamp(3.5rem, calc(8.6vw * var(--escala)), 8.25rem); line-height: .88; }
-.lema p { max-width: 25.5em; margin-top: 1.5rem; }
 .acciones { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1.375rem; }
 .boton { display: inline-block; background: var(--tinta); color: var(--papel); padding: 1rem 1.625rem; border-radius: 6.1875rem; font-weight: 600; line-height: 1.3; text-decoration: none; white-space: nowrap; transition: scale .4s var(--salir), box-shadow .4s var(--salir); }
 @media (hover: hover) { .boton:hover { box-shadow: inset 0 0 0 2.5rem color-mix(in srgb, var(--campo) 20%, transparent); scale: 1.03; } .boton.suave:hover { box-shadow: inset 0 0 0 2.5rem color-mix(in srgb, var(--tinta) 8%, transparent); } }
 .boton:active { scale: .96; transition-duration: .1s; }
 .boton.suave { background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; }
-.terreno { flex: 1; min-height: 15.75rem; display: flex; align-items: flex-end; justify-content: space-between; font-size: .9375rem; color: var(--tinta-2); }
-.terreno span:first-letter { text-transform: uppercase; }
-.marcador { display: flex; align-items: flex-end; gap: .875rem 2.75rem; padding-block: .875rem 1.75rem; }
-.rotulos { display: flex; flex: none; gap: .875rem 2.75rem; }
+/*
+ * ── Tu año, moneda a moneda ── Una pila por mes. La escena se queda fija un momento, el justo para ver caer las monedas,
+ * que pasan por detrás del texto y ahí apenas se ven, para que se siga leyendo. Todo cabe en una pantalla, también en la de un móvil con sus barras.
+ */
+.anio { height: 150svh; margin-top: var(--entre); }
+.escena { position: sticky; top: max(0px, (100svh - 72rem) / 2); height: 100svh; max-height: 72rem; overflow: clip; display: flex; padding: calc(var(--cabecera) + 1.25rem) var(--borde) clamp(1.5rem, 4vh, 3rem); }
+.escena canvas { position: absolute; inset: 0 0 auto; width: 100%; height: 100%; pointer-events: none; --velo: linear-gradient(#0000, #0004 calc(var(--alto-texto, 0px) * .5), #0004 var(--alto-texto, 0px), #000 calc(var(--alto-texto, 0px) + 4rem)); -webkit-mask-image: var(--velo); mask-image: var(--velo); }
+.contenido { position: relative; flex: 1; display: flex; flex-direction: column; }
+.lema { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1rem clamp(2rem, calc(6vw * var(--escala)), 6rem); align-items: end; }
+.meses { display: grid; grid-template-columns: repeat(var(--cuantos, 12), minmax(0, 1fr)); margin-top: auto; padding-top: 10rem; border-bottom: 1px solid color-mix(in srgb, var(--tinta) 22%, transparent); }
+.meses button { min-height: 2.75rem; font-size: 1rem; border-radius: .5rem; box-shadow: 0 .1875rem 0 -1px transparent; transition: box-shadow .3s var(--salir); }
+.meses button[aria-pressed="true"] { font-weight: 700; border-radius: 0; box-shadow: 0 .1875rem 0 -1px var(--tinta); }
+.meses button:first-letter { text-transform: uppercase; }
+.marcador { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: .875rem 2.75rem; padding-top: 1.375rem; }
+.marcador .acciones { margin: 0; }
+.rotulos { display: flex; gap: .875rem 2.75rem; }
 .rotulos dt { font-size: 1rem; white-space: nowrap; }
 .rotulos dt::before { content: ""; display: inline-block; width: .8125rem; height: .8125rem; border-radius: 50%; margin-right: .5rem; vertical-align: -1px; background: var(--moneda); }
-.rotulos dd { font: 800 clamp(2.125rem, calc(4vw * var(--escala)), 3.625rem)/1 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; margin-top: .375rem; min-height: 1em; white-space: nowrap; }
+.rotulos dd { font: 800 clamp(2.125rem, calc(3.4vw * var(--escala)), 3.125rem)/1 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: .375rem; min-width: 3.94em; white-space: nowrap; }
 .r-puesto { --moneda: color-mix(in oklab, var(--b-brillo), var(--b-acento)); }
-.r-puesto dd { min-width: 3.94em; }
 .r-ganado { --moneda: var(--ganado); }
-.lectura { font-size: .9375rem; line-height: 1.4; color: var(--tinta-2); max-width: 17em; min-height: 2.8em; padding-bottom: .1875rem; }
-.sin-pilas .terreno, .sin-pilas .pilas { display: none; }
-.portada.sin-pilas .marcador { padding-top: 3rem; }
-
-/* El lienzo llega justo hasta detrás del móvil: cada píxel que no se dibuja es fluidez */
-.pilas { position: absolute; grid-column: 1; grid-row: 1 / -1; inset: -5.25rem auto auto calc(-1 * var(--borde)); width: calc(100% + var(--borde) + 10.625rem); height: 100%; z-index: 2; pointer-events: none; }
-/* Una moneda enorme vista de frente, detrás del móvil */
-.disco {
-  --d: clamp(38.75rem, calc(58vw * var(--escala)), 52.5rem); --x: max(var(--margen), calc((100vw - var(--hoja)) / 2 + var(--margen)));
-  position: absolute; width: var(--d); height: var(--d); right: calc(var(--x) + 11.125rem - var(--d) / 2); top: calc(29.625rem - var(--d) / 2);
-  border-radius: 50%; background: var(--campo);
-}
-.disco::after { content: ""; position: absolute; inset: 5.5%; border-radius: 50%; border: .3125rem solid light-dark(color-mix(in oklab, var(--campo) 88%, var(--a-acento)), color-mix(in oklab, var(--campo) 80%, var(--a-brillo))); }
+.lectura { font-size: 1rem; line-height: 1.4; max-width: 21em; min-height: 2.8em; }
+.sin-pilas, .sin-pilas .escena { height: auto; position: relative; top: 0; }
+.sin-pilas canvas { display: none; }
+.sin-pilas .meses { margin-top: 2rem; padding-top: 0; }
+/* Una pantalla tan baja, como la de un móvil tumbado, no da para fijar la escena */
+@media (max-height: 520px) { .anio, .escena { height: auto; } .escena { position: relative; top: 0; } }
+@media (prefers-reduced-motion: reduce) { .anio { height: auto; } .escena { position: relative; top: 0; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* ── El móvil: medidas y colores de la app ── */
@@ -282,27 +279,9 @@ h1 { font: 800 clamp(4.625rem, calc(10.4vw * var(--escala)), 10rem)/.86 var(--ca
 #importe { width: 100%; height: 3.5rem; margin-top: .375rem; border: 1px solid light-dark(#8b8f96, #82776d); border-radius: .875rem; background: none; padding-inline: 1rem; font: 400 1.5rem/1 var(--titulo); }
 #importe[aria-invalid="true"] { border-color: var(--baja); }
 #calculo { margin-top: .5rem; font-size: .8438rem; color: var(--t-sub); min-height: 2.7em; }
-.nota-ejemplo { grid-column: 2; position: relative; z-index: 3; text-align: center; font-size: .875rem; padding-bottom: 1.375rem; }
 
 /* ── Bloques: tarjetas de color, con blanco alrededor ── */
 .bloque { width: var(--bloque); margin-inline: auto; border-radius: var(--redondo); color: var(--tinta); }
-
-/* ── La separación: la escena se queda fija mientras se baja y las monedas siguen el avance ── */
-.separar { height: 260vh; margin-top: clamp(3rem, 8vw, 7rem); }
-.escenario {
-  position: sticky; top: 0; overflow: clip; height: 100svh; min-height: 35rem; max-height: 62.5rem;
-  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(1.5rem, calc(4vw * var(--escala)), 4.5rem); padding: calc(var(--cabecera) + 1rem) var(--borde) clamp(1.5rem, calc(4vw * var(--escala)), 3.25rem);
-}
-.escenario canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.escenario .b-texto { align-self: center; position: relative; padding: 0; }
-.escenario h2 { font-size: clamp(2.875rem, calc(6.6vw * var(--escala)), 6.5rem); }
-.montones { align-self: end; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: center; position: relative; }
-.montones dt { font-size: 1.0625rem; }
-.montones dd { font: 800 clamp(2rem, calc(4.3vw * var(--escala)), 4.125rem)/1 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; margin-top: .25rem; }
-.separar.quieta, .separar.sin-pilas { height: auto; }
-.quieta .escenario, .sin-pilas .escenario { position: relative; top: 0; }
-.sin-pilas canvas { display: none; }
-.sin-pilas .escenario { height: auto; min-height: 0; }
 
 /* ── Rentabilidad ── */
 .rentabilidad { padding-block: clamp(5rem, calc(11vw * var(--escala)), 11rem); }
@@ -331,10 +310,9 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 .partes b { font: 500 1.25rem/1.2 var(--titulo); letter-spacing: -.02em; }
 .partes li:last-child { margin-left: auto; }
 
-/* ── Una pausa entre la idea y la app: una frase sola y mucho aire ── */
-.pausa { padding: clamp(7.5rem, calc(21vh * var(--escala)), 15rem) var(--margen); text-align: center; }
-.pausa h2 { font-size: clamp(3.75rem, calc(12vw * var(--escala)), 12.25rem); line-height: .86; letter-spacing: -.028em; max-width: 7.6em; margin-inline: auto; }
-.pausa p { max-width: 27em; margin: 1.75rem auto 0; }
+/* ── El título de las pantallas: abre lo que viene debajo, así que va pegado a ello ── */
+.pausa { padding: clamp(5rem, calc(9vw * var(--escala)), 8rem) var(--margen) clamp(2.5rem, calc(4vw * var(--escala)), 3.75rem); text-align: center; scroll-margin-top: -2rem; }
+.pausa p { max-width: 27em; margin: 1.125rem auto 0; }
 
 /* ── Lo que hace la app: cada función, un bloque de color con su pantalla asomando por el borde de abajo ── */
 .dentro { display: grid; gap: var(--entre); }
@@ -343,7 +321,7 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
   display: grid; grid-template-columns: minmax(0, 1fr) 22.25rem; column-gap: clamp(2rem, calc(6vw * var(--escala)), 6.875rem); align-items: center; isolation: isolate;
   padding: clamp(3rem, calc(5.4vw * var(--escala)), 5.25rem) var(--dentro) 0;
 }
-.dentro > .cripto, .dentro > .amigos { grid-template-columns: 22.25rem minmax(0, 1fr); }
+.dentro > .mia, .dentro > .cripto, .dentro > .amigos { grid-template-columns: 22.25rem minmax(0, 1fr); }
 .b-texto { padding-bottom: clamp(3rem, calc(5.4vw * var(--escala)), 5.25rem); }
 .b-texto > p { max-width: 24em; margin-top: 1.375rem; }
 .vecinos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 21.25rem); gap: inherit; width: var(--bloque); margin-inline: auto; }
@@ -365,15 +343,15 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 .interruptor[aria-checked="true"]::before { background: var(--t-principal); }
 .interruptor[aria-checked="true"]::after { translate: 1.25rem; background: var(--t-sobre); }
 
-/* Detrás de cada móvil, la moneda enorme de la portada, tono sobre tono. El móvil acaba de subir al llegar el bloque */
-.dentro > .avisos::before, .dentro > .amigos::before, .resumen::before {
+/* Detrás de cada móvil, una moneda enorme, tono sobre tono. El móvil acaba de subir al llegar el bloque */
+.dentro > .mia::before, .dentro > .avisos::before, .dentro > .amigos::before, .resumen::before {
   --d: clamp(40rem, calc(62vw * var(--escala)), 58.75rem); --tono: light-dark(color-mix(in oklab, var(--bajo) 90%, var(--fuerte)), color-mix(in oklab, var(--bajo) 84%, var(--fuerte)));
   content: ""; position: absolute; z-index: -1; width: var(--d); height: var(--d); top: calc(50% - var(--d) * .38); right: calc(var(--dentro) + 11.125rem - var(--d) / 2); border-radius: 50%;
   background: radial-gradient(closest-side, transparent 87.6%, var(--bajo) 88% 89.2%, transparent 89.6%), var(--tono);
 }
 .avisos, .amigos { --bajo: var(--campo); --fuerte: var(--a-acento); }
-.resumen { --bajo: var(--suelo); --fuerte: var(--b-acento); }
-.dentro > .amigos::before { right: auto; left: calc(var(--dentro) + 11.125rem - var(--d) / 2); }
+.mia, .resumen { --bajo: var(--suelo); --fuerte: var(--b-acento); }
+.dentro > .mia::before, .dentro > .amigos::before { right: auto; left: calc(var(--dentro) + 11.125rem - var(--d) / 2); }
 .resumen::before { --d: 48.75rem; right: calc(clamp(1.375rem, calc(4.4vw * var(--escala)), 4.25rem) + 11.125rem - var(--d) / 2); }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -386,6 +364,9 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 }
 
 .movil img[width] { zoom: var(--escala); }
+
+/* Cartera */
+.mia { background: var(--suelo); }
 
 /* Avisos */
 .avisos { background: var(--campo); }
@@ -440,7 +421,7 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 .curva-grande .bajo { fill: var(--a-brillo); opacity: .16; }
 .cripto .b-texto { align-self: start; position: relative; }
 .cripto legend { padding: 0; }
-.cripto h2, .nombres { font: 800 clamp(3.125rem, calc(6.6vw * var(--escala)), 6.5rem)/.9 var(--cartel); font-stretch: 75%; letter-spacing: -.025em; }
+.cripto h2, .nombres { font: 800 clamp(3.125rem, calc(5.4vw * var(--escala)), 5.25rem)/.92 var(--cartel); font-stretch: 75%; letter-spacing: -.025em; }
 .nombres { display: flex; flex-wrap: wrap; gap: 0 .24em; }
 .nombres label { position: relative; }
 .nombres span { color: #ffffff8c; transition: color .15s; }
@@ -545,7 +526,8 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 .cerrado { text-align: center; padding: 5rem 1.25rem; }
 .cerrado .icono { width: 2.5rem; height: 2.5rem; color: var(--t-principal); margin-bottom: .75rem; }
 .cerrado p { margin-top: .375rem; color: var(--t-sub); }
-.garantias { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem clamp(1.5rem, calc(4vw * var(--escala)), 4rem); padding-top: clamp(3rem, calc(6vw * var(--escala)), 5.25rem); }
+.garantias { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem clamp(1.5rem, calc(4vw * var(--escala)), 4rem); margin-top: 2.25rem; }
+.privado { padding-top: clamp(4rem, calc(9vw * var(--escala)), 7.5rem); }
 .garantias h3 { font: 500 1.4375rem/1.2 var(--titulo); letter-spacing: -.02em; }
 .garantias p { margin-top: .5rem; font-size: 1rem; }
 
@@ -588,10 +570,9 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 }
 .caras canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .caras .b-texto { position: relative; padding: 0; }
-.caras h2 { font-size: clamp(3.125rem, calc(7.6vw * var(--escala)), 7.625rem); }
+.caras h2 { font-size: clamp(3.125rem, calc(6.8vw * var(--escala)), 6.75rem); }
 .caras .acciones { margin-top: 1.875rem; }
-.caras .salio { display: grid; margin-top: 2.125rem; font: 400 1.0625rem/1.4 var(--texto); letter-spacing: 0; }
-.salio strong { font: 800 clamp(3rem, calc(6vw * var(--escala)), 5.75rem)/1 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.caras .salio { margin-top: 1.25rem; min-height: 1.4em; font: 400 1.0625rem/1.4 var(--texto); letter-spacing: 0; }
 .caras.sin-pilas { min-height: 0; }
 
 /* El tema nuevo se abre en redondo, como una moneda, desde el botón pulsado */
@@ -612,9 +593,7 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
 @media (min-width: 1700px) {
   :root { --hoja: 100rem; }
   h1 { font-size: 11.75rem; }
-  .terreno { min-height: 18.75rem; }
 }
-@media (min-width: 941px) and (max-width: 1060px) { .marcador { flex-wrap: wrap; } .lectura { max-width: none; min-height: 1.4em; } }
 
 @media (max-width: 1060px) { .vecinos { grid-template-columns: minmax(0, 1fr); } .reparto { flex-direction: row; min-height: 12.5rem; } .reparto div { border-radius: 1.625rem .375rem .375rem 1.625rem; min-width: 7rem; } .reparto div + div { border-radius: .375rem 1.625rem 1.625rem .375rem; } }
 
@@ -633,45 +612,42 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
   .abierta nav { display: flex; }
   .cabecera nav a { font: 800 2.375rem/1 var(--cartel); font-stretch: 75%; letter-spacing: -.02em; padding: .5625rem 0; }
   .cabecera nav a[aria-current] { background: none; }
-  .separar { --apilado: 1; }
-  .escenario { display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--cabecera) + .75rem) var(--margen) 1.625rem; }
-  .escenario .b-texto { align-self: stretch; }
-  .escenario .b-texto > p { font-size: 1.125rem; margin-top: .875rem; }
-  .montones { align-self: stretch; }
-  .montones dt { font-size: .9688rem; }
-  .montones dd { font-size: clamp(1.875rem, 6.4vw, 3.625rem); }
-  .portada { display: flex; flex-direction: column; }
-  .pilas { top: 0; left: 0; width: 100%; }
-  .lema { padding-top: .5rem; }
+  .lema { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .lema p { font-size: 1.125rem; }
+  .marcador { grid-template-columns: minmax(0, 1fr) auto; }
+  .rotulos { grid-column: 1 / -1; }
   h1, .entrada h1 { font-size: min(19vw, 9.375rem); }
   .entrada .acciones .boton { padding-inline: 1.25rem; }
-  .lema h2 { font-size: min(15vw, 7.5rem); }
-  .lema p { margin-top: 1.25rem; }
-  .terreno { flex: none; min-height: clamp(14.25rem, 46vw, 25rem); font-size: .875rem; }
-  .marcador { display: block; padding-block: 1rem 1.5rem; }
-  .rotulos { justify-content: space-between; gap: .75rem; }
-  .rotulos dt { font-size: .9375rem; }
-  .rotulos dd { font-size: clamp(2rem, 9.4vw, 2.875rem); }
-  .lectura { max-width: none; margin-top: .75rem; }
   .movil { align-self: center; margin-block: 1.375rem .875rem; }
-  .disco { --d: 45rem; right: calc(50% - var(--d) / 2); top: auto; bottom: 3.5rem; }
   .ejemplo, .garantias, footer .ancho { grid-template-columns: minmax(0, 1fr); }
   .dentro > .bloque, .resumen { display: flex; flex-direction: column; align-items: stretch; }
   .b-texto { padding-bottom: 2.25rem; }
   .movil.corto { height: 37.5rem; align-self: center; margin-top: auto; }
-  .cripto .b-texto, .amigos .b-texto { order: -1; }
+  .mia .b-texto, .cripto .b-texto, .amigos .b-texto { order: -1; }
   .curva-grande { height: 27.5rem; }
   .mando { max-width: none; }
-  .pausa { padding-block: clamp(6rem, 18vh, 10rem); }
-  .dentro > .avisos::before, .dentro > .amigos::before, .resumen::before { --d: 45rem; top: auto; bottom: -11.875rem; left: calc(50% - var(--d) / 2); right: auto; }
+  .dentro > .mia::before, .dentro > .avisos::before, .dentro > .amigos::before, .resumen::before { --d: 45rem; top: auto; bottom: -11.875rem; left: calc(50% - var(--d) / 2); right: auto; }
   .caras { display: block; min-height: 0; padding: 2.5rem var(--margen) 29.375rem; }
   .caras.sin-pilas { padding-bottom: 2.5rem; }
-  .caras .salio { margin-top: 1.625rem; }
 }
 @media (max-width: 600px) {
   #temas-lista { grid-template-columns: repeat(3, 1fr); }
   #temas-lista button { padding: .6875rem; font-size: .9688rem; }
-  #catalogo { grid-template-columns: repeat(4, 1fr); gap: 1.375rem .375rem; }
+  /* La escena, en vertical: todo tiene que caber con las barras del navegador a la vista */
+  .escena { padding: calc(var(--cabecera) + .5rem) var(--margen) 1.125rem; }
+  .lema { gap: .5rem; }
+  .lema p { font-size: 1.0625rem; line-height: 1.3; }
+  .meses { padding-top: 8rem; }
+  .rotulos { justify-content: space-between; gap: .75rem; }
+  .rotulos dt { font-size: .9375rem; }
+  .rotulos dd { font-size: clamp(1.875rem, 8.6vw, 2.75rem); margin-top: .1875rem; min-width: 0; }
+  .marcador { grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-top: .875rem; }
+  .marcador .acciones { flex-wrap: nowrap; }
+  .marcador .boton { flex: 1; padding: .8125rem .75rem; font-size: .9688rem; }
+  .lectura { max-width: none; font-size: .9375rem; min-height: 1.4em; }
+  /* Las 43 criptomonedas se pasan de lado, en vez de alargar la página dos pantallas */
+  #catalogo { grid-template: repeat(4, auto) / none; grid-auto-flow: column; grid-auto-columns: 22%; gap: 1.25rem .375rem; margin-inline: calc(-1 * var(--margen)); padding: .375rem var(--margen); overflow-x: auto; scroll-padding-inline: var(--margen); scroll-snap-type: x proximity; scrollbar-width: none; }
+  #catalogo li { scroll-snap-align: start; align-content: start; }
   #catalogo li { font-size: .8125rem; overflow-wrap: anywhere; }
   #catalogo img { width: 3.125rem; height: 3.125rem; }
   .cuentas { gap: .75rem; }
@@ -684,8 +660,10 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
   .capas p { font-size: .9062rem; }
   .capas h3 { font-size: 1.125rem; }
 }
-@media (max-width: 370px) { .marca { font-size: 0; } }
-@media (max-width: 380px) { .montones { gap: .375rem; } .montones dt { font-size: .8438rem; } .cuenta:not(.buena) strong { font-size: 2.0625rem; } .buena strong { font-size: 3.25rem; } .movil { font-size: .8125rem; } .activos li { grid-template-columns: 2rem 1fr 4.875rem; } .activos .mini { display: none; } }
+/* Los móviles más bajos se quedan con lo imprescindible */
+@media (max-width: 600px) and (max-height: 620px) { .lectura { position: absolute; clip-path: inset(50%); } .meses { padding-top: 6rem; } .meses button { min-height: 2.25rem; } }
+@media (max-width: 370px) { .rotulos dt { font-size: .8438rem; } .marca { font-size: 0; } }
+@media (max-width: 380px) { .cuenta:not(.buena) strong { font-size: 2.0625rem; } .buena strong { font-size: 3.25rem; } .movil { font-size: .8125rem; } .activos li { grid-template-columns: 2rem 1fr 4.875rem; } .activos .mini { display: none; } }
 
 /* En móviles pequeños la pantalla de ejemplo se ve entera, a escala, en vez de partir las cifras */
 @media (max-width: 400px) { .movil.corto { width: calc(100% + 1.25rem); max-width: none; margin-inline: -.625rem; } }

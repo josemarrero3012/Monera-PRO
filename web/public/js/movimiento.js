@@ -15,6 +15,22 @@ export function alVer(elemento, hacer) {
   observador.observe(elemento);
 }
 
+/**
+ * Se cumple cuando el elemento se ve entero por debajo de la cabecera y sigue así un instante, para que pasar de largo
+ * no cuente. Si no cabe en la pantalla, basta con que la llene.
+ */
+export const alVerEntero = (elemento) => new Promise((visto) => {
+  let espera = 0;
+  const cabecera = Math.floor(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) || 0;
+  const observador = new IntersectionObserver((avisos) => {
+    const { intersectionRatio, intersectionRect, rootBounds } = avisos.at(-1);
+    const entero = intersectionRatio > 0.985 || intersectionRect.height > (rootBounds?.height ?? innerHeight) * 0.97;
+    clearTimeout(espera);
+    if (entero) espera = setTimeout(() => { observador.disconnect(); visto(); }, 180);
+  }, { rootMargin: `-${cabecera}px 0px 0px`, threshold: Array.from({ length: 41 }, (_, i) => i / 40).concat(0.99) });
+  observador.observe(elemento);
+});
+
 /** Tramo suave: 0 hasta `a`, 1 desde `b`. */
 export function tramo(a, b, x) {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));

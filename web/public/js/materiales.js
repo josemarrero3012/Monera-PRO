@@ -4,7 +4,7 @@
  */
 import { GROSOR } from "./fisica.js";
 
-export const MAX_PILAS = 8;
+export const MAX_PILAS = 12;
 export const DATOS_POR_MONEDA = 11;
 const MEDIO = (GROSOR / 2).toFixed(4);
 
