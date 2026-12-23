@@ -136,10 +136,10 @@ h2 { font: 800 clamp(2.75rem, calc(5.6vw * var(--escala)), 5.5rem)/.92 var(--car
 .ventana dd { color: var(--tinta-2); text-align: right; }
 
 /* ── La entrada: qué es Monera, en una frase y con mucho blanco. El vídeo asoma por debajo ── */
-.entrada { width: var(--bloque); margin-inline: auto; padding-block: calc(var(--cabecera) + clamp(1.75rem, 7vh, 5rem)) clamp(2.25rem, 6vh, 4rem); display: flex; flex-direction: column; align-items: center; text-align: center; }
-.entrada h1 { font-size: clamp(4.625rem, calc(12.6vw * var(--escala)), 12rem); text-wrap: balance; }
-.entrada p { max-width: 27em; margin-top: 1.625rem; text-wrap: balance; }
-.entrada .acciones { justify-content: center; margin-top: 1.75rem; }
+.entrada { width: var(--bloque); margin-inline: auto; padding-block: calc(var(--cabecera) + clamp(1.25rem, 5vh, 3.75rem)) clamp(2rem, 5vh, 3.25rem); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.entrada h1 { font-size: clamp(3.75rem, calc(7.7vw * var(--escala)), 8.25rem); text-wrap: balance; }
+.entrada p { max-width: 27em; margin-top: 1.375rem; text-wrap: balance; }
+.entrada .acciones { justify-content: center; margin-top: 1.5rem; }
 
 /*
  * ── El vídeo ── Se ve entero: lleva titulares y recortarlo los partiría. En ordenador empieza a siete décimas de su tamaño
@@ -616,7 +616,8 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
   .lema p { font-size: 1.125rem; }
   .marcador { grid-template-columns: minmax(0, 1fr) auto; }
   .rotulos { grid-column: 1 / -1; }
-  h1, .entrada h1 { font-size: min(19vw, 9.375rem); }
+  h1 { font-size: min(19vw, 9.375rem); }
+  .entrada h1 { font-size: min(13.6vw, 6.5rem); line-height: .9; }
   .entrada .acciones .boton { padding-inline: 1.25rem; }
   .movil { align-self: center; margin-block: 1.375rem .875rem; }
   .ejemplo, .garantias, footer .ancho { grid-template-columns: minmax(0, 1fr); }

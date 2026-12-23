@@ -687,10 +687,10 @@ function titulares(T) {
     apoyo(linea, color, entra + 0.3, sale, { y: texto.y + cuerpoDe(texto) * (0.76 + 0.93 * (lineas.length - 1)) + 52 });
   };
   // Las dos caras. Al final del vídeo vuelven a entrar: por eso en el segundo 0 ya están
-  const cara = VERTICAL ? { cuerpo: 190, alinear: "center", x: 540 } : { cuerpo: 176 };
-  const [antes, despues] = VERTICAL ? [{ y: 78 }, { y: 1120 }] : [{ y: 472, x: 520, alinear: "right" }, { y: 472, x: 1400 }];
+  const cara = VERTICAL ? { cuerpo: 190, alinear: "center", x: 540 } : { cuerpo: 142 };
+  const [antes, despues] = VERTICAL ? [{ y: 78 }, { y: 1120 }] : [{ y: 486, x: 536, alinear: "right" }, { y: 486, x: 1384 }];
   for (const [entra, sale] of [[-2, 2.95], [VOLVER + 0.75, 99]]) seccion(["Lo que"], TINTA, entra, sale, { ...cara, ...antes });
-  for (const [entra, sale] of [[-2, 1.55], [VOLVER + 0.85, 99]]) seccion(["pones"], TINTA, entra, sale, { ...cara, ...despues });
+  for (const [entra, sale] of [[-2, 1.55], [VOLVER + 0.85, 99]]) seccion(["aportas"], TINTA, entra, sale, { ...cara, ...despues });
   seccion(["ganas"], TINTA, 1.9, 3.0, { ...cara, ...despues });
   seccion(["Monera", "lo separa"], TINTA, 4.95, 7.05, VERTICAL ? { cuerpo: 220 } : { y: 120, cuerpo: 220 });
   seccion(["Te avisa aunque", "no estés mirando"], TINTA, 9.55, 12.85, VERTICAL ? { cuerpo: 134 } : { y: 92, cuerpo: 150 });
@@ -705,7 +705,7 @@ function titulares(T) {
   seccion(["18 temas", "para vestirla"], TINTA, VESTIR + 0.75, CIERRE - 0.45, VERTICAL ? { cuerpo: 200 } : { ...alLado, y: 340, cuerpo: 210 });
   const firma = VERTICAL ? { x: 540, alinear: "center" } : { x: 850 };
   titular(T, { lineas: ["Monera"], color: TINTA, entra: CIERRE + 0.75, sale: VOLVER, y: VERTICAL ? 800 : 372, cuerpo: VERTICAL ? 230 : 270, letra: "500 CUERPOpx Outfit", espacio: -0.045, ...firma });
-  titular(T, { lineas: ["Aportar no es ganar"], color: TINTA, entra: CIERRE + 1.05, sale: VOLVER, y: VERTICAL ? 1040 : 630, cuerpo: VERTICAL ? 112 : 110, ...firma });
+  titular(T, { lineas: ["Lo que aportas", "y lo que ganas"], color: TINTA, entra: CIERRE + 1.05, sale: VOLVER, y: VERTICAL ? 1040 : 630, cuerpo: VERTICAL ? 112 : 110, ...firma });
 }
 
 const DISCO = VERTICAL ? 500 : 640;

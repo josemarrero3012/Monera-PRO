@@ -8,7 +8,7 @@ cortes: cada sección sale de la anterior y el último cuadro es otra vez el pri
 
 | Tiempo | Titular | Qué pasa | Cómo enlaza |
 |---|---|---|---|
-| 0,0 a 3,2 | Lo que pones / Lo que ganas | La moneda llena el cuadro entre las palabras. Da media vuelta y, con la cara, cambia la palabra. | La moneda sale volando hacia atrás. |
+| 0,0 a 3,2 | Lo que aportas / Lo que ganas | La moneda llena el cuadro entre las palabras. Da media vuelta y, con la cara, cambia la palabra. | La moneda sale volando hacia atrás. |
 | 3,2 a 7,3 | Monera lo separa | Llueven monedas y crecen siete pilas, azules abajo y naranjas arriba. La protagonista corona la más alta. | Una línea une lo más alto de cada pila. |
 | 7,3 a 13,0 | Te avisa aunque no estés mirando | La moneda rueda por la gráfica, cruza el límite y salta un aviso. | El aviso crece hasta ser el móvil. |
 | 13,0 a 17,2 | Toda tu cartera, de un vistazo | La Cartera, con un toque en «1 mes» y otro en «7 días». | Del botón «Nueva operación» sale la onda amarilla. |
@@ -16,8 +16,8 @@ cortes: cada sección sale de la anterior y el último cuadro es otra vez el pri
 | 21,6 a 26,6 | 43 criptos | Los 43 logos salen de la moneda y giran a su alrededor. | Los logos vuelven a la moneda y ella trae el azul. |
 | 26,6 a 31,4 | Compara ideas sin enseñar tu dinero | El perfil de un amigo. La moneda rueda sobre los euros y a su paso queda un porcentaje. | Del móvil sale la primera onda. |
 | 31,4 a 35,7 | 18 temas para vestirla | Nueve ondas: cada una viste a la vez la pantalla y el fondo. La última es el amarillo. | El móvil cae y baja la moneda. |
-| 35,7 a 38,4 | Monera. Aportar no es ganar | La firma. | |
-| 38,4 a 40,4 | Lo que pones | La moneda crece girando y se para por la cara azul. | El último cuadro es el primero. |
+| 35,7 a 38,4 | Monera. Lo que aportas y lo que ganas | La firma. | |
+| 38,4 a 40,4 | Lo que aportas | La moneda crece girando y se para por la cara azul. | El último cuadro es el primero. |
 
 ## Reglas
 
