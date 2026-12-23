@@ -214,8 +214,8 @@ jobs:
       - name: Pruebas de reglas
         run: npm test
 
-  web:
-    name: Web · cálculos y coherencia con la app
+  presentacion:
+    name: Web de presentación · cálculos y coherencia con la app
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
