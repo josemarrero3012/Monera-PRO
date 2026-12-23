@@ -12,7 +12,20 @@
           "package_name": "com.josemanuel.monera"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "430915523349-kf0lbq8i2pk4a7f45gb173vflfd3kv5p.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.josemanuel.monera",
+            "certificate_hash": "719396e53c48ea41b7ae427d41eb258bd820e5c1"
+          }
+        },
+        {
+          "client_id": "430915523349-r09addjjore3toofh73ahubfilgikgtj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCpGwXAIt_HvwxvM1pij7rH-dI3yCrgB8c"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "430915523349-r09addjjore3toofh73ahubfilgikgtj.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "430915523349-oc5vldnlkjf6l98d3soji3qjpf4v9ske.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.josemanuel.monera"
+              }
+            }
+          ]
         }
       }
     }

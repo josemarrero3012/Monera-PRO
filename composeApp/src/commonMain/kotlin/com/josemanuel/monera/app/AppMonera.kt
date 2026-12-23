@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,7 @@ import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.data.claveCartera
 import com.josemanuel.monera.data.contacto.TipoMensaje
 import com.josemanuel.monera.data.earn.ajustesCartera
+import com.josemanuel.monera.data.errorRegistro
 import com.josemanuel.monera.data.posiciones
 import com.josemanuel.monera.data.posicionesConEarn
 import com.josemanuel.monera.data.valorarCartera
@@ -75,6 +77,7 @@ import com.josemanuel.monera.ui.screens.AmigosScreen
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.ContactoScreen
 import com.josemanuel.monera.ui.screens.CrearPerfilScreen
+import com.josemanuel.monera.ui.screens.CuentaScreen
 import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
 import com.josemanuel.monera.ui.screens.DetalleOperacion
 import com.josemanuel.monera.ui.screens.DetalleStakingScreen
@@ -90,8 +93,10 @@ import com.josemanuel.monera.ui.screens.NuevaAlertaScreen
 import com.josemanuel.monera.ui.screens.NuevoStakingScreen
 import com.josemanuel.monera.ui.screens.PerfilScreen
 import com.josemanuel.monera.ui.screens.PrivacidadScreen
+import com.josemanuel.monera.ui.screens.RecuperarContrasenaScreen
 import com.josemanuel.monera.ui.screens.RegistroScreen
 import com.josemanuel.monera.ui.screens.ResumenScreen
+import com.josemanuel.monera.ui.screens.VerificarCorreoScreen
 import com.josemanuel.monera.ui.screens.YSiScreen
 import com.josemanuel.monera.ui.screens.ahoraMs
 import com.josemanuel.monera.ui.screens.calcularSemanaCartera
@@ -132,7 +137,8 @@ fun AppMonera() {
             }
         ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            val auth = remember { Firebase.auth }
+            // Los correos de la cuenta (confirmar, contraseña nueva, cambio de correo) salen en español
+            val auth = remember { Firebase.auth.apply { languageCode = "es" } }
             val usuario by auth.authStateChanged.collectAsState(auth.currentUser)
             val uid = usuario?.uid
             if (uid == null) {
@@ -171,7 +177,7 @@ private val ANCHO_CONTENIDO = 680.dp
 /** Lo que tiene algo escrito que se perdería al abrir otra cosa. */
 private val Pantalla.esFormulario: Boolean
     get() = this is Pantalla.NuevaOperacion || this is Pantalla.NuevaAlerta || this is Pantalla.Contacto ||
-        this == Pantalla.NuevoStaking || this == Pantalla.EditarPerfil
+        this == Pantalla.NuevoStaking || this == Pantalla.EditarPerfil || this == Pantalla.Cuenta
 
 /** Lo que en ordenador se abre en un diálogo, encima de la pantalla en la que estabas. */
 private val Pantalla.esDialogo: Boolean
@@ -232,6 +238,8 @@ private sealed interface Pantalla {
     data object Perfil : Pantalla
     data object Ajustes : Pantalla
     data object Privacidad : Pantalla
+    /** Correo y contraseña de la cuenta. */
+    data object Cuenta : Pantalla
     /** Amigos; la pestaña 1 es la de novedades. */
     data class Amigos(val pestana: Int = 0) : Pantalla
     data class AmigoPerfil(val uid: String) : Pantalla
@@ -270,6 +278,10 @@ private fun PantallaPrincipal(
     }
     val datos = rememberDatosMonera(uid)
     val perfil by remember(uid) { perfilDe(uid) }.collectAsState(null)
+    // Cómo se entra en la cuenta; se vuelve a leer cuando se abre un enlace del correo
+    var acceso by remember(uid) { mutableStateOf(datosAcceso()) }
+    // Si el correo o la contraseña se cambiaron desde un enlace, esta sesión ya no vale: Firebase la cierra aquí
+    LaunchedEffect(uid) { CuentaFirebase.actualizar()?.let { acceso = it } }
     val scope = rememberCoroutineScope()
     val avisos = remember { SnackbarHostState() }
     val alertas by remember(uid) { alertasDe(uid) }.collectAsState(emptyList())
@@ -340,7 +352,15 @@ private fun PantallaPrincipal(
             // Lo que se ve en cada sitio de la pila; null es el formulario de quien aún no tiene perfil
             val verPantalla: @Composable (Pantalla?) -> Unit = { visible ->
                 when (val pantalla = visible) {
-                    null -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                    // Cuenta nueva con correo: hasta abrir el enlace que le ha llegado no se sigue
+                    null -> if (acceso?.verificado == false) Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        VerificarCorreoScreen(
+                            correo = acceso?.correo.orEmpty(),
+                            cuenta = CuentaFirebase,
+                            onActualizado = { acceso = it },
+                            onSalir = cerrarSesion
+                        )
+                    } else Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
                         val formulario = remember(uid) {
                             FormularioPerfil(alcanceFormulario, RepositorioPerfilIphone(uid), null, null)
                         }
@@ -680,6 +700,8 @@ private fun PantallaPrincipal(
                         onModoOscuro = onModoOscuroChange,
                         onCambiarAvatar = guardarAvatar,
                         onEditarPerfil = { abrir(Pantalla.EditarPerfil) },
+                        onCuenta = { abrir(Pantalla.Cuenta) },
+                        correoSinConfirmar = acceso?.verificado == false,
                         onPrivacidad = { abrir(Pantalla.Privacidad) },
                         onContacto = { abrir(Pantalla.Contacto()) },
                         onCerrarSesion = cerrarSesion
@@ -710,8 +732,15 @@ private fun PantallaPrincipal(
                             nombreTema = if (modoOscuro) "Oscuro" else tema.nombre,
                             onTemaClick = { abrir(Pantalla.Tema) },
                             modoOscuro = modoOscuro,
-                            onModoOscuroChange = onModoOscuroChange
+                            onModoOscuroChange = onModoOscuroChange,
+                            onCuentaClick = { abrir(Pantalla.Cuenta) },
+                            correoSinConfirmar = acceso?.verificado == false
                         )
+                    }
+                    Pantalla.Cuenta -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+                        acceso?.let { datosCuenta ->
+                            CuentaScreen(datosCuenta, CuentaFirebase, onActualizado = { acceso = it }, onVolver = volver)
+                        }
                     }
                     Pantalla.Ajustes -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         AjustesScreen(
@@ -909,67 +938,53 @@ private fun PantallaPrincipal(
     }
 }
 
-/** Las mismas pantallas de entrar y de crear cuenta que Android. */
+private enum class Entrada { INICIAR_SESION, REGISTRO, RECUPERAR }
+
+/** Las mismas pantallas de entrar, crear cuenta y recuperar la contraseña que Android. */
 @Composable
 private fun PantallaEntrar() {
     var estado by remember { mutableStateOf(CuentaUiState()) }
-    var registrando by remember { mutableStateOf(false) }
+    var entrada by rememberSaveable { mutableStateOf(Entrada.INICIAR_SESION) }
+    var correoRecuperar by rememberSaveable { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val limpiar: () -> Unit = { if (estado.error != null) estado = estado.copy(error = null) }
+    val ir: (Entrada) -> Unit = { estado = CuentaUiState(); entrada = it }
+    /** Con la sesión abierta, AppMonera pasa sola a la Cartera (o a confirmar el correo y crear el perfil). */
+    fun hacer(error: String?, accion: suspend () -> ResultadoCuenta?) {
+        if (estado.cargando) return
+        if (error != null) {
+            estado = CuentaUiState(error = error)
+            return
+        }
+        estado = CuentaUiState(cargando = true)
+        scope.launch { estado = CuentaUiState(error = (accion() as? ResultadoCuenta.Error)?.mensaje) }
+    }
+    val conGoogle: () -> Unit = { hacer(null) { CuentaFirebase.entrarConGoogle() } }
     Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
         Box(Modifier.widthIn(max = ANCHO_ACCESO)) {
-        if (registrando) {
-            RegistroScreen(
-                estado = estado,
-                onRegistrar = { email, contrasena, repetir ->
-                    val error = errorRegistro(email, contrasena, repetir)
-                    if (estado.cargando) return@RegistroScreen
-                    if (error != null) {
-                        estado = CuentaUiState(error = error)
-                    } else {
-                        estado = CuentaUiState(cargando = true)
-                        scope.launch {
-                            // Con la cuenta creada se abre la sesión y AppMonera pasa al formulario de perfil
-                            estado = when (val resultado = registrar(email, contrasena)) {
-                                ResultadoCuenta.Correcto -> CuentaUiState()
-                                is ResultadoCuenta.Error -> CuentaUiState(error = resultado.mensaje)
-                            }
-                        }
-                    }
-                },
-                onIrAInicioSesion = {
-                    estado = CuentaUiState()
-                    registrando = false
-                },
-                onCambioCampo = limpiar
-            )
-        } else {
-            IniciarSesionScreen(
-                estado = estado,
-                onIniciarSesion = { email, contrasena ->
-                    if (email.isBlank() || contrasena.isEmpty()) {
-                        estado = CuentaUiState(error = "Escribe tu correo y tu contraseña")
-                    } else if (!estado.cargando) {
-                        estado = CuentaUiState(cargando = true)
-                        scope.launch {
-                            estado = try {
-                                Firebase.auth.signInWithEmailAndPassword(email.trim(), contrasena)
-                                CuentaUiState()
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                CuentaUiState(error = mensajeErrorCuenta(e))
-                            }
-                        }
-                    }
-                },
-                onIrARegistro = {
-                    estado = CuentaUiState()
-                    registrando = true
-                },
-                onCambioCampo = limpiar
-            )
-        }
+            when (entrada) {
+                Entrada.REGISTRO -> RegistroScreen(
+                    estado = estado,
+                    onRegistrar = { email, contrasena, repetir ->
+                        hacer(errorRegistro(email, contrasena, repetir)) { registrar(email, contrasena) }
+                    },
+                    onIrAInicioSesion = { ir(Entrada.INICIAR_SESION) },
+                    onCambioCampo = limpiar,
+                    onGoogle = conGoogle
+                )
+                Entrada.RECUPERAR -> RecuperarContrasenaScreen(correoRecuperar, CuentaFirebase, onVolver = { ir(Entrada.INICIAR_SESION) })
+                Entrada.INICIAR_SESION -> IniciarSesionScreen(
+                    estado = estado,
+                    onIniciarSesion = { email, contrasena ->
+                        val falta = if (email.isBlank() || contrasena.isEmpty()) "Escribe tu correo y tu contraseña" else null
+                        hacer(falta) { iniciarSesion(email, contrasena) }
+                    },
+                    onIrARegistro = { ir(Entrada.REGISTRO) },
+                    onCambioCampo = limpiar,
+                    onGoogle = conGoogle,
+                    onOlvidada = { email -> correoRecuperar = email; ir(Entrada.RECUPERAR) }
+                )
+            }
         }
     }
 }

@@ -54,6 +54,10 @@ dependencies {
     // (BoM 34.x: la 35 está compilada con Kotlin 2.4 y el proyecto usa Kotlin 2.2)
     implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
     implementation("com.google.firebase:firebase-auth")
+    // Entrar con Google: la hoja de cuentas de Android (Credential Manager)
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
     // Cloud Firestore para el perfil (nombre, usuario, avatar, preferencias y la foto)
     implementation("com.google.firebase:firebase-firestore")
     // Firebase AI Logic (Gemini) para escribir el resumen semanal

@@ -65,6 +65,8 @@ fun PerfilEscritorio(
     onModoOscuro: (Boolean) -> Unit,
     onCambiarAvatar: (dibujo: String, color: String, fondo: String) -> Unit,
     onEditarPerfil: () -> Unit,
+    onCuenta: () -> Unit,
+    correoSinConfirmar: Boolean,
     onPrivacidad: () -> Unit,
     onContacto: () -> Unit,
     onCerrarSesion: () -> Unit
@@ -90,7 +92,9 @@ fun PerfilEscritorio(
                     FilaOpcion(IconosMonera.Paleta, "Personalizar avatar", { editandoAvatar = true }, mano)
                     Divisor()
                 }
-                FilaOpcion(IconosMonera.Escudo, "Privacidad entre amigos", onPrivacidad, mano)
+                FilaOpcion(IconosMonera.Escudo, "Correo y contraseña", onCuenta, mano, nota = if (correoSinConfirmar) "Sin confirmar" else null)
+                Divisor()
+                FilaOpcion(IconosMonera.Usuarios, "Privacidad entre amigos", onPrivacidad, mano)
                 Divisor()
                 FilaOpcion(IconosMonera.Mensaje, "Contacto y sugerencias", onContacto, mano)
                 Divisor()

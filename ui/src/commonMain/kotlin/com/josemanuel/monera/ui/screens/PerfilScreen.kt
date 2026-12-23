@@ -130,7 +130,10 @@ fun PerfilScreen(
     modoOscuro: Boolean = false,
     onModoOscuroChange: ((Boolean) -> Unit)? = null,
     onEarnClick: () -> Unit = {},
-    onSiguiendoClick: () -> Unit = {}
+    onSiguiendoClick: () -> Unit = {},
+    onCuentaClick: () -> Unit = {},
+    /** El correo aún no está confirmado: se avisa junto a «Correo y contraseña». */
+    correoSinConfirmar: Boolean = false
 ) {
     val numeroOperaciones = operaciones.size
 
@@ -273,6 +276,8 @@ fun PerfilScreen(
             TituloBloque("Cuenta", arriba = 6.dp)
             Panel {
                 FilaOpcion(IconosMonera.Lapiz, "Editar perfil", onEditarPerfil)
+                Divisor()
+                FilaOpcion(IconosMonera.Escudo, "Correo y contraseña", onCuentaClick, nota = if (correoSinConfirmar) "Sin confirmar" else null)
                 Divisor()
                 FilaOpcion(IconosMonera.Mensaje, "Contacto y sugerencias", onContactoClick)
                 Divisor()
