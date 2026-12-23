@@ -4,6 +4,7 @@ import platform.Foundation.NSUserDefaults
 
 private const val CLAVE_TEMA = "tema"
 private const val CLAVE_MODO_OSCURO = "modoOscuro"
+private const val CLAVE_OCULTAR = "importesOcultos"
 
 actual fun temaGuardado(): String? = NSUserDefaults.standardUserDefaults.stringForKey(CLAVE_TEMA)
 
@@ -14,3 +15,16 @@ actual fun modoOscuroGuardado(): Boolean? = NSUserDefaults.standardUserDefaults.
 }
 
 actual fun guardarModoOscuro(activo: Boolean) = NSUserDefaults.standardUserDefaults.setBool(activo, forKey = CLAVE_MODO_OSCURO)
+
+actual fun importesOcultosGuardados(): Boolean = NSUserDefaults.standardUserDefaults.boolForKey(CLAVE_OCULTAR)
+
+actual fun guardarImportesOcultos(ocultos: Boolean) = NSUserDefaults.standardUserDefaults.setBool(ocultos, forKey = CLAVE_OCULTAR)
+
+/** Resúmenes en NSUserDefaults, con claves propias (resumenes_monera.*) para no mezclarse con otras preferencias. */
+actual fun almacenResumenes(): com.josemanuel.monera.data.amigos.AlmacenResumenes =
+    object : com.josemanuel.monera.data.amigos.AlmacenResumenes {
+        private val preferencias = NSUserDefaults.standardUserDefaults
+        override fun leer(clave: String): String? = preferencias.stringForKey("resumenes_monera.$clave")
+        override fun escribir(clave: String, valor: String) = preferencias.setObject(valor, forKey = "resumenes_monera.$clave")
+        override fun borrar(clave: String) = preferencias.removeObjectForKey("resumenes_monera.$clave")
+    }

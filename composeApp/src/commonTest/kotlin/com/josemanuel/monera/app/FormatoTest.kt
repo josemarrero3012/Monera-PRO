@@ -3,6 +3,7 @@ package com.josemanuel.monera.app
 import com.josemanuel.monera.data.EstadoValoracion
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.ui.components.porcentajeConSigno
+import com.josemanuel.monera.ui.screens.formatearCantidad
 import com.josemanuel.monera.ui.screens.formatearEuros
 import com.josemanuel.monera.ui.screens.formatearUnidades
 import kotlin.test.Test
@@ -23,6 +24,11 @@ class FormatoTest {
     fun porcentajes_con_signo_tipografico() {
         assertEquals("+3,19 %", porcentajeConSigno(3.19))
         assertEquals("−4,04 %", porcentajeConSigno(-4.04))
+        // Lo que se redondea a cero, sin signo (USDC −0,004 %)
+        assertEquals("0,00 %", porcentajeConSigno(-0.004))
+        assertEquals("969,0056", formatearCantidad(969.0056415478615))
+        assertEquals("0,01234568", formatearCantidad(0.0123456789))
+        assertEquals("12.345,68", formatearCantidad(12345.6789))
     }
 
     @Test

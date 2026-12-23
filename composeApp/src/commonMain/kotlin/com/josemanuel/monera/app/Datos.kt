@@ -31,6 +31,9 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
         internal set
     var stakings by mutableStateOf(emptyList<Staking>())
         internal set
+    /** true cuando ya se sabe qué stakings tienes (del servidor, o de la copia si no está vacía). */
+    var stakingsCargados by mutableStateOf(false)
+        internal set
     var estado by mutableStateOf<MercadoUiState>(MercadoUiState.Cargando)
         internal set
     var subnets by mutableStateOf(emptyList<SubnetMercado>())
@@ -53,6 +56,9 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
             reintentar = ::reintentar
         )
 
+    /** Precio en euros de una cripto un día concreto (para el «¿Y si…?»). */
+    suspend fun precioEnFecha(idCoinGecko: String, fecha: Long): Double? = mercado.precioEnFecha(idCoinGecko, fecha)
+
     fun reintentar() {
         revision++
     }
@@ -62,13 +68,15 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
         val claves = ids.distinct().associateWith { claveHistorico(it, dias) }
         historicos = historicos + claves.values
             .filter { historicos[it] !is EstadoHistorico.Listo }.associateWith { EstadoHistorico.Cargando }
-        for ((id, clave) in claves) {
+        // Lo ya cargado no se vuelve a pedir: Resumen pide varias criptos seguidas y CoinGecko corta (429)
+        for ((id, clave) in claves.filter { (_, clave) -> historicos[clave] !is EstadoHistorico.Listo }) {
             val nuevo = try {
                 EstadoHistorico.Listo(mercado.grafica(id, dias))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                EstadoHistorico.Error
+                // Un fallo no borra un histórico bueno que ya hubiera
+                historicos[clave] as? EstadoHistorico.Listo ?: EstadoHistorico.Error
             }
             historicos = historicos + (clave to nuevo)
         }
@@ -105,7 +113,7 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
 fun rememberDatosMonera(uid: String): DatosMonera {
     val datos = remember(uid) { DatosMonera(Mercado()) }
     LaunchedEffect(datos) { operacionesDe(uid).catch { }.collect { datos.operaciones = it } }
-    LaunchedEffect(datos) { stakingsDe(uid).catch { }.collect { datos.stakings = it } }
+    LaunchedEffect(datos) { stakingsDe(uid).catch { }.collect { datos.stakings = it; datos.stakingsCargados = true } }
 
     LaunchedEffect(datos, datos.revision) { datos.refrescarPrecios() }
     LaunchedEffect(datos, datos.revision) { datos.refrescarSubnets() }

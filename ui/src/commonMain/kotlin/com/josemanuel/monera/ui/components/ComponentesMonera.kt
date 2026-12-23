@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -65,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.FichaCripto
 import com.josemanuel.monera.ui.screens.LogoCripto
@@ -125,15 +127,47 @@ fun privado(texto: String, sufijo: String = " €"): String = if (LocalImportesO
 fun signo(valor: Double): String = if (valor < 0) "−" else "+"
 
 /** Importe con signo, p. ej. «+386,40 €» o «−8,20 €». */
-fun eurosConSigno(valor: Double): String = signo(valor) + formatearEuros(abs(valor))
+fun eurosConSigno(valor: Double): String =
+    // Lo que se redondea a cero va sin signo: «0,00 €», no «−0,00 €»
+    if (esCeroRedondeado(valor, 2)) formatearEuros(0.0) else signo(valor) + formatearEuros(abs(valor))
 
 /** Porcentaje con signo, p. ej. «+3,19 %». */
-fun porcentajeConSigno(valor: Double, decimales: Int = 2): String =
-    signo(valor) + formatearNumero(abs(valor), decimales) + " %"
+fun porcentajeConSigno(valor: Double, decimales: Int = 2): String {
+    val texto = formatearNumero(abs(valor), decimales)
+    // Lo que se redondea a cero va sin signo: «0,00 %», no «−0,00 %»
+    return if (esCeroRedondeado(valor, decimales)) "$texto %" else signo(valor) + texto + " %"
+}
+
+/** true si [valor] se ve como 0 con [decimales] cifras (p. ej. −0,004 con 2). */
+fun esCeroRedondeado(valor: Double, decimales: Int = 2): Boolean {
+    var limite = 0.5
+    repeat(decimales) { limite /= 10 }
+    return abs(valor) < limite
+}
 
 @Composable
 @ReadOnlyComposable
-fun colorCambio(valor: Double): Color = if (valor < 0) coloresMonera.perdida else coloresMonera.ganancia
+fun colorCambio(valor: Double): Color = when {
+    esCeroRedondeado(valor) -> MaterialTheme.colorScheme.onSurfaceVariant // Sin cambio: color neutro
+    valor < 0 -> coloresMonera.perdida
+    else -> coloresMonera.ganancia
+}
+
+/* ───────────────────────── Móvil u ordenador ───────────────────────── */
+
+/** Dónde se pinta un componente: a pantalla completa en el móvil o, en ordenador, en una página o en un diálogo. */
+enum class Marco { MOVIL, PAGINA, DIALOGO }
+
+val LocalMarco = staticCompositionLocalOf { Marco.MOVIL }
+
+/** Alto y forma de los botones principales: una píldora para el pulgar o, en ordenador, uno más bajo. */
+@Composable
+@ReadOnlyComposable
+fun alturaBoton(): Dp = if (LocalMarco.current == Marco.MOVIL) Medidas.alturaBoton else 44.dp
+
+@Composable
+@ReadOnlyComposable
+fun formaBoton(): Shape = if (LocalMarco.current == Marco.MOVIL) CircleShape else RoundedCornerShape(12.dp)
 
 /* ───────────────────────── Cabecera ───────────────────────── */
 
@@ -151,15 +185,17 @@ fun CabeceraPantalla(
     acciones: @Composable RowScope.() -> Unit = {}
 ) {
     val margen = margenPantalla()
+    // Un diálogo se cierra con la X de la derecha; una pantalla, con la flecha
+    val enDialogo = LocalMarco.current == Marco.DIALOGO
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
-            .padding(start = if (onVolver != null) margen - 9.dp else margen, end = margen - 7.dp, top = 4.dp, bottom = 6.dp)
+            .padding(start = if (onVolver != null && !enDialogo) margen - 9.dp else margen, end = margen - 7.dp, top = 4.dp, bottom = 6.dp)
     ) {
-        if (onVolver != null) {
+        if (onVolver != null && !enDialogo) {
             IconButton(onClick = onVolver, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
             }
@@ -175,6 +211,11 @@ fun CabeceraPantalla(
                 .padding(start = if (grande) 3.dp else 0.dp)
         )
         acciones()
+        if (onVolver != null && enDialogo) {
+            IconButton(onClick = onVolver, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Default.Close, contentDescription = "Cerrar")
+            }
+        }
     }
 }
 
@@ -431,7 +472,8 @@ fun FilaActivo(
     colorGrafica: Color = coloresMonera.ganancia,
     anchoValor: Dp = 84.dp,
     onClick: (() -> Unit)? = null,
-    final: (@Composable () -> Unit)? = null
+    final: (@Composable () -> Unit)? = null,
+    rellenoLateral: Dp = 3.dp
 ) {
     val estrecha = pantallaEstrecha()
     Row(
@@ -442,7 +484,7 @@ fun FilaActivo(
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(14.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 3.dp, vertical = 6.dp)
+            .padding(horizontal = rellenoLateral, vertical = 6.dp)
     ) {
         logo()
         Column(modifier = Modifier.weight(1f)) {
@@ -494,21 +536,23 @@ fun BotonPrincipal(
     secundario: Boolean = false,
     activo: Boolean = true
 ) {
+    // En ordenador, a la medida del ratón: más bajo y con el texto y el icono juntos en el centro
+    val movil = LocalMarco.current == Marco.MOVIL
     Surface(
         onClick = onClick,
         enabled = activo,
-        shape = CircleShape,
+        shape = formaBoton(),
         color = if (secundario) colorPanel() else coloresMonera.botonNaranja,
         contentColor = if (secundario) MaterialTheme.colorScheme.primary else coloresMonera.sobreBotonNaranja,
         border = if (secundario) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-        shadowElevation = if (secundario || !activo) 0.dp else 2.dp,
+        shadowElevation = if (secundario || !activo || !movil) 0.dp else 2.dp,
         modifier = modifier
-            .height(Medidas.alturaBoton)
+            .height(alturaBoton())
             .alpha(if (activo) 1f else 0.45f)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (icono != null) Arrangement.SpaceBetween else Arrangement.Center,
+            horizontalArrangement = if (icono != null && movil) Arrangement.SpaceBetween else Arrangement.Center,
             modifier = Modifier.padding(horizontal = if (pantallaEstrecha()) 13.dp else 19.dp)
         ) {
             Text(
@@ -592,23 +636,8 @@ fun HojaInferior(
     desplazable: Boolean = true,
     contenido: @Composable ColumnScope.() -> Unit
 ) {
-    val estado = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val margen = margenPantalla()
-    ModalBottomSheet(
-        onDismissRequest = onCerrar,
-        sheetState = estado,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = colorPanel(),
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 11.dp, bottom = 6.dp)
-                    .size(width = 38.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.outlineVariant)
-            )
-        }
-    ) {
+    val interior: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -625,6 +654,31 @@ fun HojaInferior(
             contenido()
         }
     }
+    // En ordenador no hay hojas que suban desde abajo: es una ventana centrada
+    if (LocalMarco.current != Marco.MOVIL) {
+        Dialog(onDismissRequest = onCerrar) {
+            Surface(shape = RoundedCornerShape(20.dp), color = colorPanel(), modifier = Modifier.widthIn(max = 480.dp)) {
+                Box(Modifier.padding(top = 14.dp)) { interior() }
+            }
+        }
+        return
+    }
+    val estado = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onCerrar,
+        sheetState = estado,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = colorPanel(),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 11.dp, bottom = 6.dp)
+                    .size(width = 38.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+        }
+    ) { interior() }
 }
 
 /** Color de los paneles dentro de una hoja inferior: el fondo de la app, para que se distingan de la hoja. */
@@ -649,7 +703,13 @@ fun AvisoSuave(texto: String, modifier: Modifier = Modifier, error: Boolean = fa
     )
 }
 
-/** Fondo del carril de los selectores segmentados: el texto al 5 % sobre el fondo. */
+/**
+ * Fondo del carril de los selectores segmentados y de los botones suaves: el texto al 5 % sobre el fondo.
+ * En modo oscuro eso daba casi el color de las tarjetas y se perdía; ahí es el texto al 10 % sobre la tarjeta,
+ * más claro que ella, para que se vea tanto sobre el fondo como dentro de un panel.
+ */
 @Composable
 @ReadOnlyComposable
-fun colorCarril(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f).compositeOver(MaterialTheme.colorScheme.background)
+fun colorCarril(): Color =
+    if (LocalTemaMonera.current != null) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f).compositeOver(MaterialTheme.colorScheme.background)
+    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f).compositeOver(MaterialTheme.colorScheme.surfaceContainerHighest)

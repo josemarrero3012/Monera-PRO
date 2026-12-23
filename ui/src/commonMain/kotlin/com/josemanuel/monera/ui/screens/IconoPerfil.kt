@@ -5,6 +5,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.ui.components.Medidas
@@ -19,5 +23,7 @@ fun IconoPerfil(avatar: Avatar, iniciales: String, onClick: () -> Unit) {
         modifier = Modifier
             .clip(CircleShape)
             .clickable(onClickLabel = "Perfil y ajustes", onClick = onClick)
+            // Nombre para VoiceOver y TalkBack (el avatar no tiene texto)
+            .semantics { contentDescription = "Perfil"; role = Role.Button }
     )
 }

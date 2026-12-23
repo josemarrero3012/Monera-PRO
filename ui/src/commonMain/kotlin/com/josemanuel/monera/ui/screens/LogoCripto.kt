@@ -22,7 +22,7 @@ import org.jetbrains.compose.resources.painterResource
 fun LogoCripto(cripto: FichaCripto, tamano: Dp = 32.dp) {
     Image(
         painter = painterResource(cripto.icono),
-        contentDescription = cripto.nombre,
+        contentDescription = null, // Siempre va junto al nombre: así no se lee dos veces
         contentScale = ContentScale.Crop,
         modifier = Modifier
             .size(tamano)

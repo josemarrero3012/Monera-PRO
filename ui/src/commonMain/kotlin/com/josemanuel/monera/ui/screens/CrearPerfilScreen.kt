@@ -1,11 +1,10 @@
 package com.josemanuel.monera.ui.screens
 
-import android.content.Context
-import android.net.Uri
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,20 +47,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -71,40 +69,42 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
-import com.josemanuel.monera.R
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.ColorAvatar
 import com.josemanuel.monera.ui.components.DibujoAvatar
 import com.josemanuel.monera.ui.components.FondoAvatar
 import com.josemanuel.monera.ui.components.CirculoAvatar
+import com.josemanuel.monera.ui.components.Medidas
+import com.josemanuel.monera.ui.theme.coloresMonera
+import com.josemanuel.monera.ui.components.margenPantalla
+import androidx.compose.foundation.layout.offset
 import com.josemanuel.monera.viewmodel.CrearPerfilUiState
-import com.josemanuel.monera.viewmodel.CrearPerfilViewModel
 import com.josemanuel.monera.viewmodel.EstadoUsuario
+import com.josemanuel.monera.viewmodel.FormularioPerfil
 import com.josemanuel.monera.viewmodel.Experiencia
 import com.josemanuel.monera.viewmodel.Moneda
 import com.josemanuel.monera.viewmodel.Objetivo
-import java.io.File
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Formulario de perfil en tres pasos: 1) nombre, apellidos y usuario, 2) avatar, 3) preferencias opcionales.
  * Se muestra justo después de crear la cuenta y, en modo edición, desde Perfil.
+ * [fotos] son los botones para hacer o elegir una foto (cada app pone los suyos; null = solo dibujos).
+ * El botón atrás del sistema lo gestiona cada app (en Android, CrearPerfilAndroid.kt).
  */
 @Composable
 fun CrearPerfilScreen(
-    viewModel: CrearPerfilViewModel,
+    formulario: FormularioPerfil,
     onGuardado: () -> Unit,
-    onSalir: (() -> Unit)?
+    onSalir: (() -> Unit)?,
+    fotos: (@Composable () -> Unit)? = null
 ) {
-    val estado by viewModel.uiState.collectAsStateWithLifecycle()
-
-    BackHandler(enabled = estado.paso > 1) { viewModel.irAPaso(estado.paso - 1) }
+    val viewModel = formulario
+    val estado by formulario.uiState.collectAsState()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp)
+            .padding(horizontal = margenPantalla())
             .padding(top = 8.dp, bottom = 24.dp)
     ) {
         CabeceraPasos(
@@ -114,18 +114,34 @@ fun CrearPerfilScreen(
                 else -> onSalir
             }
         )
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-        ) {
-            when (estado.paso) {
-                1 -> PasoNombre(estado, viewModel)
-                2 -> PasoAvatar(estado, viewModel)
-                else -> PasoPreferencias(estado, viewModel)
+        val desplazamiento = rememberScrollState()
+        // Cada paso empieza arriba, con su título a la vista, aunque el anterior se hubiera desplazado
+        LaunchedEffect(estado.paso) { desplazamiento.scrollTo(0) }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(desplazamiento)
+            ) {
+                when (estado.paso) {
+                    1 -> PasoNombre(estado, viewModel)
+                    2 -> PasoAvatar(estado, viewModel, fotos)
+                    else -> PasoPreferencias(estado, viewModel)
+                }
+                // Aire entre lo último de la lista y el botón de abajo
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+            // Si queda contenido por debajo (los fondos del paso 2 en un móvil pequeño), una línea en el borde lo
+            // indica, como en las listas de iOS; un degradado aclaraba los colores que se eligen justo ahí
+            if (desplazamiento.canScrollForward) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                )
             }
         }
+        // Separación fija entre la lista que se desplaza y el botón, para que lo último no quede pegado a él
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (estado.error != null) {
             Text(
@@ -176,7 +192,8 @@ private fun CabeceraPasos(paso: Int, onVolver: (() -> Unit)?) {
             .height(48.dp)
     ) {
         if (onVolver != null) {
-            IconButton(onClick = onVolver, modifier = Modifier.padding(end = 4.dp)) {
+            // La flecha queda donde en las demás pantallas (CabeceraPantalla)
+            IconButton(onClick = onVolver, modifier = Modifier.offset(x = (-9).dp).size(40.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
             }
         }
@@ -237,7 +254,7 @@ private fun Titulo(titulo: String, subtitulo: String, etiqueta: String? = null) 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColumnScope.PasoNombre(estado: CrearPerfilUiState, viewModel: CrearPerfilViewModel) {
+private fun ColumnScope.PasoNombre(estado: CrearPerfilUiState, viewModel: FormularioPerfil) {
     val foco = LocalFocusManager.current
     Titulo(
         titulo = "¿Cómo te llamas?",
@@ -351,19 +368,13 @@ private fun coloresCampo(borde: Color?) = OutlinedTextFieldDefaults.colors(
 // ---------- Paso 2: avatar ----------
 
 @Composable
-private fun ColumnScope.PasoAvatar(estado: CrearPerfilUiState, viewModel: CrearPerfilViewModel) {
-    val context = LocalContext.current
-    var uriCamara by rememberSaveable { mutableStateOf<Uri?>(null) }
-    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) viewModel.usarFoto(uri)
-    }
-    val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { hecha ->
-        val uri = uriCamara
-        if (hecha && uri != null) viewModel.usarFoto(uri)
-    }
+private fun ColumnScope.PasoAvatar(estado: CrearPerfilUiState, viewModel: FormularioPerfil, fotos: (@Composable () -> Unit)?) {
     val esquema = MaterialTheme.colorScheme
 
-    Titulo(titulo = "Elige tu avatar", subtitulo = "Escoge un dibujo y sus colores, o usa una foto tuya.")
+    Titulo(
+        titulo = "Elige tu avatar",
+        subtitulo = if (fotos != null) "Escoge un dibujo y sus colores, o usa una foto tuya." else "Escoge un dibujo y sus colores."
+    )
     Spacer(modifier = Modifier.height(20.dp))
 
     // Vista previa: grande y en los tamaños pequeños de Inicio y Amigos
@@ -406,24 +417,9 @@ private fun ColumnScope.PasoAvatar(estado: CrearPerfilUiState, viewModel: CrearP
         }
     }
 
-    Spacer(modifier = Modifier.height(14.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        BotonFoto(
-            texto = "Hacer foto",
-            icono = R.drawable.ic_camara,
-            modifier = Modifier.weight(1f),
-            onClick = {
-                val uri = crearArchivoFoto(context)
-                uriCamara = uri
-                camara.launch(uri)
-            }
-        )
-        BotonFoto(
-            texto = "Galería",
-            icono = R.drawable.ic_galeria,
-            modifier = Modifier.weight(1f),
-            onClick = { galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-        )
+    if (fotos != null) {
+        Spacer(modifier = Modifier.height(14.dp))
+        fotos()
     }
 
     val usaDibujo = estado.avatar is Avatar.Dibujo
@@ -551,18 +547,20 @@ private fun Muestra(
                 .background(color)
                 .then(if (borde) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape) else Modifier)
         )
-        Text(
+        // En un móvil pequeño («Carbón», «Grafito»…) la letra se reduce hasta caber, en vez de cortarse
+        BasicText(
             text = etiqueta,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize)
         )
     }
 }
 
+/** Botón para hacer o elegir una foto de perfil (los usa cada app en el hueco «fotos»). */
 @Composable
-private fun BotonFoto(texto: String, icono: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun BotonFoto(texto: String, icono: Painter, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
@@ -570,24 +568,17 @@ private fun BotonFoto(texto: String, icono: Int, modifier: Modifier = Modifier, 
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
         modifier = modifier.height(44.dp)
     ) {
-        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(icono, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
         Text(texto, maxLines = 1)
     }
-}
-
-/** Archivo temporal donde la app de cámara deja la foto. */
-private fun crearArchivoFoto(context: Context): Uri {
-    val carpeta = File(context.cacheDir, "fotos").apply { mkdirs() }
-    val archivo = File(carpeta, "avatar_camara.jpg")
-    return FileProvider.getUriForFile(context, "${context.packageName}.archivos", archivo)
 }
 
 // ---------- Paso 3: preferencias (opcional) ----------
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColumnScope.PasoPreferencias(estado: CrearPerfilUiState, viewModel: CrearPerfilViewModel) {
+private fun ColumnScope.PasoPreferencias(estado: CrearPerfilUiState, viewModel: FormularioPerfil) {
     Titulo(
         etiqueta = "Opcional",
         titulo = "Cuéntanos un poco más",
@@ -707,18 +698,21 @@ private fun BotonPaso(texto: String, cargando: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = !cargando,
-        shape = RoundedCornerShape(20.dp),
+        // Mismo botón principal que el resto de la app (BotonPrincipal)
+        shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.inverseSurface,
-            contentColor = MaterialTheme.colorScheme.inverseOnSurface
+            containerColor = coloresMonera.botonNaranja,
+            contentColor = coloresMonera.sobreBotonNaranja,
+            disabledContainerColor = coloresMonera.botonNaranja,
+            disabledContentColor = coloresMonera.sobreBotonNaranja
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(Medidas.alturaBoton)
     ) {
         if (cargando) {
             CircularProgressIndicator(
-                color = MaterialTheme.colorScheme.inverseOnSurface,
+                color = coloresMonera.sobreBotonNaranja,
                 strokeWidth = 2.dp,
                 modifier = Modifier.size(22.dp)
             )

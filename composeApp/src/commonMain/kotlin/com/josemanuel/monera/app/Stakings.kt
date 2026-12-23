@@ -6,11 +6,16 @@ import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.firestore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import com.josemanuel.monera.data.EstadoCarga
+import com.josemanuel.monera.data.estadoCarga
 
 /** Stakings de la cuenta en usuarios/{uid}/staking, con los mismos campos y filtros que Android. */
 fun stakingsDe(uid: String): Flow<List<Staking>> =
     Firebase.firestore.collection("usuarios").document(uid).collection("staking").snapshots
+        // Una caché vacía no demuestra que no tengas staking: se espera al servidor, como en Android
+        .filter { estadoCarga(it.metadata.isFromCache, it.documents.isEmpty()) == EstadoCarga.LISTA }
         .map { snap -> snap.documents.mapNotNull { it.aStaking() }.sortedByDescending { it.fechaInicio } }
 
 private fun DocumentSnapshot.aStaking(): Staking? {

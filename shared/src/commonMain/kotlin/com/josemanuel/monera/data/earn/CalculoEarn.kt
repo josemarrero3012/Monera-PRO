@@ -85,7 +85,9 @@ fun precioStakingEn(
 ): Double? {
     return when (staking.tipo) {
         TipoStaking.NORMAL -> staking.criptomoneda?.let { precioEn(it.idCoinGecko, instante) }
-        TipoStaking.SUBNET -> precios.subnet(staking)?.evolucion7d?.takeIf { it.size >= 2 }?.let { serie ->
+        // Primero el histórico del token alpha con la hora de cada precio, si se ha cargado; si no, su serie de 7 días
+        TipoStaking.SUBNET -> staking.idCoinGecko?.let { precioEn(it, instante) }
+            ?: precios.subnet(staking)?.evolucion7d?.takeIf { it.size >= 2 }?.let { serie ->
             val inicio = actualizado - SIETE_DIAS_MS
             val paso = SIETE_DIAS_MS.toDouble() / (serie.size - 1)
             com.josemanuel.monera.data.SeriePrecios(serie.mapIndexed { i, p -> (inicio + (i * paso).toLong()) to p }).precioEn(instante)

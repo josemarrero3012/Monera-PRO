@@ -1,0 +1,8 @@
+package com.josemanuel.monera.app
+
+import androidx.compose.runtime.Composable
+
+@Composable
+actual fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Unit) = Unit
+
+internal actual fun vigilarEscriturasPendientes() = Unit

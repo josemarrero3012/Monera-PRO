@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import kotlin.math.abs
+import com.josemanuel.monera.data.earn.TipoStaking
 import com.josemanuel.monera.data.evaluarPeriodo
 import com.josemanuel.monera.data.ResultadoActivo
 import com.josemanuel.monera.data.Criptomoneda
@@ -37,13 +39,19 @@ data class GraficaCartera(
     /** true si el periodo empieza en la primera operación (es más corto que el pedido). */
     val desdePrimeraOperacion: Boolean,
     val porActivo: List<ResultadoActivo> = emptyList(),
-    val limitacion: String? = null
+    val limitacion: String? = null,
+    /** Dinero que entró (+) o salió (−) en el periodo: la gráfica de escritorio pinta con él lo aportado. */
+    val flujos: List<Pair<Long, Double>> = emptyList()
 )
 
-/** Ids de CoinGecko de todo lo que hace falta valorar: las criptos operadas y las de los stakings normales. */
+/**
+ * Ids de CoinGecko de todo lo que hace falta valorar: las criptos operadas, las de los stakings y los tokens
+ * alpha de las subnets que están en CoinGecko (su histórico trae la hora de cada precio).
+ */
 fun idsNecesarios(operaciones: List<OperacionEntity>, stakings: List<Staking>): Set<String> =
     (operaciones.mapNotNull { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.idCoinGecko } +
-        stakings.mapNotNull { it.criptoCartera?.idCoinGecko }).toSet()
+        stakings.mapNotNull { it.criptoCartera?.idCoinGecko } +
+        stakings.filter { it.tipo == TipoStaking.SUBNET }.mapNotNull { it.idCoinGecko }).toSet()
 
 /** Mejor serie de precios de cada cripto: la de 7 días del listado unida, si la hay, al histórico del periodo. */
 fun seriesPrecios(
@@ -94,7 +102,7 @@ fun calcularGraficaCartera(
     return GraficaCartera(
         resultado.puntos, resultado.desglose,
         if (resultado.limitacion != null) EstadoGrafica.PARCIAL else EstadoGrafica.LISTA,
-        primera > periodo.inicio(ahora), resultado.activos, resultado.limitacion
+        primera > periodo.inicio(ahora), resultado.activos, resultado.limitacion, resultado.flujos
     )
 }
 
@@ -114,7 +122,9 @@ data class SemanaCartera(
     val desglose: DesgloseVariacion?,
     val estado: EstadoGrafica,
     val porActivo: List<ResultadoActivo>,
-    val limitacion: String? = null
+    val limitacion: String? = null,
+    /** Precios al empezar, tomados de históricos con hora, que aún no estaban fijados: para guardarlos. */
+    val preciosInicio: Map<String, Double> = emptyMap()
 )
 
 /**
@@ -129,7 +139,12 @@ fun calcularSemanaCartera(
     actualizado: Long,
     historicos: Map<String, EstadoHistorico>,
     desde: Long,
-    hasta: Long
+    hasta: Long,
+    /**
+     * Precio de cada cripto en [desde] que ya se guardó en el móvil. Las fuentes de precios no dan exactamente
+     * la misma cifra para un instante pasado, y cuál responde varía; con el precio fijado, «al empezar» no cambia.
+     */
+    preciosFijos: Map<String, Double> = emptyMap()
 ): SemanaCartera {
     val primera = primeraFecha(operaciones, stakings.map { it.fechaInicio })
         ?: return SemanaCartera(null, EstadoGrafica.SIN_DATOS, emptyList())
@@ -140,14 +155,35 @@ fun calcularSemanaCartera(
         if (estados.any { it == null || it == EstadoHistorico.Cargando }) return SemanaCartera(null, EstadoGrafica.CARGANDO, emptyList())
         if (estados.any { it == EstadoHistorico.Error }) return SemanaCartera(null, EstadoGrafica.PARCIAL, emptyList())
     }
-    val series = seriesPrecios(ids, monedas, actualizado, historicos, periodo)
+    val conHora = mutableMapOf<String, SeriePrecios>()
+    val series = if (periodo.necesitaHistorico) seriesPrecios(ids, monedas, actualizado, historicos, periodo)
+    else ids.associateWith { id ->
+        // La semana en curso: con el histórico de 7 días, que trae la hora de cada precio, el valor «al empezar»
+        // queda fijo. La serie del listado reparte sus precios hasta la última actualización y se desplaza con ella
+        val historico = (historicos[claveHistorico(id, periodo.dias)] as? EstadoHistorico.Listo)?.serie?.takeIf { it.puntos.size >= 2 }
+        historico?.let { conHora[id] = it }
+        historico ?: monedas.find { it.id == id }?.serie7d(actualizado) ?: SeriePrecios(emptyList())
+    }.mapValues { (id, serie) ->
+        // Un precio ya fijado sustituye a los puntos de alrededor de [desde]
+        val fijo = preciosFijos[id] ?: return@mapValues serie
+        SeriePrecios((serie.puntos.filter { abs(it.first - desde) > MEDIA_HORA_MS } + (desde to fijo)).sortedBy { it.first })
+    }
+    // Mientras llegan esos precios no se enseña una cifra provisional que luego cambia
+    if (!periodo.necesitaHistorico && ids.any { historicos[claveHistorico(it, periodo.dias)] == EstadoHistorico.Cargando }) {
+        return SemanaCartera(null, EstadoGrafica.CARGANDO, emptyList())
+    }
     val inicio = maxOf(desde, primera)
     if (hasta <= inicio) return SemanaCartera(null, EstadoGrafica.SIN_DATOS, emptyList())
     val resultado = evaluarPeriodo(
         operaciones, stakings, preciosEarn, monedas, series, actualizado, inicio, hasta, 60,
         actualAlFinal = hasta >= actualizado, exigirCompleto = true
     )
+    // Solo se guardan precios de históricos con hora y de una semana que empieza en [desde]
+    val nuevos = if (inicio != desde) emptyMap()
+    else conHora.filterKeys { it !in preciosFijos }.mapNotNull { (id, serie) -> serie.precioEn(desde)?.let { id to it } }.toMap()
     return SemanaCartera(resultado.desglose,
         if (resultado.limitacion == null) EstadoGrafica.LISTA else EstadoGrafica.PARCIAL,
-        resultado.activos, resultado.limitacion)
+        resultado.activos, resultado.limitacion, nuevos)
 }
+
+private const val MEDIA_HORA_MS = 30 * 60 * 1000L

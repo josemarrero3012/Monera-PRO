@@ -64,7 +64,7 @@ enum class TemaMonera(
     val secundario: Tono get() = segundo ?: principal
 
     val descripcion: String
-        get() = segundo?.let { "${principal.nombre} + ${it.nombre}" } ?: "${principal.nombre} · tono único"
+        get() = segundo?.let { "${principal.nombre} + ${it.nombre}" } ?: "tono único"
 
     companion object {
         val PREDETERMINADO = MELOCOTON

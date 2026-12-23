@@ -1,5 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.theme.EstilosMonera
+import com.josemanuel.monera.ui.components.colorPanel
+import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,11 +55,10 @@ fun AjustesScreen(
         Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text(
                 text = "Personalización",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = EstilosMonera.tituloBloque,
                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
             )
-            Card(shape = RoundedCornerShape(20.dp), onClick = onTemaClick, modifier = Modifier.fillMaxWidth()) {
+            Card(shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = colorPanel()), onClick = onTemaClick, modifier = Modifier.fillMaxWidth()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
@@ -67,7 +69,7 @@ fun AjustesScreen(
                             .fondoAurora(tema, RoundedCornerShape(10.dp))
                     )
                     Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text(text = "Tema", style = MaterialTheme.typography.titleMedium)
+                        Text(text = "Tema", style = EstilosMonera.nombre)
                         Text(
                             text = "${tema.nombre} · ${tema.descripcion}",
                             style = MaterialTheme.typography.bodySmall,
@@ -92,12 +94,12 @@ fun AjustesScreen(
             Spacer(modifier = Modifier.height(24.dp))
             Text(
                 text = "Apariencia",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = EstilosMonera.tituloBloque,
                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
             )
             Card(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(21.dp),
+                colors = CardDefaults.cardColors(containerColor = colorPanel()),
                 modifier = Modifier
                     .fillMaxWidth()
                     .selectableGroup()
@@ -117,9 +119,9 @@ fun AjustesScreen(
 
 @Composable
 private fun ResumenIA(activada: Boolean, onCambio: (Boolean) -> Unit) {
-    Text("Resumen semanal", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+    Text("Resumen semanal", style = EstilosMonera.tituloBloque,
         modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp))
-    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = colorPanel()), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Redactarlo con IA (Gemini)", Modifier.weight(1f))
@@ -128,7 +130,7 @@ private fun ResumenIA(activada: Boolean, onCambio: (Boolean) -> Unit) {
             Text(
                 if (activada) "Se envían a Google tus porcentajes, el reparto de tu cartera, tu estilo, tu racha, tu experiencia y tu objetivo. " +
                     "No se envían importes en euros, ni los nombres de tus amigos ni sus tesis."
-                else "Desactivado: el resumen se escribe en tu móvil y no sale ningún dato.",
+                else "Desactivado: el resumen se escribe en tu dispositivo y no sale ningún dato.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp)

@@ -6,7 +6,8 @@ data class MonedaMercado (
     val nombre: String,
     val imagen: String,
     val precioActual: Double,
-    val porcentajeCambio24h: Double,
+    /** null si CoinGecko no lo da: un dato desconocido no se enseña como 0 % (C16). */
+    val porcentajeCambio24h: Double?,
     val capitalizacion: Double? = null,
     val ranking: Int? = null,
     val volumen24h: Double? = null,

@@ -9,7 +9,9 @@ data class PeriodoFinanciero(
     val puntos: List<PuntoEvolucion>,
     val desglose: DesgloseVariacion?,
     val activos: List<ResultadoActivo>,
-    val limitacion: String?
+    val limitacion: String?,
+    /** Dinero que entró (+) o salió (−) en el periodo, con su instante. */
+    val flujos: List<Pair<Long, Double>> = emptyList()
 )
 
 /** La cartera y el resumen semanal comparten la misma ventana, flujos y valoración por activo. */
@@ -62,7 +64,7 @@ fun evaluarPeriodo(
         return incompleto(aviso ?: "Faltan precios del periodo")
 
     fun precio(id: String, t: Long) = series[id]?.precioEn(t)
-    fun calcular(ops: List<OperacionEntity>, earn: List<Staking>, n: Int): Pair<List<PuntoEvolucion>, DesgloseVariacion?> {
+    fun calcular(ops: List<OperacionEntity>, earn: List<Staking>, n: Int): Triple<List<PuntoEvolucion>, DesgloseVariacion?, List<Pair<Long, Double>>> {
         val puntos = evolucionPatrimonio(
             ops + ajustesCartera(earn), monedas, ::precio, desde, hasta, n,
             valorExtra = { t, ultimo -> valorEnStakingEnInstante(earn, precios, t, ultimo, actualizado, ::precio) },
@@ -70,9 +72,9 @@ fun evaluarPeriodo(
         )
         val flujos = flujosDeCaja(ops, desde, hasta, ::precio) +
             flujosStaking(earn, precios, desde, hasta, actualizado, ::precio)
-        return puntos to desgloseVariacion(puntos, flujos)
+        return Triple(puntos, desgloseVariacion(puntos, flujos), flujos)
     }
-    val (puntos, desglose) = calcular(operaciones, stakings, muestras)
+    val (puntos, desglose, flujos) = calcular(operaciones, stakings, muestras)
     if (desglose == null) return incompleto("Faltan precios del periodo")
     // Se atribuye una subnet al TAO que la financia. Las transferencias quedan dentro del mismo grupo.
     val porCripto = operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) }
@@ -85,5 +87,5 @@ fun evaluarPeriodo(
         val nombre = (cripto?.nombre ?: "Earn") + if (earn.any { it.tipo == TipoStaking.SUBNET }) " + subnets" else ""
         ResultadoActivo(cripto, nombre, d.resultado, d.rentabilidad)
     }.sortedByDescending { kotlin.math.abs(it.resultado) }
-    return PeriodoFinanciero(puntos, desglose, activos, aviso)
+    return PeriodoFinanciero(puntos, desglose, activos, aviso, flujos)
 }

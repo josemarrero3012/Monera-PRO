@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.sumaDecimal
 import androidx.compose.foundation.background
@@ -43,7 +45,6 @@ import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.ajustesCartera
 import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.data.serie7d
-import com.josemanuel.monera.ui.components.AvisoSuave
 import com.josemanuel.monera.ui.components.BotonIcono
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
@@ -75,7 +76,6 @@ import com.josemanuel.monera.ui.theme.LocalTemaMonera
 import com.josemanuel.monera.ui.components.IndicadorActualizado
 import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.claveHistorico
-import kotlin.math.abs
 
 /**
  * Detalle de una criptomoneda: precio y gráfica por periodos, tu posición (unidades, coste medio y
@@ -173,7 +173,8 @@ fun DetalleCriptoScreen(
                     val minimo = moneda.minimo24h
                     val maximo = moneda.maximo24h
                     if (minimo != null && maximo != null && maximo > minimo) {
-                        RangoDia(minimo, maximo, moneda.precioActual)
+                        // El rango de CoinGecko puede llegar con retraso respecto al precio: se amplía para que lo incluya
+                        RangoDia(minOf(minimo, moneda.precioActual), maxOf(maximo, moneda.precioActual), moneda.precioActual)
                         Divisor()
                     }
                     SeccionDesplegable(
@@ -181,17 +182,7 @@ fun DetalleCriptoScreen(
                         abierta = estadisticasAbiertas,
                         onCambio = { estadisticasAbiertas = it }
                     ) {
-                        val filas = listOfNotNull(
-                            moneda.ranking?.let { "Ranking por capitalización" to "#$it" },
-                            moneda.capitalizacion?.let { "Capitalización" to formatearCifraGrande(it) },
-                            moneda.volumen24h?.let { "Volumen 24 h" to formatearCifraGrande(it) },
-                            moneda.maximo24h?.let { "Máximo 24 h" to formatearPrecio(it) },
-                            moneda.minimo24h?.let { "Mínimo 24 h" to formatearPrecio(it) },
-                            moneda.maximoHistorico?.let { "Máximo histórico" to formatearPrecio(it) },
-                            moneda.suministroCirculante?.let {
-                                "Suministro circulante" to "${formatearCifraGrande(it, conEuro = false)} ${cripto.simbolo}"
-                            }
-                        )
+                        val filas = estadisticasMercado(moneda, cripto)
                         filas.forEach { (etiqueta, valor) ->
                             Divisor()
                             FilaPar(etiqueta, valor)
@@ -209,20 +200,20 @@ fun DetalleCriptoScreen(
         }
 
         PieAcciones {
-            BotonPrincipal(texto = "Agregar operación", onClick = onOperar, modifier = Modifier.weight(1f))
+            BotonPrincipal(texto = "Nueva operación", onClick = onOperar, modifier = Modifier.weight(1f))
         }
     }
 }
 
 /** Serie de precios de un periodo, su variación y si aún se está cargando o no hay datos. */
-private data class GraficaPrecio(
+internal data class GraficaPrecio(
     val puntos: List<PuntoGrafica>,
     val cambioPorcentaje: Double?,
     val cargando: Boolean,
     val error: Boolean
 )
 
-private fun graficaPrecio(
+internal fun graficaPrecio(
     moneda: MonedaMercado?,
     periodo: PeriodoGrafica,
     historicos: Map<String, EstadoHistorico>,
@@ -296,7 +287,7 @@ private fun TarjetaPrecio(
                 .height(106.dp)
         ) {
             when {
-                grafica.cargando -> CircularProgressIndicator(strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                grafica.cargando -> CircularProgressIndicator(strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp).semantics { contentDescription = "Cargando la gráfica" })
                 grafica.puntos.size >= 2 -> GraficaEvolucion(
                     puntos = grafica.puntos,
                     color = color,
@@ -328,7 +319,7 @@ private fun TarjetaPrecio(
  * la ganancia realizada. Las comisiones cuentan como coste.
  */
 @Composable
-private fun PanelPosicion(
+internal fun PanelPosicion(
     cripto: Criptomoneda,
     moneda: MonedaMercado?,
     coste: com.josemanuel.monera.data.CostePosicion,
@@ -339,12 +330,12 @@ private fun PanelPosicion(
     val precio = moneda?.precioActual
     Panel {
         val total = MotorFinanciero.suma(unidadesDisponibles, unidadesEnEarn)
-        FilaPar("Unidades", privado("${formatearUnidades(total)} ${cripto.simbolo}", ""))
+        FilaPar("Unidades", privado("${formatearCantidad(total)} ${cripto.simbolo}", ""))
         if (unidadesEnEarn > 0) {
             Divisor()
-            FilaPar("Disponibles", privado("${formatearUnidades(unidadesDisponibles)} ${cripto.simbolo}", ""))
+            FilaPar("Disponibles", privado("${formatearCantidad(unidadesDisponibles)} ${cripto.simbolo}", ""))
             Divisor()
-            FilaPar("En Earn", privado("${formatearUnidades(unidadesEnEarn)} ${cripto.simbolo}", ""))
+            FilaPar("En Earn", privado("${formatearCantidad(unidadesEnEarn)} ${cripto.simbolo}", ""))
         }
         if (precio != null) {
             Divisor()
@@ -353,7 +344,7 @@ private fun PanelPosicion(
         val comparable = coste.unidades == total && coste.baseConocida
         if (!comparable && total > 0) {
             Divisor()
-            FilaPar("Coste medio", "Base incompleta")
+            FilaPar("Coste medio", "Falta algún precio de compra")
         }
         coste.costeMedio?.takeIf { comparable }?.let {
             Divisor()
@@ -372,7 +363,7 @@ private fun PanelPosicion(
         }
         if (coste.hayVentas && !coste.ventasCompletas) {
             Divisor()
-            FilaPar("Ganancia realizada", "Base incompleta")
+            FilaPar("Ganancia realizada", "Falta algún precio de compra")
         } else if (coste.hayVentas) {
             Divisor()
             FilaPar(
@@ -384,9 +375,22 @@ private fun PanelPosicion(
     }
 }
 
+/** Las estadísticas de mercado que haya de una cripto, con su nombre. */
+internal fun estadisticasMercado(moneda: MonedaMercado, cripto: Criptomoneda): List<Pair<String, String>> = listOfNotNull(
+    moneda.ranking?.let { "Ranking por capitalización" to "#$it" },
+    moneda.capitalizacion?.let { "Capitalización" to formatearCifraGrande(it) },
+    moneda.volumen24h?.let { "Volumen 24 h" to formatearCifraGrande(it) },
+    moneda.maximo24h?.let { "Máximo 24 h" to formatearPrecio(it) },
+    moneda.minimo24h?.let { "Mínimo 24 h" to formatearPrecio(it) },
+    moneda.maximoHistorico?.let { "Máximo histórico" to formatearPrecio(it) },
+    moneda.suministroCirculante?.let {
+        "Suministro circulante" to "${formatearCifraGrande(it, conEuro = false)} ${cripto.simbolo}"
+    }
+)
+
 /** Barra del rango de 24 h con un punto en el precio actual. */
 @Composable
-private fun RangoDia(minimo: Double, maximo: Double, actual: Double) {
+internal fun RangoDia(minimo: Double, maximo: Double, actual: Double) {
     val fraccion = ((actual - minimo) / (maximo - minimo)).coerceIn(0.0, 1.0).toFloat()
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Text("Rango 24 h", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

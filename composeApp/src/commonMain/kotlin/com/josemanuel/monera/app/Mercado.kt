@@ -1,5 +1,6 @@
 package com.josemanuel.monera.app
 
+import com.josemanuel.monera.data.earn.alphaEnTaoDesdeRao
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.DIA_MS
 import com.josemanuel.monera.data.PeriodoGrafica
@@ -22,6 +23,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -50,6 +52,12 @@ private data class MonedaDto(
 
 @Serializable
 private data class SparklineDto(val price: List<Double>? = null)
+
+@Serializable
+private data class HistoricoDiaDto(@SerialName("market_data") val mercado: MercadoDiaDto? = null)
+
+@Serializable
+private data class MercadoDiaDto(@SerialName("current_price") val precio: Map<String, Double> = emptyMap())
 
 @Serializable
 private data class GraficaDto(val prices: List<List<Double>>? = null)
@@ -125,11 +133,29 @@ class Mercado(
             contentType(ContentType.Application.Json)
             setBody(PeticionRpc("swap_currentAlphaPrice", listOf(netuid)))
         }.body()
-        val valor = (respuesta.result as? JsonPrimitive)?.doubleOrNull ?: return@runCatching null
         // El nodo da el precio en rao (milmillonésimas de TAO) por alpha
-        val enTao = if (valor > 1_000) valor / 1e9 else valor
-        enTao.takeIf { it > 0 && it.isFinite() }
+        alphaEnTaoDesdeRao((respuesta.result as? JsonPrimitive)?.doubleOrNull)
     }.getOrNull()
+
+    private val preciosDia = mutableMapOf<String, Double?>()
+
+    /**
+     * Precio en euros de una cripto un día concreto (UTC), como MercadoRepository.precioEnFecha de Android.
+     * null si CoinGecko no lo tiene. Se guarda en memoria lo que dura la app (el de hoy, solo un minuto).
+     */
+    suspend fun precioEnFecha(idCoinGecko: String, fecha: Long): Double? {
+        val (ano, mes, dia) = fechaIsoUtc(fecha).split("-")
+        val clave = "$idCoinGecko@$dia-$mes-$ano"
+        val hoy = fechaIsoUtc(fecha) == fechaIsoUtc(ahoraMs())
+        if (!hoy && clave in preciosDia) return preciosDia[clave]
+        val dto: HistoricoDiaDto = cliente.get("$COINGECKO/coins/$idCoinGecko/history") {
+            parameter("date", "$dia-$mes-$ano")
+            parameter("localization", "false")
+        }.body()
+        val precio = dto.mercado?.precio?.get("eur")?.takeIf { it.isFinite() && it > 0 }
+        if (!hoy) preciosDia[clave] = precio
+        return precio
+    }
 
     /** Histórico de precios en euros de una cripto para un periodo largo (como MercadoRepository.grafica). */
     suspend fun grafica(idCoinGecko: String, dias: Int): SeriePrecios {
@@ -144,6 +170,11 @@ class Mercado(
         } catch (e: ClientRequestException) {
             if (e.response.status.value !in listOf(401, 403, 429)) throw e
             historicoAlternativo(idCoinGecko, dias)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // En el navegador, un corte por exceso de peticiones puede llegar como error de red, sin su código
+            historicoAlternativo(idCoinGecko, dias)
         }
         val validos = puntos.filter { it.size >= 2 && it[0] > 0 && it[1] > 0 && it[1].isFinite() }
         require(validos.size >= 2)
@@ -155,6 +186,8 @@ class Mercado(
             PeriodoGrafica.CINCO_ANOS.dias -> 262 to "7d"
             365 -> 366 to "1d"
             30 -> 241 to "3h"
+            // La semana en curso de Resumen: precios horarios con su hora, si CoinGecko corta por exceso de peticiones
+            7 -> 169 to "1h"
             else -> error("Periodo no admitido")
         }
         val cambio = cambioEur(largo = true)
@@ -207,7 +240,7 @@ private fun MonedaDto.aMoneda(): MonedaMercado? = MonedaMercado(
     nombre = name,
     imagen = image,
     precioActual = precio ?: return null,
-    porcentajeCambio24h = cambio24h ?: 0.0,
+    porcentajeCambio24h = cambio24h,
     capitalizacion = capitalizacion,
     ranking = ranking,
     volumen24h = volumen,

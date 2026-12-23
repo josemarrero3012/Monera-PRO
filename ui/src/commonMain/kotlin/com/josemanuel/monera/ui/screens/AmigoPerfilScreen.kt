@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import com.josemanuel.monera.ui.components.colorPanel
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,6 +50,8 @@ import com.josemanuel.monera.data.amigos.EstadisticasAmigo
 import com.josemanuel.monera.data.amigos.NivelPrivacidad
 import com.josemanuel.monera.ui.components.AvatarDe
 import com.josemanuel.monera.ui.components.BarraSuperior
+import com.josemanuel.monera.ui.components.LocalMarco
+import com.josemanuel.monera.ui.components.Marco
 import com.josemanuel.monera.ui.components.DonutComposicion
 import com.josemanuel.monera.ui.components.Etiqueta
 import com.josemanuel.monera.ui.components.LeyendaComposicion
@@ -102,22 +106,36 @@ fun AmigoPerfilScreen(
                 e.nivel == NivelPrivacidad.PRIVADO -> PerfilPrivado(amigo.nombreCorto)
                 else -> {
                     AvisoConfianza(amigo.nombreCorto)
-                    TarjetaComposicion(e)
-                    if (e.nivel == NivelPrivacidad.COMPOSICION) {
-                        Text(
-                            "${amigo.nombreCorto} solo comparte la composición de su cartera.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-                        )
+                    val dosColumnas = LocalMarco.current == Marco.PAGINA && e.nivel != NivelPrivacidad.COMPOSICION
+                    if (dosColumnas) Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            TarjetaComposicion(e)
+                            EstiloYRendimiento(e)
+                            if (e.rachaSemanas > 0 || e.semanas.any { it }) TarjetaRacha(e)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                            if (e.composicion.isNotEmpty()) BotonYSi(amigo.nombreCorto, onYSi)
+                            Tesis(e)
+                            Watchlist(e)
+                        }
                     } else {
-                        EstiloYRendimiento(e)
-                        if (e.rachaSemanas > 0 || e.semanas.any { it }) TarjetaRacha(e)
-                        Tesis(e)
-                        Watchlist(e)
+                        TarjetaComposicion(e)
+                        if (e.nivel == NivelPrivacidad.COMPOSICION) {
+                            Text(
+                                "${amigo.nombreCorto} solo comparte la composición de su cartera.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                            )
+                        } else {
+                            EstiloYRendimiento(e)
+                            if (e.rachaSemanas > 0 || e.semanas.any { it }) TarjetaRacha(e)
+                            Tesis(e)
+                            Watchlist(e)
+                        }
+                        if (e.composicion.isNotEmpty()) BotonYSi(amigo.nombreCorto, onYSi)
                     }
-                    if (e.composicion.isNotEmpty()) BotonYSi(amigo.nombreCorto, onYSi)
                 }
             }
 
@@ -177,7 +195,7 @@ private fun AvisoConfianza(nombre: String) {
 
 @Composable
 private fun TarjetaComposicion(e: EstadisticasAmigo) {
-    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Composición de la cartera", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             if (e.composicion.isEmpty()) {
@@ -225,7 +243,7 @@ private fun EstiloYRendimiento(e: EstadisticasAmigo) {
 
 @Composable
 private fun TarjetaDato(titulo: String, modifier: Modifier, contenido: @Composable () -> Unit) {
-    Card(shape = RoundedCornerShape(20.dp), modifier = modifier.heightIn(min = 112.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), shape = RoundedCornerShape(20.dp), modifier = modifier.heightIn(min = 112.dp)) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(titulo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             contenido()
@@ -235,7 +253,7 @@ private fun TarjetaDato(titulo: String, modifier: Modifier, contenido: @Composab
 
 @Composable
 fun TarjetaRacha(e: EstadisticasAmigo) {
-    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Racha de compras periódicas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))

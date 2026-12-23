@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.material3.HorizontalDivider
+import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.formatearPorcentaje
@@ -86,19 +88,20 @@ fun DetalleStakingScreen(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp),
+                    // Mismo margen que el botón de abajo
+                    .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     LogoStaking(staking = staking, tamano = 48.dp)
                     Column(modifier = Modifier.padding(start = 14.dp)) {
                         Text(
-                            text = if (staking.activo) precios.valor(staking)?.let { formatearEuros(it) } ?: "—" else "Retirado",
+                            text = if (staking.activo) precios.valor(staking)?.let { privado(formatearEuros(it)) } ?: "—" else "Retirado",
                             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp),
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${formatearUnidades(staking.cantidad)} ${staking.simbolo} en staking",
+                            text = privado("${formatearUnidades(staking.cantidad)} ${staking.simbolo}", "") + " en staking",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -115,20 +118,31 @@ fun DetalleStakingScreen(
                     )
                 }
                 Spacer16()
-                if (staking.tipo == TipoStaking.SUBNET) {
-                    Dato("Subnet", "${staking.netuid} · ${staking.nombreSubnet ?: "sin nombre"}")
-                    precios.precio(staking)?.let { Dato("Precio de 1 ${staking.simbolo}", formatearPrecio(it)) }
-                    staking.taoAportados?.let { Dato("TAO que aportaste", "${formatearUnidades(it)} TAO") }
-                } else {
-                    Dato("Plataforma", staking.plataforma ?: "Sin indicar")
-                }
-                val hasta = staking.fechaRetiro ?: ahoraMs()
-                Dato("Desde", "${formatearDia(staking.fechaInicio)} · ${diasEntre(staking.fechaInicio, hasta)} días")
-                if (staking.salidaCartera > 0) {
-                    Dato(
-                        "Salió de tu cartera",
-                        "${formatearUnidades(staking.salidaCartera)} ${staking.criptoCartera?.simbolo.orEmpty()}"
-                    )
+                // Los datos en una tarjeta, como el detalle de una operación
+                Panel {
+                    Column {
+                        val filas = buildList {
+                            if (staking.tipo == TipoStaking.SUBNET) {
+                                add("Subnet" to "${staking.netuid} · ${staking.nombreSubnet ?: "sin nombre"}")
+                                precios.precio(staking)?.let { add("Precio de 1 ${staking.simbolo}" to formatearPrecio(it)) }
+                                staking.taoAportados?.let { add("TAO que aportaste" to privado("${formatearUnidades(it)} TAO", "")) }
+                            } else {
+                                add("Plataforma" to (staking.plataforma ?: "Sin indicar"))
+                            }
+                            val hasta = staking.fechaRetiro ?: ahoraMs()
+                            add("Desde" to "${formatearDia(staking.fechaInicio)} · ${diasEntre(staking.fechaInicio, hasta)} días")
+                            if (staking.salidaCartera > 0) {
+                                add(
+                                    "Salió de tu cartera" to
+                                        privado("${formatearUnidades(staking.salidaCartera)} ${staking.criptoCartera?.simbolo.orEmpty()}", "")
+                                )
+                            }
+                        }
+                        filas.forEachIndexed { i, (etiqueta, valor) ->
+                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            FilaDato(etiqueta, valor)
+                        }
+                    }
                 }
                 if (!staking.activo) {
                     Surface(
@@ -194,19 +208,6 @@ fun DetalleStakingScreen(
 
 @Composable
 private fun Spacer16() = Box(modifier = Modifier.padding(top = 10.dp))
-
-@Composable
-private fun Dato(etiqueta: String, valor: String) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(
-            text = etiqueta,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        Text(text = valor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-    }
-}
 
 /** Hoja «Marcar como retirado»: la fecha es obligatoria (hoy por defecto); lo recibido, opcional. */
 @OptIn(ExperimentalMaterial3Api::class)

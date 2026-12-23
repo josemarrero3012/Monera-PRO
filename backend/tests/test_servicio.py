@@ -22,7 +22,8 @@ class Buzon:
 
     def __call__(self, tokens, titulo, cuerpo, datos):
         self.enviados.append((tokens, titulo, cuerpo, datos))
-        return self.caducados
+        rechazados = [t for t in tokens if t in self.caducados]
+        return len(tokens) - len(rechazados), rechazados
 
 
 @pytest.fixture
@@ -51,6 +52,7 @@ def test_alerta_de_precio_avisa_una_vez(repo):
     assert buzon.enviados[0][3]["uid"] == "u1"
     assert prov.a("coingecko")[0].headers["x-cg-demo-api-key"] == "clave"
     assert repo.docs[("u1", "a1")]["estado"] == al.AVISADA
+    assert repo.docs[("u1", "a1")]["envio"] == servicio.ENVIADO and repo.docs[("u1", "a1")]["envioMoviles"] == 1
     assert repo.umbrales == {}  # Ya no queda nada que vigilar
     assert repo.tokens("u1") == ["tok-bueno"]  # El caducado se borra
     assert repo.consumo["coingeckoMes"] == 1
@@ -160,3 +162,50 @@ def test_mantenimiento_diario_guarda_cierres_en_euros(repo):
     resumen = servicio.mantenimiento_diario(repo, Proveedores().cliente(), AHORA, sin_espera)
     assert repo.cierres["bitcoin"] == {"2026-12-13": "90000.0"}
     assert resumen["tokensBorrados"] == 1
+
+
+def test_sin_dispositivos_no_gasta_cupo_pero_marca_la_alerta(repo):
+    """C12: sin móviles a los que avisar (p. ej. solo iPhone) no se envía nada ni se gasta el cupo del día."""
+    repo.dispositivos.pop("u1")
+    repo.poner_alerta("u1", "a1", {"tipo": "PRECIO", "direccion": "ARRIBA", "umbral": "60000", "moneda": "bitcoin"})
+    buzon = Buzon()
+    resumen = servicio.actualizar_mercado(repo, Proveedores({"bitcoin": 60120}).cliente(), buzon, None, AHORA, sin_espera)
+    assert buzon.enviados == [] and resumen["avisos"] == 0 and resumen["sinDispositivo"] == 1
+    assert repo.avisos == {}
+    assert repo.docs[("u1", "a1")]["estado"] == al.AVISADA
+    assert repo.docs[("u1", "a1")]["envio"] == servicio.SIN_DISPOSITIVO
+
+
+def test_cambiar_el_umbral_de_una_disparada_recalcula_el_rearme(repo):
+    """C20: objetivo al alza de 100 a 120 tras dispararse: el rearme pasa de 99 a 118,80."""
+    repo.poner_alerta("u1", "a1", {"tipo": "PRECIO", "direccion": "ARRIBA", "umbral": "100", "moneda": "bitcoin",
+                                   "unaVez": False})
+    servicio.actualizar_mercado(repo, Proveedores({"bitcoin": 101}).cliente(), Buzon(), None, AHORA, sin_espera)
+    assert repo.docs[("u1", "a1")]["estado"] == al.DISPARADA
+    assert repo.docs[("u1", "a1")]["rearmeNum"] == pytest.approx(99.0)
+
+    repo.actualizar_alerta("u1", "a1", {"umbral": "120", "umbralNum": 120.0})
+    assert repo.docs[("u1", "a1")]["rearmeNum"] == pytest.approx(118.8)
+    # A 110 (entre el rearme viejo y el nuevo) ya se rearma
+    servicio.actualizar_mercado(repo, Proveedores({"bitcoin": 110}).cliente(), Buzon(), None, AHORA, sin_espera)
+    assert repo.docs[("u1", "a1")]["estado"] == al.ACTIVA
+
+
+
+def test_envio_fallido_y_sin_confirmar(repo):
+    """C3: si FCM rechaza todos los móviles queda «FALLIDO»; si el envío falla a medias, «SIN_CONFIRMAR» y no se repite."""
+    repo.poner_alerta("u1", "a1", {"tipo": "PRECIO", "direccion": "ARRIBA", "umbral": "60000", "moneda": "bitcoin"})
+    servicio.actualizar_mercado(repo, Proveedores({"bitcoin": 60120}).cliente(), Buzon(caducados=["tok-bueno", "tok-viejo"]),
+                                None, AHORA, sin_espera)
+    assert repo.docs[("u1", "a1")]["envio"] == servicio.FALLIDO and repo.docs[("u1", "a1")]["envioMoviles"] == 0
+
+    repo.dispositivos["u1"] = {"tok-nuevo": AHORA}
+    repo.poner_alerta("u1", "a2", {"tipo": "PRECIO", "direccion": "ARRIBA", "umbral": "61000", "moneda": "bitcoin"})
+
+    def roto(*_):
+        raise RuntimeError("se cortó la conexión con FCM")
+
+    resumen = servicio.actualizar_mercado(repo, Proveedores({"bitcoin": 61500}).cliente(), roto, None, AHORA, sin_espera)
+    assert resumen["sinConfirmar"] == 1
+    assert repo.docs[("u1", "a2")]["envio"] == servicio.SIN_CONFIRMAR
+    assert repo.docs[("u1", "a2")]["estado"] == al.AVISADA  # No se vuelve a avisar en la siguiente ejecución

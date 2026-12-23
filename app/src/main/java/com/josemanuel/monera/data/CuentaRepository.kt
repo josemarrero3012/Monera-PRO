@@ -15,11 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Datos del usuario con la sesión abierta. [uid] es el identificador estable de la cuenta en Firebase. */
 data class Usuario(val uid: String, val nombre: String, val email: String)
 
-/** Resultado de registrarse o iniciar sesión. */
-sealed interface ResultadoCuenta {
-    data object Correcto : ResultadoCuenta
-    data class Error(val mensaje: String) : ResultadoCuenta
-}
+// ResultadoCuenta es común (:shared, ResultadoCuenta.kt).
 
 /**
  * Cuentas de usuario con Firebase Authentication (correo y contraseña).

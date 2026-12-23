@@ -125,9 +125,13 @@ class MainActivity : ComponentActivity() {
     /** De qué cuenta es el aviso que se ha tocado (vacío en avisos antiguos). */
     private val uidAviso = mutableStateOf<String?>(null)
 
+    /** La alerta del aviso tocado, para abrirla en «Mis alertas» (C17). */
+    private val alertaAviso = mutableStateOf<String?>(null)
+
     private fun leerAviso(intent: Intent?) {
         if (intent?.hasExtra(EXTRA_ALERTA) != true) return
         uidAviso.value = intent.getStringExtra(EXTRA_UID)
+        alertaAviso.value = intent.getStringExtra(EXTRA_ALERTA)
         abrirAlertas.value = true
     }
 
@@ -173,7 +177,9 @@ class MainActivity : ComponentActivity() {
                         onModoOscuroChange = app.preferencias::cambiarModoOscuro,
                         abrirAlertas = abrirAlertas.value,
                         uidAviso = uidAviso.value,
-                        onAlertasAbiertas = { abrirAlertas.value = false }
+                        onAlertasAbiertas = { abrirAlertas.value = false },
+                        alertaAviso = alertaAviso.value,
+                        onAlertaAvisoVista = { alertaAviso.value = null }
                     )
                 }
             }
@@ -188,7 +194,9 @@ fun MoneraApp(
     onModoOscuroChange: (Boolean) -> Unit,
     abrirAlertas: Boolean = false,
     uidAviso: String? = null,
-    onAlertasAbiertas: () -> Unit = {}
+    onAlertasAbiertas: () -> Unit = {},
+    alertaAviso: String? = null,
+    onAlertaAvisoVista: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val app = LocalContext.current.applicationContext as MoneraApplication
@@ -299,6 +307,8 @@ fun MoneraApp(
             // Un aviso de otra cuenta (llegado antes de cerrar sesión) no abre las alertas de esta
             if (uidAviso.isNullOrEmpty() || uidAviso == usuarioActual?.uid) {
                 navController.navigate(Ruta.AlertasScreen.path) { launchSingleTop = true }
+            } else {
+                onAlertaAvisoVista()
             }
             onAlertasAbiertas()
         }
@@ -704,7 +714,9 @@ fun MoneraApp(
                             app.alertas.eliminar(alerta.id)
                             mostrarAviso(Aviso("Alerta borrada", tituloAlerta(alerta)))
                         },
-                        permisoAvisos = { PermisoAvisos() }
+                        permisoAvisos = { PermisoAvisos() },
+                        alertaInicial = alertaAviso,
+                        onAlertaInicialVista = onAlertaAvisoVista
                     )
                 }
 
@@ -763,6 +775,10 @@ fun MoneraApp(
                 }
 
                 composable(Ruta.ResumenScreen.path) {
+                    // Los precios al empezar la semana que ya se fijaron en este móvil: «al empezar» no cambia
+                    var preciosLunes by remember(usuarioActual?.uid) {
+                        mutableStateOf(usuarioActual?.uid?.let { app.resumenes.preciosLunes(it, semanaDe(System.currentTimeMillis())) }.orEmpty())
+                    }
                     ResumenScreen(
                         guardados = remember(usuarioActual?.uid) { usuarioActual?.uid?.let(app.resumenes::guardados).orEmpty() },
                         amigos = amigos,
@@ -771,7 +787,9 @@ fun MoneraApp(
                             // La semana en curso (desde el lunes), con lo aportado separado del resultado
                             val ahora = System.currentTimeMillis()
                             val lunes = inicioSemana(semanaDe(ahora))
-                            val semana = calcularSemanaCartera(listaOperaciones, stakings, preciosEarn, monedas, actualizadoMercado, historicos, lunes, minOf(ahora, actualizadoMercado))
+                            val fijos = app.resumenes.preciosLunes(uid, semanaDe(ahora))
+                            val semana = calcularSemanaCartera(listaOperaciones, stakings, preciosEarn, monedas, actualizadoMercado, historicos, lunes, minOf(ahora, actualizadoMercado), fijos)
+                            app.resumenes.guardarPreciosLunes(uid, semanaDe(ahora), semana.preciosInicio)
                             app.resumenes.deEstaSemana(
                                 uid,
                                 datosSemana(
@@ -789,6 +807,14 @@ fun MoneraApp(
                         actualizado = actualizadoMercado,
                         historicos = historicos,
                         onCargarHistoricos = mercadoViewModel::cargarHistoricos,
+                        preciosLunes = preciosLunes,
+                        onPreciosLunes = { nuevos ->
+                            usuarioActual?.uid?.let { uid ->
+                                val semanaActual = semanaDe(System.currentTimeMillis())
+                                app.resumenes.guardarPreciosLunes(uid, semanaActual, nuevos)
+                                preciosLunes = app.resumenes.preciosLunes(uid, semanaActual)
+                            }
+                        },
                         iaActivada = resumenConIA,
                         onHistorial = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
                         onOperacionClick = { id -> navController.navigate(Ruta.DetalleScreen.crearRuta(id)) }

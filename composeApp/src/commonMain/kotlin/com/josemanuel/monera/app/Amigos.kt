@@ -8,6 +8,11 @@ import com.josemanuel.monera.data.Perfil
 import com.josemanuel.monera.data.amigos.Amigo
 import com.josemanuel.monera.data.amigos.ConfigAmigos
 import com.josemanuel.monera.data.amigos.EstadisticasAmigo
+import com.josemanuel.monera.data.amigos.EstadisticasCalculadas
+import com.josemanuel.monera.data.amigos.aMapa
+import com.josemanuel.monera.data.amigos.construirPublicacion
+import com.josemanuel.monera.data.amigos.novedadesAlPublicar
+import com.josemanuel.monera.data.amigos.recortarNovedades
 import com.josemanuel.monera.data.amigos.EstiloInversor
 import com.josemanuel.monera.data.amigos.NivelPrivacidad
 import com.josemanuel.monera.data.amigos.Novedad
@@ -187,6 +192,8 @@ class AmigosIphone(private val uid: String, private val scope: CoroutineScope) {
         val despues = conNovedadesDelCambio(antes, cambio(antes), ahoraMs())
         _config.value = despues
         val retirar = Retirada.camposARetirar(antes, despues)
+        // Lo autorizado se vuelve a publicar en la siguiente publicación normal
+        if (retirar.isNotEmpty()) ultimaPublicacion = null
         val c = db.compat
         scope.launch {
             runCatching {
@@ -201,6 +208,30 @@ class AmigosIphone(private val uid: String, private val scope: CoroutineScope) {
                         .commit().await()
                 }
             }
+        }
+    }
+
+    private var ultimaPublicacion: Map<String, Any?>? = null
+
+    /**
+     * Sube lo que tus amigos pueden ver (estadisticas/{uid}), como publicar de Android. Solo escribe si algo ha
+     * cambiado; Android y el iPhone construyen la misma publicación con el código común.
+     */
+    fun publicar(calculadas: EstadisticasCalculadas) {
+        if (!_configCargada.value) return
+        val ahora = ahoraMs()
+        val nuevas = novedadesAlPublicar(_config.value, calculadas, ahora)
+        if (nuevas.isNotEmpty()) cambiarConfig { it.copy(novedades = recortarNovedades(it.novedades + nuevas, ahora)) }
+        val datos = construirPublicacion(_config.value, calculadas)
+        if (datos == ultimaPublicacion) return
+        ultimaPublicacion = datos
+        val c = db.compat
+        scope.launch {
+            runCatching {
+                c.collection(ESTADISTICAS).document(uid)
+                    .setData(datos + ("actualizado" to FieldValue.serverTimestamp()))
+                    .await()
+            }.onFailure { ultimaPublicacion = null }
         }
     }
 
@@ -313,10 +344,6 @@ private fun DocumentSnapshot.aEstadisticas(): EstadisticasAmigo? {
         novedades = novedades()
     )
 }
-
-private fun Novedad.aMapa(): Map<String, Any?> = mapOf(
-    "tipo" to tipo, "fecha" to fecha, "cripto" to cripto, "texto" to texto, "semanas" to semanas, "estilo" to estilo
-).filterValues { it != null }
 
 private fun ConfigAmigos.aMapa(): Map<String, Any?> = mapOf(
     "nivel" to nivel.id,

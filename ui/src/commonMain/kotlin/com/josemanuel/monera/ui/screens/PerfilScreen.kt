@@ -1,5 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.sumaDecimal
 import com.josemanuel.monera.data.Perfil
@@ -234,12 +237,13 @@ fun PerfilScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(onClickLabel = "Cambiar el modo oscuro") { onModoOscuroChange(!modoOscuro) }
+                            // Fila e interruptor son un solo control con nombre para VoiceOver y TalkBack
+                            .toggleable(value = modoOscuro, role = Role.Switch, onValueChange = onModoOscuroChange)
                             .padding(vertical = 6.dp)
                     ) {
                         Icon(IconosMonera.Ojo, contentDescription = null, modifier = Modifier.size(19.dp))
                         Text("Modo oscuro", style = MaterialTheme.typography.bodyLarge, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                        Switch(checked = modoOscuro, onCheckedChange = onModoOscuroChange)
+                        Switch(checked = modoOscuro, onCheckedChange = null)
                     }
                     Divisor()
                 }
@@ -300,7 +304,7 @@ fun PerfilScreen(
 
 /** Personalización rápida del avatar: dibujo, color y fondo, con la vista previa en vivo. */
 @Composable
-private fun HojaAvatar(
+internal fun HojaAvatar(
     actual: Avatar,
     iniciales: String,
     onGuardar: (DibujoAvatar, ColorAvatar, FondoAvatar) -> Unit,
@@ -487,7 +491,7 @@ fun MisCriptomonedas(operaciones: List<OperacionEntity>, totalInvertido: Double)
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = "${privado(formatearEuros(importe))} · ${(fraccion * 100).toInt()} %",
+                                text = "${privado(formatearEuros(importe))} · ${(fraccion * 100).roundToInt()} %",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -291,10 +292,12 @@ private fun TarjetaPatrimonio(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                // Sin weight: el hueco de en medio se lleva todo el sobrante y la hora llega al borde
                 modifier = Modifier
-                    .weight(1f, fill = false)
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClickLabel = if (ocultos) "Mostrar importes" else "Ocultar importes", onClick = cambiarOcultos)
+                    // VoiceOver y TalkBack dicen además si los importes están ocultos ahora
+                    .semantics { stateDescription = if (ocultos) "Importes ocultos" else "Importes visibles" }
                     .heightIn(min = 30.dp)
             ) {
                 Text(if (parcial) "Valor estimado" else "Patrimonio total", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.primary)
@@ -534,7 +537,7 @@ private fun FilaPosicion(
     FilaActivo(
         logo = { LogoActivo(cripto, 36.dp) },
         titulo = cripto?.nombre ?: posicion.nombreGuardado,
-        subtitulo = if (ocultos) "$OCULTO $simbolo" else "${formatearUnidades(posicion.unidades)} $simbolo",
+        subtitulo = if (ocultos) "$OCULTO $simbolo" else "${formatearCantidad(posicion.unidades)} $simbolo",
         valor = if (cargando) "—" else privado(formatearEuros(posicion.valor)),
         detalle = when {
             verPeso -> peso?.let { formatearNumero(it, 1, miles = false) + " %" }

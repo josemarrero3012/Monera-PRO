@@ -3,7 +3,11 @@ package com.josemanuel.monera.data.amigos
 import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.decimal
 import com.josemanuel.monera.data.entre
-import java.math.BigDecimal
+import com.josemanuel.monera.data.DECIMAL_CERO
+import com.josemanuel.monera.data.Decimal
+import com.josemanuel.monera.data.doble
+import com.josemanuel.monera.data.plus
+import com.josemanuel.monera.data.times
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.remote.MonedaMercado
@@ -48,7 +52,7 @@ suspend fun simular(
     composicionAmigo: List<PorcentajeCripto>,
     periodo: PeriodoSimulacion,
     precioEnFecha: suspend (String, Long) -> Double?,
-    ahora: Long = System.currentTimeMillis()
+    ahora: Long
 ): ResultadoSimulacion? {
     val inicio = ahora - periodo.dias * 24L * 60 * 60 * 1000
     fun precioHoy(c: Criptomoneda) = monedas.find { it.id == c.idCoinGecko }?.precioActual?.takeIf { it > 0 && it.isFinite() }
@@ -59,8 +63,8 @@ suspend fun simular(
     val entonces = unidadesEn(operaciones, inicio)
     val repartoDeEntonces = entonces.isNotEmpty()
     val cartera = if (repartoDeEntonces) entonces else unidadesEn(operaciones, ahora)
-    var base = BigDecimal.ZERO
-    var propio = BigDecimal.ZERO
+    var base: Decimal = DECIMAL_CERO
+    var propio: Decimal = DECIMAL_CERO
     for ((c, unidades) in cartera) {
         val pi = precioInicio(c)?.decimal() ?: return null
         val ph = precioHoy(c)?.decimal() ?: return null
@@ -69,16 +73,16 @@ suspend fun simular(
         propio += (inicial * ph).entre(pi)
     }
     if (cartera.isEmpty()) {
-        base = 1000.toBigDecimal()
+        base = 1000L.decimal()
         propio = base
     }
-    var amigo = BigDecimal.ZERO
-    val peso = composicionAmigo.sumOf { it.porcentaje }.takeIf { it > 0 }?.toBigDecimal() ?: return null
+    var amigo: Decimal = DECIMAL_CERO
+    val peso = composicionAmigo.sumOf { it.porcentaje }.takeIf { it > 0 }?.toLong()?.decimal() ?: return null
     for (p in composicionAmigo) {
         val c = p.criptomoneda ?: return null
         val pi = precioInicio(c)?.decimal() ?: return null
         val ph = precioHoy(c)?.decimal() ?: return null
-        amigo += (base * p.porcentaje.toBigDecimal() * ph).entre(peso * pi)
+        amigo += (base * p.porcentaje.toLong().decimal() * ph).entre(peso * pi)
     }
-    return ResultadoSimulacion(base.toDouble(), amigo.toDouble(), propio.toDouble(), repartoDeEntonces, cartera.isEmpty())
+    return ResultadoSimulacion(base.doble(), amigo.doble(), propio.doble(), repartoDeEntonces, cartera.isEmpty())
 }

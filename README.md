@@ -4,6 +4,8 @@
 
 [A0 · Verificación reproducible](docs/A0-verificacion.md)
 
+[App web · Cómo está hecha y cómo probarla](docs/app-web.md)
+
 [Guía técnica de la fase 2 · Motor financiero y precisión decimal](docs/fase-2/README.md)
 
 [Guía técnica de la fase 1 · Caché local de precios y gráficas](docs/fase-1/README.md)

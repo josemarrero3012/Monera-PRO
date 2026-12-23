@@ -110,6 +110,34 @@ class MotorFinancieroTest {
         assertEquals(0.2, s.copy(fechaRetiro = hoy, cantidadRecibida = 2.2).resultadoRetiro()!!.first, 0.0)
     }
 
+    @Test fun valorAlEmpezarLaSemanaNoSeMueveAlActualizar() {
+        // La serie del listado no trae horas y se desplaza con cada actualización; el histórico de 7 días sí las trae
+        val lunes = hoy - 2 * DIA_MS
+        val ops = listOf(compra.copy(totalUnidades = 1.0, fecha = hoy - 5 * DIA_MS))
+        val sube = listOf(btc.copy(evolucion7d = List(168) { 50.0 + it }))
+        val horas = SeriePrecios((168 downTo 0).map { hoy - it * 3_600_000L to 70.0 })
+        val listo = mapOf(claveHistorico("bitcoin", 7) to EstadoHistorico.Listo(horas))
+        val luego = hoy + 17 * 60_000L
+        val antes = calcularSemanaCartera(ops, emptyList(), PreciosEarn(sube), sube, hoy, listo, lunes, hoy).desglose!!
+        val despues = calcularSemanaCartera(ops, emptyList(), PreciosEarn(sube), sube, luego, listo, lunes, luego).desglose!!
+        assertEquals(70.0, antes.inicial, 0.0)
+        assertEquals(antes.inicial, despues.inicial, 0.0)
+    }
+
+    @Test fun precioFijadoDelLunesManda() {
+        val lunes = hoy - 2 * DIA_MS
+        val ops = listOf(compra.copy(totalUnidades = 1.0, fecha = hoy - 5 * DIA_MS))
+        val horas = SeriePrecios((168 downTo 0).map { hoy - it * 3_600_000L to 70.0 })
+        val listo = mapOf(claveHistorico("bitcoin", 7) to EstadoHistorico.Listo(horas))
+        val primera = calcularSemanaCartera(ops, emptyList(), precios, monedas, hoy, listo, lunes, hoy)
+        assertEquals(mapOf("bitcoin" to 70.0), primera.preciosInicio)
+        // Otra fuente da 72 € para el lunes, pero el guardado (70 €) es el que cuenta y no se vuelve a proponer
+        val otra = mapOf(claveHistorico("bitcoin", 7) to EstadoHistorico.Listo(SeriePrecios(horas.puntos.map { it.first to 72.0 })))
+        val luego = calcularSemanaCartera(ops, emptyList(), precios, monedas, hoy, otra, lunes, hoy, mapOf("bitcoin" to 70.0))
+        assertEquals(70.0, luego.desglose!!.inicial, 0.0)
+        assertTrue(luego.preciosInicio.isEmpty())
+    }
+
     @Test fun semanaSinCoberturaCompletaNoInventaRentabilidad() {
         // El histórico mensual solo empieza hace 10 días: Cartera acota el tramo y Resumen omite esa semana.
         val desde = hoy - 14 * DIA_MS

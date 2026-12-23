@@ -27,6 +27,12 @@ enum class DireccionAlerta { ARRIBA, ABAJO }
 enum class EstadoAlerta { ACTIVA, DISPARADA, AVISADA, PAUSADA }
 
 /**
+ * Qué pasó con la notificación del último aviso (lo escribe el servidor, C3).
+ * SIN_CONFIRMAR: se intentó enviar y no consta la respuesta de Firebase; no se da por entregado.
+ */
+enum class EnvioAviso { ENVIADO, SIN_CONFIRMAR, FALLIDO, SIN_DISPOSITIVO }
+
+/**
  * Una alerta del usuario, en Firestore: usuarios/{uid}/alertas/{id}.
  *
  * Todas se guardan como «avisar cuando el valor cruce [umbral] euros»: la app calcula ese umbral al crearla
@@ -59,7 +65,10 @@ data class Alerta(
     val stakingId: String? = null,
     val netuid: Int? = null,
     val creada: Long = 0,
-    val ultimoAviso: Long? = null
+    val ultimoAviso: Long? = null,
+    /** Resultado del envío del último aviso y a cuántos móviles llegó (lo escribe el servidor). */
+    val envio: EnvioAviso? = null,
+    val envioMoviles: Int? = null
 ) {
     val vigilando: Boolean get() = estado == EstadoAlerta.ACTIVA || estado == EstadoAlerta.DISPARADA
 
@@ -110,7 +119,9 @@ data class Alerta(
                 stakingId = datos["stakingId"] as? String,
                 netuid = (datos["netuid"] as? Number)?.toInt(),
                 creada = (datos["creada"] as? Number)?.toLong() ?: 0,
-                ultimoAviso = (datos["ultimoAviso"] as? Number)?.toLong()
+                ultimoAviso = (datos["ultimoAviso"] as? Number)?.toLong(),
+                envio = enumOrNull<EnvioAviso>(datos["envio"]),
+                envioMoviles = (datos["envioMoviles"] as? Number)?.toInt()
             )
         }
 
@@ -168,18 +179,20 @@ fun alertasARecalcular(
 ): List<Alerta> = alertas.mapNotNull { alerta ->
     if (!alerta.vigilando && alerta.estado != EstadoAlerta.PAUSADA) return@mapNotNull null
     val nueva = when (alerta.tipo) {
-        TipoAlerta.PRECIO_MEDIO -> alerta.moneda?.let(precioMedio)?.let { UmbralesAlerta.redondear(it) }
-            ?.let { alerta.copy(umbral = it) }
+        // Sin precio medio (lo vendiste todo o no se conoce su coste) no hay objetivo: se pausa (C10)
+        TipoAlerta.PRECIO_MEDIO -> alerta.moneda?.let(precioMedio)?.let { alerta.copy(umbral = UmbralesAlerta.redondear(it)) }
+            ?: pausar(alerta)
         TipoAlerta.STAKING -> {
             val unidades = alerta.stakingId?.let(unidadesStaking)
             val objetivo = alerta.objetivo
             when {
-                unidades == null -> if (alerta.vigilando) alerta.copy(estado = EstadoAlerta.PAUSADA) else null // Staking retirado
+                unidades == null -> pausar(alerta) // Staking retirado
                 objetivo == null -> null
                 else -> UmbralesAlerta.staking(objetivo, unidades)?.let { alerta.copy(umbral = it) }
             }
         }
-        TipoAlerta.CARTERA -> if (posicionesCartera.isEmpty()) null else alerta.copy(posiciones = posicionesCartera)
+        // Cartera vacía: el servidor seguiría con las unidades de antes, así que se pausa (C10)
+        TipoAlerta.CARTERA -> if (posicionesCartera.isEmpty()) pausar(alerta) else alerta.copy(posiciones = posicionesCartera)
         else -> null
     } ?: return@mapNotNull null
     val igual = nueva.umbral.compareTo(alerta.umbral) == 0 && nueva.estado == alerta.estado &&
@@ -187,3 +200,6 @@ fun alertasARecalcular(
         nueva.posiciones.all { (k, v) -> alerta.posiciones[k]?.compareTo(v) == 0 }
     if (igual) null else nueva
 }
+
+/** La alerta en pausa si aún vigila; null si ya estaba parada (no hay nada que guardar). */
+private fun pausar(alerta: Alerta): Alerta? = if (alerta.vigilando) alerta.copy(estado = EstadoAlerta.PAUSADA) else null

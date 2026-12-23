@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,16 +34,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.data.DIA_MS
 import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.PeriodoGrafica
 import com.josemanuel.monera.data.amigos.Amigo
 import com.josemanuel.monera.data.amigos.ResumenSemanal
+import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.remote.MonedaMercado
@@ -55,7 +60,9 @@ import com.josemanuel.monera.ui.components.Etiqueta
 import com.josemanuel.monera.ui.components.FilaPar
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.LocalImportesOcultos
+import com.josemanuel.monera.ui.components.LocalMarco
 import com.josemanuel.monera.ui.components.LogoActivo
+import com.josemanuel.monera.ui.components.Marco
 import com.josemanuel.monera.ui.components.MosaicoIcono
 import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.components.TarjetaDestacada
@@ -67,9 +74,13 @@ import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.components.eurosConSigno
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.components.privado
+import com.josemanuel.monera.ui.escritorio.MARGEN
+import com.josemanuel.monera.ui.escritorio.TituloPagina
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.viewmodel.EstadoHistorico
 import kotlin.math.abs
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Resumen semanal: cómo ha ido la semana (patrimonio al empezar y al terminar, lo aportado aparte del
@@ -87,11 +98,16 @@ fun ResumenScreen(
     stakings: List<Staking> = emptyList(),
     preciosEarn: PreciosEarn = PreciosEarn(),
     monedas: List<MonedaMercado> = emptyList(),
-    actualizado: Long = System.currentTimeMillis(),
+    actualizado: Long = ahoraMs(),
     historicos: Map<String, EstadoHistorico> = emptyMap(),
     onCargarHistoricos: suspend (ids: Collection<String>, dias: Int) -> Unit = { _, _ -> },
     /** Si la cuenta ha activado la redacción con IA en Ajustes. */
     iaActivada: Boolean = false,
+    /** Si este móvil tiene en Ajustes la opción de redactar con IA (el iPhone aún no). */
+    iaEnAjustes: Boolean = true,
+    /** Precios ya fijados al empezar la semana en curso, y dónde guardar los que se fijen ahora. */
+    preciosLunes: Map<String, Double> = emptyMap(),
+    onPreciosLunes: (Map<String, Double>) -> Unit = {},
     onHistorial: (() -> Unit)? = null,
     onOperacionClick: ((String) -> Unit)? = null
 ) {
@@ -99,7 +115,24 @@ fun ResumenScreen(
     var lista by remember(guardados) { mutableStateOf(guardados) }
     var indice by remember(guardados) { mutableIntStateOf(guardados.lastIndex) }
     var cargando by remember(guardados) { mutableStateOf(true) }
+    // Los precios con hora de los últimos 7 días: fijan el valor al empezar la semana en curso
+    val idsSemana = remember(operaciones, stakings) { idsNecesarios(operaciones, stakings) }
+    // Se marca al terminar la carga de esta apertura: mirar solo el estado de los históricos daba por cargado
+    // uno que había fallado antes justo cuando se volvía a pedir
+    var semanaCargada by remember(idsSemana) { mutableStateOf(idsSemana.isEmpty()) }
+    LaunchedEffect(idsSemana) {
+        if (idsSemana.isNotEmpty()) {
+            try {
+                onCargarHistoricos(idsSemana, PeriodoGrafica.SEMANA.dias)
+            } finally {
+                semanaCargada = true
+            }
+        }
+    }
     LaunchedEffect(guardados) {
+        // El texto de la semana se escribe con esos precios ya cargados (o tras unos segundos sin ellos),
+        // para que diga lo mismo que la tarjeta
+        withTimeoutOrNull(10_000L) { snapshotFlow { semanaCargada }.first { it } }
         val actual = runCatching { generar() }.getOrNull()
         if (actual != null) {
             lista = (lista.filter { it.semana != actual.semana } + actual).sortedBy { it.semana }
@@ -108,10 +141,11 @@ fun ResumenScreen(
         cargando = false
     }
     val resumen = lista.getOrNull(indice)
-    val margen = margenPantalla()
+    val enPagina = LocalMarco.current == Marco.PAGINA
+    val margen = if (enPagina) MARGEN else margenPantalla()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        CabeceraPantalla(titulo = "Resumen semanal", onVolver = onVolver)
+        if (enPagina) TituloPagina("Resumen semanal") else CabeceraPantalla(titulo = "Resumen semanal", onVolver = onVolver)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -129,7 +163,7 @@ fun ResumenScreen(
             } else {
 
             // Navegación entre semanas guardadas
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.widthIn(max = if (enPagina) 320.dp else Dp.Unspecified).fillMaxWidth()) {
                 BotonSemana(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Semana anterior", indice > 0) { indice-- }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                     Text(resumen.etiqueta, style = EstilosMonera.nombre)
@@ -151,101 +185,126 @@ fun ResumenScreen(
             LaunchedEffect(desde, ids, actualizado / 60_000L, LocalRecarga.current.revision) {
                 if (periodoPrecios.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodoPrecios.dias)
             }
-            val semana = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta) {
-                calcularSemanaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta)
+            val esEstaSemana = resumen.semana == semanaDe(actualizado)
+            val fijos = if (esEstaSemana) preciosLunes else emptyMap()
+            val semana = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta, fijos) {
+                calcularSemanaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, desde, hasta, fijos)
             }
-            TarjetaSemana(semana, enCurso = hasta >= actualizado)
-            AvisoHistorico(ids, periodoPrecios, historicos)
-
-            Panel {
-                Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Tu semana", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.primary)
-                    Text(resumen.tuSemana, style = MaterialTheme.typography.bodyLarge)
-                }
+            LaunchedEffect(semana.preciosInicio) {
+                if (esEstaSemana && semana.preciosInicio.isNotEmpty()) onPreciosLunes(semana.preciosInicio)
+            }
+            val cifras: @Composable () -> Unit = {
+                TarjetaSemana(semana, enCurso = hasta >= actualizado)
+                AvisoHistorico(ids, periodoPrecios, historicos)
             }
 
-            if (semana.porActivo.isNotEmpty()) {
-                TituloBloque("Resultado por activo", arriba = 6.dp)
+            val texto: @Composable () -> Unit = {
                 Panel {
-                    semana.porActivo.forEachIndexed { i, r ->
-                        if (i > 0) Divisor()
-                        FilaPar(
-                            etiqueta = r.nombre,
-                            valor = privado(eurosConSigno(r.resultado)) + (r.rentabilidad?.let { " · ${com.josemanuel.monera.ui.components.porcentajeConSigno(it)}" } ?: ""),
-                            colorValor = colorCambio(r.resultado),
-                            inicio = {
-                                if (r.cripto != null) LogoActivo(r.cripto, 28.dp)
-                                else MosaicoIcono(IconosMonera.Brote, modifier = Modifier.size(28.dp))
-                            }
-                        )
+                    Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Tu semana", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.primary)
+                        Text(resumen.tuSemana, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
 
-            val deLaSemana = operaciones.filter { it.fecha in desde until hasta }.sortedByDescending { it.fecha }
-            TituloBloque(
-                "Operaciones de la semana",
-                arriba = 6.dp,
-                accion = onHistorial?.let { { EnlaceAccion("Historial", it) } }
-            )
-            if (deLaSemana.isEmpty()) {
-                Text("Esta semana no registraste operaciones.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 3.dp))
-            } else {
-                Panel {
-                    deLaSemana.forEachIndexed { i, op ->
-                        if (i > 0) Divisor()
-                        TarjetaOperacion(op, onClick = { onOperacionClick?.invoke(op.id) })
+            val movimientos: @Composable () -> Unit = {
+                if (semana.porActivo.isNotEmpty()) {
+                    TituloBloque("Resultado por activo", arriba = 6.dp)
+                    Panel {
+                        semana.porActivo.forEachIndexed { i, r ->
+                            if (i > 0) Divisor()
+                            FilaPar(
+                                etiqueta = r.nombre,
+                                valor = privado(eurosConSigno(r.resultado)) + (r.rentabilidad?.let { " · ${com.josemanuel.monera.ui.components.porcentajeConSigno(it)}" } ?: ""),
+                                colorValor = colorCambio(r.resultado),
+                                inicio = {
+                                    if (r.cripto != null) LogoActivo(r.cripto, 28.dp)
+                                    else MosaicoIcono(IconosMonera.Brote, modifier = Modifier.size(28.dp))
+                                }
+                            )
+                        }
                     }
                 }
-            }
 
-            if (resumen.amigos.isNotEmpty()) {
-                TituloBloque("Tus amigos", arriba = 6.dp)
-                Panel {
-                    Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        resumen.amigos.forEach { linea ->
-                            val amigo = amigos.find { it.uid == linea.uid }
-                            Row(verticalAlignment = Alignment.Top) {
-                                if (amigo != null) AvatarDe(amigo.perfil, amigo.foto, 28.dp)
-                                else Icon(Icons.Default.Star, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp).padding(4.dp))
-                                Text(linea.texto, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
-                            }
+                val deLaSemana = operaciones.filter { it.fecha in desde until hasta }.sortedByDescending { it.fecha }
+                TituloBloque(
+                    "Operaciones de la semana",
+                    arriba = 6.dp,
+                    accion = onHistorial?.let { { EnlaceAccion("Historial", it) } }
+                )
+                if (deLaSemana.isEmpty()) {
+                    Text("Esta semana no registraste operaciones.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 3.dp))
+                } else {
+                    Panel {
+                        deLaSemana.forEachIndexed { i, op ->
+                            if (i > 0) Divisor()
+                            TarjetaOperacion(op, onClick = { onOperacionClick?.invoke(op.id) })
                         }
                     }
                 }
             }
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(21.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .padding(16.dp)
-            ) {
-                Text("Una pregunta para ti", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text(resumen.pregunta, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            val cierre: @Composable () -> Unit = {
+                if (resumen.amigos.isNotEmpty()) {
+                    TituloBloque("Tus amigos", arriba = 6.dp)
+                    Panel {
+                        Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            resumen.amigos.forEach { linea ->
+                                val amigo = amigos.find { it.uid == linea.uid }
+                                Row(verticalAlignment = Alignment.Top) {
+                                    if (amigo != null) AvatarDe(amigo.perfil, amigo.foto, 28.dp)
+                                    else Icon(Icons.Default.Star, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp).padding(4.dp))
+                                    Text(linea.texto, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(21.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(16.dp)
+                ) {
+                    Text("Una pregunta para ti", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(resumen.pregunta, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+
+                BotonPrincipal(
+                    texto = "Ver novedades de amigos",
+                    onClick = onVerNovedades,
+                    icono = IconosMonera.Usuarios,
+                    secundario = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text(
+                    when {
+                        resumen.porIA -> "Lo ha redactado la IA con porcentajes y hábitos, sin importes ni nombres de tus amigos. La IA puede equivocarse: revisa los datos antes de decidir nada."
+                        iaActivada -> "Este resumen se ha escrito en tu dispositivo porque la IA no estaba disponible. Vuelve a abrirlo más tarde para que lo redacte la IA."
+                        else -> "Escrito en tu dispositivo con tus datos: no sale nada hacia ningún servicio de IA." +
+                            if (iaEnAjustes) " Puedes activar la redacción con IA en Ajustes." else ""
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
-            BotonPrincipal(
-                texto = "Ver novedades de amigos",
-                onClick = onVerNovedades,
-                icono = IconosMonera.Usuarios,
-                secundario = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text(
-                when {
-                    resumen.porIA -> "Lo ha redactado la IA con porcentajes y hábitos, sin importes ni nombres de tus amigos. La IA puede equivocarse: revisa los datos antes de decidir nada."
-                    iaActivada -> "Este resumen se ha escrito en tu móvil porque la IA no estaba disponible. Vuelve a abrirlo más tarde para que lo redacte la IA."
-                    else -> "Escrito en tu móvil con tus datos: no sale nada hacia ningún servicio de IA. Puedes activar la redacción con IA en Ajustes."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
+            val separados = Arrangement.spacedBy(12.dp)
+            if (enPagina) {
+                // En ordenador: a la izquierda las cifras de la semana; a la derecha, lo que se cuenta de ella
+                Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+                    Column(Modifier.weight(1.25f), verticalArrangement = separados) { cifras(); movimientos() }
+                    Column(Modifier.weight(1f), verticalArrangement = separados) { texto(); cierre() }
+                }
+            } else {
+                cifras(); texto(); movimientos(); cierre()
+            }
             }
         }
     }
@@ -256,8 +315,9 @@ private fun BotonSemana(icono: androidx.compose.ui.graphics.vector.ImageVector, 
     IconButton(
         onClick = onClick,
         enabled = activo,
+        // 48 dp, el tamaño táctil mínimo: con menos, IconButton lo agranda igual y el círculo se sale del margen
         modifier = Modifier
-            .size(40.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(if (activo) colorPanel() else colorCarril())
     ) {
@@ -296,6 +356,7 @@ private fun TarjetaSemana(semana: SemanaCartera, enCurso: Boolean) {
                 Spacer(modifier = Modifier.height(14.dp))
                 BarraComposicion(aportacion = d.aportacion, resultado = d.resultado)
                 if (d.rentabilidad != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Rentabilidad", style = EstilosMonera.sub)
                         TextoCambio(euros = null, porcentaje = d.rentabilidad, ocultarEuros = ocultos)

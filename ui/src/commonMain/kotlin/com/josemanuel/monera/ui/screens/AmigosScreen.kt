@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
+import com.josemanuel.monera.ui.components.CabeceraPantalla
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,13 +21,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import com.josemanuel.monera.ui.components.colorPanel
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -104,21 +107,17 @@ fun AmigosScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp)
-        ) {
-            IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
-            Text("Amigos", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp).weight(1f))
+        // La misma cabecera que el resto de pantallas; el botón queda en el margen, con la forma de los demás
+        CabeceraPantalla(titulo = "Amigos", onVolver = onVolver) {
             Button(
                 onClick = { anadir = !anadir },
-                shape = RoundedCornerShape(14.dp),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = coloresMonera.botonNaranja,
                     contentColor = coloresMonera.sobreBotonNaranja
                 ),
                 contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.padding(end = 8.dp).height(40.dp)
+                modifier = Modifier.padding(end = 7.dp).height(40.dp)
             ) {
                 Icon(if (anadir) Icons.Default.Close else Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
@@ -201,7 +200,7 @@ private fun TituloSeccion(texto: String) {
 }
 
 @Composable
-private fun PanelAnadir(
+internal fun PanelAnadir(
     onBuscar: suspend (String) -> UsuarioEncontrado?,
     onEnviar: (String) -> Unit,
     onMensaje: (String) -> Unit
@@ -222,7 +221,7 @@ private fun PanelAnadir(
         Unit
     }
 
-    Card(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp).fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp).fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 value = texto,
@@ -278,7 +277,7 @@ private fun PanelAnadir(
 }
 
 @Composable
-private fun TarjetaSolicitud(solicitud: Solicitud, onAceptar: () -> Unit, onRechazar: () -> Unit) {
+internal fun TarjetaSolicitud(solicitud: Solicitud, onAceptar: () -> Unit, onRechazar: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
@@ -318,7 +317,7 @@ fun lineaAmigo(a: Amigo): String {
 }
 
 @Composable
-private fun FilaAmigo(a: Amigo, onClick: () -> Unit) {
+internal fun FilaAmigo(a: Amigo, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick).padding(vertical = 8.dp)
@@ -333,8 +332,8 @@ private fun FilaAmigo(a: Amigo, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TarjetaNovedad(n: NovedadAmigo, onClick: () -> Unit) {
-    Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+internal fun TarjetaNovedad(n: NovedadAmigo, onClick: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(modifier = Modifier.padding(14.dp)) {
             AvatarDe(n.amigo.perfil, n.amigo.foto, 36.dp)
             Column(modifier = Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

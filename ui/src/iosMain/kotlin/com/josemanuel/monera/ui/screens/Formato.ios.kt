@@ -59,17 +59,6 @@ actual fun formatearUnidades(cantidad: Double): String {
     return agruparUnidades(plano)
 }
 
-/** «-1234.5» → «-1.234,5»: miles con punto y decimales con coma, sin tocar las cifras. */
-internal fun agruparUnidades(plano: String): String {
-    val negativo = plano.startsWith("-")
-    val sinSigno = plano.removePrefix("-")
-    val entera = sinSigno.substringBefore('.')
-    val decimales = sinSigno.substringAfter('.', "").trimEnd('0')
-    val miles = entera.reversed().chunked(3).joinToString(".").reversed()
-    val numero = if (decimales.isEmpty()) miles else "$miles,$decimales"
-    return if (negativo && numero.any { it in '1'..'9' }) "-$numero" else numero
-}
-
 actual fun formatearNumero(valor: Double, decimales: Int, miles: Boolean): String =
     formateador(decimales, decimales, redondeoBancario = false, miles = miles).stringFromNumber(decimal(valor)) ?: valor.toString()
 

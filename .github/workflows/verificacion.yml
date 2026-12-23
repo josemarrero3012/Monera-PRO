@@ -1,7 +1,7 @@
 # A0 del plan maestro: verificación reproducible sin tocar producción.
 # Compila Android (debug y release) con un google-services.json ficticio, pasa las pruebas
 # unitarias de la app y del backend (Python 3.12) y prueba firestore.rules en el emulador.
-# El módulo compartido (KMP) se prueba en Android y en el simulador de iOS.
+# El módulo compartido (KMP) se prueba en Android, en el simulador de iOS y en WebAssembly.
 name: Verificación
 
 on:
@@ -50,6 +50,30 @@ jobs:
             shared/build/reports/tests/
             ui/build/reports/tests/
           if-no-files-found: ignore
+
+  web:
+    name: Web · pruebas y compilación
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: google-services.json ficticio (sin claves reales)
+        run: cp .github/ci/google-services-ficticio.json app/google-services.json
+
+      # Las pruebas de commonTest con el Decimal del navegador (BigInt), y las suyas propias
+      - name: Pruebas del módulo compartido en WebAssembly
+        run: ./gradlew :shared:wasmJsNodeTest --stacktrace
+
+      - name: Compilar la app web
+        run: ./gradlew :composeApp:wasmJsBrowserDistribution --stacktrace
 
   ios:
     name: iOS · módulo compartido

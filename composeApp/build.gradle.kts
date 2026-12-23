@@ -6,7 +6,7 @@ plugins {
 }
 
 /*
- * La app de iPhone, con Compose Multiplatform. Usa la misma lógica que Android (módulo :shared),
+ * La app de iPhone y la app web (WebAssembly), con Compose Multiplatform. Usa la misma lógica que Android (módulo :shared),
  * Firebase con el SDK multiplataforma de GitLive y Ktor para los precios de CoinGecko.
  * La interfaz (tema, componentes, logos) viene del módulo :ui, el mismo que usa Android.
  */
@@ -17,6 +17,16 @@ kotlin {
             // Estático: Firebase para iOS (Swift Package Manager) se enlaza al compilar la app en Xcode
             isStatic = true
         }
+    }
+
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs {
+        outputModuleName.set("monera")
+        browser {
+            commonWebpackConfig { outputFileName = "monera.js" }
+            testTask { enabled = false }
+        }
+        binaries.executable()
     }
 
     sourceSets {
@@ -32,6 +42,9 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.js)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

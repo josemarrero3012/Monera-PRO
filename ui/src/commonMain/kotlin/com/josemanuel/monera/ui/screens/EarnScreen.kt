@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import kotlin.math.roundToInt
 import com.josemanuel.monera.data.color
 import com.josemanuel.monera.ui.components.BotonPrincipal
 
@@ -155,12 +156,14 @@ fun EarnScreen(
                                 subtitulo = if (staking.activo) {
                                     listOfNotNull(
                                         if (staking.tipo == TipoStaking.SUBNET) "Subnet ${staking.netuid}" else staking.plataforma ?: "Staking",
-                                        "desde ${formatearDia(staking.fechaInicio)}"
+                                        formatearDia(staking.fechaInicio)
                                     ).joinToString(" · ")
                                 } else "Retirado el ${formatearDia(staking.fechaRetiro ?: 0L)}",
                                 valor = if (staking.activo) precios.valor(staking)?.let { privado(formatearEuros(it)) } ?: "—" else "—",
                                 detalle = privado("${formatearUnidades(staking.cantidad)} ${staking.simbolo}", ""),
                                 onClick = { onStakingClick(staking) },
+                                // Sin relleno lateral, para que los importes acaben donde los de «Por cripto»
+                                rellenoLateral = 0.dp,
                                 modifier = Modifier.padding(vertical = 2.dp)
                             )
                         }
@@ -231,11 +234,11 @@ fun EarnScreen(
     }
 }
 
-private fun formatearPorcentajeCorto(valor: Double): String =
+internal fun formatearPorcentajeCorto(valor: Double): String =
     formatearNumero(valor, if (valor < 10) 1 else 0) + " %"
 
 @Composable
-private fun RepartoPatrimonio(earn: Double, patrimonio: Double) {
+internal fun RepartoPatrimonio(earn: Double, patrimonio: Double) {
     if (patrimonio <= 0) return
     val proporcion = (earn / patrimonio).toFloat().coerceIn(0f, 1f)
     Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(colorCarril())) {
@@ -280,7 +283,7 @@ private fun BarraDistribucion(activos: List<Staking>, precios: PreciosEarn, tota
                     Box(modifier = Modifier.size(8.dp).background(color(s), CircleShape))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        "${s.simbolo} ${(valor / total * 100).toInt()} %",
+                        "${s.simbolo} ${(valor / total * 100).roundToInt()} %",
                         style = EstilosMonera.sub,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -291,11 +294,11 @@ private fun BarraDistribucion(activos: List<Staking>, precios: PreciosEarn, tota
 }
 
 /** Una cripto de la cartera con lo que tienes disponible y lo que tienes en staking (las subnets cuentan con TAO). */
-private data class GrupoEarn(val cripto: Criptomoneda, val disponible: Double, val enStaking: Double) {
+internal data class GrupoEarn(val cripto: Criptomoneda, val disponible: Double, val enStaking: Double) {
     val total: Double get() = disponible + enStaking
 }
 
-private fun agruparPorCripto(activos: List<Staking>, precios: PreciosEarn, posiciones: List<Posicion>): List<GrupoEarn> =
+internal fun agruparPorCripto(activos: List<Staking>, precios: PreciosEarn, posiciones: List<Posicion>): List<GrupoEarn> =
     activos.groupBy { it.criptoCartera }
         .mapNotNull { (cripto, lista) ->
             cripto ?: return@mapNotNull null
