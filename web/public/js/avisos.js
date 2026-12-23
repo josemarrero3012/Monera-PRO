@@ -6,6 +6,7 @@ import { MONEDAS, precio } from "./datos.js";
 import { cumplida, posicion, revisar } from "./calculos.js";
 import { euros, eurosEnteros, leerNumero, porcentaje } from "./formato.js";
 import { operaciones } from "./cartera.js";
+import { crearMarcha } from "./marcha.js";
 import { alVer, demostrar, tramo } from "./movimiento.js";
 
 const movil = document.querySelector("#movil-avisos");
@@ -15,6 +16,7 @@ const nueva = $(".nueva-alerta");
 const formulario = $("form");
 const mercado = document.querySelector("#mercado");
 const buzon = $(".buzon");
+const marcha = crearMarcha(document.querySelector(".marcha"), mercado);
 
 const TIPOS = [["precio", "Precio"], ["variacion", "Subida o caída %"], ["medio", "Mi precio medio"], ["cartera", "Mi cartera"], ["staking", "Staking"]];
 const ETIQUETA = { precio: "Precio en euros", variacion: "Porcentaje", cartera: "Valor total de tu cartera", staking: "Valor objetivo" };
@@ -93,8 +95,12 @@ function pintar() {
 
   const v = Number(mercado.value);
   document.querySelector("#mercado-texto").textContent = v ? porcentaje(v).replace(/,00/, "") : "0\u00A0%";
-  document.querySelector("#mercado-precio").textContent = `Bitcoin estaría a ${euros(cotizacion("bitcoin"))}.`;
-  mercado.setAttribute("aria-valuetext", porcentaje(v));
+  mercado.setAttribute("aria-valuetext", `${porcentaje(v)}, Bitcoin a ${euros(cotizacion("bitcoin"))}`);
+  // En el ejemplo todo se mueve a la vez, así que cada alerta está a un tanto por ciento de aquí
+  marcha.pintar(v, alertas.map((a) => ({
+    logo: logo(a), estado: a.estado, texto: a.tipo === "variacion" ? `${a.arriba ? "+" : "−"}${pct(a.cuanto)}` : umbral(Math.round(a.umbral)),
+    a: (a.umbral / (valorDe(a) / factor()) - 1) * 100
+  })));
 }
 
 $(".listas").addEventListener("click", (e) => {

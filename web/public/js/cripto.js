@@ -4,6 +4,7 @@ import { posicion } from "./calculos.js";
 import { escala, evolucion, linea } from "./curva.js";
 import { euros, eurosConSigno, porcentaje, unidades } from "./formato.js";
 import { ahora, operaciones } from "./cartera.js";
+import { rodar } from "./movimiento.js";
 
 const bloque = document.querySelector("#cripto");
 const $ = (s) => bloque.querySelector(s);
@@ -13,7 +14,7 @@ const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
 const seguidas = new Set();
 let moneda = "bitcoin";
-let dias = 30;
+let dias = 365;
 let valores = [];
 
 const fila = (nombre, valor, clase = "") => `<div><dt>${nombre}</dt><dd class="${clase}">${valor}</dd></div>`;
@@ -36,14 +37,29 @@ function pintarPosicion() {
     + fila("Valor actual", euros(p.valor))
     + fila("Coste medio", euros(p.medio))
     + fila("Ganancia latente", `${eurosConSigno(p.latente)} (${porcentaje(p.porcentaje)})`, signo(p.latente));
+  $(".si-vendes span").textContent = p.latente < 0 ? "Si vendieras hoy, perderías" : "Si vendieras hoy, ganarías";
+  rodar($(".si-vendes strong"), Math.abs(p.latente), euros);
 }
 
 function pintarCurva() {
   const pocos = Array.from({ length: 60 }, (_, i) => precio(moneda, dias * (1 - i / 59)));
-  const y = escala(pocos, 100, 3, 12);
+  const { medio, latente } = posicion(operaciones, moneda);
+  const [min, max] = [Math.min(...pocos), Math.max(...pocos)];
+  const cabe = dias === 365 || (medio > min && medio < max); // en un periodo corto, lo que costó puede quedar lejísimos
+  const y = escala(dias === 365 ? [...pocos, medio] : pocos, 100, 12, 14);
   const d = linea(pocos.map((v, i) => [(i / 59) * 1000, y(v)]));
   const curva = $(".curva-grande");
   curva.innerHTML = `<path class="bajo" d="${d}L1000 100L0 100Z"/><path class="trazo" d="${d}" vector-effect="non-scaling-stroke"/>`;
+  const actual = MONEDAS[moneda].hoy;
+  const compras = operaciones.filter((op) => op.id === moneda && ahora - op.t <= dias * DIA && op.t < ahora);
+  $(".marcas").innerHTML = (cabe ? `<i class="costo" style="top:${y(medio)}%"></i><b class="costo${y(medio) > 75 ? " arriba" : ""}" style="top:${y(medio)}%">Te costó ${euros(medio)}</b>
+    <i class="tramo ${signo(latente)}" style="top:${Math.min(y(medio), y(actual))}%;height:${Math.abs(y(medio) - y(actual))}%"></i>` : "")
+    + compras.map((op) => {
+      const x = 1 - (ahora - op.t) / DIA / dias;
+      const k = x * 59; // la altura de la curva dibujada en ese punto, no la del precio exacto
+      const v = pocos[Math.floor(k)] + (pocos[Math.min(59, Math.ceil(k))] - pocos[Math.floor(k)]) * (k % 1);
+      return `<i class="compra" style="left:${x * 100}%;top:${y(v)}%;--x:${x}"></i>`;
+    }).join("");
   if (!sinMovimiento.matches) curva.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 700, easing: "cubic-bezier(.3,.7,.2,1)" });
 }
 
@@ -105,6 +121,6 @@ grafica.addEventListener("pointermove", leerPunto);
 grafica.addEventListener("pointerdown", leerPunto);
 grafica.addEventListener("pointerleave", pintarCambio);
 
-document.addEventListener("monera:cartera", pintarPosicion);
+document.addEventListener("monera:cartera", () => { pintarPosicion(); pintarCurva(); });
 pintar();
 new ResizeObserver(() => evolucion(grafica, valores)).observe(grafica);

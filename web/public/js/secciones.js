@@ -1,36 +1,8 @@
-// El resto de la página: el ejemplo de rentabilidad, la privacidad con amigos, el catálogo y los temas.
+// El resto de la página: lo que ve un amigo, el catálogo y los temas.
 import { CATALOGO } from "./catalogo.js";
-import { variacion } from "./motor.js";
-import { eurosEnteros, porcentaje } from "./formato.js";
-import { quieto } from "./movimiento.js";
+import { alVer, quieto } from "./movimiento.js";
 
 const $ = (s) => document.querySelector(s);
-
-/* ── Rentabilidad: 1.000 € al empezar el mes, una aportación y 60 € de resultado ── */
-{
-  const INICIAL = 1000;
-  const RESULTADO = 60;
-  const DIAS = 30;
-  const dia = $("#dia");
-  const aporta = $("#aporta");
-  const pintar = () => {
-    const d = Number(dia.value);
-    const a = Number(aporta.value);
-    const final = INICIAL + a + RESULTADO;
-    const v = variacion([{ t: 0, valor: INICIAL }, { t: DIAS, valor: final }], [{ t: d, importe: a }]);
-    $("#dia-texto").textContent = `día ${d}`;
-    $("#aporta-texto").textContent = eurosEnteros(a);
-    $("#saldo-pct").textContent = porcentaje((final / INICIAL - 1) * 100);
-    $("#real-pct").textContent = porcentaje(v.rentabilidad);
-    $("#b-aporta").style.flexGrow = a;
-    $("#aporta-parte").textContent = eurosEnteros(a);
-    $("#final").textContent = eurosEnteros(final);
-    $("#base").textContent = `De media has tenido ${eurosEnteros((RESULTADO / v.rentabilidad) * 100)} trabajando. 60 € sobre eso son un ${porcentaje(v.rentabilidad).slice(1)}.`;
-  };
-  dia.addEventListener("input", pintar);
-  aporta.addEventListener("input", pintar);
-  pintar();
-}
 
 /* ── Amigos: qué se ve en cada nivel de privacidad ── */
 {
@@ -44,9 +16,23 @@ const $ = (s) => document.querySelector(s);
     const nivel = document.querySelector("input[name=nivel]:checked").value;
     perfil.dataset.nivel = nivel;
     perfil.querySelectorAll("[data-en]").forEach((e) => { e.hidden = !e.dataset.en.split(" ").includes(nivel); });
+    document.querySelectorAll(".se-ve li").forEach((e) => e.classList.toggle("no", !e.dataset.en.split(" ").includes(nivel)));
     $("#nivel-texto").textContent = NIVELES[nivel];
   };
-  document.querySelectorAll("input[name=nivel]").forEach((r) => r.addEventListener("change", pintar));
+  // Lucía baja la persiana, cambia lo que enseña y la sube
+  const persiana = perfil.querySelector(".persiana");
+  let bajando = null;
+  document.querySelectorAll("input[name=nivel]").forEach((r) => r.addEventListener("change", async () => {
+    if (quieto.matches) return pintar();
+    bajando?.cancel();
+    const abajo = persiana.animate({ translate: ["0 -101%", "0 0"] }, { duration: 260, easing: "cubic-bezier(.5, 0, .9, .6)", fill: "forwards" });
+    bajando = abajo;
+    try { await abajo.finished; } catch { return; } // otra elección la ha interrumpido
+    pintar();
+    perfil.querySelector(".deslizable").scrollTop = 0;
+    bajando = persiana.animate({ translate: ["0 0", "0 -101%"] }, { duration: 520, delay: 90, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "forwards" });
+    abajo.cancel();
+  }));
   const inicioRacha = new Date(Date.now() - 11 * 7 * 86_400_000).toLocaleDateString("es-ES", { month: "long" });
   $(".inicio-racha").textContent = `Compra cada lunes desde ${inicioRacha}`;
   pintar();
@@ -55,6 +41,27 @@ const $ = (s) => document.querySelector(s);
 /* ── Catálogo ── */
 $("#catalogo").innerHTML = CATALOGO.map((c) =>
   `<li id="cripto-${c.logo}"><img src="img/cripto/${c.logo}.webp" alt="" width="64" height="64" loading="lazy"><span>${c.nombre}</span></li>`).join("");
+// Las monedas se dan la vuelta una a una y el titular las va contando
+{
+  const lista = $("#catalogo");
+  const titular = $(".monedas-web h2");
+  const texto = titular.textContent;
+  const PASO = 38;
+  lista.style.setProperty("--paso", `${PASO}ms`);
+  [...lista.children].forEach((e, i) => e.style.setProperty("--i", i));
+  alVer(lista, () => {
+    lista.classList.add("contando");
+    titular.setAttribute("aria-label", texto);
+    let inicio = 0;
+    const cuadro = (t) => {
+      inicio ||= t;
+      const n = Math.min(CATALOGO.length, Math.floor((t - inicio) / PASO));
+      titular.textContent = texto.replace(/^\d+/, String(n).padStart(2, "0"));
+      if (n < CATALOGO.length) requestAnimationFrame(cuadro);
+    };
+    requestAnimationFrame(cuadro);
+  });
+}
 
 /* ── Temas: visten toda la página ── */
 {

@@ -39,6 +39,7 @@
   <symbol id="i-adelante" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-abajo" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9L7.5 14 3 9.6l6.2-.9z"/></symbol>
+  <symbol id="i-candado-abierto" viewBox="0 0 24 24"><path d="M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8 11V7a4 4 0 0 1 7.6-1.7"/></symbol>
   <symbol id="i-candado" viewBox="0 0 24 24"><path d="M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="i-lupa" viewBox="0 0 24 24"><path d="M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M16 16l4.5 4.5"/></symbol>
   <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
@@ -83,7 +84,7 @@
 <main id="contenido" tabindex="-1">
 <section class="entrada" id="inicio" data-suelo="papel">
   <h1>Lo que aportas y lo que ganas</h1>
-  <p>Monera lleva la cuenta de tus criptomonedas en euros y&nbsp;te&nbsp;enseña cada cosa por separado.</p>
+  <p>Tus criptomonedas en euros, y cada cosa por separado.</p>
   <div class="acciones">
     <a class="boton" href="#dentro">Pruébala aquí</a>
     <a class="boton suave" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código</a>
@@ -113,7 +114,7 @@
     <div class="contenido">
       <div class="lema">
         <h2>Tu año, moneda a&nbsp;moneda</h2>
-        <p>Un saldo mezcla dos cosas y Monera las separa mes a mes. Abajo, lo que has puesto. Encima, en naranja, lo que has ganado.</p>
+        <p>Abajo, lo que has puesto. Encima, en naranja, lo que has ganado.</p>
       </div>
       <div class="meses" role="group" aria-label="Meses"></div>
       <div class="marcador">
@@ -134,35 +135,36 @@
 <section class="rentabilidad" id="rentabilidad" data-suelo="suelo">
   <div class="ancho">
     <h2>El día que aportas también cuenta</h2>
-    <p class="entrada-texto">Empiezas el mes con 1.000 €, metes más dinero y acabas con 60 € de resultado. ¿Qué porcentaje es ese? Depende de cuánto pusiste y de cuándo.</p>
+    <p class="entrada-texto">Arrastra la aportación. Siempre ganas 60 €, pero el porcentaje cambia.</p>
     <div class="ejemplo">
-      <div class="mandos">
-        <label for="aporta">Aportas <output id="aporta-texto" for="aporta"></output></label>
-        <input id="aporta" type="range" min="100" max="2000" step="100" value="500">
-        <label for="dia">El <output id="dia-texto" for="dia"></output> del mes</label>
-        <input id="dia" type="range" min="1" max="30" value="20">
-        <p id="base"></p>
+      <div class="mes">
+        <div class="capital" aria-hidden="true">
+          <div class="s-inicial"><b>1.000 €</b></div>
+          <div class="s-aporta" id="bloque-aporta"></div>
+          <div class="s-resultado"></div>
+          <p class="etiqueta-ganado">+60 €</p>
+          <p class="media" id="media"></p>
+          <b class="etiqueta-aporta" id="aporta-texto"></b>
+        </div>
+        <input id="dia" type="range" min="1" max="30" value="20" aria-label="Día en el que aportas">
+        <p class="eje"><span>Día 1</span><output id="dia-texto" for="dia"></output><span>Día 30</span></p>
       </div>
       <div class="cuentas">
-        <div class="cuenta"><p>Mirando solo el saldo</p><strong id="saldo-pct"></strong></div>
-        <div class="cuenta buena"><p>En Monera</p><strong id="real-pct"></strong></div>
+        <div class="cuenta"><p>Por el saldo, parece</p><strong id="saldo-pct"></strong></div>
+        <div class="cuenta buena"><p>Has ganado de verdad</p><strong id="real-pct"></strong></div>
+        <fieldset class="niveles cuanto"><legend>Aportas</legend>
+          <label><input type="radio" name="cuanto" value="250"><span>250 €</span></label>
+          <label><input type="radio" name="cuanto" value="500" checked><span>500 €</span></label>
+          <label><input type="radio" name="cuanto" value="1000"><span>1.000 €</span></label>
+        </fieldset>
       </div>
-      <div class="barra-saldo" role="img" aria-label="El saldo final se reparte en saldo inicial, aportación y resultado">
-        <div class="s-inicial" style="flex-grow:1000"></div><div class="s-aporta" id="b-aporta"></div><div class="s-resultado" style="flex-grow:60"></div>
-      </div>
-      <ul class="partes">
-        <li class="s-inicial"><b>1.000 €</b> al empezar</li>
-        <li class="s-aporta"><b id="aporta-parte"></b> aportados</li>
-        <li class="s-resultado"><b>60 €</b> de resultado</li>
-        <li><b id="final"></b> al acabar</li>
-      </ul>
     </div>
   </div>
 </section>
 
 <section class="pausa" id="dentro" data-suelo="papel">
   <h2>Aquí abajo funciona todo</h2>
-  <p>Son las pantallas de la app, con una cartera y unos precios inventados. Tócalas y cambia lo que quieras.</p>
+  <p>Toca lo que quieras. La cartera es inventada.</p>
 </section>
 
 <div class="dentro">
@@ -206,19 +208,19 @@
   </section>
   <div class="b-texto">
     <h2>Toda tu cartera, en euros</h2>
-    <p>Cambia de periodo, pasa el dedo por la gráfica o apunta una compra. El total sube y el resultado no se mueve: ese dinero lo has puesto tú.</p>
+    <ul class="panel-cambio" aria-label="Lo que tienes de cada criptomoneda y lo que vale"></ul>
+    <button class="boton suave" id="girar" type="button">Verlo en cripto</button>
   </div>
 </section>
 
 <section class="bloque avisos" id="avisos">
   <div class="b-texto">
     <h2>Mueve el mercado y mira qué salta</h2>
-    <p>Eliges qué vigilar y Monera revisa los precios cada cinco minutos, con la app cerrada. De momento los avisos llegan a Android.</p>
+    <p>Cruza una línea y suena. También con la app cerrada, de momento en Android.</p>
     <div class="mando">
-      <label for="mercado">Cambio del mercado</label>
-      <output id="mercado-texto" for="mercado"></output>
-      <input id="mercado" type="range" min="-20" max="20" step="1" value="0" autocomplete="off">
-      <p id="mercado-precio"></p>
+      <div class="marcha" aria-hidden="true"><svg></svg><ul></ul><i class="tirador"></i></div>
+      <div class="mercado"><label for="mercado">Mueve el mercado</label><output id="mercado-texto" for="mercado"></output></div>
+      <input id="mercado" type="range" min="-15" max="15" step="1" value="0" autocomplete="off">
     </div>
   </div>
   <div class="movil corto" id="movil-avisos" role="group" aria-label="Alertas de ejemplo">
@@ -251,6 +253,7 @@
 
 <section class="bloque cripto" id="cripto">
   <svg class="curva-grande" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="marcas" aria-hidden="true"></div>
   <div class="movil corto" role="group" aria-label="Detalle de una criptomoneda, de ejemplo">
     <div class="pantalla">
       <div class="cab"><img alt="" width="34" height="34"><h3></h3><button class="estrella" type="button"><svg class="icono" aria-hidden="true"><use href="#i-estrella"/></svg></button></div>
@@ -271,7 +274,7 @@
   </div>
   <div class="b-texto">
     <fieldset><legend><h2>Mira de cerca</h2></legend><div class="nombres"></div></fieldset>
-    <p>El precio, lo que tienes, lo que te costó de media y lo que ganarías si vendieras hoy. Todo en la misma pantalla.</p>
+    <p class="si-vendes"><span></span><strong></strong></p>
   </div>
 </section>
 
@@ -279,8 +282,8 @@
 <section class="bloque resumen" id="resumen">
   <div class="b-texto">
     <h2>Tu semana, contada</h2>
-    <p>Cada lunes empieza un resumen nuevo, con el resultado de cada cripto y las operaciones que hiciste. Lo escribe tu propio móvil.</p>
-    <div class="elegir-semana"><p id="t-barras">Tus últimas doce semanas. Toca una.</p><div class="barras" role="group" aria-labelledby="t-barras"></div></div>
+    <p class="cuento"></p>
+    <div class="elegir-semana"><p id="t-barras">Toca una semana</p><div class="barras" role="group" aria-labelledby="t-barras"></div></div>
   </div>
   <div class="movil corto" role="group" aria-label="Resumen semanal de ejemplo">
     <div class="pantalla">
@@ -306,14 +309,15 @@
 </section>
 
 <section class="bloque earn-web" id="earn">
-  <h2>El staking también es tuyo</h2>
-  <p>Lo que tienes bloqueado suma en tu patrimonio, aunque no esté en la cartera. Con las subnets de Bittensor incluidas.</p>
-  <div class="reparto"><div id="en-cartera"><b></b>En la cartera</div><div id="en-earn"><b></b>En Earn</div></div>
+  <h2>El staking también suma</h2>
+  <p class="suma"></p>
+  <div class="reparto"><div id="en-earn"><b></b>En Earn, subnets incluidas</div><div id="en-cartera"><b></b>En la cartera</div></div>
 </section>
 </div>
 
 <section class="bloque amigos" id="amigos">
   <div class="movil corto" id="perfil" role="group" aria-label="Así te ve un amigo">
+    <div class="persiana" aria-hidden="true"></div>
     <div class="pantalla">
       <div class="cab"><h3>Lucía</h3></div>
       <div class="deslizable" tabindex="0" role="group" aria-label="Contenido del perfil">
@@ -337,13 +341,16 @@
   </div>
   <div class="b-texto">
     <h2>Así te ve un&nbsp;amigo</h2>
-    <p>Tus amigos nunca ven euros ni cantidades, solo porcentajes. Tú decides hasta dónde, igual que Lucía.</p>
+    <p>Porcentajes, los que quieras. Euros, nunca.</p>
     <fieldset class="niveles"><legend>Lo que comparte Lucía</legend>
       <label><input type="radio" name="nivel" id="n-visible" value="visible" checked><span>Perfil visible</span></label>
       <label><input type="radio" name="nivel" id="n-composicion" value="composicion"><span>Solo composición</span></label>
       <label><input type="radio" name="nivel" id="n-privado" value="privado"><span>Privado</span></label>
     </fieldset>
-    <p id="nivel-texto" aria-live="polite"></p>
+    <ul class="se-ve">
+      <li data-en="visible composicion">Qué criptos tiene</li><li data-en="visible">Su estilo y su racha</li><li data-en="visible">Por qué compra</li><li data-en="">Cuánto dinero tiene</li>
+    </ul>
+    <p id="nivel-texto" class="solo-lector" aria-live="polite"></p>
   </div>
 </section>
 </div>
@@ -351,9 +358,14 @@
 <section class="ancho privado">
   <h2>Tus números, solo para ti</h2>
   <ul class="garantias">
-    <li><h3>Un toque y no se ve nada</h3><p>El ojo de la cartera esconde todos los importes. También los de los avisos.</p></li>
-    <li><h3>La IA está apagada</h3><p>Si la enciendes para redactar el resumen, recibe porcentajes. Nunca euros ni nombres.</p></li>
-    <li><h3>Cada cuenta, lo suyo</h3><p>Tus operaciones solo las lee tu usuario, y las reglas de la base de datos se prueban en cada cambio.</p></li>
+    <li><div class="prueba tapar"><button type="button" aria-pressed="false" aria-label="Ocultar el importe"><span class="cifra"></span><svg class="icono" aria-hidden="true"><use href="#i-ojo"/></svg></button></div>
+      <h3>Un toque y no se ve nada</h3></li>
+    <li><div class="prueba filtro"><div class="camino" aria-hidden="true"><b class="entra">1.564 €</b><i></i><b class="sale">42 %</b><span>IA</span></div>
+      <button class="interruptor" type="button" role="switch" aria-checked="false" aria-label="Encender la IA"></button></div>
+      <h3>La IA viene apagada</h3><p>Si la enciendes, solo recibe porcentajes.</p></li>
+    <li><div class="prueba caja"><p class="contenido-caja" role="status"><svg class="icono" aria-hidden="true"><use href="#i-candado"/></svg><b>••••</b></p>
+      <div role="group" aria-label="Quién intenta abrirla"><button type="button" class="avatar" data-quien="otro" aria-label="Lucía">L</button><button type="button" class="avatar" data-quien="otro" aria-label="Pablo">P</button><button type="button" class="avatar" data-quien="yo">Tú</button></div></div>
+      <h3>Solo se abre con tu cuenta</h3></li>
   </ul>
 </section>
 
@@ -366,7 +378,7 @@
 
 <section class="temas" id="temas">
   <div class="ancho"><h2>Elige un tema y mira esta página</h2>
-  <p>La app trae dieciocho y un modo oscuro. Ahora llevas puesto <strong id="tema-actual"></strong>.</p>
+  <p>Llevas puesto <strong id="tema-actual"></strong>.</p>
   <button class="boton suave" id="modo" type="button" aria-pressed="false">Modo oscuro</button></div>
   <div id="temas-lista" role="group" aria-label="Temas"></div>
 </section>
@@ -374,16 +386,18 @@
 <section class="proyecto" id="proyecto" data-suelo="noche">
   <div class="ancho">
     <h2>Un solo código para cada pantalla</h2>
-    <p class="entrada-texto">Monera nació en Android. Ahora los cálculos y las pantallas viven en un código común, y cada plataforma solo pone el arranque. Un arreglo en los cálculos llega a todas a la vez.</p>
-    <div class="capas">
-      <div class="plataforma"><h3>Android</h3><p>Completa</p></div>
-      <div class="plataforma"><h3>iPhone</h3><p>Completa, sin avisos con la app cerrada</p></div>
-      <div class="plataforma"><h3>Web</h3><p>Funciona, con diseño propio de ordenador. Aún sin publicar</p></div>
-      <div class="capa"><h3>Pantallas</h3><p>Compose Multiplatform</p></div>
-      <div class="capa"><h3>Cálculos</h3><p>Kotlin Multiplatform, con decimales exactos</p></div>
-      <div class="capa entera"><h3>Datos y avisos</h3><p>Firebase y Cloud Functions en Python, con precios de CoinGecko</p></div>
+    <p class="entrada-texto">Cambia una línea y mira dónde llega.</p>
+    <div class="fabrica">
+      <div class="linea"><code>porcentaje.decimales = <b>2</b></code><button class="boton" type="button">Cambiar la línea</button></div>
+      <div class="vigilan"><div aria-hidden="true"></div><p>Más de 180 pruebas revisan cada cambio</p></div>
+      <div class="llega">
+        <figure class="android"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>Android</h3>Completa</figcaption></figure>
+        <figure class="iphone"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>iPhone</h3>Sin avisos con la app cerrada</figcaption></figure>
+        <figure class="web"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>Web</h3>Aún sin publicar</figcaption></figure>
+      </div>
+      <p class="solo-lector" role="status"></p>
     </div>
-    <p class="cierre">Más de 180 pruebas automáticas vigilan la app, el servidor y las reglas de la base de datos en cada cambio.</p>
+    <ul class="hecha-con"><li>Compose Multiplatform</li><li>Kotlin Multiplatform</li><li>Firebase</li><li>Cloud Functions en Python</li><li>CoinGecko</li></ul>
   </div>
 </section>
 
@@ -391,7 +405,7 @@
   <canvas aria-hidden="true"></canvas>
   <div class="b-texto">
     <h2>¿Y tus monedas?</h2>
-    <p>Monera funciona en Android, iPhone y web, aunque todavía no está publicada. Mientras tanto, puedes mirar cómo está hecha por dentro.</p>
+    <p>Monera aún no está publicada. Mientras, mira cómo está hecha.</p>
     <div class="acciones">
       <a class="boton" href="https://github.com/josemarrero3012/Monera-PRO">Ver el código en GitHub</a>
       <button class="boton suave" id="lanzar" type="button">Lanza la moneda</button>
@@ -417,6 +431,9 @@
 <script type="module" src="js/cripto.js"></script>
 <script type="module" src="js/resumen.js"></script>
 <script type="module" src="js/secciones.js"></script>
+<script type="module" src="js/porcentaje.js"></script>
+<script type="module" src="js/privacidad.js"></script>
+<script type="module" src="js/proyecto.js"></script>
 <script type="module" src="js/video.js"></script>
 <script type="module" src="js/pulso.js"></script>
 </body>

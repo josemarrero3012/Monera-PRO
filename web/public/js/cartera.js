@@ -5,7 +5,8 @@
 import { DIA, MONEDAS, operacion, operacionesDeEjemplo, precio, serie } from "./datos.js";
 import { variacion } from "./motor.js";
 import { evolucion, minigrafica } from "./curva.js";
-import { euros, eurosConSigno, leerNumero, porcentaje, unidades } from "./formato.js";
+import { euros, eurosConSigno, eurosEnteros, leerNumero, porcentaje, unidades } from "./formato.js";
+import { alVer } from "./movimiento.js";
 
 const PERIODOS = [
   { texto: "24 h", nombre: "24 horas", dias: 1 },
@@ -49,7 +50,7 @@ function posiciones() {
     .sort((a, b) => b.valor - a.valor);
 }
 
-function pintarTotal(valor) {
+function pintarTotal(valor, ms = 700) {
   const destino = $(".total");
   cancelAnimationFrame(animacion);
   const desde = totalPintado ?? valor;
@@ -60,7 +61,7 @@ function pintarTotal(valor) {
   }
   const inicio = performance.now();
   const paso = (t) => {
-    const p = Math.min(1, Math.max(0, (t - inicio) / 700));
+    const p = Math.min(1, Math.max(0, (t - inicio) / ms));
     destino.textContent = euros(desde + (valor - desde) * (1 - (1 - p) ** 3));
     if (p < 1) animacion = requestAnimationFrame(paso);
   };
@@ -103,11 +104,31 @@ function pintar() {
       <span class="valor"><b>${privado(euros(valor))}</b><small>${porcentaje(cambio)}</small></span></li>`;
   }).join("");
 
+  pintarPanel();
+
   const ojo = $(".ojo");
   ojo.setAttribute("aria-pressed", ocultos);
   ojo.querySelector("use").setAttribute("href", ocultos ? "#i-ojo-tachado" : "#i-ojo");
   movil.querySelectorAll(".periodos button").forEach((b, i) => b.setAttribute("aria-pressed", PERIODOS[i] === periodo));
 }
+
+/* ── El panel de al lado: cada cripto se da la vuelta y enseña lo que vale en euros ── */
+
+const panel = document.querySelector(".panel-cambio");
+const girar = document.querySelector("#girar");
+
+function pintarPanel() {
+  const earn = operaciones.filter((op) => op.earn).map((op) => ({ id: op.id, u: op.unidades, valor: op.unidades * precio(op.id, 0) }));
+  const filas = [...posiciones(), ...earn].sort((a, b) => b.valor - a.valor);
+  panel.innerHTML = filas.map(({ id, u, valor }, i) => `<li style="--i:${i}"><img src="img/cripto/${id}.webp" alt="${MONEDAS[id].nombre}" width="56" height="56">
+    <span class="ficha"><b>${ocultos ? OCULTO : unidades(u)} ${MONEDAS[id].simbolo}</b><b>${ocultos ? `${OCULTO} €` : eurosEnteros(valor)}</b></span></li>`).join("");
+}
+
+function enCripto(si) {
+  panel.classList.toggle("en-cripto", si);
+  girar.textContent = si ? "Pasarlo a euros" : "Verlo en cripto";
+}
+girar.addEventListener("click", () => enCripto(!panel.classList.contains("en-cripto")));
 
 /* ── Hojas inferiores ── */
 
@@ -214,3 +235,12 @@ grafica.addEventListener("pointerleave", pintarCambio);
 pintar();
 const observadorGrafica = new ResizeObserver(pintarGrafica);
 observadorGrafica.observe(grafica);
+
+// Al llegar, lo que hay está en cripto. Se da la vuelta fila a fila mientras el total del móvil sube hasta la suma
+if (!sinMovimiento.matches) enCripto(true);
+alVer(panel, () => setTimeout(() => {
+  enCripto(false);
+  if (ocultos) return;
+  totalPintado = 0;
+  pintarTotal(desglose.final, 1300);
+}, 450));

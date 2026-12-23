@@ -3,7 +3,7 @@ import { MONEDAS, precio } from "./datos.js";
 import { semanas } from "./calculos.js";
 import { euros, eurosConSigno, eurosEnteros, porcentaje } from "./formato.js";
 import { ahora, operaciones } from "./cartera.js";
-import { alVer, demostrar, tramo } from "./movimiento.js";
+import { alVer, demostrar, quieto, rodar, tramo } from "./movimiento.js";
 
 const bloque = document.querySelector("#resumen");
 const $ = (s) => bloque.querySelector(s);
@@ -11,6 +11,7 @@ const CUANTAS = 12;
 
 let lista = [];
 let i = null;
+let espera = !quieto.matches; // lo que hay en Earn cae sobre la cartera al llegar, y entonces suma
 
 const signo = (n) => (n < 0 ? "baja" : "sube");
 const dia = (t, conMes = true) => new Date(t).toLocaleDateString("es-ES", conMes ? { day: "numeric", month: "short" } : { day: "numeric" });
@@ -25,6 +26,15 @@ function contar(s) {
   const n = s.operaciones.length;
   return `Sin contar lo que aportaste, tu cartera ha ${s.rentabilidad < 0 ? "bajado" : "subido"} un ${porcentaje(s.rentabilidad).slice(1)} esta semana. `
     + (n ? `Has hecho ${n} ${n === 1 ? "operación" : "operaciones"}.` : "No has hecho ninguna operación.");
+}
+
+/** La semana en una frase grande, que se escribe palabra a palabra. */
+function escribir() {
+  const s = lista[i];
+  const nombres = [...new Set(s.operaciones.map((op) => MONEDAS[op.id].nombre))].join(" y ");
+  const frase = `Tu cartera ${s.rentabilidad < 0 ? "bajó" : "subió"} un ${porcentaje(s.rentabilidad).slice(1)}. `
+    + (nombres ? `Pusiste ${eurosEnteros(s.aportacion)} en ${nombres}.` : "No compraste nada.");
+  $(".cuento").innerHTML = frase.split(" ").map((palabra, n) => `<span style="--n:${n}">${palabra}</span>`).join(" ");
 }
 
 function pintarBarras() {
@@ -74,6 +84,7 @@ function pintarEarn() {
     parte.style.flexGrow = v;
     parte.querySelector("b").textContent = eurosEnteros(v);
   }
+  rodar(document.querySelector(".suma"), espera ? cartera : cartera + earn, eurosEnteros);
 }
 
 function calcular() {
@@ -82,6 +93,7 @@ function calcular() {
   i ??= lista.findLastIndex((s, n) => n < CUANTAS - 1 && s.operaciones.length);
   pintarBarras();
   pintar();
+  escribir();
   pintarEarn();
 }
 
@@ -89,6 +101,7 @@ const ir = (n) => {
   i = Math.min(lista.length - 1, Math.max(0, n));
   $(".deslizable").scrollTop = 0;
   pintar();
+  escribir();
 };
 $(".previa").addEventListener("click", () => ir(i - 1));
 $(".siguiente").addEventListener("click", () => ir(i + 1));
@@ -111,6 +124,13 @@ alVer($(".barras"), () => {
       const n = Math.round((lista.length - 1) * (1 - tramo(0.1, 1, t)) + destino * tramo(0.1, 1, t));
       if (n !== i) { i = n; pintar(); }
     },
-    acabar() { nombre.ariaLive = "polite"; }
+    acabar() { nombre.ariaLive = "polite"; escribir(); }
   });
+});
+
+const reparto = document.querySelector(".reparto");
+reparto.classList.toggle("espera", espera);
+alVer(reparto, () => {
+  reparto.classList.replace("espera", "cae");
+  setTimeout(() => { espera = false; pintarEarn(); }, 420); // cuando se posa
 });

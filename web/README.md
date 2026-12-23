@@ -19,6 +19,26 @@ cuenta el día. 5. Las pantallas, para usarlas: cartera, avisos, cripto, semana,
 
 Los titulares tienen dos tamaños: el de los capítulos (`h2`) y el de lo que va dentro (`.bloque h2`, `.lema h2`…).
 
+### Mostrar antes que explicar
+
+Cada parte enseña su idea con algo que se mueve o se toca, y el texto se queda en una frase. Ninguna repite el recurso de otra:
+
+| Parte | Lo que se ve |
+| --- | --- |
+| Tu año | Pilas de monedas que caen |
+| Rentabilidad | Un bloque de dinero que se arrastra por el mes (`porcentaje.js`) |
+| Cartera | Fichas que se dan la vuelta, de cripto a euros |
+| Avisos | Un trazo que cruza líneas y las hace sonar (`marcha.js`) |
+| Cripto | Tus compras sobre la curva y lo que hay entre el coste y el precio |
+| Semana | Una frase que se escribe con los datos de la semana elegida |
+| Staking | Un bloque que cae encima de la cartera y suma |
+| Amigos | Una persiana y una lista que se tacha |
+| Privacidad | Un ojo, un filtro y una caja (`privacidad.js`) |
+| Criptomonedas | Monedas que se dan la vuelta mientras el titular las cuenta |
+| Proyecto | Una línea que pasa las pruebas y llega a tres pantallas (`proyecto.js`) |
+
+Cada demostración sale una vez al llegar, se corta al tocarla y no sale con «reducir movimiento», donde se ve ya terminada.
+
 ## Qué hay dentro
 
 - `public/js/cartera.js`: la pantalla Cartera de la app, funcionando con datos de ejemplo (`datos.js`).
