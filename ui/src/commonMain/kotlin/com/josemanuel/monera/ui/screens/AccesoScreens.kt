@@ -1,10 +1,10 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,7 +23,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -32,27 +34,40 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.josemanuel.monera.data.LONGITUD_CONTRASENA
+import com.josemanuel.monera.ui.components.IconosMonera
+import com.josemanuel.monera.ui.components.Medidas
+import com.josemanuel.monera.ui.components.MonedaCargando
+import com.josemanuel.monera.ui.components.PilaMonedas
+import com.josemanuel.monera.ui.components.pantallaEstrecha
 import com.josemanuel.monera.ui.recursos.Res
-import com.josemanuel.monera.ui.recursos.logo_monera
-import org.jetbrains.compose.resources.painterResource
+import com.josemanuel.monera.ui.recursos.logo_google
+import com.josemanuel.monera.ui.theme.EstilosMonera
+import com.josemanuel.monera.ui.theme.SobreBloque
+import com.josemanuel.monera.ui.theme.paleta
 import com.josemanuel.monera.viewmodel.CuentaUiState
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun IniciarSesionScreen(
@@ -60,7 +75,9 @@ fun IniciarSesionScreen(
     onIniciarSesion: (email: String, contrasena: String) -> Unit,
     /** null si esta app aún no permite crear cuentas (iOS): no se enseña el enlace. */
     onIrARegistro: (() -> Unit)?,
-    onCambioCampo: () -> Unit
+    onCambioCampo: () -> Unit,
+    onGoogle: () -> Unit,
+    onOlvidada: (email: String) -> Unit
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var contrasena by rememberSaveable { mutableStateOf("") }
@@ -73,14 +90,15 @@ fun IniciarSesionScreen(
     }
 
     PlantillaAcceso(
-        titulo = "Bienvenido a Monera",
-        subtitulo = "Inicia sesión para ver tu cartera",
+        titulo = "Lo que aportas y lo que ganas",
+        subtitulo = "",
         estado = estado,
         textoBoton = "Iniciar sesión",
         onBoton = enviar,
         textoCambio = "¿No tienes cuenta?",
         accionCambio = "Regístrate",
-        onCambio = onIrARegistro
+        onCambio = onIrARegistro,
+        onGoogle = onGoogle
     ) {
         CampoAcceso(
             valor = email,
@@ -98,6 +116,13 @@ fun IniciarSesionScreen(
             esUltimo = true,
             onSiguiente = enviar
         )
+        TextButton(
+            onClick = { onOlvidada(email) },
+            enabled = !estado.cargando,
+            modifier = Modifier.align(Alignment.End)
+        ) {
+            Text("¿Olvidaste la contraseña?", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
@@ -106,7 +131,8 @@ fun RegistroScreen(
     estado: CuentaUiState,
     onRegistrar: (email: String, contrasena: String, repetir: String) -> Unit,
     onIrAInicioSesion: () -> Unit,
-    onCambioCampo: () -> Unit
+    onCambioCampo: () -> Unit,
+    onGoogle: () -> Unit
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var contrasena by rememberSaveable { mutableStateOf("") }
@@ -121,13 +147,14 @@ fun RegistroScreen(
 
     PlantillaAcceso(
         titulo = "Crea tu cuenta",
-        subtitulo = "Empieza a llevar tu diario de criptomonedas",
+        subtitulo = "",
         estado = estado,
         textoBoton = "Crear cuenta",
         onBoton = enviar,
         textoCambio = "¿Ya tienes cuenta?",
         accionCambio = "Inicia sesión",
-        onCambio = onIrAInicioSesion
+        onCambio = onIrAInicioSesion,
+        onGoogle = onGoogle
     ) {
         val siguiente = { foco.moveFocus(FocusDirection.Down); Unit }
         CampoAcceso(
@@ -140,7 +167,7 @@ fun RegistroScreen(
         CampoAcceso(
             valor = contrasena,
             onCambio = { contrasena = it; onCambioCampo() },
-            etiqueta = "Contraseña (mínimo 6 caracteres)",
+            etiqueta = "Contraseña ($LONGITUD_CONTRASENA)",
             tipoTeclado = KeyboardType.Password,
             esContrasena = true,
             onSiguiente = siguiente
@@ -157,12 +184,9 @@ fun RegistroScreen(
     }
 }
 
-/** Mismo color que el fondo del icono de la app (ic_launcher_background). */
-private val FondoIcono = Color.White
-
-/** Estructura común de las dos pantallas: logo, títulos, campos, error, botón negro y enlace naranja. */
+/** Estructura común de las pantallas de acceso: bloque de color con la pila de monedas, campos, error, botón y enlace. */
 @Composable
-private fun PlantillaAcceso(
+internal fun PlantillaAcceso(
     titulo: String,
     subtitulo: String,
     estado: CuentaUiState,
@@ -171,46 +195,43 @@ private fun PlantillaAcceso(
     textoCambio: String,
     accionCambio: String,
     onCambio: (() -> Unit)?,
+    onGoogle: (() -> Unit)? = null,
+    /** Una buena noticia («Correo enviado»), en el sitio del error. */
+    nota: String? = null,
+    botonActivo: Boolean = true,
     campos: @Composable ColumnScope.() -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
-        // Logo de la app: la capa delantera del icono sobre su fondo blanco, recortado en círculo
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(88.dp)
-                .clip(CircleShape)
-                .background(FondoIcono)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-        ) {
-            Image(
-                painter = painterResource(Res.drawable.logo_monera),
-                contentDescription = "Logo de Monera",
-                modifier = Modifier.requiredSize(132.dp)
-            )
+        SobreBloque {
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(Medidas.radioDestacada))
+                    .background(paleta.campo)
+                    .padding(start = 22.dp, end = 20.dp, top = 20.dp, bottom = 22.dp)
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Monera", style = EstilosMonera.nombre)
+                    Spacer(Modifier.height(34.dp))
+                    Text(titulo, style = EstilosMonera.tituloGrande.copy(fontSize = 34.sp, lineHeight = 35.sp))
+                }
+                PilaMonedas(puesto = 4.0, ganado = 2.0, ancho = if (pantallaEstrecha()) 84.dp else 104.dp, monedas = 6)
+            }
         }
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = titulo,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
+        if (subtitulo.isNotEmpty()) Text(
             text = subtitulo,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
         )
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -224,29 +245,34 @@ private fun PlantillaAcceso(
                 text = error,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }
+            )
+        }
+        if (nota != null && estado.error == null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = nota,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
         Button(
             onClick = onBoton,
-            enabled = !estado.cargando,
-            shape = RoundedCornerShape(20.dp),
+            enabled = !estado.cargando && botonActivo,
+            shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface
+                containerColor = paleta.boton,
+                contentColor = paleta.sobreBoton
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(60.dp)
+                .height(56.dp)
         ) {
             if (estado.cargando) {
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.inverseOnSurface,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(22.dp)
-                )
+                MonedaCargando(tamano = 30.dp)
             } else {
                 Text(
                     text = textoBoton,
@@ -254,6 +280,19 @@ private fun PlantillaAcceso(
                     fontWeight = FontWeight.Bold
                 )
             }
+        }
+
+        if (onGoogle != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)
+            ) {
+                HorizontalDivider(Modifier.weight(1f))
+                Text("o", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                HorizontalDivider(Modifier.weight(1f))
+            }
+            BotonGoogle(onGoogle, activo = !estado.cargando)
         }
 
         if (onCambio != null) Row(modifier = Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -273,8 +312,25 @@ private fun PlantillaAcceso(
     }
 }
 
+/** El botón de Google, con su logo de colores sobre blanco como piden sus normas de marca. */
 @Composable
-private fun CampoAcceso(
+internal fun BotonGoogle(onClick: () -> Unit, activo: Boolean, texto: String = "Continuar con Google") {
+    Button(
+        onClick = onClick,
+        enabled = activo,
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF1F1F1F)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().height(56.dp)
+    ) {
+        Image(painterResource(Res.drawable.logo_google), contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(texto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+internal fun CampoAcceso(
     valor: String,
     onCambio: (String) -> Unit,
     etiqueta: String,
@@ -284,13 +340,23 @@ private fun CampoAcceso(
     esUltimo: Boolean = false,
     mayusculas: Boolean = false
 ) {
+    var visible by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = valor,
         onValueChange = onCambio,
         label = { Text(etiqueta) },
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
-        visualTransformation = if (esContrasena) PasswordVisualTransformation() else VisualTransformation.None,
+        trailingIcon = if (esContrasena) { {
+            IconButton(onClick = { visible = !visible }) {
+                Icon(
+                    if (visible) IconosMonera.OjoTachado else IconosMonera.Ojo,
+                    contentDescription = if (visible) "Ocultar la contraseña" else "Mostrar la contraseña",
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        } } else null,
+        visualTransformation = if (esContrasena && !visible) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
             keyboardType = tipoTeclado,
             capitalization = if (mayusculas) KeyboardCapitalization.Words else KeyboardCapitalization.None,

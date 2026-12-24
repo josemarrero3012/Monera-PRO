@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import com.josemanuel.monera.ui.components.colorBoton
 import com.josemanuel.monera.ui.components.colorPanel
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -85,7 +86,7 @@ fun YSiScreen(
         ) {
             if (amigo == null) {
                 Text(
-                    "Necesitas algún amigo que comparta la composición de su cartera para probar esto.",
+                    "Necesitas un amigo que comparta su reparto",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -128,7 +129,7 @@ fun YSiScreen(
                             CircularProgressIndicator()
                         }
                         r == null -> Text(
-                            "No hemos podido conseguir los precios de entonces. Prueba de nuevo en un rato.",
+                            "No hay precios de entonces ahora mismo",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -148,7 +149,7 @@ fun YSiScreen(
                                 )
                             }
                             val maximo = maxOf(kotlin.math.abs(r.porcentajeAmigo), kotlin.math.abs(r.porcentajeTuyo), 1.0)
-                            BarraComparacion("Con el reparto de ${amigo.nombreCorto}", r.porcentajeAmigo, maximo, coloresMonera.botonNaranja)
+                            BarraComparacion("Con el reparto de ${amigo.nombreCorto}", r.porcentajeAmigo, maximo, colorBoton())
                             BarraComparacion(when { r.sinCartera -> "Sin invertirlos"; r.repartoDeEntonces -> "Con tu reparto de entonces"; else -> "Con tu reparto de hoy" }, r.porcentajeTuyo, maximo, MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -163,7 +164,7 @@ fun YSiScreen(
                 }
             }
             Text(
-                "Usamos solo los porcentajes de ${amigo.nombreCorto} y tu propio dinero: tú no ves cuánto tiene y ${amigo.nombreCorto} no ve esta simulación. Es un juego para comparar ideas, no un consejo de inversión.",
+                "Con sus porcentajes y tu dinero. ${amigo.nombreCorto} no ve esta simulación. No es un consejo de inversión.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

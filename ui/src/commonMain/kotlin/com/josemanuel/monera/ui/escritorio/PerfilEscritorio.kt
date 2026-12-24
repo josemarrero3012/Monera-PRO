@@ -45,6 +45,7 @@ import com.josemanuel.monera.ui.components.Divisor
 import com.josemanuel.monera.ui.components.FilaOpcion
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.privado
+import com.josemanuel.monera.ui.screens.BotonesFoto
 import com.josemanuel.monera.ui.screens.HojaAvatar
 import com.josemanuel.monera.ui.screens.formatearEuros
 import com.josemanuel.monera.ui.theme.EstilosMonera
@@ -65,6 +66,10 @@ fun PerfilEscritorio(
     onModoOscuro: (Boolean) -> Unit,
     onCambiarAvatar: (dibujo: String, color: String, fondo: String) -> Unit,
     onEditarPerfil: () -> Unit,
+    fotos: BotonesFoto?,
+    onCambiarFoto: (ByteArray) -> Unit,
+    onCuenta: () -> Unit,
+    correoSinConfirmar: Boolean,
     onPrivacidad: () -> Unit,
     onContacto: () -> Unit,
     onCerrarSesion: () -> Unit
@@ -76,7 +81,7 @@ fun PerfilEscritorio(
         BoxWithConstraints(Modifier.fillMaxWidth().padding(start = MARGEN, end = MARGEN, bottom = 48.dp)) {
             val cuenta: @Composable () -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(bottom = 16.dp)) {
-                    CirculoAvatar(avatar, iniciales, 72.dp)
+                    CirculoAvatar(avatar, iniciales, 72.dp, animado = true)
                     Column {
                         Text(perfil?.nombreCompleto.orEmpty(), style = EstilosMonera.titulo)
                         if (perfil != null) Text("@${perfil.usuario}", style = MaterialTheme.typography.bodyMedium, color = suave)
@@ -90,7 +95,9 @@ fun PerfilEscritorio(
                     FilaOpcion(IconosMonera.Paleta, "Personalizar avatar", { editandoAvatar = true }, mano)
                     Divisor()
                 }
-                FilaOpcion(IconosMonera.Escudo, "Privacidad entre amigos", onPrivacidad, mano)
+                FilaOpcion(IconosMonera.Escudo, "Correo y contraseña", onCuenta, mano, nota = if (correoSinConfirmar) "Sin confirmar" else null)
+                Divisor()
+                FilaOpcion(IconosMonera.Usuarios, "Privacidad entre amigos", onPrivacidad, mano)
                 Divisor()
                 FilaOpcion(IconosMonera.Mensaje, "Contacto y sugerencias", onContacto, mano)
                 Divisor()
@@ -125,7 +132,9 @@ fun PerfilEscritorio(
     if (editandoAvatar) HojaAvatar(
         avatar, iniciales,
         onGuardar = { d, c, f -> onCambiarAvatar(d.id, c.id, f.id); editandoAvatar = false },
-        onCerrar = { editandoAvatar = false }
+        onCerrar = { editandoAvatar = false },
+        fotos = fotos,
+        onGuardarFoto = { onCambiarFoto(it); editandoAvatar = false }
     )
 }
 

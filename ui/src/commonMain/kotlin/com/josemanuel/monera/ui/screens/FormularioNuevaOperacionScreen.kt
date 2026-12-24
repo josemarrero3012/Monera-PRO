@@ -504,7 +504,7 @@ fun FormularioNuevaOperacion(
                 val simbolo = criptoSeleccionada.simbolo
                 if (esVenta && despues < 0.0) {
                     AvisoSuave(
-                        "Solo tienes ${formatearUnidades(unidadesActuales)} $simbolo registrados. Puedes guardarla igualmente si te falta alguna compra por apuntar.",
+                        "Solo tienes ${formatearUnidades(unidadesActuales)} $simbolo apuntados. ¿Te falta alguna compra?",
                         error = true
                     )
                 } else {
@@ -516,14 +516,11 @@ fun FormularioNuevaOperacion(
             if (esSaldo) {
                 Text(
                     text = if (precioMedioNumero == null) {
-                        "¿No recuerdas a qué precio compraste? Déjalo vacío: tomaremos el de hoy" +
+                        "Sin precio, contamos desde el de hoy" +
                             (precioMercado?.let { " (${formatearPrecio(it)})" } ?: "") +
-                            " como punto de partida y tus ganancias contarán desde hoy. " +
-                            "Este saldo no resta dinero de ningún sitio."
+                            ". No cuenta como dinero invertido."
                     } else {
-                        "Coste total: ${formatearEuros((cantidadSaldoNumero ?: 0.0) * precioMedioNumero)}. " +
-                            "Tus ganancias y pérdidas se calcularán a partir de este precio medio. " +
-                            "Este saldo no resta dinero de ningún sitio."
+                        "Coste total: ${formatearEuros((cantidadSaldoNumero ?: 0.0) * precioMedioNumero)}. No cuenta como dinero invertido."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -2,7 +2,6 @@ package com.josemanuel.monera.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,28 +18,27 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.Criptomoneda
+import com.josemanuel.monera.data.DECIMAL_CERO
+import com.josemanuel.monera.data.Decimal
 import com.josemanuel.monera.data.alertas.Alerta
 import com.josemanuel.monera.data.alertas.DatosAlertas
 import com.josemanuel.monera.data.alertas.DireccionAlerta
@@ -48,8 +46,6 @@ import com.josemanuel.monera.data.alertas.EnvioAviso
 import com.josemanuel.monera.data.alertas.EstadoAlerta
 import com.josemanuel.monera.data.alertas.TipoAlerta
 import com.josemanuel.monera.data.alertas.UmbralesAlerta
-import com.josemanuel.monera.data.DECIMAL_CERO
-import com.josemanuel.monera.data.Decimal
 import com.josemanuel.monera.data.decimal
 import com.josemanuel.monera.data.decimalesUsados
 import com.josemanuel.monera.data.doble
@@ -57,6 +53,7 @@ import com.josemanuel.monera.data.redondearArriba
 import com.josemanuel.monera.data.textoPlano
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
+import com.josemanuel.monera.ui.components.CifraRodante
 import com.josemanuel.monera.ui.components.Divisor
 import com.josemanuel.monera.ui.components.HojaInferior
 import com.josemanuel.monera.ui.components.IconosMonera
@@ -64,16 +61,21 @@ import com.josemanuel.monera.ui.components.LocalImportesOcultos
 import com.josemanuel.monera.ui.components.LogoSubnet
 import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.components.PieAcciones
+import com.josemanuel.monera.ui.components.PistaCercania
 import com.josemanuel.monera.ui.components.TarjetaDestacada
 import com.josemanuel.monera.ui.components.TituloBloque
+import com.josemanuel.monera.ui.components.VacioConMoneda
+import com.josemanuel.monera.ui.components.avanceEntrada
+import com.josemanuel.monera.ui.components.coloresInterruptor
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.theme.coloresMonera
-
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Mis alertas: las que vigilan ahora (con su interruptor) y las que ya avisaron.
- * El backend las revisa cada 5 minutos, también con la app cerrada.
+ * El backend las revisa cada 5 minutos (las de cartera, cada 15).
  */
 @Composable
 fun AlertasScreen(
@@ -114,31 +116,17 @@ fun AlertasScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = margen)
         ) {
-            TarjetaDestacada {
-                Text("Vigilando ahora", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(vigilando.toString(), style = EstilosMonera.cifra)
+            if (alertas.isEmpty()) VacioConMoneda("Monera vigila por ti", nota = "Elige un precio y te avisa cuando llegue")
+            else TarjetaDestacada {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CifraRodante(vigilando.toString(), estilo = EstilosMonera.cifra.copy(fontSize = 64.sp, lineHeight = 66.sp))
                     Text(
-                        text = if (vigilando == 1) "alerta activa" else "alertas activas",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(start = 10.dp, bottom = 9.dp)
+                        text = if (vigilando == 1) "precio\nvigilado" else "precios\nvigilados",
+                        style = EstilosMonera.tituloBloque,
+                        modifier = Modifier.padding(start = 12.dp).weight(1f)
                     )
+                    CampanaViva(Modifier.padding(end = 4.dp))
                 }
-                Text(
-                    "Se revisan cada 5 min, también con la app cerrada",
-                    style = EstilosMonera.sub,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (alertas.isEmpty()) {
-                Text(
-                    text = "Aún no tienes alertas. Crea una para que Monera te avise de un precio, de tu precio medio, " +
-                        "del valor de tu cartera o de un staking.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 22.dp, start = 3.dp, end = 3.dp)
-                )
             }
 
             if (activas.isNotEmpty()) {
@@ -166,7 +154,7 @@ fun AlertasScreen(
                 }
             }
 
-            Text(
+            if (alertas.isNotEmpty()) Text(
                 text = "Precios: Powered by CoinGecko",
                 style = EstilosMonera.sub,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -181,7 +169,7 @@ fun AlertasScreen(
     if (alertaYaNoExiste) {
         HojaInferior(titulo = "Esta alerta ya no existe", onCerrar = { alertaYaNoExiste = false }) {
             Text(
-                text = "Se borró después de avisarte. Aquí tienes las que sigues teniendo.",
+                text = "Se borró después de avisarte.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 18.dp)
@@ -245,8 +233,11 @@ private fun FilaAlerta(
                 .padding(start = 12.dp, end = 8.dp)
         ) {
             Text(tituloAlerta(alerta), style = EstilosMonera.nombre, maxLines = 2)
+            val ocultos = LocalImportesOcultos.current
+            val actual = datos.valorActual(alerta)
+            cercania(alerta, actual, ocultos)?.let { PistaCercania(it, Modifier.padding(top = 7.dp, bottom = 3.dp)) }
             Text(
-                text = detalleAlerta(alerta, datos.valorActual(alerta), LocalImportesOcultos.current),
+                text = detalleAlerta(alerta, actual, ocultos),
                 style = EstilosMonera.sub,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 2.dp)
@@ -256,13 +247,32 @@ private fun FilaAlerta(
             Switch(
                 checked = alerta.estado == EstadoAlerta.ACTIVA,
                 onCheckedChange = interruptor,
-                colors = SwitchDefaults.colors(
-                    checkedTrackColor = coloresMonera.botonNaranja,
-                    checkedThumbColor = coloresMonera.sobreBotonNaranja
-                )
+                colors = coloresInterruptor()
             )
         }
     }
+}
+
+/** De 0 (a un 25 % o más) a 1 (ya está): cuánto le falta al valor de ahora. null si no vigila, no hay precio o va oculto. */
+internal fun cercania(a: Alerta, actual: Double?, ocultos: Boolean): Float? {
+    if (!a.vigilando || actual == null || actual <= 0) return null
+    if (ocultos && (a.tipo == TipoAlerta.CARTERA || a.tipo == TipoAlerta.STAKING)) return null
+    val meta = (a.objetivo ?: a.umbral).doble()
+    return (1.0 - kotlin.math.abs(meta - actual) / actual / 0.25).coerceIn(0.0, 1.0).toFloat()
+}
+
+/** La campana de la cabecera: se balancea al entrar, como si acabara de sonar. */
+@Composable
+private fun CampanaViva(modifier: Modifier = Modifier) {
+    val avance = avanceEntrada(duracion = 1600, espera = 250)
+    Icon(
+        IconosMonera.Campana, contentDescription = null,
+        modifier = modifier.size(46.dp).graphicsLayer {
+            val p = avance()
+            transformOrigin = TransformOrigin(0.5f, 0.1f)
+            rotationZ = kotlin.math.sin(p * 18f) * 24f * (1f - p)
+        }
+    )
 }
 
 /** Logo de la moneda vigilada; «€» en las de cartera. */
@@ -338,7 +348,7 @@ fun detalleAlerta(a: Alerta, actual: Double?, ocultos: Boolean = false, ahora: L
     if (a.estado == EstadoAlerta.PAUSADA) return "Pausada"
     // Con los importes ocultos (el ojo de Cartera) no se enseña lo que vale tu cartera ni tu staking
     if (ocultos && (a.tipo == TipoAlerta.CARTERA || a.tipo == TipoAlerta.STAKING)) {
-        return if (a.tipo == TipoAlerta.CARTERA) "Importes ocultos · se revisa cada 15 min" else "Importes ocultos"
+        return "Importes ocultos"
     }
     val ahoraTexto = actual?.let { if (a.tipo == TipoAlerta.CARTERA || a.tipo == TipoAlerta.STAKING) formatearEuros(it) else formatearPrecio(it) }
     return when (a.tipo) {
@@ -350,7 +360,7 @@ fun detalleAlerta(a: Alerta, actual: Double?, ocultos: Boolean = false, ahora: L
             val falta = (a.objetivo?.doble() ?: 0.0) - actual
             "Ahora ${formatearEuros(actual)}" + if (falta > 0) " · faltan ${formatearEuros(falta)}" else ""
         }
-        TipoAlerta.CARTERA -> (ahoraTexto?.let { "Ahora $it · " } ?: "Faltan precios para valorarla · ") + "se revisa cada 15 min"
+        TipoAlerta.CARTERA -> ahoraTexto?.let { "Ahora $it" } ?: "Faltan precios para valorarla"
     }
 }
 

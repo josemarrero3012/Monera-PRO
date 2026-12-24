@@ -1,12 +1,13 @@
 package com.josemanuel.monera.viewmodel
 
-import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.josemanuel.monera.data.AccionesCuenta
 import com.josemanuel.monera.data.CuentaRepository
 import com.josemanuel.monera.data.ResultadoCuenta
 import com.josemanuel.monera.data.Usuario
+import com.josemanuel.monera.data.errorRegistro
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,14 +39,13 @@ class CuentaViewModel(private val repositorio: CuentaRepository) : ViewModel() {
         repetirContrasena: String,
         onCorrecto: () -> Unit
     ) {
-        val error = when {
-            !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> "El correo no es válido"
-            contrasena.length < LONGITUD_MINIMA -> "La contraseña debe tener al menos $LONGITUD_MINIMA caracteres"
-            contrasena != repetirContrasena -> "Las contraseñas no coinciden"
-            else -> null
-        }
+        val error = errorRegistro(email, contrasena, repetirContrasena)
         ejecutar(error, onCorrecto) { repositorio.registrar(email, contrasena) }
     }
+
+    /** Entrar con Google; [acciones] abre la hoja de cuentas sobre la pantalla actual. Cancelar no es un error. */
+    fun entrarConGoogle(acciones: AccionesCuenta, onCorrecto: () -> Unit) =
+        ejecutar(null, onCorrecto) { acciones.entrarConGoogle() }
 
     fun cerrarSesion() = repositorio.cerrarSesion()
 
@@ -54,7 +54,7 @@ class CuentaViewModel(private val repositorio: CuentaRepository) : ViewModel() {
     private fun ejecutar(
         errorValidacion: String?,
         onCorrecto: () -> Unit,
-        accion: suspend () -> ResultadoCuenta
+        accion: suspend () -> ResultadoCuenta?
     ) {
         if (_uiState.value.cargando) return
         if (errorValidacion != null) {
@@ -64,6 +64,7 @@ class CuentaViewModel(private val repositorio: CuentaRepository) : ViewModel() {
         _uiState.value = CuentaUiState(cargando = true)
         viewModelScope.launch {
             when (val resultado = accion()) {
+                null -> _uiState.value = CuentaUiState()
                 ResultadoCuenta.Correcto -> {
                     _uiState.value = CuentaUiState()
                     onCorrecto()
@@ -71,10 +72,6 @@ class CuentaViewModel(private val repositorio: CuentaRepository) : ViewModel() {
                 is ResultadoCuenta.Error -> _uiState.value = CuentaUiState(error = resultado.mensaje)
             }
         }
-    }
-
-    private companion object {
-        const val LONGITUD_MINIMA = 6
     }
 }
 

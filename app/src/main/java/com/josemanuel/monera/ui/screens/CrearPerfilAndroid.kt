@@ -1,6 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -11,17 +12,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.josemanuel.monera.R
+import com.josemanuel.monera.data.ImagenPerfil
 import com.josemanuel.monera.viewmodel.CrearPerfilViewModel
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * El formulario de perfil común (CrearPerfilScreen en :ui) con lo de Android: el botón atrás del sistema
@@ -43,6 +51,20 @@ fun CrearPerfilScreen(
         onSalir = onSalir,
         fotos = { BotonesFotoAndroid(onFoto = viewModel::usarFoto) }
     )
+}
+
+/** Los mismos botones para cambiar solo la foto, desde Perfil: aquí también se recorta y se comprime. */
+@Composable
+fun BotonesFotoPerfil(preparando: () -> Unit, lista: (ByteArray?, ImageBitmap?) -> Unit) {
+    val app = LocalContext.current.applicationContext
+    val alcance = rememberCoroutineScope()
+    BotonesFotoAndroid { uri ->
+        preparando()
+        alcance.launch {
+            val jpeg = withContext(Dispatchers.IO) { ImagenPerfil.preparar(app, uri) }
+            lista(jpeg, jpeg?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap())
+        }
+    }
 }
 
 @Composable

@@ -12,13 +12,13 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.josemanuel.monera.viewmodel.RepositorioPerfil
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /** En qué punto está el perfil del usuario con la sesión abierta. */
 sealed interface EstadoPerfil {
@@ -188,6 +188,22 @@ class PerfilRepository(
                     "avatarFondo" to fondo,
                     "actualizado" to FieldValue.serverTimestamp()
                 )
+            ).esperar()
+            ResultadoCuenta.Correcto
+        } catch (e: Exception) {
+            ResultadoCuenta.Error(traducirError(e))
+        }
+    }
+
+    /** Pone una foto de perfil: primero se sube y después la ficha pasa a usarla. */
+    suspend fun cambiarFoto(jpeg: ByteArray): ResultadoCuenta {
+        val uid = auth.currentUser?.uid ?: return ResultadoCuenta.Error("Tu sesión ha caducado. Vuelve a entrar")
+        return try {
+            db.collection(FOTOS).document(uid).set(
+                mapOf("jpeg" to Blob.fromBytes(jpeg), "actualizado" to FieldValue.serverTimestamp())
+            ).esperar()
+            db.collection(USUARIOS).document(uid).update(
+                mapOf("avatar" to Perfil.AVATAR_FOTO, "actualizado" to FieldValue.serverTimestamp())
             ).esperar()
             ResultadoCuenta.Correcto
         } catch (e: Exception) {

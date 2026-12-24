@@ -57,6 +57,14 @@ sealed class Ruta(val path: String) {
 
     object PrivacidadScreen : Ruta("privacidad")
 
+    /** Correo y contraseña de la cuenta. */
+    object CuentaScreen : Ruta("cuenta")
+
+    /** Contraseña olvidada, con el correo que ya se hubiera escrito al entrar. */
+    object RecuperarContrasenaScreen : Ruta("recuperar?correo={correo}") {
+        fun crearRuta(correo: String) = "recuperar?correo=${android.net.Uri.encode(correo.trim())}"
+    }
+
     /** «¿Y si…?»: tu dinero repartido como un amigo. */
     object YSiScreen : Ruta("ysi?amigo={amigo}") {
         fun crearRuta(amigo: String? = null) = if (amigo == null) "ysi" else "ysi?amigo=$amigo"

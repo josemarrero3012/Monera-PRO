@@ -44,6 +44,7 @@ targets:
       path: Monera/Info.plist
       properties:
         CFBundleDisplayName: Monera
+        NSCameraUsageDescription: "Para hacer tu foto de perfil"
         UILaunchScreen: {}
         # Compose Multiplatform dibuja a 120 Hz en los iPhone que lo admiten
         CADisableMinimumFrameDurationOnPhone: true

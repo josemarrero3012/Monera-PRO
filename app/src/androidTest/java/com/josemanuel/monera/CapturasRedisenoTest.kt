@@ -89,7 +89,6 @@ class CapturasRedisenoTest {
     private val stakings = listOf(
         Staking(id = "s1", tipo = TipoStaking.NORMAL, cripto = Criptomoneda.SOLANA.name, cantidad = 1.5, plataforma = "Phantom", fechaInicio = ahora - 1 * dia, salidaCartera = 1.5)
     )
-    private val avatar = Avatar.Dibujo(DibujoAvatar.entries.first(), ColorAvatar.NARANJA, FondoAvatar.CARBON)
     private val perfil = Perfil("Lucía", "Martín", "lucia", avatar = DibujoAvatar.entries.first().id, avatarColor = "naranja", avatarFondo = "carbon")
 
     private fun capturar(nombre: String, ancho: Int = 412, alto: Int = 915, oscuro: Boolean = false, tema: TemaMonera = TemaMonera.PREDETERMINADO, contenido: @Composable () -> Unit) {
@@ -124,8 +123,8 @@ class CapturasRedisenoTest {
 
     @Composable
     private fun Cartera() = InicioScreen(
-        operaciones = operaciones, estadoMercado = mercado, avatar = avatar, iniciales = "LM",
-        onPerfilClick = {}, onBuscarClick = {}, onNuevaOperacionClick = {}, onCriptoClick = {},
+        operaciones = operaciones, estadoMercado = mercado,
+        onNuevaOperacionClick = {}, onCriptoClick = {},
         stakings = stakings, preciosEarn = PreciosEarn(monedas)
     )
 
@@ -141,21 +140,21 @@ class CapturasRedisenoTest {
             MoneraTheme {
                 Column {
                     AvisoMercado(error.mensaje) { reintentos++ }
-                    InicioScreen(operaciones, error, avatar, "LM", {}, {}, {}, {})
+                    InicioScreen(operaciones, error, {}, {})
                 }
             }
         }
         regla.onAllNodesWithText(error.mensaje, substring = true).assertCountEquals(1)
-        regla.onNodeWithText("Valor estimado según tus operaciones").assertExists()
+        regla.onNodeWithText("Según tus operaciones, sin precios de hoy").assertExists()
         regla.onNodeWithText("Reintentar").performClick()
         regla.runOnIdle { org.junit.Assert.assertEquals(1, reintentos) }
     }
 
     @Test fun carteraVacia() = capturar("1_cartera_vacia") {
-        InicioScreen(emptyList(), mercado, avatar, "LM", {}, {}, {}, {})
+        InicioScreen(emptyList(), mercado, {}, {})
     }
     @Test fun carteraCargando() = capturar("1_cartera_cargando") {
-        InicioScreen(operaciones, MercadoUiState.Cargando, avatar, "LM", {}, {}, {}, {})
+        InicioScreen(operaciones, MercadoUiState.Cargando, {}, {})
     }
 
     @Test fun detalle() = capturar("2_detalle_bitcoin") {

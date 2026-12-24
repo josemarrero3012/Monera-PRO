@@ -1,9 +1,5 @@
 package com.josemanuel.monera.ui.screens
 
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.josemanuel.monera.data.MotorFinanciero
-import com.josemanuel.monera.data.sumaDecimal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,8 +31,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.DIA_MS
+import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.PeriodoGrafica
 import com.josemanuel.monera.data.calcularCoste
@@ -45,17 +42,25 @@ import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.ajustesCartera
 import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.data.serie7d
+import com.josemanuel.monera.data.sumaDecimal
+import com.josemanuel.monera.ui.components.BarraPuestoGanado
 import com.josemanuel.monera.ui.components.BotonIcono
 import com.josemanuel.monera.ui.components.BotonPrincipal
+import com.josemanuel.monera.ui.components.BotonRedondo
 import com.josemanuel.monera.ui.components.CabeceraPantalla
+import com.josemanuel.monera.ui.components.CifraRodante
+import com.josemanuel.monera.ui.components.DatoConPunto
 import com.josemanuel.monera.ui.components.Divisor
 import com.josemanuel.monera.ui.components.EnlaceAccion
 import com.josemanuel.monera.ui.components.FilaPar
 import com.josemanuel.monera.ui.components.GraficaEvolucion
 import com.josemanuel.monera.ui.components.IconosMonera
+import com.josemanuel.monera.ui.components.IndicadorActualizado
 import com.josemanuel.monera.ui.components.LocalImportesOcultos
-import com.josemanuel.monera.ui.components.OCULTO
 import com.josemanuel.monera.ui.components.LogoActivo
+import com.josemanuel.monera.ui.components.MarcaGrafica
+import com.josemanuel.monera.ui.components.MonedaCargando
+import com.josemanuel.monera.ui.components.OCULTO
 import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.components.PieAcciones
 import com.josemanuel.monera.ui.components.PuntoGrafica
@@ -68,12 +73,11 @@ import com.josemanuel.monera.ui.components.colorCambio
 import com.josemanuel.monera.ui.components.colorCarril
 import com.josemanuel.monera.ui.components.eurosConSigno
 import com.josemanuel.monera.ui.components.margenPantalla
+import com.josemanuel.monera.ui.components.pantallaEstrecha
 import com.josemanuel.monera.ui.components.porcentajeConSigno
 import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.theme.coloresMonera
-import com.josemanuel.monera.ui.theme.LocalTemaMonera
-import com.josemanuel.monera.ui.components.IndicadorActualizado
+import com.josemanuel.monera.ui.theme.paleta
 import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.claveHistorico
 
@@ -132,7 +136,7 @@ fun DetalleCriptoScreen(
                     icono = if (siguiendo) Icons.Filled.Star else IconosMonera.Estrella,
                     descripcion = if (siguiendo) "Dejar de seguir" else "Seguir",
                     onClick = onSeguir,
-                    tinte = if (siguiendo) coloresMonera.botonNaranja else MaterialTheme.colorScheme.onSurfaceVariant
+                    tinte = if (siguiendo) paleta.tinta else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -143,18 +147,7 @@ fun DetalleCriptoScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = margen)
         ) {
-            TarjetaPrecio(cripto, moneda, periodo, grafica, actualizado, preciosGuardados, onPeriodo = { periodo = it })
-
-            // Abre «Nueva alerta» con esta cripto ya elegida
-            if (onAvisar != null) {
-                BotonPrincipal(
-                    texto = "Avisarme de este precio",
-                    onClick = onAvisar,
-                    icono = IconosMonera.Campana,
-                    secundario = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-                )
-            }
+            TarjetaPrecio(cripto, moneda, periodo, grafica, actualizado, preciosGuardados, coste, propias, onPeriodo = { periodo = it })
 
             AvisoHistorico(listOf(cripto.idCoinGecko), periodo, historicos)
 
@@ -164,7 +157,7 @@ fun DetalleCriptoScreen(
                     texto = "Tu posición",
                     accion = onHistorial?.let { { EnlaceAccion("Historial", it) } }
                 )
-                PanelPosicion(cripto, moneda, coste, unidadesDisponibles, unidadesEnEarn)
+                BloquePosicion(cripto, moneda, coste, unidadesDisponibles, unidadesEnEarn)
             }
 
             if (moneda != null) {
@@ -200,6 +193,8 @@ fun DetalleCriptoScreen(
         }
 
         PieAcciones {
+            // Abre «Nueva alerta» con esta cripto ya elegida
+            if (onAvisar != null) BotonRedondo(IconosMonera.Campana, "Avisarme de este precio", onAvisar)
             BotonPrincipal(texto = "Nueva operación", onClick = onOperar, modifier = Modifier.weight(1f))
         }
     }
@@ -249,6 +244,8 @@ private fun TarjetaPrecio(
     grafica: GraficaPrecio,
     actualizado: Long,
     preciosGuardados: Boolean,
+    coste: com.josemanuel.monera.data.CostePosicion,
+    propias: List<OperacionEntity>,
     onPeriodo: (PeriodoGrafica) -> Unit
 ) {
     TarjetaDestacada {
@@ -261,14 +258,10 @@ private fun TarjetaPrecio(
             )
             if (moneda != null) IndicadorActualizado(formatearHora(actualizado), activo = !preciosGuardados)
         }
-        Text(
-            text = moneda?.let { formatearPrecio(it.precioActual) } ?: "—",
-            style = EstilosMonera.cifra,
-            maxLines = 1,
-            modifier = Modifier.padding(top = 2.dp)
-        )
+        if (moneda == null) Text("—", style = EstilosMonera.cifra, maxLines = 1)
+        else CifraRodante(formatearPrecio(moneda.precioActual), Modifier.padding(top = 2.dp))
         when {
-            moneda == null -> Text("Precio no disponible en este momento", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            moneda == null -> Text("Precio no disponible ahora", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
             grafica.cambioPorcentaje != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                 val pct = grafica.cambioPorcentaje
                 // Cambio en euros de una unidad durante el periodo
@@ -277,20 +270,25 @@ private fun TarjetaPrecio(
             }
         }
 
-        val color = LocalTemaMonera.current?.principal?.acento ?: MaterialTheme.colorScheme.primary
+        // Tus compras y ventas de este periodo, sobre la curva
+        val desde = grafica.puntos.firstOrNull()?.instante ?: Long.MAX_VALUE
+        val marcas = propias.filter { it.fecha >= desde }.map { MarcaGrafica(it.fecha, compra = !it.esVenta) }
+        val ocultos = LocalImportesOcultos.current
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .padding(top = 6.dp, bottom = 2.dp)
-                .layoutSangria(19.dp)
+                .padding(top = 6.dp, bottom = 8.dp)
+                .layoutSangria(if (pantallaEstrecha()) 14.dp else 19.dp)
                 .fillMaxWidth()
-                .height(106.dp)
+                .height(132.dp)
         ) {
             when {
-                grafica.cargando -> CircularProgressIndicator(strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp).semantics { contentDescription = "Cargando la gráfica" })
+                grafica.cargando -> MonedaCargando(descripcion = "Cargando la gráfica")
                 grafica.puntos.size >= 2 -> GraficaEvolucion(
                     puntos = grafica.puntos,
-                    color = color,
+                    color = paleta.tinta,
+                    marcas = marcas,
+                    referencia = coste.costeMedio?.takeIf { coste.baseConocida && !ocultos },
                     etiqueta = { p -> "${formatearInstante(p.instante, periodo)} · ${formatearPrecio(p.valor)}" }
                 )
                 else -> Text(
@@ -313,6 +311,64 @@ private fun TarjetaPrecio(
     }
 }
 
+
+/**
+ * Lo que tienes de esta cripto, en móvil: cuánto vale, qué parte pusiste y qué parte es ganancia, a escala.
+ * El resto de datos (coste medio, Earn, lo ya cobrado) va debajo y solo si existe.
+ */
+@Composable
+private fun BloquePosicion(
+    cripto: Criptomoneda,
+    moneda: MonedaMercado?,
+    coste: com.josemanuel.monera.data.CostePosicion,
+    unidadesDisponibles: Double,
+    unidadesEnEarn: Double
+) {
+    val ocultos = LocalImportesOcultos.current
+    val precio = moneda?.precioActual
+    val total = MotorFinanciero.suma(unidadesDisponibles, unidadesEnEarn)
+    val comparable = coste.unidades == total && coste.baseConocida
+    val latente = precio?.takeIf { comparable && total > 0 }?.let { coste.gananciaLatente(it) }
+    Panel {
+        Column(Modifier.padding(vertical = 14.dp)) {
+            CifraRodante(
+                if (precio != null) privado(formatearEuros(MotorFinanciero.producto(total, precio))) else "—",
+                estilo = EstilosMonera.cifraMedia.copy(fontSize = 34.sp, lineHeight = 38.sp)
+            )
+            Text(privado("${formatearCantidad(total)} ${cripto.simbolo}", ""), style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (latente != null) {
+                BarraPuestoGanado(coste.coste, latente, Modifier.padding(top = 14.dp, bottom = 12.dp), alto = 22.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DatoConPunto("Pusiste", privado(formatearEuros(coste.coste)), paleta.puesto, Modifier.weight(1f))
+                    val pct = MotorFinanciero.porcentaje(latente, coste.coste)
+                    DatoConPunto(
+                        (if (latente < 0) "Pierdes" else "Ganas") + pct?.let { " · ${porcentajeConSigno(it, 1)}" }.orEmpty(),
+                        if (ocultos) "$OCULTO €" else formatearEuros(kotlin.math.abs(latente)),
+                        if (latente < 0) null else paleta.ganado,
+                        Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+        if (!comparable && total > 0) {
+            Divisor()
+            FilaPar("Coste medio", "Falta algún precio")
+        }
+        coste.costeMedio?.takeIf { comparable && total > 0 }?.let {
+            Divisor()
+            FilaPar("Coste medio", privado(formatearPrecio(it)))
+        }
+        if (unidadesEnEarn > 0) {
+            Divisor()
+            FilaPar("En Earn", privado("${formatearCantidad(unidadesEnEarn)} ${cripto.simbolo}", ""))
+        }
+        if (coste.hayVentas) {
+            Divisor()
+            if (coste.ventasCompletas) FilaPar("Ya cobrado", privado(eurosConSigno(coste.gananciaRealizada)), colorValor = colorCambio(coste.gananciaRealizada))
+            else FilaPar("Ya cobrado", "Falta algún precio")
+        }
+    }
+}
 
 /**
  * Unidades, valor, coste medio y ganancia latente (la de lo que aún tienes) y, si vendiste,
@@ -413,14 +469,14 @@ internal fun RangoDia(minimo: Double, maximo: Double, actual: Double) {
                     .fillMaxWidth(fraccion.coerceAtLeast(0.02f))
                     .height(5.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+                    .background(paleta.puesto)
             )
             Box(
                 modifier = Modifier
                     .offset(x = (maxWidth - 12.dp) * fraccion)
                     .size(12.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
+                    .background(paleta.tinta)
             )
         }
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {

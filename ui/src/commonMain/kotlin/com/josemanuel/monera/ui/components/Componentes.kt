@@ -1,37 +1,30 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -40,13 +33,20 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.josemanuel.monera.ui.theme.coloresMonera
+import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.ui.screens.formatearNumero
+import com.josemanuel.monera.ui.theme.coloresMonera
+import com.josemanuel.monera.ui.theme.paleta
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Cabecera común de las pantallas secundarias: flecha de volver y título grande. */
 @Composable
@@ -58,6 +58,17 @@ fun BarraSuperior(
 ) {
     // Todas las pantallas comparten la cabecera del rediseño
     CabeceraPantalla(titulo = titulo, onVolver = onVolver, modifier = modifier, acciones = acciones)
+}
+
+/** Una compra ([compra]) o una venta señalada en la gráfica. */
+data class MarcaGrafica(val instante: Long, val compra: Boolean)
+
+/** Onda del punto final: el «pulso» del logotipo, que dice que el precio está vivo. Fija si se pide menos movimiento. */
+@Composable
+private fun latido(): () -> Float {
+    if (movimientoReducido()) return { 0.35f }
+    val onda by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(2200, easing = LinearEasing)))
+    return { onda }
 }
 
 /** Un punto de una gráfica de evolución: instante y valor en euros. */
@@ -76,8 +87,17 @@ fun GraficaEvolucion(
     alto: Dp = 106.dp,
     etiqueta: (PuntoGrafica) -> String,
     consultable: Boolean = true,
-    rangoMinimoRelativo: Double = 0.01
+    rangoMinimoRelativo: Double = 0.01,
+    /** Compras y ventas, como puntos sobre la curva. */
+    marcas: List<MarcaGrafica> = emptyList(),
+    /** Valor con el que comparar (el precio medio de compra), como línea discontinua si cae dentro de la gráfica. */
+    referencia: Double? = null
 ) {
+    val trazado = avanceEntrada(puntos.firstOrNull()?.instante?.let { (puntos.last().instante - it) / 3_600_000L }, duracion = 1100)
+    val latido = latido()
+    val colorCompra = paleta.puesto
+    // Luz bajo la curva: sobre un bloque de color, sombrear con la tinta lo ensuciaría
+    val relleno = if (LocalMarco.current == Marco.MOVIL) (if (paleta.oscura) color.copy(alpha = 0.3f) else Color.White) else color.copy(alpha = 0.7f)
     var tocado by remember(puntos) { mutableStateOf<Float?>(null) }
     val fondoPunto = colorPanel()
     val tinta = MaterialTheme.colorScheme.onSurface
@@ -135,13 +155,31 @@ fun GraficaEvolucion(
                 lineTo(0f, size.height)
                 close()
             }
-            drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.36f), color.copy(alpha = 0f))))
-            drawPath(linea, color, style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            val dibujado = trazado()
+            clipRect(left = -4.dp.toPx(), right = util * dibujado + if (dibujado >= 1f) 4.dp.toPx() else 0f) {
+                drawPath(area, Brush.verticalGradient(listOf(relleno.copy(alpha = relleno.alpha * 0.5f), relleno.copy(alpha = 0f))))
+                referencia?.takeIf { it in minimo..maximo }?.let { r ->
+                    drawLine(
+                        color.copy(alpha = 0.6f), Offset(0f, y(r)), Offset(util, y(r)), strokeWidth = 1.4.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx()))
+                    )
+                }
+                drawPath(linea, color, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                marcas.forEach { m ->
+                    val i = puntos.indices.minByOrNull { abs(puntos[it].instante - m.instante) } ?: return@forEach
+                    val centroMarca = Offset(x(i), y(valores[i]))
+                    drawCircle(color, radius = 6.6.dp.toPx(), center = centroMarca)
+                    drawCircle(if (m.compra) colorCompra else fondoPunto, radius = 4.6.dp.toPx(), center = centroMarca)
+                }
+            }
 
+            val aparece = ((dibujado - 0.9f) / 0.1f).coerceIn(0f, 1f)
             val fin = Offset(util, y(valores.last()))
-            drawCircle(color.copy(alpha = 0.23f), radius = 9.dp.toPx(), center = fin)
-            drawCircle(fondoPunto, radius = 5.1.dp.toPx(), center = fin)
-            drawCircle(color, radius = 3.5.dp.toPx(), center = fin)
+            if (aparece <= 0f) return@Canvas
+            val onda = latido()
+            drawCircle(color.copy(alpha = 0.32f * (1f - onda) * aparece), radius = (4f + 9f * onda).dp.toPx(), center = fin)
+            drawCircle(fondoPunto, radius = 5.6.dp.toPx() * aparece, center = fin)
+            drawCircle(color, radius = 4.dp.toPx() * aparece, center = fin)
 
             indice?.let { i ->
                 val p = Offset(x(i), y(valores[i]))

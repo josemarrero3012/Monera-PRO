@@ -1,13 +1,16 @@
 package com.josemanuel.monera.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,12 +49,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
@@ -66,16 +74,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.josemanuel.monera.data.FichaCripto
 import com.josemanuel.monera.ui.screens.LogoCripto
 import com.josemanuel.monera.ui.screens.formatearEuros
 import com.josemanuel.monera.ui.screens.formatearNumero
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.LocalTemaMonera
+import com.josemanuel.monera.ui.theme.SobreBloque
 import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.ui.theme.fondoDestacado
+import com.josemanuel.monera.ui.theme.paleta
 import kotlin.math.abs
 
 /* ───────────────────────── Medidas y colores del rediseño ───────────────────────── */
@@ -84,8 +94,8 @@ import kotlin.math.abs
 object Medidas {
     /** Margen lateral de las pantallas (13 dp en móviles estrechos, ver [margenPantalla]). */
     val margen = 20.dp
-    val radioDestacada = 26.dp
-    val radioPanel = 21.dp
+    val radioDestacada = 30.dp
+    val radioPanel = 24.dp
     val alturaBoton = 54.dp
     val avatarCabecera = 42.dp
 }
@@ -234,7 +244,10 @@ fun BotonIcono(icono: ImageVector, descripcion: String, onClick: () -> Unit, tin
 
 /* ───────────────────────── Tarjetas y paneles ───────────────────────── */
 
-/** Tarjeta destacada con el degradado Aurora del tema (lisa en modo oscuro). Con [invertido] usa el tono de Earn. */
+/**
+ * Bloque de color de una pantalla: liso y con la tinta encima, como en la web. Con [invertido] usa el tono de Earn.
+ * En ordenador sigue el degradado Aurora.
+ */
 @Composable
 fun TarjetaDestacada(
     modifier: Modifier = Modifier,
@@ -242,13 +255,26 @@ fun TarjetaDestacada(
     relleno: PaddingValues = PaddingValues(horizontal = if (pantallaEstrecha()) 14.dp else 19.dp, vertical = 17.dp),
     contenido: @Composable ColumnScope.() -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .fondoDestacado(RoundedCornerShape(Medidas.radioDestacada), invertido)
-            .padding(relleno),
-        content = contenido
-    )
+    if (LocalMarco.current != Marco.MOVIL) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .fondoDestacado(RoundedCornerShape(Medidas.radioDestacada), invertido)
+                .padding(relleno),
+            content = contenido
+        )
+        return
+    }
+    SobreBloque {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Medidas.radioDestacada))
+                .background(if (invertido) paleta.suelo else paleta.campo)
+                .padding(relleno),
+            content = contenido
+        )
+    }
 }
 
 /** Panel blanco redondeado para filas de datos («Tu posición», «Mercado»…). */
@@ -401,21 +427,30 @@ fun MosaicoIcono(icono: ImageVector, modifier: Modifier = Modifier, fondo: Color
 /** Selector de periodos de una gráfica (24 h · 7 días · 1 mes · 1 año) dentro de una tarjeta destacada. */
 @Composable
 fun SelectorPeriodo(opciones: List<String>, seleccion: Int, onSeleccion: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier.fillMaxWidth()) {
+    val posicion = posicionPildora(seleccion)
+    val tinta = MaterialTheme.colorScheme.onSurface
+    val sobre = if (paleta.oscura) MaterialTheme.colorScheme.background else Color.White
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val ancho = size.width / opciones.size
+                drawRoundRect(tinta, Offset(ancho * posicion(), 0f), Size(ancho, size.height), CornerRadius(size.height / 2))
+            }
+    ) {
         opciones.forEachIndexed { i, texto ->
             val sel = i == seleccion
+            val color by animateColorAsState(if (sel) sobre else tinta)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .weight(1f)
-                    .height(32.dp)
-                    .then(if (sel) Modifier.shadow(2.dp, CircleShape) else Modifier)
+                    .height(36.dp)
                     .clip(CircleShape)
-                    .background(if (sel) colorPanel() else Color.Transparent)
                     .semantics { selected = sel; role = Role.Tab }
                     .clickable { onSeleccion(i) }
             ) {
-                Text(text = texto, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(text = texto, color = color, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
@@ -473,7 +508,9 @@ fun FilaActivo(
     anchoValor: Dp = 84.dp,
     onClick: (() -> Unit)? = null,
     final: (@Composable () -> Unit)? = null,
-    rellenoLateral: Dp = 3.dp
+    rellenoLateral: Dp = 3.dp,
+    /** Parte del total (de 0 a 1): dibuja una barra a escala en el sitio de la minigráfica. */
+    parte: Float? = null
 ) {
     val estrecha = pantallaEstrecha()
     Row(
@@ -491,7 +528,18 @@ fun FilaActivo(
             Text(text = titulo, style = EstilosMonera.nombre.copy(fontSize = if (estrecha) 15.sp else 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(text = subtitulo, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (minigrafica != null && minigrafica.size >= 2) {
+        if (parte != null) {
+            val crecida = parteAnimada(parte)
+            val color = paleta.puesto
+            val carril = colorCarril()
+            Box(
+                Modifier.width(if (estrecha) 38.dp else 72.dp).height(10.dp).drawBehind {
+                    val r = CornerRadius(size.height / 2)
+                    drawRoundRect(carril, cornerRadius = r)
+                    drawRoundRect(color, size = Size((size.width * crecida()).coerceAtLeast(size.height), size.height), cornerRadius = r)
+                }
+            )
+        } else if (minigrafica != null && minigrafica.size >= 2) {
             GraficaLinea(
                 valores = minigrafica,
                 color = colorGrafica,
@@ -524,8 +572,8 @@ fun LogoActivo(cripto: FichaCripto?, tamano: Dp = 36.dp) {
 /* ───────────────────────── Botones ───────────────────────── */
 
 /**
- * Botón principal en forma de píldora (54 dp): texto a la izquierda e icono a la derecha.
- * El secundario es blanco con borde y texto en el color principal.
+ * Botón principal en forma de píldora (54 dp) de tinta, como en la web: texto a la izquierda e icono a la derecha.
+ * El secundario es blanco con borde. En ordenador conserva el color profundo del tema.
  */
 @Composable
 fun BotonPrincipal(
@@ -538,15 +586,23 @@ fun BotonPrincipal(
 ) {
     // En ordenador, a la medida del ratón: más bajo y con el texto y el icono juntos en el centro
     val movil = LocalMarco.current == Marco.MOVIL
+    val interaccion = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
         enabled = activo,
         shape = formaBoton(),
-        color = if (secundario) colorPanel() else coloresMonera.botonNaranja,
-        contentColor = if (secundario) MaterialTheme.colorScheme.primary else coloresMonera.sobreBotonNaranja,
+        interactionSource = interaccion,
+        color = when {
+            secundario -> colorPanel()
+            else -> colorBoton()
+        },
+        contentColor = when {
+            secundario -> if (movil) paleta.tinta else MaterialTheme.colorScheme.primary
+            else -> sobreColorBoton()
+        },
         border = if (secundario) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-        shadowElevation = if (secundario || !activo || !movil) 0.dp else 2.dp,
         modifier = modifier
+            .hundir(interaccion)
             .height(alturaBoton())
             .alpha(if (activo) 1f else 0.45f)
     ) {
@@ -567,6 +623,40 @@ fun BotonPrincipal(
                 Icon(icono, contentDescription = null, modifier = Modifier.size(20.dp))
             }
         }
+    }
+}
+
+/** Acción de solo icono al lado de un botón principal, del mismo alto (la campana del detalle de una cripto). */
+@Composable
+fun BotonRedondo(icono: ImageVector, descripcion: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val toque = remember { MutableInteractionSource() }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .hundir(toque, 0.9f)
+            .size(alturaBoton())
+            .clip(CircleShape)
+            .background(colorPanel())
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            .clickable(toque, null, role = Role.Button, onClick = onClick)
+    ) {
+        Icon(icono, contentDescription = descripcion, tint = paleta.tinta, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** Dato con su color: el punto dice a qué parte de la barra o de la pila se refiere (hueco: lo que falta). */
+@Composable
+fun DatoConPunto(etiqueta: String, valor: String, color: Color?, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(
+                Modifier.size(10.dp).clip(CircleShape)
+                    .then(if (color != null) Modifier.background(color) else Modifier)
+                    .border(1.2.dp, paleta.tinta, CircleShape)
+            )
+            Text(etiqueta, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+        Text(valor, style = EstilosMonera.valor, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -7,16 +7,15 @@ import com.google.firebase.serialization.setData
 import com.josemanuel.monera.data.CambioFoto
 import com.josemanuel.monera.data.Perfil
 import com.josemanuel.monera.data.ResultadoCuenta
-import com.josemanuel.monera.viewmodel.RepositorioPerfil
-import dev.gitlive.firebase.FirebaseNetworkException
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.tasks.await
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.aAvatar
+import com.josemanuel.monera.viewmodel.RepositorioPerfil
 import dev.gitlive.firebase.Firebase
+import dev.gitlive.firebase.FirebaseNetworkException
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.firestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -27,6 +26,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.tasks.await
 
 /** Tu perfil en el iPhone: los datos, el avatar ya resuelto (con la foto, si la usas) y las iniciales. */
 data class PerfilIphone(val perfil: Perfil?, val avatar: Avatar, val iniciales: String)
@@ -80,6 +80,19 @@ suspend fun cambiarAvatar(uid: String, dibujo: String, color: String, fondo: Str
             "avatarFondo" to fondo,
             "actualizado" to FieldValue.serverTimestamp
         )
+    )
+}
+
+/** Pone una foto de perfil: primero se sube y después la ficha pasa a usarla. Los colores del personaje se conservan. */
+suspend fun cambiarFoto(uid: String, jpeg: ByteArray) {
+    Firebase.firestore.compat.collection("fotosPerfil").document(uid).setData(
+        mapOf<String, Any>(
+            "jpeg" to Blob.fromBytes(jpeg),
+            "actualizado" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+        )
+    ).await()
+    usuario(uid).update(
+        *arrayOf<Pair<String, Any?>>("avatar" to Perfil.AVATAR_FOTO, "actualizado" to FieldValue.serverTimestamp)
     )
 }
 
