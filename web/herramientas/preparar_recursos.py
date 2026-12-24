@@ -56,3 +56,7 @@ letra("outfit", {"wght": (200, 700)})
 letra("roboto", {"wght": (400, 700), "wdth": 100})
 letra("anybody", {"wght": 800, "wdth": 75}, BytesIO(urlopen(ANYBODY).read()))
 logos_y_catalogo()
+
+(WEB / "img/pila").mkdir(exist_ok=True)
+for nombre in ("moneda_lisa.webp", "moneda_ganada.webp"):
+    (WEB / "img/pila" / nombre).write_bytes((RECURSOS / "drawable" / nombre).read_bytes())

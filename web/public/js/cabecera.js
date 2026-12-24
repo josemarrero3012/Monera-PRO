@@ -1,42 +1,21 @@
-/*
- * El suelo de la página y la cabecera, que cambian de color a la vez. Cada parte dice el suyo con data-suelo; cuando una
- * pasa del centro de la pantalla, <html> toma su color y el CSS lo tiñe todo poco a poco.
- */
+// La cabecera conserva el tratamiento de la portada cuando pasa por encima del vídeo.
 const raiz = document.documentElement;
 const cabecera = document.querySelector(".cabecera");
 const boton = cabecera.querySelector(".abrir-menu");
 const menu = cabecera.querySelector("nav");
-const partes = [...document.querySelectorAll("[data-suelo]")];
-const enlaces = [...menu.querySelectorAll('a[href^="#"]')].map((a) => [a, document.querySelector(a.hash)]);
+const barra = document.querySelector('meta[name="theme-color"]');
 
-/** Marca en qué parte de la página se está. */
-function situar() {
-  const aqui = enlaces.filter(([, seccion]) => seccion.getBoundingClientRect().top < innerHeight / 2).at(-1);
-  enlaces.forEach(([a]) => { if (a === aqui?.[0]) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
-}
-
-function tenir() {
-  const { suelo } = (partes.filter((p) => p.getBoundingClientRect().top < innerHeight * 0.55).at(-1) ?? partes[0]).dataset;
-  if (raiz.dataset.piso !== suelo) raiz.dataset.piso = suelo;
-}
-
-// Lo que se ve encima del suelo. Si algo de esto pasa por debajo del logo, el logo se apoya en su píldora, y el botón de
-// empezar cambia a blanco
-const COSAS = ".viaje, .dentro > *, .movil, h1, h2, h3, p, dl, ul, button, a, .ejemplo > *, .fabrica > *, #temas-lista, footer";
 function tapar() {
+  const portada = raiz.dataset.vista === "inicio";
   for (const pieza of [cabecera.querySelector(".marca"), cabecera.querySelector(".bajar")]) {
     const r = pieza.getBoundingClientRect();
-    pieza.classList.toggle("tapa", [r.top, r.bottom].some((y) => [r.left, r.left + r.width / 2, r.right - 1].some((x) =>
-      document.elementsFromPoint(x, y).some((e) => !cabecera.contains(e) && e.closest(COSAS)))));
+    pieza.classList.toggle("tapa", portada && [r.top, r.bottom].some(y => [r.left, r.left + r.width / 2, r.right - 1].some(x =>
+      document.elementsFromPoint(x, y).some(e => !cabecera.contains(e) && e.closest(".viaje, h1, h2, p, a, button, footer")))));
   }
 }
 
-/** La barra del navegador del móvil, del color del suelo. */
-const barra = document.querySelector('meta[name="theme-color"]');
 const pintarBarra = () => { barra.content = getComputedStyle(raiz).backgroundColor; };
-raiz.addEventListener("transitionend", (e) => { if (e.target === raiz) pintarBarra(); });
-
-// Al cambiar de tema ya hay una animación que abre el nuevo en redondo: el suelo no se funde también
+raiz.addEventListener("transitionend", e => { if (e.target === raiz) pintarBarra(); });
 document.addEventListener("monera:tema", () => {
   raiz.classList.add("de-golpe");
   pintarBarra();
@@ -44,17 +23,31 @@ document.addEventListener("monera:tema", () => {
 });
 
 let pedido = 0;
-const colocar = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; tenir(); tapar(); situar(); }); };
+const colocar = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; tapar(); pintarBarra(); }); };
 addEventListener("scroll", colocar, { passive: true });
 addEventListener("resize", colocar);
-colocar();
 
 function abrir(si) {
   cabecera.classList.toggle("abierta", si);
   boton.setAttribute("aria-expanded", si);
   boton.setAttribute("aria-label", si ? "Cerrar el menú" : "Menú");
 }
-boton.addEventListener("click", () => abrir(!cabecera.classList.contains("abierta")));
-menu.addEventListener("click", (e) => { if (e.target.closest("a")) abrir(false); });
-document.addEventListener("click", (e) => { if (!e.target.closest("nav, .abrir-menu")) abrir(false); });
-cabecera.addEventListener("keydown", (e) => { if (e.key === "Escape" && boton.getAttribute("aria-expanded") === "true") { abrir(false); boton.focus(); } });
+boton.addEventListener("click", () => {
+  abrir(!cabecera.classList.contains("abierta"));
+  if (cabecera.classList.contains("abierta")) menu.querySelector("a").focus({ preventScroll: true });
+});
+document.addEventListener("click", e => { if (!e.target.closest(".abrir-menu")) abrir(false); });
+cabecera.addEventListener("focusout", e => { if (!cabecera.contains(e.relatedTarget)) abrir(false); });
+cabecera.addEventListener("keydown", e => {
+  if (e.key === "Escape" && cabecera.classList.contains("abierta")) { e.preventDefault(); abrir(false); boton.focus(); }
+});
+
+export function situar(suelo, id) {
+  abrir(false);
+  raiz.dataset.piso = suelo;
+  for (const a of menu.querySelectorAll("a")) {
+    if (a.hash === "#" + id) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  colocar();
+}

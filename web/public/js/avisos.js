@@ -1,7 +1,8 @@
 /*
  * «Mis alertas» y «Nueva alerta» de la app, con un mando que mueve el mercado para ver saltar los avisos.
- * Otra pantalla puede abrir el formulario con el evento «monera:avisar» y el id de la moneda.
+ * El detalle de la moneda enlaza a #alerta/moneda.
  */
+import { ir, volver } from "./recorrido.js";
 import { MONEDAS, precio } from "./datos.js";
 import { cumplida, posicion, revisar } from "./calculos.js";
 import { euros, eurosEnteros, leerNumero, porcentaje } from "./formato.js";
@@ -72,8 +73,8 @@ function detalle(a) {
 }
 
 const notificacion = (a) => ({
-  precio: () => [`${nombre(a)} ha ${a.arriba ? "superado los" : "bajado de"} ${umbral(a.umbral)}`, `Ahora está a ${euros(valorDe(a))}. Toca para ver el detalle.`],
-  variacion: () => [`${nombre(a)} ha ${a.arriba ? "subido" : "caído"} un ${pct(a.cuanto)}`, `Ahora está a ${euros(valorDe(a))}. Toca para ver el detalle.`],
+  precio: () => [`${nombre(a)} ha ${a.arriba ? "superado los" : "bajado de"} ${umbral(a.umbral)}`, `Ahora está a ${euros(valorDe(a))}.`],
+  variacion: () => [`${nombre(a)} ha ${a.arriba ? "subido" : "caído"} un ${pct(a.cuanto)}`, `Ahora está a ${euros(valorDe(a))}.`],
   medio: () => [`${nombre(a)} ha llegado a tu precio medio`, `Tu precio medio es ${umbral(a.umbral)}. Ahora está a ${euros(valorDe(a))}.`],
   staking: () => [`Tu staking en ${nombre(a)} ${a.arriba ? "ya vale" : "ha bajado de"} ${umbral(a.umbral)}`, `Ahora vale ${euros(valorDe(a))}.`],
   cartera: () => [`Tu cartera ha ${a.arriba ? "alcanzado los" : "bajado de"} ${umbral(a.umbral)}`, `Ahora vale ${euros(valorDe(a))}.`]
@@ -87,7 +88,8 @@ const logo = (a) => (a.tipo === "cartera" ? `<span class="letra" aria-hidden="tr
 function pintar() {
   const vivas = alertas.filter((a) => a.estado === "activa").length;
   $(".cuantas").textContent = vivas;
-  $(".cuantas-texto").textContent = vivas === 1 ? "alerta activa" : "alertas activas";
+  $(".cuantas-texto").textContent = vivas === 1 ? "precio vigilado" : "precios vigilados";
+  document.querySelector(".insignia").textContent = vivas || "";
   const fila = (a) => `<li>${logo(a)}<span><strong>${titulo(a)}</strong><small>${detalle(a)}</small></span>
     <button class="interruptor" type="button" role="switch" aria-checked="${a.estado === "activa"}" aria-label="${titulo(a)}" data-i="${alertas.indexOf(a)}"></button></li>`;
   const bloque = (texto, filas) => (filas.length ? `<h3>${texto}</h3><ul class="t-panel">${filas.map(fila).join("")}</ul>` : "");
@@ -195,7 +197,7 @@ function pintarFormulario() {
   }[tipo]();
 }
 
-function abrirFormulario(moneda) {
+export function abrirFormulario(moneda) {
   if (moneda) {
     formulario.elements.tipo.value = "precio";
     formulario.elements.cripto.value = moneda;
@@ -205,13 +207,15 @@ function abrirFormulario(moneda) {
   buzon.innerHTML = "";
   lista.hidden = true;
   nueva.hidden = false;
+  document.querySelector("#avisos").classList.add("escribiendo");
   nueva.querySelector("h3").focus({ preventScroll: true });
 }
 
-function cerrarFormulario() {
+export function cerrarFormulario(foco) {
   nueva.hidden = true;
+  document.querySelector("#avisos").classList.remove("escribiendo");
   lista.hidden = false;
-  $(".abrir-alerta").focus({ preventScroll: true });
+  if (foco) $(".abrir-alerta").focus({ preventScroll: true });
 }
 
 $(".tipos").innerHTML = TIPOS.map(([id, texto], i) =>
@@ -228,21 +232,17 @@ formulario.addEventListener("submit", (e) => {
   if (!datos) { campo.focus(); return; }
   alertas.unshift(crear({ ...datos, unaVez: $("#una-vez").getAttribute("aria-checked") === "true" }));
   pintar();
-  cerrarFormulario();
+  if (history.state?.anterior === "#avisos") volver();
+  else ir("#avisos", true);
   $(".mis-alertas .deslizable").scrollTop = 0;
 });
 $("#una-vez").addEventListener("click", (e) => {
   const b = e.currentTarget;
   b.setAttribute("aria-checked", b.getAttribute("aria-checked") !== "true");
 });
-$(".abrir-alerta").addEventListener("click", () => abrirFormulario());
-$(".volver").addEventListener("click", cerrarFormulario);
-
+$(".abrir-alerta").addEventListener("click", () => ir("#alerta"));
+$(".volver").addEventListener("click", volver);
 document.addEventListener("monera:cartera", mover);
-document.addEventListener("monera:avisar", (e) => {
-  abrirFormulario(e.detail.moneda);
-  movil.scrollIntoView({ block: "center" });
-});
 
 pintar();
 
@@ -250,12 +250,12 @@ pintar();
 
 const bloque = document.querySelector("#avisos");
 alVer(movil, () => {
-  if (Number(mercado.value)) return;
+  if (Number(mercado.value) || !nueva.hidden || alertas.some(a => a.estado !== "activa")) return;
   const antes = alertas.map((a) => ({ ...a }));
   let tocado = true;
   buzon.ariaLive = "off";
   demostrar(bloque, {
-    ms: 7600,
+    ms: 4600,
     paso(t) {
       const valor = Math.round(-11 * (tramo(0, 0.36, t) - tramo(0.84, 1, t)));
       if (valor !== Number(mercado.value) && t < 1) { mercado.value = valor; t < 0.8 ? mover() : pintar(); }
@@ -263,7 +263,7 @@ alVer(movil, () => {
     },
     acabar() {
       buzon.ariaLive = null;
-      if (tocado) return; // quien lo toca sigue desde donde está
+      if (tocado && !bloque.hidden) return; // quien lo toca sigue desde donde está
       mercado.value = 0;
       alertas.forEach((a, i) => Object.assign(a, antes[i]));
       buzon.innerHTML = "";

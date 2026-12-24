@@ -52,20 +52,18 @@ function pintar() {
   $(".semana-nombre").textContent = etiqueta(s);
   $(".previa").disabled = i === 0;
   $(".siguiente").disabled = enCurso;
-  $(".variacion").textContent = eurosConSigno(s.final - s.inicial);
-  const total = Math.abs(s.aportacion) + Math.abs(s.resultado) || 1;
-  $(".b-aportado").style.flexGrow = s.aportacion / total;
-  $(".b-resultado").style.flexGrow = Math.abs(s.resultado) / total;
-  $(".b-aportado").hidden = !s.aportacion;
-  $(".b-resultado").className = `b-resultado ${signo(s.resultado)}`;
-  $(".l-aportado").textContent = `Aportaste ${euros(s.aportacion)}`;
-  $(".l-resultado").textContent = `Resultado ${eurosConSigno(s.resultado)}`;
-  $(".l-resultado").className = `l-resultado ${signo(s.resultado)}`;
+  const perdida = s.resultado < 0;
+  $(".resultado-semana strong").textContent = perdida ? "Perdiste" : "Ganaste";
   $(".rentabilidad-semana").textContent = porcentaje(s.rentabilidad);
-  $(".rentabilidad-semana").className = `rentabilidad-semana ${signo(s.rentabilidad)}`;
-  $(".al-empezar").textContent = euros(s.inicial);
-  $(".al-acabar-nombre").textContent = enCurso ? "Ahora" : "Al terminar";
-  $(".al-acabar").textContent = euros(s.final);
+  $(".variacion").textContent = euros(Math.abs(s.resultado));
+  const aportado = s.inicial + s.aportacion;
+  const maximo = Math.max(s.final, aportado, 1);
+  const escalon = (titulo, a, b, color) =>
+    `<span style="--desde-y:${100 * Math.min(a, b) / maximo}%;--alto:${100 * Math.abs(b-a) / maximo}%;--color:${color}"><i></i><small>${titulo}</small><b>${eurosEnteros(Math.abs(b - a))}</b></span>`;
+  $(".escalones").innerHTML = escalon("Lunes", 0, s.inicial, "var(--puesto)")
+    + (s.aportacion ? escalon("Pusiste", s.inicial, aportado, "var(--puesto)") : "")
+    + escalon(perdida ? "Perdiste" : "Ganaste", aportado, s.final, perdida ? "transparent" : "var(--ganado)")
+    + escalon(enCurso ? "Ahora" : "Domingo", 0, s.final, "var(--tinta)");
   $(".contada").textContent = contar(s);
   $(".por-activo").innerHTML = s.porActivo.map((a) => `<li><img src="img/cripto/${a.id}.webp" alt="" width="28" height="28"><span>${MONEDAS[a.id].nombre}</span>
     <b class="${signo(a.resultado)}">${eurosConSigno(a.resultado)}<small>${porcentaje(a.rentabilidad ?? 0)}</small></b></li>`).join("");

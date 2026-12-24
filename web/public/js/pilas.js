@@ -296,6 +296,7 @@ export function crearPilas(lienzo) {
      *   añaden las nuevas, y desde qué punto del lienzo salen
      */
     colocar(pilas, { entrada, quieto, origen } = {}) {
+      if (!vista || sitios.length !== pilas.length) return;
       const t = reloj;
       const antes = monedas.filter((k) => !k.gesto?.mengua);
       const alto = entrada && !quieto ? techo() : 0;
@@ -321,7 +322,8 @@ export function crearPilas(lienzo) {
         for (let i = 0; i < puesto; i++) {
           const k = azules[i] ?? nueva(pila, 0, i);
           k.y = alturaDe(i);
-          if (!azules[i] && !quieto) mandar(k, i);
+          if (quieto) k.gesto = null;
+          else if (!azules[i]) mandar(k, i);
           siguientes.push(k);
         }
         for (let i = 0; i < ganado; i++) {

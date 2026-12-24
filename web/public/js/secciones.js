@@ -1,4 +1,5 @@
 // El resto de la página: lo que ve un amigo, el catálogo y los temas.
+import { pila } from "./pila.js";
 import { CATALOGO } from "./catalogo.js";
 import { alVer, quieto } from "./movimiento.js";
 
@@ -63,6 +64,24 @@ $("#catalogo").innerHTML = CATALOGO.map((c) =>
   });
 }
 
+const filtro = $(".busca-catalogo input");
+filtro.addEventListener("input", () => {
+  const consulta = filtro.value.trim().toLowerCase();
+  let n = 0;
+  [...$("#catalogo").children].forEach((item, i) => {
+    const { nombre, simbolo } = CATALOGO[i];
+    item.hidden = !(nombre + " " + simbolo).toLowerCase().includes(consulta);
+    if (!item.hidden) n++;
+  });
+  $(".busca-catalogo span").textContent = consulta ? n + " de " + CATALOGO.length : "";
+  $("#catalogo").scrollLeft = 0;
+});
+
+document.querySelectorAll("[data-pila]").forEach(nodo => {
+  const n = Number(nodo.dataset.pila);
+  pila(nodo, n - 1, 1, n);
+});
+
 /* ── Temas: visten toda la página ── */
 {
   const { TEMAS, elegir } = window.moneraTemas;
@@ -74,6 +93,14 @@ $("#catalogo").innerHTML = CATALOGO.map((c) =>
     const actual = window.moneraTemas.actual;
     muro.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === actual.id));
     $("#tema-actual").textContent = actual.nombre;
+    $("#nombre-tema").textContent = actual.nombre;
+    const i = TEMAS.indexOf(actual);
+    for (const abanico of document.querySelectorAll(".abanico")) {
+      abanico.innerHTML = [7, 9, 5, 15, 0].map((paso, n) => {
+        const t = TEMAS[(i + paso) % TEMAS.length];
+        return `<i style="--n:${n - 2};--uno:${t.a[2]};--dos:${t.segundo ? t.b[2] : t.a[0]}"></i>`;
+      }).join("");
+    }
   };
   muro.addEventListener("click", (e) => {
     const boton = e.target.closest("button");

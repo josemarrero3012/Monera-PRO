@@ -4,6 +4,7 @@ import { posicion } from "./calculos.js";
 import { escala, evolucion, linea } from "./curva.js";
 import { euros, eurosConSigno, porcentaje, unidades } from "./formato.js";
 import { ahora, operaciones } from "./cartera.js";
+import { ir } from "./recorrido.js";
 import { rodar } from "./movimiento.js";
 
 const bloque = document.querySelector("#cripto");
@@ -12,7 +13,7 @@ const PERIODOS = [["24 h", 1], ["7 días", 7], ["1 mes", 30], ["1 año", 365]];
 const MUESTRAS = 140;
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
-const seguidas = new Set();
+export const seguidas = new Set();
 let moneda = "bitcoin";
 let dias = 365;
 let valores = [];
@@ -92,10 +93,14 @@ function pintar() {
 $(".nombres").innerHTML = Object.entries(MONEDAS).map(([id, m]) =>
   `<label><input type="radio" name="detalle" value="${id}" ${id === moneda ? "checked" : ""}><span>${m.nombre}</span></label>`).join("");
 $(".nombres").addEventListener("change", (e) => {
-  moneda = e.target.value;
+  ir("#cripto/" + e.target.value);
+});
+export function elegirMoneda(id = "bitcoin") {
+  moneda = id;
+  $(".nombres input[value=" + moneda + "]").checked = true;
   $(".deslizable").scrollTop = 0;
   pintar();
-});
+}
 $(".periodos").innerHTML = PERIODOS.map(([texto]) => `<button type="button">${texto}</button>`).join("");
 $(".periodos").addEventListener("click", (e) => {
   const i = [...e.currentTarget.children].indexOf(e.target.closest("button"));
@@ -107,7 +112,8 @@ $(".estrella").addEventListener("click", () => {
   if (!seguidas.delete(moneda)) seguidas.add(moneda);
   $(".estrella").setAttribute("aria-pressed", seguidas.has(moneda));
 });
-$(".avisarme").addEventListener("click", () => document.dispatchEvent(new CustomEvent("monera:avisar", { detail: { moneda } })));
+$(".avisarme").addEventListener("click", () => ir("#alerta/" + moneda));
+$("#operar").addEventListener("click", () => ir("#compra/" + moneda));
 
 const grafica = $(".evolucion");
 function leerPunto(e) {
@@ -117,9 +123,9 @@ function leerPunto(e) {
   p.className = "cambio";
   p.textContent = `${instante(dias * (1 - i / (MUESTRAS - 1)))}: ${euros(valores[i])}`;
 }
-grafica.addEventListener("pointermove", leerPunto);
-grafica.addEventListener("pointerdown", leerPunto);
-grafica.addEventListener("pointerleave", pintarCambio);
+grafica.addEventListener("pointermove", e => { if (grafica.hasPointerCapture(e.pointerId)) leerPunto(e); });
+grafica.addEventListener("pointerdown", e => { grafica.setPointerCapture(e.pointerId); leerPunto(e); });
+grafica.addEventListener("lostpointercapture", pintarCambio);
 
 document.addEventListener("monera:cartera", () => { pintarPosicion(); pintarCurva(); });
 pintar();

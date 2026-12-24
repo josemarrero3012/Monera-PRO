@@ -1,6 +1,6 @@
 /*
  * «Tu año, moneda a moneda»: una pila por mes con la cartera de ejemplo. Las monedas del color del tema son el dinero
- * puesto y las naranjas, lo que han hecho las criptomonedas. La escena se queda fija un momento al bajar, y las monedas
+ * puesto y las naranjas, lo que han hecho las criptomonedas. Las monedas
  * no caen hasta que se ve entera. Una compra nueva cae en la última pila, por debajo de lo ganado.
  */
 import { ahora, aportar, operaciones, reiniciar } from "./cartera.js";
@@ -20,6 +20,7 @@ const VALORES = [125, 250, 500, 1000, 2500, 5000, 10_000, 25_000, 50_000, 100_00
 const HOLGURA = 1000; // euros que se pueden añadir sin que cambie lo que vale cada moneda
 
 const pilas = crearPilas(lienzo);
+lienzo.addEventListener("webglcontextlost", () => { seccion.classList.add("sin-pilas"); lista = true; decir(); });
 seccion.classList.toggle("sin-pilas", !pilas);
 let momentos = [];
 let elegido = 0;
@@ -48,6 +49,7 @@ function repartirMeses() {
 }
 
 function encuadrar() {
+  if (!escena.clientWidth) return;
   const caja = escena.getBoundingClientRect();
   const fila = meses.getBoundingClientRect();
   const nombres = meses.firstElementChild.getBoundingClientRect();
@@ -96,6 +98,7 @@ function decir(importe, ms) {
 }
 
 function pintar(importe, boton) {
+  if (!escena.clientWidth) return;
   if (lista && pilas) pilas.colocar(contar().alturas, boton && !quieto.matches ? { origen: origen(boton) } : { quieto: true });
   decir(importe);
   $("#reiniciar").hidden = !operaciones.some((op) => op.t === ahora);
@@ -108,9 +111,11 @@ pintar();
 
 let desdeBoton = null;
 let anchoAnterior = escena.clientWidth;
+let altoAnterior = escena.clientHeight;
 new ResizeObserver(() => {
   encuadrar();
-  if (anchoAnterior !== escena.clientWidth) pintar();
+  if (anchoAnterior !== escena.clientWidth || altoAnterior !== escena.clientHeight) pintar();
+  altoAnterior = escena.clientHeight;
   anchoAnterior = escena.clientWidth;
 }).observe(escena);
 estrecha.addEventListener("change", () => { repartirMeses(); encuadrar(); pintar(); });
@@ -131,6 +136,7 @@ async function entrar() {
   seccion.classList.toggle("sin-pilas", !puede);
   if (puede && !quieto.matches) await alVerEntero($(".contenido"));
   lista = true;
+  if (!escena.clientWidth) return;
   if (!puede || quieto.matches) { encuadrar(); pintar(); return; }
   encuadrar();
   pilas.colocar(contar().alturas, { entrada: true });

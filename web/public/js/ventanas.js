@@ -4,9 +4,11 @@ import { CATALOGO } from "./catalogo.js";
 // Título, qué es, dónde está y otras palabras con las que alguien lo buscaría
 const FUNCIONES = [
   ["Cartera", "Lo que tienes, lo que pusiste y lo que has ganado", "cartera", "patrimonio saldo total activos compra operacion"],
+  ["Mercado", "Explora cinco criptos de ejemplo", "mercado-demo", "precio seguir"],
+  ["Privacidad", "Elige qué enseñar", "privacidad", "datos ocultar ia"],
   ["Tu año", "Lo puesto y lo ganado, mes a mes", "anio", "monedas meses separar pilas"],
   ["Cómo calcula", "Rentabilidad que cuenta el día en que aportas", "rentabilidad", "porcentaje calculo aportar ganancia resultado"],
-  ["Alertas", "Avisos de precio con la app cerrada", "avisos", "notificacion campana precio vigilar"],
+  ["Alertas", "Con la app cerrada, solo en Android", "avisos", "notificacion campana precio vigilar"],
   ["Detalle de una cripto", "Precio, precio medio y beneficio si vendes", "cripto", "grafica mercado posicion"],
   ["Resumen semanal", "Qué ha pasado cada semana", "resumen", "lunes semana informe"],
   ["Earn", "El staking también suma", "earn", "staking bloqueado subnet bittensor intereses"],
