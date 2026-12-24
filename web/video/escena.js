@@ -6,7 +6,7 @@
 import { GROSOR, alturaDe, caida, tiempoDeCaida } from "../public/js/fisica.js";
 import { DATOS_POR_MONEDA, FRAGMENTO, FRAGMENTO_SUELO, MAX_PILAS, VERTICE, VERTICE_SUELO, malla } from "../public/js/materiales.js";
 
-export const DURA = 40.4;
+export const DURA = 44.8;
 // Con «?vertical» sale el montaje para el móvil: el mismo guion, con la cámara más lejos donde no cabría
 const VERTICAL = new URLSearchParams(location.search).has("vertical");
 const [ANCHO, ALTO] = VERTICAL ? [1080, 1350] : [1920, 1080];
@@ -168,6 +168,7 @@ function monedasDePilas(t) {
 const lienzo = document.querySelector("canvas");
 [lienzo.width, lienzo.height] = [ANCHO, ALTO];
 const c = lienzo.getContext("2d");
+c.imageSmoothingQuality = "high"; // las pantallas se reducen a la tercera parte: sin esto, la letra pequeña hace dientes
 const capa = document.createElement("canvas");
 [capa.width, capa.height] = [ANCHO, ALTO];
 const gl = capa.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
@@ -404,13 +405,13 @@ const APOYO = "400 CUERPOpx Outfit";
 // Dónde va el titular de cada sección: junto al móvil o, en vertical, encima
 const TEXTO = VERTICAL ? { x: 72, y: 84, cuerpo: 150, ancho: 936 } : { x: 130, y: 330, cuerpo: 168, ancho: 900 };
 
-/* ── El móvil: las pantallas de la web, sacadas con pantallas.cjs ── */
+/* ── El móvil: las pantallas de la app, sacadas con pantallas.cjs ── */
 
 const { sitios, temas } = await (await fetch("pantallas/pantallas.json")).json();
 const cargar = async (url) => { const i = new Image(); i.src = url; await i.decode(); return i; };
-const NOMBRES = ["cartera-ano", "cartera-mes", "cartera-7d", "cartera-comprada", "hoja", "perfil", ...temas.map((n) => `tema-${n}`)];
+const NOMBRES = ["cartera-7d", "cartera-mes", "cartera-ano", "cartera-comprada", "nueva", "nueva-500", "revisa", "amigo", ...["mes", "ano"].map((n) => `ordenador${VERTICAL ? "-vertical" : ""}-${n}`), ...temas.map((n) => `tema-${n}`)];
 const PANTALLA = Object.fromEntries(await Promise.all(NOMBRES.map(async (n) => [n, await cargar(`pantallas/${n}.png`)])));
-const FORMA = PANTALLA.perfil.width / PANTALLA.perfil.height;
+const FORMA = PANTALLA.amigo.width / PANTALLA.amigo.height;
 const DERECHA = VERTICAL ? { x: 540, y: 905, h: 830 } : { x: 1420, y: 540, h: 968 };
 const IZQUIERDA = VERTICAL ? { x: 540, y: 1175, h: 830 } : { x: 500, y: 540, h: 968 };
 
@@ -431,6 +432,7 @@ function movil(donde, imagen, tono = "90,62,4") {
     c.drawImage(imagen, 0, 0, w, h);
   });
 }
+const HOJA = 0.3885; // dónde empieza la hoja de revisión, de 0 a 1
 const enPantalla = (w, h) => { const m = w * 0.0281; c.beginPath(); c.roundRect(m, m, w - 2 * m, h - 2 * m, w * 0.112); c.clip(); };
 /** El punto del cuadro donde cae el centro de un botón. */
 const puntoDe = ({ x, y, h }, [a, b, w, k]) => [x + (a + w / 2 - 0.5) * h * FORMA, y + (b + k / 2 - 0.5) * h];
@@ -459,15 +461,20 @@ function anillo(T, cuando, [x, y], r, color, lejos = 260) {
 
 const RELOJ = [[0, 0], [1.2, 0.45], [2.5, 1.75], [3.2, 2.05], [5.35, 4.2], [7, 4.38], [7.5, 4.65], [10.9, 8], [13, 8.65]];
 const AVISADO = 13;   // el aviso se abre
-const COMPRA = 17.2;  // se pulsa «Nueva operación»
-const GUARDA = 19.5;
-const SUMA = 20.45;   // la moneda llega al total
-const CRIPTOS = 21.9;
-const AMIGOS = 26.6;
-const VESTIR = 31.4;
+const MES = 15;
+const ANO = 16.2;
+const COMPRA = 17.7;  // se pulsa el «+»
+const EUROS = 18.65;  // 500 €
+const REVISAR = 19.4;
+const GUARDA = 20.4;
+const SUMA = 21.35;   // la moneda llega al total
+const CRIPTOS = 22.8;
+const AMIGOS = 27.5;
+const VESTIR = 32.3;
 const CADA = 0.34;
-const CIERRE = 35.7;
-const VOLVER = 38.4;
+const ORDENADOR = 36.2; // el móvil se abre en la ventana del ordenador
+const CIERRE = 40.1;
+const VOLVER = 42.8;
 
 const NUBE = VERTICAL ? [540, 890] : [1400, 540];
 const PILDORA = VERTICAL ? { x: 540, y: 640, w: 700, h: 150 } : { x: 1330, y: 850, w: 720, h: 164 };
@@ -524,7 +531,7 @@ function monedaDeSeccion(T) {
     const u = pasar(nube, nube + 1.05, T);
     const e = suave(u);
     const r = mezcla(0.3, VERTICAL ? 1.5 : 1.75, e) * (1 + 0.12 * Math.exp(-(((T - AMIGOS + 0.1) / 0.16) ** 2)));
-    return enCuadro(mezcla(TOTAL[0], NUBE[0], e), mezcla(TOTAL[1], NUBE[1], e) - 200 * Math.sin(Math.PI * e), r, DE_CARA + 3 * Math.PI * e + 2 * Math.PI * tramo(23.6, 25.2, T));
+    return enCuadro(mezcla(TOTAL[0], NUBE[0], e), mezcla(TOTAL[1], NUBE[1], e) - 200 * Math.sin(Math.PI * e), r, DE_CARA + 3 * Math.PI * e + 2 * Math.PI * tramo(CRIPTOS + 1.7, CRIPTOS + 3.3, T));
   }
   // Baja a la píldora, rueda por encima y tapa los euros a su paso
   if (T >= AMIGOS + 0.1 && T < VESTIR + 0.7) {
@@ -553,7 +560,7 @@ const RUEDA1 = AMIGOS + 3.1;
 
 /* ── Las secciones ── */
 
-const enTema = (T) => T > VESTIR && T < CIERRE + 0.7;
+const enTema = (T) => T > VESTIR && T < ORDENADOR + 0.3;
 
 function cartera(T) {
   if (T > CRIPTOS + 0.6) return;
@@ -569,34 +576,48 @@ function cartera(T) {
     c.fillStyle = "#15120f"; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, mezcla(60, W * 0.14, abre)); c.fill();
     c.clip();
     c.globalAlpha = tramo(0.08, 0.7, abre);
-    c.drawImage(PANTALLA["cartera-ano"], x - W / 2, y - DERECHA.h / 2, W, DERECHA.h);
+    c.drawImage(PANTALLA["cartera-7d"], x - w / 2, y - w / FORMA / 2, w, w / FORMA); // siempre a lo ancho, sin franjas a los lados
+    c.globalAlpha = 1;
+    c.strokeStyle = "#15120f"; c.lineWidth = w * 0.058; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, mezcla(60, W * 0.14, abre)); c.stroke();
     c.restore();
     return;
   }
   const comprada = T > SUMA;
-  movil(donde, PANTALLA[comprada ? "cartera-comprada" : "cartera-ano"], T < COMPRA + 0.4 ? "18,50,104" : "90,62,4");
+  movil(donde, PANTALLA[comprada ? "cartera-comprada" : "cartera-7d"], T < COMPRA + 0.4 ? "18,50,104" : "90,62,4");
   enMovil(donde, (w, h) => {
-    // Los periodos que se tocan, y vuelta al año al abrir la compra
-    const ver = (nombre, desde, hasta) => {
-      const a = pasar(desde, desde + 0.16, T) * (1 - pasar(hasta, hasta + 0.16, T));
+    const ver = (nombre, desde) => {
+      const a = pasar(desde, desde + 0.16, T);
       if (a) { c.globalAlpha = a; c.drawImage(PANTALLA[nombre], 0, 0, w, h); c.globalAlpha = 1; }
     };
-    ver("cartera-mes", 15.05, COMPRA + 0.5);
-    ver("cartera-7d", 16.1, COMPRA + 0.5);
-    const hoja = llegar(pasar(COMPRA + 0.12, COMPRA + 0.72, T)) * (1 - pasar(GUARDA + 0.08, GUARDA + 0.42, T) ** 2);
-    if (hoja) {
-      c.save(); enPantalla(w, h);
-      c.fillStyle = `rgba(0,0,0,${0.42 * hoja})`; c.fillRect(0, 0, w, h);
-      const [a, b, k, l] = sitios.hoja;
-      c.translate(0, h * 0.62 * (1 - hoja));
-      c.beginPath(); c.roundRect(a * w, b * h, k * w, l * h + 40, w * 0.08); c.clip();
-      c.drawImage(PANTALLA.hoja, a * w, b * h, k * w, l * h);
-      c.restore();
+    if (!comprada) {
+      ver("cartera-mes", MES);
+      ver("cartera-ano", ANO);
     }
+    // «Nueva operación» entra por la derecha, como en la app, y al guardar se va por donde vino
+    const entra = llegar(pasar(COMPRA + 0.1, COMPRA + 0.62, T)) * (1 - pasar(GUARDA + 0.1, GUARDA + 0.45, T) ** 2);
+    if (!entra) return;
+    c.save(); enPantalla(w, h);
+    c.fillStyle = `rgba(23,19,14,${0.2 * entra})`; c.fillRect(0, 0, w, h);
+    c.translate(w * (1 - entra), 0);
+    c.drawImage(PANTALLA[T < EUROS ? "nueva" : "nueva-500"], 0, 0, w, h);
+    // La revisión sube desde abajo: el velo y la hoja vienen en la misma captura
+    const sube = llegar(pasar(REVISAR + 0.05, REVISAR + 0.55, T));
+    if (sube) {
+      const corte = h * HOJA;
+      c.save(); c.beginPath(); c.rect(0, 0, w, corte + (h - corte) * (1 - sube) + w * 0.09); c.clip();
+      c.globalAlpha = sube; c.fillStyle = "rgba(0,0,0,.32)"; c.fillRect(0, 0, w, h); c.restore();
+      c.translate(0, (h - corte) * (1 - sube));
+      const m = w * 0.029;
+      c.beginPath(); c.roundRect(m, corte, w - 2 * m, h - corte + 60, w * 0.072); c.clip();
+      c.drawImage(PANTALLA.revisa, 0, 0, w, h);
+    }
+    c.restore();
   });
-  toque(T, 15.05, puntoDe(DERECHA, sitios.mes));
-  toque(T, 16.1, puntoDe(DERECHA, sitios["7d"]));
+  toque(T, MES, puntoDe(DERECHA, sitios.mes));
+  toque(T, ANO, puntoDe(DERECHA, sitios.ano));
   toque(T, COMPRA, puntoDe(DERECHA, sitios.nueva));
+  toque(T, EUROS, puntoDe(DERECHA, sitios.importe));
+  toque(T, REVISAR, puntoDe(DERECHA, sitios.revisar));
   toque(T, GUARDA, puntoDe(DERECHA, sitios.guardar));
   anillo(T, SUMA, TOTAL, 20, "#fff", 210);
   // Lo que se acaba de sumar
@@ -632,11 +653,10 @@ function criptos(T, centro) {
 }
 
 function amigos(T, moneda) {
-  if (T < AMIGOS || T > CIERRE + 0.5) return;
+  if (T < AMIGOS || T >= ORDENADOR) return;
   const sube = llegar(pasar(AMIGOS + 0.25, AMIGOS + 1.05, T));
-  const cae = pasar(CIERRE - 0.35, CIERRE + 0.4, T) ** 2;
-  const donde = { ...IZQUIERDA, y: IZQUIERDA.y + 1250 * (1 - sube) + 1300 * cae, giro: -0.1 * (1 - sube) - 0.12 * cae };
-  movil(donde, PANTALLA.perfil, enTema(T) ? "60,40,40" : "2,14,36");
+  const donde = { ...IZQUIERDA, y: IZQUIERDA.y + 1250 * (1 - sube), giro: -0.1 * (1 - sube) };
+  movil(donde, PANTALLA.amigo, enTema(T) ? "60,40,40" : "2,14,36");
   // Cada onda viste la pantalla a la vez que el fondo
   ONDAS.slice(3).forEach((o, i) => {
     const r = ondaEn(o, T);
@@ -663,6 +683,38 @@ function amigos(T, moneda) {
   cifra("3.724,38 €", "#fff", "#2C5A9C", corte, x + w);
   cifra("+23,96 %", TINTA, AMARILLO, x - w, corte);
   c.restore();
+}
+
+/** El móvil se abre hasta ser la ventana del ordenador, igual que antes el aviso se abrió hasta ser el móvil. */
+const VENTANA = VERTICAL
+  ? { x: 540, y: 960, w: 960, puntos: 1000, alto: 1, mes: PANTALLA["ordenador-vertical-mes"], ano: PANTALLA["ordenador-vertical-ano"] }
+  : { x: 960, y: 800, w: 1480, puntos: 1440, alto: 0.625, mes: PANTALLA["ordenador-mes"], ano: PANTALLA["ordenador-ano"] };
+function ordenador(T) {
+  if (T < ORDENADOR || T > CIERRE + 0.5) return;
+  const abre = suave(pasar(ORDENADOR, ORDENADOR + 0.8, T));
+  const cae = pasar(CIERRE - 0.35, CIERRE + 0.4, T) ** 2;
+  const W = IZQUIERDA.h * FORMA;
+  const H = VENTANA.w * VENTANA.alto;
+  const [x, y, w, h] = [mezcla(IZQUIERDA.x, VENTANA.x, abre), mezcla(IZQUIERDA.y, VENTANA.y, abre) + 1300 * cae, mezcla(W, VENTANA.w, abre), mezcla(IZQUIERDA.h, H, abre)];
+  const borde = mezcla(W * 0.028, 14, abre);
+  c.save();
+  c.translate(x, y); c.rotate(0.05 * cae);
+  c.save();
+  c.shadowColor = "rgba(90,62,4,.42)"; c.shadowBlur = 80; c.shadowOffsetY = 36;
+  c.fillStyle = "#15120f"; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, mezcla(W * 0.138, 34, abre)); c.fill();
+  c.restore();
+  c.beginPath(); c.roundRect(-w / 2 + borde, -h / 2 + borde, w - 2 * borde, h - 2 * borde, mezcla(W * 0.112, 22, abre)); c.clip();
+  const pantalla = (imagen) => c.drawImage(imagen, -w / 2 + borde, -h / 2 + borde, w - 2 * borde, (w - 2 * borde) * VENTANA.alto);
+  if (abre < 1) { c.fillStyle = "#FBFAF8"; c.fillRect(-w / 2, -h / 2, w, h); }
+  c.globalAlpha = tramo(0, 0.35, abre);
+  pantalla(VENTANA.mes);
+  // El año entra dibujándose de izquierda a derecha
+  const anio = tramo(ORDENADOR + 1.75, ORDENADOR + 2.75, T);
+  if (anio) { c.beginPath(); c.rect(-w / 2, -h / 2, w * anio, h); c.clip(); pantalla(VENTANA.ano); }
+  c.globalAlpha = 1 - tramo(0.05, 0.5, abre);
+  if (c.globalAlpha) c.drawImage(PANTALLA["cartera-comprada"], -W / 2, -IZQUIERDA.h / 2, W, IZQUIERDA.h);
+  c.restore();
+  toque(T, ORDENADOR + 1.7, [VENTANA.x + VENTANA.w * (0.5 - 130 / VENTANA.puntos), VENTANA.y + VENTANA.w * (183 / VENTANA.puntos) - H / 2]);
 }
 
 function monedasDeTemas(T) {
@@ -694,15 +746,20 @@ function titulares(T) {
   seccion(["ganas"], TINTA, 1.9, 3.0, { ...cara, ...despues });
   seccion(["Monera", "lo separa"], TINTA, 4.95, 7.05, VERTICAL ? { cuerpo: 220 } : { y: 120, cuerpo: 220 });
   seccion(["Te avisa aunque", "no estés mirando"], TINTA, 9.55, 12.85, VERTICAL ? { cuerpo: 134 } : { y: 92, cuerpo: 150 });
-  conApoyo(["Toda tu cartera,", "de un vistazo"], "En euros, y con lo que has ganado aparte", TINTA, AVISADO + 0.55, COMPRA + 0.05);
-  conApoyo(["Apunta una compra", "en segundos"], "Eliges la cripto, pones los euros y listo", TINTA, COMPRA + 0.65, CRIPTOS - 0.3);
+  conApoyo(["Cuánto tienes,", "cuánto pusiste"], "Lo ganado va aparte, en naranja", TINTA, AVISADO + 0.55, COMPRA + 0.05);
+  conApoyo(["Tú apuntas", "la compra"], "Monera hace las cuentas", TINTA, COMPRA + 0.65, CRIPTOS - 0.3);
   conApoyo(["43 criptos"], "De Bitcoin a Bittensor", "#fff", CRIPTOS + 0.65, AMIGOS - 0.2, VERTICAL ? { cuerpo: 200 } : { y: 400, cuerpo: 230, ancho: 610 });
   const alLado = VERTICAL ? {} : { x: 900, y: 150, ancho: 900 };
-  seccion(["Compara ideas", "sin enseñar", "tu dinero"], "#fff", AMIGOS + 0.65, VESTIR - 0.1, VERTICAL ? { cuerpo: 132 } : alLado);
+  seccion(["Tus amigos", "ven tu reparto,", "no tus euros"], "#fff", AMIGOS + 0.65, VESTIR - 0.1, VERTICAL ? { cuerpo: 132 } : alLado);
   const sobre = { ...alLado, y: PILDORA.y - PILDORA.h / 2 - 70, x: PILDORA.x, alinear: "center", cuerpo: 46 };
   apoyo("Lo que ves tú", "#fff", AMIGOS + 1.1, RUEDA0 + 0.35, sobre);
   apoyo("Lo que ven tus amigos", "#fff", RUEDA0 + 0.75, VESTIR - 0.1, sobre);
-  seccion(["18 temas", "para vestirla"], TINTA, VESTIR + 0.75, CIERRE - 0.45, VERTICAL ? { cuerpo: 200 } : { ...alLado, y: 340, cuerpo: 210 });
+  seccion(["18 temas", "para vestirla"], TINTA, VESTIR + 0.75, ORDENADOR - 0.15, VERTICAL ? { cuerpo: 200 } : { ...alLado, y: 340, cuerpo: 210 });
+  if (VERTICAL) conApoyo(["En el móvil y", "en el ordenador"], "La misma cuenta, en tu navegador", TINTA, ORDENADOR + 0.35, CIERRE - 0.4);
+  else {
+    seccion(["En el móvil y en el ordenador"], TINTA, ORDENADOR + 0.35, CIERRE - 0.4, { x: 960, alinear: "center", y: 62, cuerpo: 138, ancho: 1700 });
+    apoyo("La misma cuenta, en tu navegador", TINTA, ORDENADOR + 0.65, CIERRE - 0.4, { x: 960, alinear: "center", y: 212, cuerpo: 50 });
+  }
   const firma = VERTICAL ? { x: 540, alinear: "center" } : { x: 850 };
   titular(T, { lineas: ["Monera"], color: TINTA, entra: CIERRE + 0.75, sale: VOLVER, y: VERTICAL ? 800 : 372, cuerpo: VERTICAL ? 230 : 270, letra: "500 CUERPOpx Outfit", espacio: -0.045, ...firma });
   titular(T, { lineas: ["Lo que aportas", "y lo que ganas"], color: TINTA, entra: CIERRE + 1.05, sale: VOLVER, y: VERTICAL ? 1040 : 630, cuerpo: VERTICAL ? 112 : 110, ...firma });
@@ -749,6 +806,7 @@ function secciones(T) {
   titulares(T);
   cartera(T);
   amigos(T, m);
+  ordenador(T);
   if (!m) return;
   sombraGrande(m, T > CRIPTOS && T < VESTIR ? "0,0,0" : undefined);
   monedas([m]);
@@ -762,7 +820,7 @@ export function dibujar(segundo) {
 
 await Promise.all(["600 41px Outfit", "400 33px Outfit", "500 90px Outfit", "800 condensed 90px Anybody"].map((l) => document.fonts.load(l)));
 window.dibujar = dibujar;
-window.cuadro = (t) => { dibujar(t); return lienzo.toDataURL("image/jpeg", 0.95); };
+window.cuadro = (t) => { dibujar(t); return lienzo.toDataURL("image/jpeg", 0.98); };
 /** Una moneda suelta con el fondo transparente, para los lados de la portada (sueltas.cjs). `desenfoque`, en partes de su radio. */
 window.suelta = ({ angulo, giro, color, lado, desenfoque = 0 }) => {
   Object.assign(CAM, FIJA);

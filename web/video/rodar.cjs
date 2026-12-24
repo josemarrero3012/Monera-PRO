@@ -17,10 +17,10 @@ const CUADROS = path.join(AQUI, "cuadros", VERTICAL ? "vertical" : "horizontal")
 const SALIDA = path.join(AQUI, "../public/video");
 
 async function rodar(tomas) {
-  const { chromium } = require("playwright");
+  const { chromium } = require("./navegador.cjs");
   fs.mkdirSync(CUADROS, { recursive: true });
   const { url, cerrar } = await servir();
-  const navegador = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const navegador = await chromium.launch();
   const pagina = await navegador.newPage();
   pagina.on("pageerror", (e) => console.error(e.message));
   pagina.on("console", (m) => { if (!m.text().includes("GL Driver Message")) console.error(m.text()); });
