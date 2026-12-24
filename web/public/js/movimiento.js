@@ -8,7 +8,7 @@ export const quieto = matchMedia("(prefers-reduced-motion: reduce)");
 export function alVer(elemento, hacer) {
   if (quieto.matches) return;
   const observador = new IntersectionObserver((avisos) => {
-    if (!avisos.at(-1).isIntersecting) return;
+    if (!avisos.at(-1).isIntersecting || quieto.matches) return;
     observador.disconnect();
     hacer();
   }, { threshold: 0.6 });
@@ -49,6 +49,8 @@ export function demostrar(bloque, { ms, paso, acabar }) {
   const parar = () => {
     cancelAnimationFrame(pedido);
     TOQUES.forEach((t) => bloque.removeEventListener(t, parar, true));
+    document.removeEventListener("monera:vista", parar);
+    quieto.removeEventListener("change", parar);
     acabar?.();
   };
   const cuadro = (t) => {
@@ -59,6 +61,8 @@ export function demostrar(bloque, { ms, paso, acabar }) {
     else parar();
   };
   TOQUES.forEach((t) => bloque.addEventListener(t, parar, true));
+  document.addEventListener("monera:vista", parar);
+  quieto.addEventListener("change", parar);
   pedido = requestAnimationFrame(cuadro);
 }
 

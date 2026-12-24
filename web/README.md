@@ -5,74 +5,71 @@ La página de presentación de Monera. Es HTML, CSS y JavaScript sin dependencia
 
 ## Verla en local
 
+Desde la raíz del repositorio, con Python 3 y Node 22 o posterior para las pruebas.
+
 ```sh
-python3 -m http.server 8000 --directory web/public
+python3 -m http.server 8765 --bind 127.0.0.1 --directory web/public
+# En otra terminal
+cd web
+npm test
 ```
+
+Abre [la portada](http://127.0.0.1:8765/) o entra directamente en [la cartera](http://127.0.0.1:8765/#cartera).
+La demo funciona sin cuenta. Los importes, precios y operaciones son inventados y solo viven en memoria.
+La compra se limita a cinco criptomonedas de ejemplo. No ejecuta operaciones reales ni ofrece consejos de inversión.
 
 ## El recorrido
 
-Cada parte dice una cosa y ninguna repite la anterior. Si añades una, busca primero si ya está dicha.
+La portada conserva su vídeo y termina en seis tarjetas. En móvil se pasan con el dedo y en ordenador con el
+trackpad o las flechas. Cada destino sustituye la vista anterior. «Explorar» vuelve al selector desde cualquier
+pantalla. En móvil la barra superior deja espacio para manejar la demo con el pulgar. En escritorio los controles
+externos actúan sobre la misma cartera del teléfono.
 
-1. Portada: qué es Monera. 2. Vídeo: cómo es. 3. Tu año: lo puesto y lo ganado, mes a mes. 4. Rentabilidad: por qué
-cuenta el día. 5. Las pantallas, para usarlas: cartera, avisos, cripto, semana, staking y amigos. 6. Privacidad.
-7. Criptomonedas y temas. 8. Cómo está hecha. 9. Cierre: en qué punto está y dónde ver el código.
-
-Los titulares tienen dos tamaños: el de los capítulos (`h2`) y el de lo que va dentro (`.bloque h2`, `.lema h2`…).
-
-### Mostrar antes que explicar
-
-Cada parte enseña su idea con algo que se mueve o se toca, y el texto se queda en una frase. Ninguna repite el recurso de otra:
-
-| Parte | Lo que se ve |
+| Enlace | Qué probar |
 | --- | --- |
-| Tu año | Pilas de monedas que caen |
-| Rentabilidad | Un bloque de dinero que se arrastra por el mes (`porcentaje.js`) |
-| Cartera | Fichas que se dan la vuelta, de cripto a euros |
-| Avisos | Un trazo que cruza líneas y las hace sonar (`marcha.js`) |
-| Cripto | Tus compras sobre la curva y lo que hay entre el coste y el precio |
-| Semana | Una frase que se escribe con los datos de la semana elegida |
-| Staking | Un bloque que cae encima de la cartera y suma |
-| Amigos | Una persiana y una lista que se tacha |
-| Privacidad | Un ojo, un filtro y una caja (`privacidad.js`) |
-| Criptomonedas | Monedas que se dan la vuelta mientras el titular las cuenta |
-| Proyecto | Una línea que pasa las pruebas y llega a tres pantallas (`proyecto.js`) |
+| `#explorar` | Pasar las tarjetas, abrir una y volver con Atrás |
+| `#cartera`, `#desglose`, `#compra`, `#historial` | Añadir una compra y comparar el saldo con la ganancia |
+| `#anio`, `#rentabilidad` | Elegir un mes, aportar 500 € o cambiar el día de una aportación |
+| `#mercado-demo`, `#cripto/bitcoin`, `#earn` | Filtrar, seguir una moneda o ver la parte en Earn |
+| `#avisos`, `#alerta/ethereum` | Crear una alerta simulada y cruzar el umbral con el deslizador |
+| `#resumen`, `#perfil-demo`, `#amigos`, `#privacidad` | Cambiar de semana o decidir qué compartir |
+| `#monedas`, `#cripto-bitcoin`, `#temas` | Buscar en el catálogo, cambiar de tema y probar el modo oscuro |
+| `#proyecto`, `#caras` | Ver cómo se hizo y lanzar la moneda |
 
-Cada demostración sale una vez al llegar, se corta al tocarla y no sale con «reducir movimiento», donde se ve ya terminada.
+El fragmento identifica la vista, no comparte la cartera ni el tema. Recargar restaura Verano en claro.
+Siguen funcionando `#dentro`, `#perfil` y `#movil-avisos`. Los fragmentos desconocidos abren la portada.
 
-## Qué hay dentro
+## Implementación y mantenimiento
 
-- `public/js/cartera.js`: la pantalla Cartera de la app, funcionando con datos de ejemplo (`datos.js`).
-- `public/js/anio.js`: «Tu año, moneda a moneda», una pila por mes (seis en el móvil) con lo puesto y lo ganado. Usa las
-  operaciones de esa misma cartera. La escena se queda fija un momento y las monedas esperan a que se vea entera
-  (`alVerEntero`, en `movimiento.js`). Tiene que caber en una pantalla: si añades algo, míralo a 320×568 y 390×664.
-- `public/js/pilas.js`: las monedas en 3D, con WebGL2. Decide cuándo y dónde se mueve cada una y solo pinta mientras
-  algo se mueve. Si el navegador no puede, la página se queda con las cifras.
-- `public/js/fisica.js`: cómo se mueven. Son fórmulas cerradas (parábolas, vuelcos y botes), no una simulación.
-- `public/js/materiales.js`: cómo se ven. La malla, la luz y el metal.
-- `public/js/caras.js`: el cierre, una moneda de dos caras que se lanza.
-- `public/js/cabecera.js`: el suelo de la página y la cabecera. Cada parte dice su color con `data-suelo` (papel, campo, suelo o
-  noche); al pasar del centro de la pantalla, `<html>` lo toma en `data-piso` y se tiñe todo a la vez. La cabecera no tiene
-  fondo: son piezas sueltas sobre ese suelo. Una parte con `data-suelo` no debe llevar fondo propio, o se vería el borde.
-- `public/js/ventanas.js`: el buscador y la ventana de descargar, que se abren desde la cabecera.
-- `public/js/video.js` y `public/video/`: el vídeo del inicio, que asoma bajo el titular y en ordenador crece al bajar hasta caber justo en la pantalla, apaisado y vertical para el móvil. Se hace con `video/`: el guion y cómo volver a
-  rodarlo están en `video/guion.md`. No sigue al tema de la página, porque sus colores van grabados.
-- `public/js/pulso.js`: el punto del logotipo, que recorre el titular a saltos al entrar y al pulsar el logotipo. Si cambia
-  el titular, revisa `PISADAS` y `HUECO`: dicen qué letras pisa y en cuál se atasca.
-- `public/img/vuelo/`: las monedas de los lados del vídeo, a tres distancias. Salen de `node video/sueltas.cjs`.
-- `public/js/movimiento.js`: las demostraciones que se ven solas una vez (alertas y resumen). Se cortan al tocarlas y no
-  salen con «reducir movimiento».
-- `public/js/avisos.js`, `cripto.js` y `resumen.js`: las pantallas de alertas, detalle de una cripto y resumen semanal,
-  con los textos de la app y las mismas operaciones de ejemplo. Si cambian esas pantallas, hay que cambiarlas aquí.
-- `public/js/calculos.js`: la posición, las semanas de lunes a lunes y cuándo salta un aviso.
-- `public/js/motor.js`: la misma cuenta que `MotorFinanciero.variacion`, de `:shared`.
-- `public/js/temas.js`: los 18 temas de `Temas.kt`. Todos los colores de la página salen del tema elegido.
-  La web arranca siempre en Verano y en claro; el modo oscuro se enciende con un botón.
-- El tamaño de toda la web en ordenador está en una línea de `public/css/estilo.css`: `--escala` y el `font-size` de
-  `:root`, que tienen que ser la misma cifra. Por eso las medidas van en `rem`.
-- `herramientas/preparar_recursos.py`: saca de la app las letras, los logos y el catálogo, y descarga Anybody, la de los titulares.
+- `public/js/rutas.js` resuelve los enlaces y define el destino siguiente. `recorrido.js` gestiona el historial,
+  el foco, el desplazamiento y la carga por vista. Las demás secciones quedan ocultas con `hidden`.
+- `css/recorrido.css` dentro de `public/` separa la demo a pantalla completa de la presentación de escritorio.
+  `demo.js` comparte una barra entre Cartera, Mercado, Semana y Perfil. Las referencias son `ui/screens/`,
+  `ui/components/BarraMonera.kt`, `Monedas.kt` y los temas de la app común.
+- `cartera.js`, `datos.js`, `calculos.js`, `motor.js` y `resumen.js` comparten las operaciones y el cálculo de
+  la rentabilidad. `avisos.js` y `marcha.js` simulan los avisos localmente, sin permisos del sistema.
+- `pila.js` reutiliza las dos imágenes de la app. Para el año, `anio.js`, `pilas.js`, `fisica.js` y
+  `materiales.js` dibujan doce pilas en WebGL2 o seis en móvil. Las cifras se pueden consultar sin WebGL.
+- `herramientas/preparar_recursos.py` actualiza fuentes, catálogo, logos y piezas desde los recursos de la app.
+  `npm test` comprueba también la correspondencia de pestañas, temas, imágenes, rutas y cálculos.
 
-`npm test` (dentro de `web/`) prueba los cálculos y el movimiento de las monedas, y comprueba que los temas y el catálogo siguen siendo los de la app.
-Si falla porque cambió el catálogo, vuelve a ejecutar `preparar_recursos.py`.
+### Vídeo y tráfico
+
+Una entrada directa a la demo deja el vídeo en una plantilla inerte. Solo al abrir la portada se monta el
+reproductor original con la fuente que corresponda. Los MP4 pesan aproximadamente 5,65 MB en vertical y 8,60 MB
+en horizontal. Son el coste principal de una visita sin caché. Los dos WebP de la pila suman unos 20 kB.
+Con 10 GB mensuales en Hosting conviene comprobar en la pestaña Red una visita nueva y otra con caché antes de publicar.
+
+El vídeo conserva tomas de la interfaz anterior. Para una futura grabación hay que adaptar `video/pantallas.cjs`
+a las rutas de la demo antes de seguir `video/guion.md`. El vídeo y las monedas laterales se mantienen en
+`public/video/` y `public/img/vuelo/`. `video.js` y `pulso.js` controlan la portada.
+
+### Comprobación manual
+
+- Abrir directamente Semana, Mercado y Perfil y pulsar «+». Usar Atrás, Adelante y Escape, también dentro de las hojas.
+- Recorrer el menú, el buscador y los controles con teclado. Revisar el foco y los anuncios con lector de pantalla.
+- Comprobar 320 × 568, 390 × 664, 390 × 844, paisaje y 1512 × 850. Rotar con el año visible y oculto.
+- Repetir en Safari y Chrome, con movimiento reducido y con el modo oscuro del selector de temas.
 
 ### Si tocas las monedas
 
@@ -85,7 +82,7 @@ Tres reglas evitan que la entrada se vea a tirones:
 
 ## La app web, en `/app/`
 
-La web de presentación y la app se publican juntas en el mismo sitio. La web enlaza a tres direcciones:
+La web de presentación y la app se publican juntas en el mismo sitio. Para probar los accesos en local hay que tener la app compilada en `public/app/`. Consulta [la guía de la app web](../docs/app-web.md).
 
 - `app/#registro`: «Comienza ya» y «Regístrate».
 - `app/#entrar`: «Inicia sesión».
@@ -112,7 +109,5 @@ firebase deploy --only hosting
 Después, prueba a entrar con correo y con Google. Google abre una ventana de `monera-pro-ac77c.firebaseapp.com`, y el
 dominio desde el que se entra tiene que estar en los autorizados de Authentication. Los que no son del sitio principal,
 como este o el de una dirección temporal, hay que añadirlos a mano.
-
-Google da 10 GB de visitas gratis al mes y cobra lo que pase de ahí.
 
 Si se usa otro dominio, cambia las direcciones absolutas de `<head>` en `public/index.html`.

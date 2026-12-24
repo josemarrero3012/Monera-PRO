@@ -19,6 +19,7 @@ export function crearMarcha(caja, control) {
   let destino = 0;
   let pedido = 0;
   let antes = [];
+  let lineasActuales = [];
 
   const y = (v) => 50 - (Math.max(-TOPE, Math.min(TOPE, v)) / TOPE) * 50;
 
@@ -41,6 +42,7 @@ export function crearMarcha(caja, control) {
 
   /** @param {number} valor @param {{a: number, logo: string, texto: string, estado: string}[]} lineas */
   function pintar(valor, lineas) {
+    lineasActuales = lineas;
     destino = valor;
     if (quieto.matches) { trazo.push(destino); trazo.shift(); dibujar(); } else pedido ||= requestAnimationFrame(andar);
 
@@ -51,9 +53,15 @@ export function crearMarcha(caja, control) {
     // Dos alertas casi a la misma altura separan sus nombres, sin mover las líneas
     const alto = caja.clientHeight || 260;
     const hueco = (parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.95 / alto) * 100;
-    let libre = -Infinity;
+    // Reserva el espacio de las que quedan. Si hay muchas se conservan
+    // todas las líneas y solo se rotulan las que caben. La lista muestra todas.
+    const caben = Math.floor(100 / hueco);
+    let libre = hueco / 2;
     lista.innerHTML = visibles.map((l) => {
-      const sitio = Math.max(y(l.a), libre);
+      const i = visibles.indexOf(l);
+      if (i >= caben) return `<li class="${l.estado}" style="--y:${y(l.a)}%"><i></i></li>`;
+      const tope = 100 - (Math.min(visibles.length, caben) - i - .5) * hueco;
+      const sitio = Math.min(tope, Math.max(y(l.a), libre));
       libre = sitio + hueco;
       const suena = l.estado === "avisada" && antes.includes(l.texto);
       return `<li class="${l.estado}${suena ? " suena" : ""}" style="--y:${y(l.a)}%;--sitio:${sitio}%"><i></i><span>${l.logo}${l.texto}</span></li>`;
@@ -75,6 +83,11 @@ export function crearMarcha(caja, control) {
     control.dispatchEvent(new Event("input", { bubbles: true }));
   });
   ["pointerup", "pointercancel"].forEach((t) => tirador.addEventListener(t, () => { cogido = false; }));
-  new ResizeObserver(dibujar).observe(caja);
+  new ResizeObserver(() => {
+    if (!caja.clientWidth) return;
+    lista.firma = null;
+    pintar(destino, lineasActuales);
+    dibujar();
+  }).observe(caja);
   return { pintar };
 }

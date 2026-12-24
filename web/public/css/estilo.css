@@ -205,10 +205,9 @@ h1 { font: 800 clamp(4.625rem, calc(10.4vw * var(--escala)), 10rem)/.86 var(--ca
 .boton:active { scale: .96; transition-duration: .1s; }
 .boton.suave { background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; }
 /*
- * ── Tu año, moneda a moneda ── Una pila por mes. La escena se queda fija un momento, el justo para ver caer las monedas,
+ * ── Tu año, moneda a moneda ── Una pila por mes. Al entrar caen las monedas,
  * que pasan por detrás del texto y ahí apenas se ven, para que se siga leyendo. Todo cabe en una pantalla, también en la de un móvil con sus barras.
  */
-.anio { height: 150svh; margin-top: var(--entre); }
 .escena { position: sticky; top: max(0px, (100svh - 72rem) / 2); height: 100svh; max-height: 72rem; overflow: clip; display: flex; padding: calc(var(--cabecera) + 1.25rem) var(--borde) clamp(1.5rem, 4vh, 3rem); }
 .escena canvas { position: absolute; inset: 0 0 auto; width: 100%; height: 100%; pointer-events: none; --velo: linear-gradient(#0000, #0004 calc(var(--alto-texto, 0px) * .5), #0004 var(--alto-texto, 0px), #000 calc(var(--alto-texto, 0px) + 4rem)); -webkit-mask-image: var(--velo); mask-image: var(--velo); }
 .contenido { position: relative; flex: 1; display: flex; flex-direction: column; }
@@ -230,8 +229,6 @@ h1 { font: 800 clamp(4.625rem, calc(10.4vw * var(--escala)), 10rem)/.86 var(--ca
 .sin-pilas canvas { display: none; }
 .sin-pilas .meses { margin-top: 2rem; padding-top: 0; }
 /* Una pantalla tan baja, como la de un móvil tumbado, no da para fijar la escena */
-@media (max-height: 520px) { .anio, .escena { height: auto; } .escena { position: relative; top: 0; } }
-@media (prefers-reduced-motion: reduce) { .anio { height: auto; } .escena { position: relative; top: 0; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* ── El móvil: medidas y colores de la app ── */
@@ -252,20 +249,10 @@ h1 { font: 800 clamp(4.625rem, calc(10.4vw * var(--escala)), 10rem)/.86 var(--ca
 .deslizable { flex: 1; overflow-y: auto; overscroll-behavior: auto; padding: .125rem 1rem .75rem; scrollbar-width: none; }
 .deslizable::-webkit-scrollbar { display: none; }
 .deslizable:focus-visible { outline-offset: -.1875rem; }
-.aurora {
-  border-radius: 1.625rem; padding: .75rem 1.125rem .75rem; overflow: hidden;
-  background:
-    radial-gradient(circle at 16% 18%, light-dark(var(--a-brillo), transparent), transparent 48%),
-    radial-gradient(circle at 95% 100%, light-dark(var(--b-brillo), transparent), transparent 58%),
-    linear-gradient(135deg, light-dark(var(--a-tinte2), #262019), light-dark(var(--fin-aurora), #262019));
-}
 .ojo { display: flex; align-items: center; gap: .375rem; min-height: 2.125rem; color: var(--t-principal); font-weight: 600; font-size: .8125rem; }
 /* Los importes los pone el código: su hueco se guarda desde la primera pintura para que nada se mueva al llegar */
 .total { min-height: 1.15em; font: 260 2.5625rem/1.15 var(--titulo); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.linea-cambio { display: flex; align-items: center; justify-content: space-between; }
 .cambio { min-height: 1.35em; font-weight: 600; font-size: .8438rem; font-variant-numeric: tabular-nums; }
-.aportacion { font-size: .7812rem; color: light-dark(#4b4640, #b3a89f); min-height: 2.7em; }
-.info { width: 2.5rem; height: 2.5rem; margin-right: -.625rem; display: grid; place-items: center; color: var(--t-principal); flex: none; }
 .evolucion { display: block; width: calc(100% + 2.25rem); height: 6.5rem; margin-inline: -1.125rem; touch-action: pan-y; cursor: crosshair; }
 .evolucion .trazo { fill: none; stroke: var(--t-acento); stroke-width: 2.2; stroke-linejoin: round; }
 .evolucion .halo { fill: var(--t-acento); opacity: .25; }
@@ -281,7 +268,6 @@ h1 { font: 800 clamp(4.625rem, calc(10.4vw * var(--escala)), 10rem)/.86 var(--ca
 .earn b { margin-left: auto; }
 .movil h3 { font: 550 1.1875rem/1.25 var(--titulo); letter-spacing: -.02em; }
 .deslizable h3 { padding: 1.125rem .1875rem .375rem; }
-.activos li { display: grid; grid-template-columns: 2.25rem 1fr 2.875rem 5.375rem; gap: .6875rem; align-items: center; padding: .5rem .1875rem; }
 .activos img, #catalogo img, .monedas img { border-radius: 50%; background: #fff; object-fit: cover; }
 .activos .valor { text-align: right; white-space: nowrap; }
 .activos .sube small, .activos .sube { --c: var(--sube); }
@@ -351,8 +337,6 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 .s-inicial { --parte: var(--panel); }
 .s-aporta { --parte: var(--puesta); }
 .s-resultado { --parte: var(--ganado); }
-/* ── El título de las pantallas: abre lo que viene debajo, así que va pegado a ello ── */
-.pausa { padding: clamp(5rem, calc(9vw * var(--escala)), 8rem) var(--margen) clamp(2.5rem, calc(4vw * var(--escala)), 3.75rem); text-align: center; scroll-margin-top: -2rem; }
 /* Cartera: cada fila es una pieza con dos caras, lo que tienes y lo que vale */
 .panel-cambio { display: grid; gap: .5rem; margin-top: 1.875rem; perspective: 60rem; }
 .panel-cambio li { display: grid; grid-template-columns: 3.125rem 1fr; gap: 1.125rem; align-items: center; }
@@ -364,22 +348,11 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 .ficha b + b { transform: rotateX(180deg); }
 #girar { margin-top: 1.5rem; }
 
-.pausa p { max-width: 27em; margin: 1.125rem auto 0; }
 
-/* ── Lo que hace la app: cada función, un bloque de color con su pantalla asomando por el borde de abajo ── */
-.dentro { display: grid; gap: var(--entre); }
 .bloque { position: relative; overflow: clip; }
-.dentro > .bloque, .resumen {
-  display: grid; grid-template-columns: minmax(0, 1fr) 22.25rem; column-gap: clamp(2rem, calc(6vw * var(--escala)), 6.875rem); align-items: center; isolation: isolate;
-  padding: clamp(3rem, calc(5.4vw * var(--escala)), 5.25rem) var(--dentro) 0;
-}
-.dentro > .mia, .dentro > .cripto, .dentro > .amigos { grid-template-columns: 22.25rem minmax(0, 1fr); }
 .b-texto { padding-bottom: clamp(3rem, calc(5.4vw * var(--escala)), 5.25rem); }
 .b-texto > p { max-width: 24em; margin-top: 1.375rem; }
-.vecinos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 21.25rem); gap: inherit; width: var(--bloque); margin-inline: auto; }
-.vecinos .bloque { width: auto; margin: 0; }
 
-.movil.corto { height: 40.625rem; align-self: end; margin-block: 0; border-bottom: 0; border-radius: 3.125rem 3.125rem 0 0; }
 .cab { display: flex; align-items: center; gap: .75rem; padding: 1.625rem 1.25rem .75rem; min-height: 4.625rem; }
 .movil .cab h3 { font-size: 1.5rem; font-weight: 500; letter-spacing: -.03em; margin-right: auto; }
 .cab button { width: 2.75rem; height: 2.75rem; margin: -.375rem -.625rem; display: grid; place-items: center; color: var(--t-principal); }
@@ -394,26 +367,6 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 .interruptor::after { content: ""; position: absolute; left: .25rem; top: .6875rem; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: #fff; transition: translate .18s; }
 .interruptor[aria-checked="true"]::before { background: var(--t-principal); }
 .interruptor[aria-checked="true"]::after { translate: 1.25rem; background: var(--t-sobre); }
-
-/* Detrás de cada móvil, una moneda enorme, tono sobre tono. El móvil acaba de subir al llegar el bloque */
-.dentro > .mia::before, .dentro > .avisos::before, .dentro > .amigos::before, .resumen::before {
-  --d: clamp(40rem, calc(62vw * var(--escala)), 58.75rem); --tono: light-dark(color-mix(in oklab, var(--bajo) 90%, var(--fuerte)), color-mix(in oklab, var(--bajo) 84%, var(--fuerte)));
-  content: ""; position: absolute; z-index: -1; width: var(--d); height: var(--d); top: calc(50% - var(--d) * .38); right: calc(var(--dentro) + 11.125rem - var(--d) / 2); border-radius: 50%;
-  background: radial-gradient(closest-side, transparent 87.6%, var(--bajo) 88% 89.2%, transparent 89.6%), var(--tono);
-}
-.avisos, .amigos { --bajo: var(--campo); --fuerte: var(--a-acento); }
-.mia, .resumen { --bajo: var(--suelo); --fuerte: var(--b-acento); }
-.dentro > .mia::before, .dentro > .amigos::before { right: auto; left: calc(var(--dentro) + 11.125rem - var(--d) / 2); }
-.resumen::before { --d: 48.75rem; right: calc(clamp(1.375rem, calc(4.4vw * var(--escala)), 4.25rem) + 11.125rem - var(--d) / 2); }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .dentro .bloque { view-timeline: --bloque; }
-    .movil.corto { animation: asomar linear both; animation-timeline: --bloque; animation-range: entry 10% entry 100%; }
-    @keyframes asomar { from { translate: 0 6.875rem; } }
-    .dentro .bloque::before { animation: agrandar linear both; animation-timeline: --bloque; animation-range: entry 0% cover 55%; }
-    @keyframes agrandar { from { scale: .78; } }
-  }
-}
 
 .movil img[width] { zoom: var(--escala); }
 
@@ -492,13 +445,6 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
   .marcas .costo, .marcas .tramo { animation: aparecer .4s .7s backwards; }
   @keyframes aparecer { from { opacity: 0; } }
 }
-/* La curva se dibuja a medida que el bloque entra en pantalla */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .curva-grande { animation: dibujar linear both; animation-timeline: --bloque; animation-range: entry 45% entry 105%; }
-    @keyframes dibujar { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-  }
-}
 .curva-grande .trazo { fill: none; stroke: var(--a-brillo); stroke-width: 6; stroke-linejoin: round; }
 .curva-grande .bajo { fill: var(--a-brillo); opacity: .16; }
 .cripto .b-texto { align-self: start; position: relative; }
@@ -529,7 +475,7 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 .carril i { display: block; width: .75rem; height: .75rem; border-radius: 50%; background: var(--t-principal); position: relative; top: -.2188rem; left: calc((100% - .75rem) * var(--en)); }
 
 /* Resumen y staking */
-.resumen { background: var(--suelo); column-gap: clamp(1.75rem, calc(4vw * var(--escala)), 4rem); padding-inline: clamp(1.375rem, calc(4.4vw * var(--escala)), 4.25rem); }
+
 .resumen h2 { font-size: clamp(2.625rem, calc(5vw * var(--escala)), 4.75rem); }
 .b-texto > .cuento { min-height: 2.84em; max-width: 20em; font-size: clamp(1.5rem, calc(2.1vw * var(--escala)), 1.875rem); line-height: 1.3; }
 .cuento span { display: inline-block; }
@@ -546,21 +492,11 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 .semanas { display: flex; align-items: center; justify-content: space-between; text-align: center; margin-bottom: .625rem; }
 .semanas button { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; background: var(--t-panel); color: var(--t-principal); }
 .semanas button:disabled { opacity: .35; cursor: default; }
-.chapa { display: inline-block; margin-top: .25rem; padding: .1875rem .5625rem; border-radius: 6.1875rem; font-size: .7188rem; font-weight: 600; background: color-mix(in srgb, var(--t-principal) 13%, var(--t-fondo)); }
 .dos { display: grid; grid-template-columns: 1fr auto; gap: .625rem; align-items: end; }
 .dos p { display: grid; gap: .125rem; }
-.movil .variacion { font: 260 2rem/1.2 var(--titulo); letter-spacing: -.04em; white-space: nowrap; }
-.movil .sube.rentabilidad-semana, .movil .dos .sube { color: var(--sube); }
-.movil .baja.rentabilidad-semana { color: var(--baja); }
-.reparto-semana { display: flex; gap: .1875rem; height: .5rem; margin-top: .625rem; border-radius: .5625rem; overflow: hidden; }
-.reparto-semana i { flex-basis: 0; min-width: .3125rem; background: light-dark(var(--b-profundo), var(--b-brillo)); }
-.reparto-semana .sube { background: var(--sube); }
-.reparto-semana .baja { background: var(--baja); }
-.leyenda { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .125rem .625rem; margin-top: .4375rem; }
 .cajas { grid-template-columns: 1fr 1fr; margin-top: .75rem; align-items: stretch; }
 .cajas p { padding: .6875rem .8125rem; border-radius: 1.125rem; background: var(--t-panel); align-content: start; }
-.tu-semana { margin-top: .625rem; padding-block: .8125rem; }
-.tu-semana p { margin-top: .25rem; font-size: .9375rem; }
+.tu-semana { padding-block: 1rem; }
 .por-activo li, .de-la-semana li { display: grid; grid-template-columns: 1.75rem 1fr auto; gap: .6875rem; align-items: center; padding-block: .5625rem; font-weight: 500; }
 .por-activo b, .de-la-semana b { font-size: .9375rem; text-align: right; }
 .por-activo b small { font-family: var(--texto); font-weight: 400; color: inherit; }
@@ -768,7 +704,7 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
   h1 { font-size: 11.75rem; }
 }
 
-@media (max-width: 1060px) { .vecinos { grid-template-columns: minmax(0, 1fr); } .reparto { flex-direction: row; min-height: 12.5rem; } .reparto div { min-width: 8rem; } #en-earn { border-radius: 1.625rem .375rem .375rem 1.625rem; } #en-cartera { border-radius: .375rem 1.625rem 1.625rem .375rem; } }
+@media (max-width: 1060px) { .reparto { flex-direction: row; min-height: 12.5rem; } .reparto div { min-width: 8rem; } #en-earn { border-radius: 1.625rem .375rem .375rem 1.625rem; } #en-cartera { border-radius: .375rem 1.625rem 1.625rem .375rem; } }
 
 /* Entre el ordenador y la tableta, el menú deja de ir centrado: se acerca a los botones para que quepa todo */
 @media (min-width: 941px) and (max-width: 80em) { .tira { grid-template-columns: 1fr auto auto; column-gap: .5rem; } }
@@ -800,17 +736,13 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
   .entrada .acciones .boton { padding-inline: 1.25rem; }
   .movil { align-self: center; margin-block: 1.375rem .875rem; }
   .ejemplo, .garantias, footer .ancho { grid-template-columns: minmax(0, 1fr); }
-  .dentro > .bloque, .resumen { display: flex; flex-direction: column; align-items: stretch; }
   .b-texto { padding-bottom: 2.25rem; }
-  .movil.corto { height: 37.5rem; align-self: center; margin-top: auto; }
-  .mia .b-texto, .cripto .b-texto, .amigos .b-texto { order: -1; }
   .curva-grande, .marcas { height: 27.5rem; }
   .marcas > * { display: none; }
   .panel-cambio { margin-top: 1.375rem; }
   .cuentas { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: end; }
   .cuanto { grid-column: 1 / -1; margin: 0; }
   .vigilan > div { grid-template-columns: repeat(30, 1fr); }
-  .dentro > .mia::before, .dentro > .avisos::before, .dentro > .amigos::before, .resumen::before { --d: 45rem; top: auto; bottom: -11.875rem; left: calc(50% - var(--d) / 2); right: auto; }
   .caras { display: block; min-height: 0; padding: 2.5rem var(--margen) 29.375rem; }
   .caras.sin-pilas { padding-bottom: 2.5rem; }
 }
@@ -851,7 +783,3 @@ footer .ancho { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7
 @media (max-width: 600px) and (max-height: 620px) { .lectura { position: absolute; clip-path: inset(50%); } .meses { padding-top: 6rem; } .meses button { min-height: 2.25rem; } }
 @media (max-width: 370px) { .rotulos dt { font-size: .8438rem; } .marca { font-size: 0; } }
 @media (max-width: 380px) { .cuenta:not(.buena) strong { font-size: 2.0625rem; } .buena strong { font-size: 3.25rem; } .movil { font-size: .8125rem; } .activos li { grid-template-columns: 2rem 1fr 4.875rem; } .activos .mini { display: none; } }
-
-/* En móviles pequeños la pantalla de ejemplo se ve entera, a escala, en vez de partir las cifras */
-@media (max-width: 400px) { .movil.corto { width: calc(100% + 1.25rem); max-width: none; margin-inline: -.625rem; } }
-@media (max-width: 370px) { .corto > .pantalla { zoom: .82; } }

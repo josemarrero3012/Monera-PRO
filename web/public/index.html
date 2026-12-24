@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>Monera, tu cartera de criptomonedas en euros</title>
-<meta name="claude:search" content="Web de presentación de Monera, una app para llevar la cuenta de una cartera de criptomonedas en euros. Tras el titular hay un vídeo y una escena en la que caen monedas en 3D: una pila por mes, con lo aportado y lo ganado. Después, bloques de color con pantallas usables: una cartera de ejemplo, alertas que saltan al mover el mercado, detalle de una cripto, resumen semanal y perfil de un amigo. También hay un cálculo de rentabilidad con aportaciones, dieciocho temas de color que visten la página, cómo está hecha la app y una moneda 3D que se lanza a cara o cruz. Landing page de producto.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Apunta tus compras y ventas de criptomonedas y mira por separado lo que has puesto y lo que has ganado. En euros, con 43 criptomonedas.">
 <meta name="theme-color" content="#F4F3F1">
@@ -22,6 +21,7 @@
 <link rel="preload" href="fuentes/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fuentes/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/recorrido.css">
 <script src="js/temas.js"></script>
 </head>
 <body>
@@ -43,6 +43,12 @@
   <symbol id="i-candado" viewBox="0 0 24 24"><path d="M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="i-lupa" viewBox="0 0 24 24"><path d="M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M16 16l4.5 4.5"/></symbol>
   <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-cartera" viewBox="0 0 24 24"><path d="M20 9V7H5a2 2 0 0 1-2-2v13a2 2 0 0 0 2 2h15v-5M3 5a2 2 0 0 1 2-2h12v4M21 10h-5a2.5 2.5 0 0 0 0 5h5z"/></symbol>
+  <symbol id="i-mercado" viewBox="0 0 24 24"><path d="m3 17 6-7 4 4 8-10m-6 0h6v6M3 21h18"/></symbol>
+  <symbol id="i-semana" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2"/></symbol>
+  <symbol id="i-perfil" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0z"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-indice" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
 </svg>
 
 <header class="cabecera">
@@ -52,11 +58,13 @@
       Monera
     </a>
     <nav id="menu" aria-label="Secciones">
-      <a href="#rentabilidad">Cómo calcula</a>
-      <a href="#avisos">Qué hace</a>
+      <a class="inicio-menu solo-menu" href="#inicio">Inicio</a>
+      <a href="#anio">Cómo calcula</a>
+      <a href="#explorar">Qué hace</a>
       <a href="#monedas">Criptomonedas</a>
       <a href="#temas">Temas</a>
       <a href="#proyecto">El proyecto</a>
+      <a class="solo-menu" href="app/#registro">Regístrate</a>
       <a class="solo-menu" href="app/#entrar">Inicia sesión</a>
     </nav>
     <div class="acceso">
@@ -83,15 +91,17 @@
 </dialog>
 
 <main id="contenido" tabindex="-1">
+<div id="portada">
 <section class="entrada" id="inicio" data-suelo="papel">
   <h1>Lo que aportas y lo que ganas</h1>
   <p>Tus criptomonedas en euros, y cada cosa por separado.</p>
   <div class="acciones">
     <a class="boton" href="app/#registro">Comienza ya</a>
-    <a class="boton suave" href="#dentro">Pruébala sin cuenta</a>
+    <a class="boton suave" href="#cartera">Pruébala sin cuenta</a>
   </div>
 </section>
 
+<template id="pelicula">
 <div class="vuelo" aria-hidden="true">
   <img class="lejos" src="img/vuelo/naranja-lejos.webp" alt="" loading="lazy" width="180" height="180" style="--x:17%; --y:-1vh; --sale:-2.5rem; --d:4.5rem">
   <img class="medio" src="img/vuelo/naranja-medio.webp" alt="" loading="lazy" width="360" height="360" style="--x:22.5%; --y:27vh; --sale:-9rem; --d:11rem">
@@ -109,13 +119,65 @@
   <button type="button" aria-label="Reproducir el vídeo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seguir" d="M8 5.5v13l11-6.5z"/><path class="parar" d="M8 5.5v13M16 5.5v13"/></svg></button>
 </div>
 
+</template>
+</div>
+
+<section id="explorar" aria-labelledby="t-explorar">
+  <div class="encima">
+    <h2 id="t-explorar">¿Por dónde empiezas?</h2>
+    <div class="pasar">
+      <button type="button" aria-label="Tarjeta anterior"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></button>
+      <button type="button" aria-label="Tarjeta siguiente"><svg class="icono" aria-hidden="true"><use href="#i-adelante"/></svg></button>
+    </div>
+  </div>
+  <nav class="baraja" aria-label="Elige una experiencia">
+    <a href="#anio" class="postal pilas">
+      <span class="numero">01 / 06</span><strong>Tu año,<br>moneda a moneda</strong>
+      <span class="bodegon" aria-hidden="true"><i data-pila="3"></i><i data-pila="6"></i><i data-pila="9"></i></span>
+      <span class="abrir">Aporta 500 € de prueba <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+    <a href="#avisos" class="postal alarma">
+      <span class="numero">02 / 06</span><strong>Mueve<br>el mercado</strong>
+      <svg viewBox="0 0 350 180" aria-hidden="true"><path d="M-5 132Q70 145 93 86T158 85T231 73T355 33"/><path d="M0 85H350" stroke-dasharray="6 6"/><circle cx="231" cy="73" r="11"/></svg>
+      <span class="timbre"><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg></span><span class="abrir">Haz saltar un aviso <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+    <a href="#temas" class="postal paleta">
+      <span class="numero">03 / 06</span><strong>Vístela<br>a tu manera</strong>
+      <span class="abanico" aria-hidden="true"></span>
+      <span class="abrir">Prueba los 18 temas <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+    <a href="#resumen" class="postal semana">
+      <span class="numero">04 / 06</span><strong>Tu semana,<br>de un vistazo</strong>
+      <span class="columnas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="abrir">Cambia de semana <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+    <a href="#amigos" class="postal amigos-carta">
+      <span class="numero">05 / 06</span><strong>Lo que ven<br>tus amigos</strong>
+      <span class="mirada" aria-hidden="true"><svg class="icono" aria-hidden="true"><use href="#i-ojo"/></svg></span>
+      <span class="abrir">Elige qué compartir <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+    <a href="#cartera" class="postal prueba-carta">
+      <span class="numero">06 / 06</span><strong>Haz tuya<br>la cartera</strong>
+      <span class="una-pila" aria-hidden="true" data-pila="6"></span>
+      <span class="abrir">Apunta una compra <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+  </nav>
+  <div class="atajos"><a href="#rentabilidad">Rentabilidad</a><a href="#monedas">43 criptomonedas</a><a href="#privacidad">Privacidad</a><a href="#proyecto">El proyecto</a><a href="#caras">Lanza la moneda</a></div>
+</section>
+
+<div id="viajes" hidden>
+<nav class="guia" aria-label="Recorrido">
+  <button type="button" id="volver" aria-label="Atrás"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg> Atrás</button>
+  <a href="#explorar"><svg class="icono" aria-hidden="true"><use href="#i-indice"/></svg> Explorar</a>
+  <a id="siguiente" href="#anio"><span>Tu año</span> <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></a>
+</nav>
 <section class="anio" id="anio" data-suelo="campo">
   <div class="escena">
     <canvas aria-hidden="true"></canvas>
     <div class="contenido">
       <div class="lema">
         <h2>Tu año, moneda a&nbsp;moneda</h2>
-        <p>Abajo, lo que has puesto. Encima, en naranja, lo que has ganado.</p>
+        <p>Lo ganado va en naranja. Prueba a aportar.</p>
       </div>
       <div class="meses" role="group" aria-label="Meses"></div>
       <div class="marcador">
@@ -125,7 +187,7 @@
         </dl>
         <p class="lectura" id="lectura" role="status"></p>
         <div class="acciones">
-          <button class="boton suave" id="reiniciar" type="button" hidden>Empezar de nuevo</button>
+          <button class="boton suave" id="reiniciar" type="button" hidden>Reiniciar</button>
           <button class="boton" id="aportar" type="button">Aporta 500 € de prueba</button>
         </div>
       </div>
@@ -163,41 +225,54 @@
   </div>
 </section>
 
-<section class="pausa" id="dentro" data-suelo="papel">
-  <h2>Aquí abajo funciona todo</h2>
-  <p>Toca lo que quieras. La cartera es inventada.</p>
-</section>
-
-<div class="dentro">
-<section class="bloque mia">
+<section class="bloque mia" id="dentro" data-suelo="suelo">
+  <div class="b-texto">
+    <span class="muestra">Cartera de ejemplo</span>
+    <h2>¿Y si pones<br>500 € más?</h2>
+    <dl class="comparar rotulos">
+      <div class="r-puesto"><dt>Aportación total</dt><dd></dd></div>
+      <div class="r-ganado"><dt>Ganancia total</dt><dd></dd></div>
+    </dl>
+    <div class="acciones"><button class="boton" id="sumar" type="button">Aportar 500 €</button>
+      <button class="boton suave" id="deshacer" type="button" hidden>Reiniciar</button></div>
+    <p role="status" id="respuesta">Mira qué cifra cambia y cuál se queda igual.</p>
+  </div>
   <section class="movil corto" id="cartera" aria-label="Cartera de ejemplo">
     <div class="pantalla">
-      <div class="barra"><h2>Cartera</h2>
-        <svg class="icono" aria-hidden="true"><use href="#i-historial"/></svg>
-        <svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg>
-        <span class="avatar" aria-hidden="true">M</span></div>
+      <div class="barra"><h2>Cartera</h2><span class="ejemplo-movil">Ejemplo</span>
+        <a href="#historial" aria-label="Mis operaciones"><svg class="icono" aria-hidden="true"><use href="#i-historial"/></svg></a>
+        <a href="#avisos" aria-label="Mis alertas"><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg><span class="insignia"></span></a></div>
       <div class="deslizable" tabindex="0" role="group" aria-label="Contenido de la cartera">
         <div class="aurora">
-          <button class="ojo" type="button" aria-pressed="false" aria-label="Ocultar importes">Patrimonio total <svg class="icono" aria-hidden="true"><use href="#i-ojo"/></svg></button>
+          <div class="estado"><button class="ojo" type="button" aria-pressed="false" aria-label="Ocultar importes">Patrimonio total <svg class="icono" aria-hidden="true"><use href="#i-ojo"/></svg></button><small class="actualizado"></small></div>
           <p class="total"></p>
-          <div class="linea-cambio"><div><p class="cambio"></p><p class="aportacion"></p></div>
-            <button class="info" type="button" aria-label="Desglose de la variación"><svg class="icono" aria-hidden="true"><use href="#i-info"/></svg></button></div>
+          <button type="button" class="origen" aria-label="Ver el desglose">
+            <span class="partes"></span><span class="pila" aria-hidden="true"></span>
+          </button>
+          <output class="lectura-grafica" hidden></output>
           <svg class="evolucion" id="evolucion-cartera" role="img"></svg>
           <div class="periodos" role="group" aria-label="Periodo"></div>
         </div>
-        <div class="earn"><span class="mosaico"><svg class="icono" aria-hidden="true"><use href="#i-brote"/></svg></span><span><strong>Earn</strong><small>Incluido en el total</small></span><b></b></div>
-        <h3>Mis activos</h3>
+        <a class="earn" href="#earn"><span><strong>Earn</strong><small></small></span><b></b><svg class="icono" aria-hidden="true"><use href="#i-adelante"/></svg></a>
+        <div class="mis-activos"><h3>Mis activos</h3><button type="button" id="peso">Cambio 24 h ⇄</button></div>
         <ul class="activos"></ul>
       </div>
-      <div class="pie-movil"><button class="nueva" type="button">Nueva operación <svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></button></div>
+      <nav class="barra-app" aria-label="Cartera de ejemplo">
+        <a href="#cartera"><svg class="icono" aria-hidden="true"><use href="#i-cartera"/></svg>Cartera</a>
+        <a href="#mercado-demo"><svg class="icono" aria-hidden="true"><use href="#i-mercado"/></svg>Mercado</a>
+        <button class="nueva" type="button" aria-label="Nueva operación"><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></button>
+        <a href="#resumen"><svg class="icono" aria-hidden="true"><use href="#i-semana"/></svg>Semana</a>
+        <a href="#perfil-demo"><svg class="icono" aria-hidden="true"><use href="#i-perfil"/></svg>Perfil</a>
+      </nav>
     </div>
 
     <div class="hoja" id="desglose" role="dialog" aria-labelledby="t-desglose" hidden>
       <div class="hoja-titulo"><h3 id="t-desglose" tabindex="-1"></h3><button class="cerrar" type="button" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
       <dl></dl>
+      <a class="ir-semana" href="#resumen">Ver mi semana →</a>
     </div>
     <div class="hoja" id="compra" role="dialog" aria-labelledby="t-compra" hidden>
-      <div class="hoja-titulo"><h3 id="t-compra" tabindex="-1">Nueva compra</h3><button class="cerrar" type="button" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
+      <div class="hoja-titulo"><h3 id="t-compra" tabindex="-1">Nueva compra de prueba</h3><button class="cerrar" type="button" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
       <form novalidate>
         <fieldset><legend>Criptomoneda</legend><div class="monedas"></div></fieldset>
         <label for="importe">Importe en euros</label>
@@ -207,17 +282,62 @@
       </form>
     </div>
   </section>
-  <div class="b-texto">
-    <h2>Toda tu cartera, en euros</h2>
+</section>
+
+<section class="bloque mercado-demo" id="mercado-demo" data-suelo="campo">
+  <div class="b-texto"><h2>De cripto<br>a euros</h2>
     <ul class="panel-cambio" aria-label="Lo que tienes de cada criptomoneda y lo que vale"></ul>
-    <button class="boton suave" id="girar" type="button">Verlo en cripto</button>
+    <button class="boton suave" id="girar" type="button">Verlo en cripto</button></div>
+  <div class="movil corto">
+    <div class="pantalla">
+      <div class="barra"><h2>Mercado</h2></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Mercado de ejemplo">
+        <input type="search" placeholder="Nombre o símbolo" aria-label="Buscar en el mercado de ejemplo" autocomplete="off">
+        <div class="filtros" role="group" aria-label="Filtrar el mercado">
+          <button type="button" aria-pressed="true">Todas</button><button type="button" aria-pressed="false">Siguiendo</button><button type="button" aria-pressed="false">En cartera</button>
+        </div>
+        <div class="movidas"></div><ul class="activos"></ul><p role="status"></p>
+        <a class="ir-semana" href="#monedas">Ver las 43 criptomonedas →</a>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="bloque avisos" id="avisos">
+<section class="bloque perfil-demo" id="perfil-demo" data-suelo="suelo">
+  <div class="b-texto"><h2>¿Qué quieres<br>enseñar?</h2><p>Entra en Amigos y prueba a ocultar la cartera de Lucía.</p>
+    <a class="boton" href="#amigos">Ver a Lucía</a></div>
+  <div class="movil corto">
+    <div class="pantalla">
+      <div class="barra"><h2>Perfil</h2></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Perfil de ejemplo">
+        <div class="aurora quien"><span class="avatar">A</span><span><strong>Álex Martín</strong><small>@alex · Perfil de ejemplo</small></span></div>
+        <div class="mosaicos">
+          <a href="#historial"><svg class="icono" aria-hidden="true"><use href="#i-historial"/></svg>Operaciones<b id="n-operaciones"></b></a>
+          <a href="#earn"><svg class="icono" aria-hidden="true"><use href="#i-brote"/></svg>En Earn<b>1</b></a>
+          <a href="#amigos"><svg class="icono" aria-hidden="true"><use href="#i-perfil"/></svg>Amigos<b>1</b></a>
+          <a href="#mercado-demo" id="ver-seguidas"><svg class="icono" aria-hidden="true"><use href="#i-estrella"/></svg>Siguiendo<b>0</b></a>
+        </div>
+        <div class="t-panel opciones"><a href="#temas">Ajustes <span id="nombre-tema"></span><svg class="icono" aria-hidden="true"><use href="#i-adelante"/></svg></a><a href="#privacidad">Privacidad <svg class="icono" aria-hidden="true"><use href="#i-adelante"/></svg></a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bloque historial" id="historial" data-suelo="papel">
+  <div class="b-texto"><h2>Compra<br>a compra</h2><p>Las operaciones de tu cartera de ejemplo.</p>
+    <a class="boton" href="#anio">Ver el año</a></div>
+  <div class="movil corto">
+    <div class="pantalla">
+      <div class="cab"><a href="#cartera" aria-label="Volver a la cartera"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></a><h3>Mis operaciones</h3></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Operaciones de ejemplo"><ul class="t-panel"></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="bloque avisos" id="avisos" data-suelo="campo">
   <div class="b-texto">
-    <h2>Mueve el mercado y mira qué salta</h2>
-    <p>Cruza una línea y suena. También con la app cerrada, de momento en Android.</p>
+    <h2>¿Cuándo te avisaría?</h2>
+    <p>Avisos con la app cerrada solo en Android.</p>
     <div class="mando">
       <div class="marcha" aria-hidden="true"><svg></svg><ul></ul><i class="tirador"></i></div>
       <div class="mercado"><label for="mercado">Mueve el mercado</label><output id="mercado-texto" for="mercado"></output></div>
@@ -227,9 +347,9 @@
   <div class="movil corto" id="movil-avisos" role="group" aria-label="Alertas de ejemplo">
     <ul class="buzon" role="status"></ul>
     <div class="pantalla mis-alertas">
-      <div class="cab"><h3>Mis alertas</h3></div>
+      <div class="cab"><a href="#cartera" aria-label="Cartera"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></a><h3>Mis alertas</h3></div>
       <div class="deslizable" tabindex="0" role="group" aria-label="Lista de alertas">
-        <div class="aurora vigilando"><small>Vigilando ahora</small><p><b class="cuantas"></b> <span class="cuantas-texto"></span></p><small>Se revisan cada 5 min, también con la app cerrada</small></div>
+        <div class="aurora vigilando"><b class="cuantas"></b><span class="cuantas-texto"></span><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg></div>
         <div class="listas"></div>
       </div>
       <div class="pie-movil"><button class="nueva abrir-alerta" type="button">Nueva alerta <svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></button></div>
@@ -252,12 +372,12 @@
   </div>
 </section>
 
-<section class="bloque cripto" id="cripto">
+<section class="bloque cripto" id="cripto" data-suelo="noche">
   <svg class="curva-grande" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"></svg>
   <div class="marcas" aria-hidden="true"></div>
   <div class="movil corto" role="group" aria-label="Detalle de una criptomoneda, de ejemplo">
     <div class="pantalla">
-      <div class="cab"><img alt="" width="34" height="34"><h3></h3><button class="estrella" type="button"><svg class="icono" aria-hidden="true"><use href="#i-estrella"/></svg></button></div>
+      <div class="cab"><a href="#mercado-demo" aria-label="Mercado"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></a><img alt="" width="34" height="34"><h3></h3><button class="estrella" type="button"><svg class="icono" aria-hidden="true"><use href="#i-estrella"/></svg></button></div>
       <div class="deslizable" tabindex="0" role="group" aria-label="Contenido del detalle">
         <div class="aurora">
           <small class="de"></small>
@@ -265,12 +385,12 @@
           <svg class="evolucion" id="evolucion-cripto" role="img"></svg>
           <div class="periodos" role="group" aria-label="Periodo"></div>
         </div>
-        <button class="avisarme" type="button"><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg>Avisarme de este precio</button>
         <h3>Tu posición</h3>
         <dl class="t-panel posicion"></dl>
         <h3>Mercado</h3>
         <div class="t-panel rango"><small>Rango 24 h</small><div class="carril"><i></i></div><p><small class="rango-min"></small><small class="rango-max"></small></p></div>
       </div>
+      <div class="pie-movil operar"><button type="button" class="nueva" id="operar">Nueva operación</button><button class="avisarme" aria-label="Avisarme de este precio" type="button"><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg></button></div>
     </div>
   </div>
   <div class="b-texto">
@@ -279,8 +399,7 @@
   </div>
 </section>
 
-<div class="vecinos">
-<section class="bloque resumen" id="resumen">
+<section class="bloque resumen" id="resumen" data-suelo="suelo">
   <div class="b-texto">
     <h2>Tu semana, contada</h2>
     <p class="cuento"></p>
@@ -288,19 +407,18 @@
   </div>
   <div class="movil corto" role="group" aria-label="Resumen semanal de ejemplo">
     <div class="pantalla">
-      <div class="cab"><h3>Resumen semanal</h3></div>
+      <div class="barra"><h2>Tu semana</h2></div>
       <div class="deslizable" tabindex="0" role="group" aria-label="Contenido del resumen">
         <div class="semanas"><button class="previa" type="button" aria-label="Semana anterior"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></button>
-          <p aria-live="polite"><strong class="semana-nombre"></strong><span class="chapa">Resumen automático</span></p>
+          <p aria-live="polite"><strong class="semana-nombre"></strong></p>
           <button class="siguiente" type="button" aria-label="Semana siguiente"><svg class="icono" aria-hidden="true"><use href="#i-adelante"/></svg></button></div>
         <div class="aurora">
-          <div class="dos"><p><small>Variación del patrimonio</small><b class="variacion"></b></p><p><small>Rentabilidad</small><b class="rentabilidad-semana"></b></p></div>
-          <div class="reparto-semana" aria-hidden="true"><i class="b-aportado"></i><i class="b-resultado"></i></div>
-          <p class="leyenda"><small class="l-aportado"></small><small class="l-resultado"></small></p>
-          <div class="dos cajas"><p><small>Al empezar</small><b class="al-empezar"></b></p><p><small class="al-acabar-nombre"></small><b class="al-acabar"></b></p></div>
+          <div class="resultado-semana"><strong></strong><span class="rentabilidad-semana"></span></div>
+          <b class="variacion"></b>
+          <div class="escalones"></div>
         </div>
-        <div class="t-panel tu-semana"><small>Tu semana</small><p class="contada"></p></div>
-        <h3>Resultado por activo</h3>
+        <div class="tu-semana"><p class="contada"></p><small>Resumen automático</small></div>
+        <h3>Quién ha movido tu semana</h3>
         <ul class="t-panel por-activo"></ul>
         <h3>Operaciones de la semana</h3>
         <div class="de-la-semana"></div>
@@ -309,18 +427,17 @@
   </div>
 </section>
 
-<section class="bloque earn-web" id="earn">
+<section class="bloque earn-web" id="earn" data-suelo="papel">
   <h2>El staking también suma</h2>
   <p class="suma"></p>
   <div class="reparto"><div id="en-earn"><b></b>En Earn, subnets incluidas</div><div id="en-cartera"><b></b>En la cartera</div></div>
 </section>
-</div>
 
-<section class="bloque amigos" id="amigos">
+<section class="bloque amigos" id="amigos" data-suelo="campo">
   <div class="movil corto" id="perfil" role="group" aria-label="Así te ve un amigo">
     <div class="persiana" aria-hidden="true"></div>
     <div class="pantalla">
-      <div class="cab"><h3>Lucía</h3></div>
+      <div class="cab"><a href="#perfil-demo" aria-label="Perfil"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></a><h3>Lucía</h3></div>
       <div class="deslizable" tabindex="0" role="group" aria-label="Contenido del perfil">
         <div class="quien"><span class="avatar" aria-hidden="true">L</span><span><strong>Lucía Ramos</strong><small>@lucia_btc · amigos desde marzo</small></span></div>
         <p class="confianza" data-en="visible composicion"><svg class="icono" aria-hidden="true"><use href="#i-info"/></svg>Son los datos que Lucía apunta en su app. Solo los ves porque sois amigos.</p>
@@ -354,33 +471,35 @@
     <p id="nivel-texto" class="solo-lector" aria-live="polite"></p>
   </div>
 </section>
-</div>
 
-<section class="ancho privado">
+<section class="ancho privado" id="privacidad" data-suelo="papel">
   <h2>Tus números, solo para ti</h2>
   <ul class="garantias">
     <li><div class="prueba tapar"><button type="button" aria-pressed="false" aria-label="Ocultar el importe"><span class="cifra"></span><svg class="icono" aria-hidden="true"><use href="#i-ojo"/></svg></button></div>
       <h3>Un toque y no se ve nada</h3></li>
     <li><div class="prueba filtro"><div class="camino" aria-hidden="true"><b class="entra">1.564 €</b><i></i><b class="sale">42 %</b><span>IA</span></div>
       <button class="interruptor" type="button" role="switch" aria-checked="false" aria-label="Encender la IA"></button></div>
-      <h3>La IA viene apagada</h3><p>Si la enciendes, solo recibe porcentajes.</p></li>
+      <h3>Resumen con IA opcional</h3><p>Apagado de inicio. No está en la app web.</p></li>
     <li><div class="prueba caja"><p class="contenido-caja" role="status"><svg class="icono" aria-hidden="true"><use href="#i-candado"/></svg><b>••••</b></p>
       <div role="group" aria-label="Quién intenta abrirla"><button type="button" class="avatar" data-quien="otro" aria-label="Lucía">L</button><button type="button" class="avatar" data-quien="otro" aria-label="Pablo">P</button><button type="button" class="avatar" data-quien="yo">Tú</button></div></div>
       <h3>Solo se abre con tu cuenta</h3></li>
   </ul>
 </section>
 
-<section class="monedas-web" id="monedas">
+<section class="monedas-web" id="monedas" data-suelo="papel">
   <div class="ancho">
     <h2>43 criptomonedas, de Bitcoin a Bittensor</h2>
+    <div class="busca-catalogo"><input type="search" placeholder="Nombre o símbolo" aria-label="Filtrar las 43 criptomonedas"><span role="status"></span></div>
     <ul id="catalogo"></ul>
   </div>
 </section>
 
-<section class="temas" id="temas">
-  <div class="ancho"><h2>Elige un tema y mira esta página</h2>
-  <p>Llevas puesto <strong id="tema-actual"></strong>.</p>
-  <button class="boton suave" id="modo" type="button" aria-pressed="false">Modo oscuro</button></div>
+<section class="temas" id="temas" data-suelo="campo">
+  <div class="ancho">
+    <div><h2>Vístela a tu manera</h2><p id="tema-actual" aria-live="polite"></p>
+      <button class="boton suave" id="modo" type="button" aria-pressed="false">Modo oscuro</button></div>
+    <div class="abanico" aria-hidden="true"></div>
+  </div>
   <div id="temas-lista" role="group" aria-label="Temas"></div>
 </section>
 
@@ -390,9 +509,9 @@
     <p class="entrada-texto">Cambia una línea y mira dónde llega.</p>
     <div class="fabrica">
       <div class="linea"><code>porcentaje.decimales = <b>2</b></code><button class="boton" type="button">Cambiar la línea</button></div>
-      <div class="vigilan"><div aria-hidden="true"></div><p>Más de 180 pruebas revisan cada cambio</p></div>
+      <div class="vigilan"><div aria-hidden="true"></div><p>Pruebas automáticas en GitHub</p></div>
       <div class="llega">
-        <figure class="android"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>Android</h3>Completa</figcaption></figure>
+        <figure class="android"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>Android</h3>Avisos en segundo plano</figcaption></figure>
         <figure class="iphone"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>iPhone</h3>Sin avisos con la app cerrada</figcaption></figure>
         <figure class="web"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>Web</h3><a href="app/">Ábrela aquí</a></figcaption></figure>
       </div>
@@ -416,6 +535,7 @@
   </div>
 </section>
 
+</div>
 </main>
 
 <footer>
@@ -426,18 +546,6 @@
   </div>
 </footer>
 
-<script type="module" src="js/anio.js"></script>
-<script type="module" src="js/caras.js"></script>
-<script type="module" src="js/cabecera.js"></script>
-<script type="module" src="js/ventanas.js"></script>
-<script type="module" src="js/avisos.js"></script>
-<script type="module" src="js/cripto.js"></script>
-<script type="module" src="js/resumen.js"></script>
-<script type="module" src="js/secciones.js"></script>
-<script type="module" src="js/porcentaje.js"></script>
-<script type="module" src="js/privacidad.js"></script>
-<script type="module" src="js/proyecto.js"></script>
-<script type="module" src="js/video.js"></script>
-<script type="module" src="js/pulso.js"></script>
+<script type="module" src="js/recorrido.js"></script>
 </body>
 </html>
