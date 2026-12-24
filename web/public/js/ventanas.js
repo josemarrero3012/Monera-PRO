@@ -3,16 +3,18 @@ import { CATALOGO } from "./catalogo.js";
 
 // Título, qué es, dónde está y otras palabras con las que alguien lo buscaría
 const FUNCIONES = [
+  ["Qué es Monera", "La idea entera, en cinco escenas", "que-es", "como funciona empezar para que sirve dinero exchange"],
   ["Cartera", "Lo que tienes, lo que pusiste y lo que has ganado", "cartera", "patrimonio saldo total activos compra operacion"],
-  ["Mercado", "Explora cinco criptos de ejemplo", "mercado-demo", "precio seguir"],
-  ["Privacidad", "Elige qué enseñar", "privacidad", "datos ocultar ia"],
+  ["Mercado", "Precios en euros, con cinco criptos de ejemplo", "mercado-demo", "precio seguir"],
+  ["Privacidad", "Importes ocultos, IA apagada y nada conectado", "privacidad", "datos ocultar ia"],
   ["Tu año", "Lo puesto y lo ganado, mes a mes", "anio", "monedas meses separar pilas"],
-  ["Cómo calcula", "Rentabilidad que cuenta el día en que aportas", "rentabilidad", "porcentaje calculo aportar ganancia resultado"],
-  ["Alertas", "Con la app cerrada, solo en Android", "avisos", "notificacion campana precio vigilar"],
+  ["Cómo calcula", "Por qué el porcentaje tiene en cuenta el día en que metes dinero", "rentabilidad", "porcentaje calculo aportar ganancia resultado"],
+  ["Alertas", "Te avisa al llegar a un precio. Con la app cerrada, en Android", "avisos", "notificacion campana precio vigilar"],
   ["Detalle de una cripto", "Precio, precio medio y beneficio si vendes", "cripto", "grafica mercado posicion"],
-  ["Resumen semanal", "Qué ha pasado cada semana", "resumen", "lunes semana informe"],
-  ["Earn", "El staking también suma", "earn", "staking bloqueado subnet bittensor intereses"],
-  ["Amigos", "Comparar sin enseñar cantidades", "amigos", "perfil privado compartir"],
+  ["Resumen semanal", "Cuánto se ha movido y qué cripto ha tenido la culpa", "resumen", "lunes semana informe"],
+  ["Earn", "Lo que tienes en staking, dentro del total", "earn", "staking bloqueado subnet bittensor intereses"],
+  ["Amigos", "Ven tu reparto, no tus euros", "amigos", "perfil privado compartir"],
+  ["En el ordenador", "La misma cuenta, desde el navegador", "ordenador", "web escritorio navegador portatil pantalla"],
   ["Temas", "Dieciocho y un modo oscuro", "temas", "color oscuro claro diseño"],
   ["El proyecto", "Android, iPhone y web con un solo código", "proyecto", "kotlin compose firebase codigo github"]
 ].map(([titulo, detalle, id, mas]) => ({ titulo, detalle, id, texto: `${titulo} ${detalle} ${mas}` }));

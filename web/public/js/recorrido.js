@@ -10,6 +10,7 @@ const raiz = document.documentElement;
 const portada = $("#portada");
 const viajes = $("#viajes");
 const explorar = $("#explorar");
+const historia = $("#que-es");
 const titulo = document.title;
 const secciones = [...viajes.querySelectorAll(":scope > section")];
 const barra = $(".barra-app");
@@ -64,7 +65,7 @@ async function mostrar(atras = false) {
   const { vista, hoja, moneda, foco } = actual;
   const [nombre, proxima, menu] = rutas[vista];
   const casa = vista === "inicio";
-  const fuera = casa || vista === "explorar";
+  const fuera = casa || vista === "explorar" || vista === "que-es";
   const seccion = document.getElementById(vista === "cartera" ? "dentro" : vista);
   const cambio = anterior?.vista !== vista;
   const movil = seccion.querySelector(".movil");
@@ -73,6 +74,7 @@ async function mostrar(atras = false) {
   raiz.classList.toggle("en-visita", !fuera);
   if (cambio && !atras && movil) movil.querySelector(".deslizable").scrollTop = 0;
   portada.hidden = !casa;
+  historia.hidden = !casa && vista !== "que-es";
   explorar.hidden = !fuera;
   viajes.hidden = fuera;
   $("footer").hidden = !fuera && vista !== "caras";
@@ -120,6 +122,7 @@ async function mostrar(atras = false) {
   if (vista === "anio") import("./anio.js");
   if (vista === "rentabilidad") import("./porcentaje.js");
   if (vista === "caras") import("./caras.js");
+  if (vista === "ordenador") import("./ordenador.js");
   if (vista === "privacidad") import("./privacidad.js");
   if (vista === "proyecto") import("./proyecto.js");
 }
@@ -142,6 +145,17 @@ document.addEventListener("keydown", e => {
   if (e.defaultPrevented || $("dialog[open]") || $(".cabecera.abierta")) return;
   if (e.key === "Escape" && actual.vista !== "inicio") { e.preventDefault(); volver(); }
 });
+
+// La historia y sus monedas en 3D se cargan poco antes de llegar a ella.
+new IntersectionObserver((avisos, observador) => {
+  if (!avisos.at(-1).isIntersecting) return;
+  observador.disconnect();
+  import("./historia.js");
+}, { rootMargin: "25% 0px" }).observe(historia);
+
+// Las tarjetas se mueven solo mientras se ven.
+const enVista = new IntersectionObserver((avisos) => avisos.forEach((a) => a.target.classList.toggle("a-la-vista", a.isIntersecting)), { threshold: 0.35 });
+[...indice.children].forEach((carta) => enVista.observe(carta));
 
 // El carrusel usa el desplazamiento nativo, también con VoiceOver y trackpad.
 const [prev, next] = document.querySelectorAll(".pasar button");

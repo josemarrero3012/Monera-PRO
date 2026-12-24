@@ -69,5 +69,18 @@ test("la portada conserva sus accesos y el vídeo queda en una plantilla hasta e
   assert.match(pagina, /href="#cartera">Pruébala sin cuenta/);
   const pelicula = pagina.match(/<template id="pelicula">([\s\S]*?)<\/template>/)[1];
   assert.equal((pelicula.match(/img\/vuelo\//g) || []).length, 6);
-  assert.equal((pelicula.match(/<source /g) || []).length, 2);
+  // Cada formato, primero en HEVC (más nítido con el mismo peso) y después en H.264 para quien no lo lea
+  const fuentes = [...pelicula.matchAll(/<source src="video\/([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(fuentes, ["moneda-vertical-hevc.mp4", "moneda-vertical.mp4", "moneda-hevc.mp4", "moneda.mp4"]);
+});
+
+test("las cifras que cuenta la historia son las de la cartera de ejemplo", async () => {
+  const { DATOS } = await import("../public/js/relato.js");
+  const euros = (n) => Math.floor(n).toLocaleString("es-ES", { useGrouping: "always" });
+  const { puesto, ganado, compras, moneda, suelta } = DATOS;
+  const historia = pagina.match(/<ol class="planos">([\s\S]*?)<\/ol>/)[1];
+  for (const cifra of [`saldo: ${euros(puesto + ganado)}`, `Pusiste ${euros(puesto)}`, `Has ganado ${euros(ganado)}`]) assert.ok(historia.includes(cifra), cifra);
+  assert.equal(compras.length, 9); // «Nueve compras en un año»
+  assert.equal(puesto % moneda, 0);
+  assert.ok(compras.every((c) => c.importe % suelta === 0));
 });

@@ -20,13 +20,14 @@ La compra se limita a cinco criptomonedas de ejemplo. No ejecuta operaciones rea
 
 ## El recorrido
 
-La portada conserva su vídeo y termina en seis tarjetas. En móvil se pasan con el dedo y en ordenador con el
-trackpad o las flechas. Cada destino sustituye la vista anterior. «Explorar» vuelve al selector desde cualquier
-pantalla. En móvil la barra superior deja espacio para manejar la demo con el pulgar. En escritorio los controles
-externos actúan sobre la misma cartera del teléfono.
+Después del vídeo viene «Qué es Monera»: cinco planos con las mismas monedas en 3D que cuentan la idea entera sin pedir
+nada a cambio. Pasan solos mientras se ven, y se pueden parar, tocar o pasar con el dedo. Debajo, siete tarjetas dicen
+lo que hace cada función. En ordenador se ven todas a la vez y en móvil se pasan con el dedo. Cada destino sustituye la
+vista anterior, explica su función con una frase y la enseña funcionando una vez; tocarla es opcional.
 
 | Enlace | Qué probar |
 | --- | --- |
+| `#que-es` | Dejar pasar la historia, pararla y recorrerla con el teclado |
 | `#explorar` | Pasar las tarjetas, abrir una y volver con Atrás |
 | `#cartera`, `#desglose`, `#compra`, `#historial` | Añadir una compra y comparar el saldo con la ganancia |
 | `#anio`, `#rentabilidad` | Elegir un mes, aportar 500 € o cambiar el día de una aportación |
@@ -34,6 +35,7 @@ externos actúan sobre la misma cartera del teléfono.
 | `#avisos`, `#alerta/ethereum` | Crear una alerta simulada y cruzar el umbral con el deslizador |
 | `#resumen`, `#perfil-demo`, `#amigos`, `#privacidad` | Cambiar de semana o decidir qué compartir |
 | `#monedas`, `#cripto-bitcoin`, `#temas` | Buscar en el catálogo, cambiar de tema y probar el modo oscuro |
+| `#ordenador` | Ver la app en el navegador y acercar la cámara a cada zona |
 | `#proyecto`, `#caras` | Ver cómo se hizo y lanzar la moneda |
 
 El fragmento identifica la vista, no comparte la cartera ni el tema. Recargar restaura Verano en claro.
@@ -48,6 +50,8 @@ Siguen funcionando `#dentro`, `#perfil` y `#movil-avisos`. Los fragmentos descon
   `ui/components/BarraMonera.kt`, `Monedas.kt` y los temas de la app común.
 - `cartera.js`, `datos.js`, `calculos.js`, `motor.js` y `resumen.js` comparten las operaciones y el cálculo de
   la rentabilidad. `avisos.js` y `marcha.js` simulan los avisos localmente, sin permisos del sistema.
+- `historia.js` mueve «Qué es Monera» con las cifras de `relato.js`, que salen de la cartera de ejemplo. Sus estilos, los de
+  las tarjetas y los de `ordenador.js` están en `css/relato.css`. La captura de `img/app/` es de la app compilada.
 - `pila.js` reutiliza las dos imágenes de la app. Para el año, `anio.js`, `pilas.js`, `fisica.js` y
   `materiales.js` dibujan doce pilas en WebGL2 o seis en móvil. Las cifras se pueden consultar sin WebGL.
 - `herramientas/preparar_recursos.py` actualiza fuentes, catálogo, logos y piezas desde los recursos de la app.
@@ -56,12 +60,12 @@ Siguen funcionando `#dentro`, `#perfil` y `#movil-avisos`. Los fragmentos descon
 ### Vídeo y tráfico
 
 Una entrada directa a la demo deja el vídeo en una plantilla inerte. Solo al abrir la portada se monta el
-reproductor original con la fuente que corresponda. Los MP4 pesan aproximadamente 5,65 MB en vertical y 8,60 MB
-en horizontal. Son el coste principal de una visita sin caché. Los dos WebP de la pila suman unos 20 kB.
+reproductor original con la fuente que corresponda. Los MP4 pesan unos 5,6 MB en vertical y 8,5 MB
+en horizontal, y cada visita baja solo uno: HEVC si el navegador lo lee y H.264 si no. Son el coste principal de una visita sin caché. Los dos WebP de la pila suman unos 20 kB.
 Con 10 GB mensuales en Hosting conviene comprobar en la pestaña Red una visita nueva y otra con caché antes de publicar.
 
-El vídeo conserva tomas de la interfaz anterior. Para una futura grabación hay que adaptar `video/pantallas.cjs`
-a las rutas de la demo antes de seguir `video/guion.md`. El vídeo y las monedas laterales se mantienen en
+El vídeo enseña la interfaz actual de la app. `video/guion.md` explica cómo volver a rodarlo y `video/original/` guarda el
+anterior, con lo que lo generaba. El vídeo y las monedas laterales se mantienen en
 `public/video/` y `public/img/vuelo/`. `video.js` y `pulso.js` controlan la portada.
 
 ### Comprobación manual

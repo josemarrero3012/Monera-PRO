@@ -4,13 +4,15 @@ import { MONEDAS } from "./datos.js";
 // Nombre de la vista, siguiente parada y posición dentro del menú principal.
 export const rutas = {
   inicio: ["Inicio", "explorar"],
+  "que-es": ["Qué es Monera", "explorar"],
   explorar: ["Explorar", "cartera"],
   cartera: ["Cartera", "anio", "explorar"],
-  anio: ["Tu año", "rentabilidad", "anio"],
-  rentabilidad: ["Rentabilidad", "avisos", "anio"],
+  anio: ["Tu año", "rentabilidad", "explorar"],
+  rentabilidad: ["Rentabilidad", "avisos", "explorar"],
   avisos: ["Alertas", "resumen", "explorar"],
   resumen: ["Tu semana", "amigos", "explorar"],
-  amigos: ["Amigos", "privacidad", "explorar"],
+  amigos: ["Amigos", "ordenador", "explorar"],
+  ordenador: ["En el ordenador", "privacidad", "explorar"],
   privacidad: ["Privacidad", "monedas", "explorar"],
   monedas: ["Criptomonedas", "temas"],
   temas: ["Temas", "proyecto"],

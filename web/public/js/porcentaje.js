@@ -28,9 +28,11 @@ function pintar(d = Number(dia.value)) {
   capital.style.setProperty("--aporta", de(a));
   capital.style.setProperty("--resultado", de(RESULTADO));
   capital.style.setProperty("--media", de(media));
+  $("#metes").textContent = eurosEnteros(a);
+  $("#acabas").textContent = eurosEnteros(final);
   $("#aporta-texto").textContent = `+${eurosEnteros(a)}`;
   $("#media").textContent = `${eurosEnteros(media)} de media`;
-  $("#dia-texto").textContent = `Aportas el día ${Math.round(d)}`;
+  $("#dia-texto").textContent = `Los metes el día ${Math.round(d)}`;
   $("#saldo-pct").textContent = porcentaje((final / INICIAL - 1) * 100);
   $("#real-pct").textContent = porcentaje(v.rentabilidad);
   dia.setAttribute("aria-valuetext", `Día ${Math.round(d)}: has ganado un ${porcentaje(v.rentabilidad)}`);

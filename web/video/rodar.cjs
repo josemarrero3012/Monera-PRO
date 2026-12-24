@@ -34,16 +34,15 @@ async function rodar(tomas) {
   cerrar();
 }
 
+/** Con el codificador del Mac: HEVC, que es el que se ve casi siempre, y H.264 para los navegadores que no lo leen. */
 function montar() {
-  fs.mkdirSync(SALIDA, { recursive: true });
-  const entrada = ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(CUADROS, "%04d.jpg")];
-  // Los JPEG vienen en rango completo y BT.601; sin convertirlos, el amarillo del vídeo no sería el de la página
-  const color = "scale=in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv420p";
-  const marcas = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-an"];
-  const ffmpeg = (...resto) => execFileSync("ffmpeg", [...entrada, ...resto], { stdio: "inherit" });
+  const total = String(fs.readdirSync(CUADROS).filter((f) => /^\d{4}\.jpg$/.test(f)).length);
   const nombre = VERTICAL ? "moneda-vertical" : "moneda";
-  ffmpeg("-vf", color, "-c:v", "libx264", "-preset", "slow", "-crf", VERTICAL ? "24" : "22", "-profile:v", "high", ...marcas, "-movflags", "+faststart", path.join(SALIDA, `${nombre}.mp4`));
-  ffmpeg("-frames:v", "1", "-q:v", "3", path.join(SALIDA, `${nombre}.jpg`));
+  const bits = VERTICAL ? "980000" : "1500000";
+  for (const [final, codec] of [["-hevc.mp4", "hevc"], [".mp4", "h264-lento"]]) {
+    execFileSync("swift", [path.join(AQUI, "montar.swift"), CUADROS, path.join(SALIDA, nombre + final), total, bits, codec], { stdio: "inherit" });
+  }
+  execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "88", path.join(CUADROS, "0000.jpg"), "--out", path.join(SALIDA, `${nombre}.jpg`)], { stdio: "ignore" });
 }
 
 if (orden === "montar") montar();

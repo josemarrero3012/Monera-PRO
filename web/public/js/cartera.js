@@ -6,7 +6,7 @@ import { DIA, MONEDAS, operacion, operacionesDeEjemplo, precio, serie } from "./
 import { variacion } from "./motor.js";
 import { evolucion, minigrafica } from "./curva.js";
 import { euros, eurosConSigno, eurosEnteros, leerNumero, porcentaje, unidades } from "./formato.js";
-import { alVer, rodar } from "./movimiento.js";
+import { alVer, demostrar, rodar } from "./movimiento.js";
 import { pila } from "./pila.js";
 import { ir, volver } from "./recorrido.js";
 
@@ -103,8 +103,8 @@ function pintarComparacion() {
   }
   document.querySelector("#deshacer").hidden = !nuevas.length;
   document.querySelector("#respuesta").textContent = nuevas.length
-    ? "Sube el saldo. Lo que has ganado sigue igual."
-    : "Mira qué cifra cambia y cuál se queda igual.";
+    ? "500 € más en azul. El naranja, como estaba."
+    : "Si metes 500 € más, el naranja ni se inmuta.";
   $(".actualizado").textContent = new Date(ahora).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 }
 
@@ -294,3 +294,18 @@ let tocado = false;
 girar.addEventListener("click", () => { tocado = true; });
 if (!sinMovimiento.matches) enCripto(true);
 alVer(panel, () => setTimeout(() => { if (!tocado) enCripto(false); }, 450));
+
+/* ── Al llegar, la cartera pasa sola por los periodos: se ve cómo cambia de dónde sale el total ── */
+
+alVer(movil, () => {
+  if (operaciones.some((op) => op.t === ahora) || desplegada()) return;
+  const botones = [...$(".periodos").children];
+  const pasos = [[2, 0.22], [1, 0.48], [3, 0.76]];
+  demostrar(document.querySelector("#dentro"), {
+    ms: 6800,
+    paso(t) {
+      if (pasos.length && t >= pasos[0][1]) botones[pasos.shift()[0]].click();
+    }
+  });
+});
+function desplegada() { return Boolean(movil.querySelector(".hoja:not([hidden])")); }

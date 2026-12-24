@@ -7,7 +7,7 @@ import { ahora, aportar, operaciones, reiniciar } from "./cartera.js";
 import { valorEn } from "./datos.js";
 import { GROSOR, crearPilas } from "./pilas.js";
 import { euros, eurosConSigno, eurosEnteros } from "./formato.js";
-import { alVerEntero, escala, quieto, rodar } from "./movimiento.js";
+import { alVerEntero, demostrar, escala, quieto, rodar, tramo } from "./movimiento.js";
 import { coloresDePilas } from "./tonos.js";
 
 const seccion = document.querySelector(".anio");
@@ -130,6 +130,20 @@ meses.addEventListener("click", (e) => {
 $("#aportar").addEventListener("click", (e) => { desdeBoton = e.currentTarget; aportar("bitcoin", 500); desdeBoton = null; });
 $("#reiniciar").addEventListener("click", () => { reiniciar(); $("#aportar").focus({ preventScroll: true }); });
 
+/** Con las monedas ya posadas, las cifras recorren el año mes a mes. */
+function repasar() {
+  if (seccion.hidden || elegido !== momentos.length - 1) return;
+  const ultimo = elegido;
+  demostrar(seccion, {
+    ms: 5600,
+    paso(t) {
+      const i = Math.round(ultimo * tramo(0.08, 0.92, t));
+      if (i !== elegido) { elegido = i; decir(0, 380); }
+    },
+    acabar() { if (elegido !== ultimo && operaciones.some((op) => op.t === ahora)) elegido = ultimo; }
+  });
+}
+
 async function entrar() {
   const letras = Promise.race([document.fonts?.ready, new Promise((sigue) => setTimeout(sigue, 700))]);
   const [puede] = await Promise.all([pilas?.lista ?? false, letras]);
@@ -141,5 +155,7 @@ async function entrar() {
   encuadrar();
   pilas.colocar(contar().alturas, { entrada: true });
   decir(0, 2600); // las cifras suben mientras se llenan los meses
+  await pilas.reposo();
+  repasar();
 }
 entrar();

@@ -1,7 +1,7 @@
 // El resto de la página: lo que ve un amigo, el catálogo y los temas.
 import { pila } from "./pila.js";
 import { CATALOGO } from "./catalogo.js";
-import { alVer, quieto } from "./movimiento.js";
+import { alVer, demostrar, quieto } from "./movimiento.js";
 
 const $ = (s) => document.querySelector(s);
 
@@ -37,6 +37,23 @@ const $ = (s) => document.querySelector(s);
   const inicioRacha = new Date(Date.now() - 11 * 7 * 86_400_000).toLocaleDateString("es-ES", { month: "long" });
   $(".inicio-racha").textContent = `Compra cada lunes desde ${inicioRacha}`;
   pintar();
+  // Al llegar, Lucía cambia de idea dos veces: se ve qué desaparece en cada nivel
+  const bloque = $("#amigos");
+  const texto = $("#nivel-texto");
+  alVer(perfil, () => {
+    const pasos = [["composicion", 0.2], ["privado", 0.5], ["visible", 0.8]];
+    texto.ariaLive = "off";
+    demostrar(bloque, {
+      ms: 7600,
+      paso(t) {
+        if (!pasos.length || t < pasos[0][1]) return;
+        const elegido = $(`#n-${pasos.shift()[0]}`);
+        elegido.checked = true;
+        elegido.dispatchEvent(new Event("change"));
+      },
+      acabar() { texto.ariaLive = "polite"; }
+    });
+  });
 }
 
 /* ── Catálogo ── */
@@ -78,8 +95,8 @@ filtro.addEventListener("input", () => {
 });
 
 document.querySelectorAll("[data-pila]").forEach(nodo => {
-  const n = Number(nodo.dataset.pila);
-  pila(nodo, n - 1, 1, n);
+  const [puesto, ganado] = nodo.dataset.pila.split(",").map(Number);
+  pila(nodo, puesto, ganado, puesto + ganado);
 });
 
 /* ── Temas: visten toda la página ── */

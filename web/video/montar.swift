@@ -1,4 +1,4 @@
-// Une los cuadros en un MP4 con el codificador del Mac, para cuando no hay ffmpeg.
+// Une los cuadros en un MP4 con los codificadores del Mac. h264-lento es el de software: con pocos bits, el del chip deja bloques.
 // swift montar.swift <carpeta de cuadros> <salida.mp4> <cuadros> <bits por segundo> [hevc|h264|h264-lento]
 import AVFoundation
 import AppKit
