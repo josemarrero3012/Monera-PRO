@@ -20,55 +20,97 @@ La compra se limita a cinco criptomonedas de ejemplo. No ejecuta operaciones rea
 
 ## El recorrido
 
-La portada conserva su vídeo y termina en seis tarjetas. En móvil se pasan con el dedo y en ordenador con el
-trackpad o las flechas. Cada destino sustituye la vista anterior. «Explorar» vuelve al selector desde cualquier
-pantalla. En móvil la barra superior deja espacio para manejar la demo con el pulgar. En escritorio los controles
-externos actúan sobre la misma cartera del teléfono.
+Quien no conoce Monera tiene que entenderla sin tocar nada. Cada capítulo se cuenta solo al llegar, con movimiento, y quien
+quiera puede tomar el mando en cualquier momento.
 
-| Enlace | Qué probar |
-| --- | --- |
-| `#explorar` | Pasar las tarjetas, abrir una y volver con Atrás |
-| `#cartera`, `#desglose`, `#compra`, `#historial` | Añadir una compra y comparar el saldo con la ganancia |
-| `#anio`, `#rentabilidad` | Elegir un mes, aportar 500 € o cambiar el día de una aportación |
-| `#mercado-demo`, `#cripto/bitcoin`, `#earn` | Filtrar, seguir una moneda o ver la parte en Earn |
-| `#avisos`, `#alerta/ethereum` | Crear una alerta simulada y cruzar el umbral con el deslizador |
-| `#resumen`, `#perfil-demo`, `#amigos`, `#privacidad` | Cambiar de semana o decidir qué compartir |
-| `#monedas`, `#cripto-bitcoin`, `#temas` | Buscar en el catálogo, cambiar de tema y probar el modo oscuro |
-| `#proyecto`, `#caras` | Ver cómo se hizo y lanzar la moneda |
+Debajo de la portada está la historia, `#que-es`: cinco planos que pasan solos y explican la idea entera con las mismas
+monedas. Compras sueltas, un saldo que las mezcla, lo puesto separado de lo ganado, una compra más y quién toca el dinero.
+Se puede parar, ir y volver, y en el móvil se pasa como cualquier historia.
+
+Después vienen trece capítulos, en este orden. La barra de abajo (arriba en el móvil) enseña por dónde se va. En el móvil
+también se pasa de uno a otro con el dedo.
+
+| Capítulo | Lo que se entiende al salir | Cómo se cuenta |
+| --- | --- | --- |
+| `#apuntar` | Se compra donde siempre y aquí se apunta | Una compra de 500 € se hace sola en la pantalla de la app |
+| `#anio` | Lo puesto y lo ganado son dos cosas | Un año de monedas azules y naranjas que caen mes a mes |
+| `#rentabilidad` | Meter dinero no es ganar | El +56 % del saldo se tacha y queda el +5,29 % |
+| `#cartera` | Todo está en una pantalla | Un recuadro recorre la pantalla mientras la frase dice qué es |
+| `#avisos` | No hace falta mirar el precio | El mercado baja, cruza un límite y llega el aviso |
+| `#resumen` | Cada semana tiene explicación | La semana en una frase y las doce últimas en barras |
+| `#amigos` | Se compara sin enseñar euros | El perfil de una amiga pasa por sus tres niveles |
+| `#privacidad` | Los números son de quien los apunta | Tres gestos: el ojo, la IA y el candado |
+| `#ordenador` | Es la misma cuenta, con más sitio | La cámara recorre la app de verdad, día a día, y al final llega el móvil |
+| `#monedas` | Están las 43 | El catálogo entero |
+| `#temas` | No parece una app de banco | Tres temas visten la página y vuelve el de antes |
+| `#caras` | Se empieza con una compra | La moneda se lanza |
+| `#proyecto` | Un código para Android, iPhone y web | Cambia una línea y llega a los tres |
+
+`#explorar` es el índice: ocho tarjetas, cada una con su función en pequeño. Desde las pantallas de la app se abren además
+`#mercado-demo`, `#cripto/bitcoin`, `#historial`, `#earn` y `#perfil-demo`. `#compra/ethereum` abre el formulario con esa
+moneda y `#alerta/ethereum`, la hoja de una alerta.
 
 El fragmento identifica la vista, no comparte la cartera ni el tema. Recargar restaura Verano en claro.
 Siguen funcionando `#dentro`, `#perfil` y `#movil-avisos`. Los fragmentos desconocidos abren la portada.
 
+### La voz
+
+- Se habla de tú, en frases cortas y con palabras de la calle. Primero lo que pasa, luego cómo se llama.
+- Cada texto hace algo que el dibujo no puede hacer. Si el dibujo ya lo dice, sobra.
+- El humor es seco y va en los detalles («Ethereum te ha alegrado la semana. Solana ha hecho lo que ha podido»), nunca en
+  un dato ni en un error.
+- Nada de promesas: Monera no hace ganar dinero, dice cuánto se ha ganado.
+
 ## Implementación y mantenimiento
 
 - `public/js/rutas.js` resuelve los enlaces y define el destino siguiente. `recorrido.js` gestiona el historial,
-  el foco, el desplazamiento y la carga por vista. Las demás secciones quedan ocultas con `hidden`.
-- `css/recorrido.css` dentro de `public/` separa la demo a pantalla completa de la presentación de escritorio.
+  el foco, el desplazamiento y la carga por vista. Las demás secciones quedan ocultas con `hidden`. La vista nueva se abre
+  en redondo desde lo que se ha pulsado (View Transitions) y, si el navegador no sabe, entra deslizándose.
+- `escenas.js` narra: `narrar(seccion, { al, momentos })` recorre los momentos de una sección y marca su frase en `.pasos`.
+  Se corta al tocar la pantalla, cada frase vuelve a su momento al pulsarla y con «reducir movimiento» se ve el final.
+  La usan `apuntar.js`, `porcentaje.js`, `visita.js` (la Cartera), `ordenador.js` y, sin frases, amigos y temas en `secciones.js`.
+- `historia.js` cuenta `#que-es` con las pilas en WebGL2 de `pilas.js`, y saca las cifras de `relato.js`. Sus estilos y los
+  de `#ordenador` están en `css/relato.css`.
+- `ordenador.js` mueve la cámara sobre `img/app/ordenador-*.webp`, capturas de la app de verdad que hace
+  `video/pantallas.cjs ordenador`. El globo de la gráfica se calcula con las mismas operaciones de ejemplo, así que dice lo
+  mismo que el de la app. Si se repiten las capturas otro día, cambia `AHORA`.
+- `css/escenas.css` dentro de `public/` lleva las escenas y las tarjetas del índice, y `css/recorrido.css` separa la demo a pantalla completa de la presentación de escritorio.
   `demo.js` comparte una barra entre Cartera, Mercado, Semana y Perfil. Las referencias son `ui/screens/`,
   `ui/components/BarraMonera.kt`, `Monedas.kt` y los temas de la app común.
 - `cartera.js`, `datos.js`, `calculos.js`, `motor.js` y `resumen.js` comparten las operaciones y el cálculo de
   la rentabilidad. `avisos.js` y `marcha.js` simulan los avisos localmente, sin permisos del sistema.
 - `pila.js` reutiliza las dos imágenes de la app. Para el año, `anio.js`, `pilas.js`, `fisica.js` y
   `materiales.js` dibujan doce pilas en WebGL2 o seis en móvil. Las cifras se pueden consultar sin WebGL.
+- `herramientas/personajes.cjs` saca de la app los doce personajes del perfil (`img/personajes`).
 - `herramientas/preparar_recursos.py` actualiza fuentes, catálogo, logos y piezas desde los recursos de la app.
   `npm test` comprueba también la correspondencia de pestañas, temas, imágenes, rutas y cálculos.
 
 ### Vídeo y tráfico
 
-Una entrada directa a la demo deja el vídeo en una plantilla inerte. Solo al abrir la portada se monta el
-reproductor original con la fuente que corresponda. Los MP4 pesan aproximadamente 5,65 MB en vertical y 8,60 MB
-en horizontal. Son el coste principal de una visita sin caché. Los dos WebP de la pila suman unos 20 kB.
-Con 10 GB mensuales en Hosting conviene comprobar en la pestaña Red una visita nueva y otra con caché antes de publicar.
+Una entrada directa a otra sección deja el vídeo en una plantilla inerte. Solo al abrir la portada se monta el
+reproductor, y el navegador se queda con el primer fichero que sabe leer:
 
-El vídeo conserva tomas de la interfaz anterior. Para una futura grabación hay que adaptar `video/pantallas.cjs`
-a las rutas de la demo antes de seguir `video/guion.md`. El vídeo y las monedas laterales se mantienen en
-`public/video/` y `public/img/vuelo/`. `video.js` y `pulso.js` controlan la portada.
+| Pantalla | HEVC de 10 bits | H.264 | Imagen de espera |
+| --- | --- | --- | --- |
+| Apaisada | `monera-2k.mp4`, 2560 × 1440, 8,7 MB | `monera.mp4`, 1920 × 1080, 11,1 MB | `monera.jpg` |
+| Vertical | `monera-vertical-2k.mp4`, 1440 × 1800, 7,3 MB | `monera-vertical.mp4`, 1080 × 1350, 8,0 MB | `monera-vertical.jpg` |
+
+El vídeo es el coste principal de una visita sin caché. Con 10 GB mensuales en Hosting conviene comprobar en la pestaña
+Red una visita nueva y otra con caché antes de publicar. Los vídeos se guardan una semana en la caché del navegador:
+**un vídeo distinto necesita un nombre distinto**, o quien ya haya venido seguirá viendo el anterior.
+
+Las pantallas del vídeo son grabaciones de la app web real, cuadro a cuadro y con datos inventados. Si la app cambia,
+[`video/guion.md`](video/guion.md) explica cómo volver a grabarlas y rodar. La versión anterior del vídeo está entera
+en `video/v1/`: ficheros finales, pantallas y código. Para volver a ella basta con copiar sus cuatro ficheros a
+`public/video/` y cambiar los nombres en `index.html`.
 
 ### Comprobación manual
 
-- Abrir directamente Semana, Mercado y Perfil y pulsar «+». Usar Atrás, Adelante y Escape, también dentro de las hojas.
+- Entrar por la portada sin tocar nada: la historia «Qué es Monera» se cuenta sola al llegar a ella y se para al pulsar.
+- Abrir directamente cada sección por su dirección. Usar Atrás, Adelante y Escape, también dentro de las hojas.
+- Dejar que cada escena se cuente entera, interrumpirla a la mitad y volver a verla desde sus frases.
 - Recorrer el menú, el buscador y los controles con teclado. Revisar el foco y los anuncios con lector de pantalla.
-- Comprobar 320 × 568, 390 × 664, 390 × 844, paisaje y 1512 × 850. Rotar con el año visible y oculto.
+- Comprobar 320 × 568, 390 × 664, 390 × 844, 844 × 390, 820 × 1180, 1512 × 723 y 1920 × 1080.
 - Repetir en Safari y Chrome, con movimiento reducido y con el modo oscuro del selector de temas.
 
 ### Si tocas las monedas

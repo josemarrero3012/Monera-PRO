@@ -5,7 +5,9 @@ import { elegirMoneda, seguidas } from "./cripto.js";
 import { MONEDAS, precio } from "./datos.js";
 import { euros, porcentaje } from "./formato.js";
 import { minigrafica } from "./curva.js";
+import { elegirCompra } from "./apuntar.js";
 import "./resumen.js";
+import "./visita.js";
 
 const mercado = document.getElementById("mercado-demo");
 const campo = mercado.querySelector("input");
@@ -46,5 +48,6 @@ export function mostrarVista({ vista, moneda, hoja }, anterior, atras) {
   if (vista === "cripto") elegirMoneda(moneda);
   if (vista === "perfil-demo") document.querySelector("#ver-seguidas b").textContent = seguidas.size;
   if (hoja === "alerta") abrirFormulario(moneda);
-  else if (hoja) abrir(hoja, moneda);
+  else if (hoja) abrir();
+  if (vista === "apuntar" && moneda) elegirCompra(moneda);
 }

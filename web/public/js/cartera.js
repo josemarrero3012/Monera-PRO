@@ -1,11 +1,11 @@
 /*
- * La pantalla Cartera de la app, funcionando con datos de ejemplo: periodos, importes ocultos, desglose
- * y una compra nueva. Avisa con el evento «monera:cartera» cada vez que cambian las operaciones.
+ * La pantalla Cartera de la app, funcionando con datos de ejemplo: periodos, importes ocultos y desglose. Las compras llegan de
+ * apuntar.js. Avisa con el evento «monera:cartera» cada vez que cambian las operaciones.
  */
 import { DIA, MONEDAS, operacion, operacionesDeEjemplo, precio, serie } from "./datos.js";
 import { variacion } from "./motor.js";
 import { evolucion, minigrafica } from "./curva.js";
-import { euros, eurosConSigno, eurosEnteros, leerNumero, porcentaje, unidades } from "./formato.js";
+import { euros, eurosConSigno, eurosEnteros, porcentaje, unidades } from "./formato.js";
 import { alVer, rodar } from "./movimiento.js";
 import { pila } from "./pila.js";
 import { ir, volver } from "./recorrido.js";
@@ -16,7 +16,6 @@ const PERIODOS = [
   { texto: "1 mes", nombre: "1 mes", dias: 30 },
   { texto: "1 año", nombre: "1 año", dias: 365 }
 ];
-const COMPRABLES = Object.keys(MONEDAS);
 const OCULTO = "••••";
 
 const movil = document.querySelector("#cartera");
@@ -93,21 +92,6 @@ function pintarCambio() {
   $(".lectura-grafica").hidden = true;
 }
 
-function pintarComparacion() {
-  const puesto = operaciones.reduce((suma, op) => suma + op.importe, 0);
-  const nuevas = operaciones.filter(op => op.t === ahora);
-  const [a, b] = document.querySelectorAll(".comparar dd");
-  for (const [nodo, valor] of [[a, puesto], [b, desglose.final - puesto]]) {
-    rodar(nodo, valor, v => privado(euros(v)));
-    nodo.classList.toggle("largo", valor >= 100000);
-  }
-  document.querySelector("#deshacer").hidden = !nuevas.length;
-  document.querySelector("#respuesta").textContent = nuevas.length
-    ? "Sube el saldo. Lo que has ganado sigue igual."
-    : "Mira qué cifra cambia y cuál se queda igual.";
-  $(".actualizado").textContent = new Date(ahora).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-}
-
 function pintar() {
   const primera = operaciones[0].t;
   const desde = Math.max(ahora - periodo.dias * DIA, primera);
@@ -116,7 +100,7 @@ function pintar() {
 
   pintarTotal(desglose.final);
   pintarCambio();
-  pintarComparacion();
+  $(".actualizado").textContent = new Date(ahora).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
   pintarGrafica();
 
   const earn = operaciones.reduce((s, op) => op.earn ? s + op.unidades * precio(op.id, 0) : s, 0);
@@ -194,42 +178,32 @@ function abrirDesglose() {
   abrirHoja($("#desglose"), $(".origen"));
 }
 
-/* ── Nueva compra ── */
-
-const formulario = $("#compra form");
-const importe = $("#importe");
-
-function calcularCompra() {
-  const id = formulario.elements.moneda.value;
-  const n = leerNumero(importe.value);
-  const valido = Number.isFinite(n) && n > 0 && n <= 1_000_000;
-  importe.setAttribute("aria-invalid", !valido);
-  $("#calculo").textContent = valido
-    ? `Son ${unidades(n / precio(id, 0))} ${MONEDAS[id].simbolo}, a ${euros(precio(id, 0))} la unidad.`
-    : "Escribe un importe entre 1 y 1.000.000 €.";
-  return valido ? { id, n } : null;
-}
-
-$(".monedas").innerHTML = COMPRABLES.map((id, i) => `
-  <label><input type="radio" name="moneda" value="${id}" ${i ? "" : "checked"}>
-  <span><img src="img/cripto/${id}.webp" alt="" width="28" height="28">${MONEDAS[id].simbolo}<span class="solo-lector"> ${MONEDAS[id].nombre}</span></span></label>`).join("");
-
-formulario.addEventListener("input", calcularCompra);
-formulario.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const compra = calcularCompra();
-  if (!compra) { importe.focus(); return; }
-  aportar(compra.id, compra.n);
-  if (history.state?.anterior === "#cartera" || history.state?.anterior === "#dentro") volver();
-  else ir("#cartera", true);
-});
-
 /** Apunta una compra hecha ahora mismo. */
 export function aportar(id, importe) {
   $(".deslizable").scrollTop = 0;
   operaciones.push(operacion(id, 0, importe, ahora));
   pintar();
   document.dispatchEvent(new CustomEvent("monera:cartera", { detail: { importe } }));
+}
+
+/** Una foto viva de la Cartera como quedaría con una compra más. La compra no se guarda. */
+export function retrato(id, importe) {
+  const antes = desglose.final;
+  operaciones.push(operacion(id, 0, importe, ahora));
+  pintar();
+  const copia = pantalla.cloneNode(true);
+  const [valores, despues] = [puntos.map((p) => p.valor), desglose.final];
+  operaciones.pop();
+  pintar();
+  copia.classList.add("copia");
+  copia.inert = true;
+  copia.ariaHidden = "true";
+  copia.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id"));
+  if (!copia.querySelector(".barra-app")) copia.append(document.querySelector(".barra-app").cloneNode(true));
+  copia.querySelectorAll(".barra-app a").forEach((a) => a.toggleAttribute("aria-current", a.hash === "#cartera"));
+  const curva = copia.querySelector(".evolucion");
+  curva.id = "evolucion-retrato";
+  return { copia, antes, despues, dibujar: () => evolucion(curva, valores) };
 }
 
 /** Quita las compras hechas en la demo y deja la cartera como al principio. */
@@ -258,7 +232,7 @@ $(".periodos").addEventListener("click", (e) => {
   const i = [...e.currentTarget.children].indexOf(e.target.closest("button"));
   if (i < 0) return;
   periodo = PERIODOS[i];
-  $(".deslizable").scrollTop = 0;
+  if (e.isTrusted) $(".deslizable").scrollTop = 0;
   pintar();
 });
 $(".ojo").addEventListener("click", () => { ocultos = !ocultos; pintar(); });
@@ -268,19 +242,9 @@ $("#peso").addEventListener("click", e => {
   pintar();
 });
 $(".origen").addEventListener("click", () => ir("#desglose"));
-nueva.addEventListener("click", () => ir("#compra"));
+nueva.addEventListener("click", () => ir("#apuntar"));
 movil.querySelectorAll(".cerrar").forEach(b => b.addEventListener("click", volver));
-export function abrir(hoja, moneda) {
-  if (hoja === "desglose") return abrirDesglose();
-  formulario.elements.moneda.value = COMPRABLES.includes(moneda) ? moneda : COMPRABLES[0];
-  calcularCompra();
-  abrirHoja($("#compra"), nueva);
-}
-document.querySelector("#sumar").addEventListener("click", () => aportar("bitcoin", 500));
-document.querySelector("#deshacer").addEventListener("click", () => {
-  reiniciar();
-  document.querySelector("#sumar").focus();
-});
+export const abrir = abrirDesglose;
 grafica.addEventListener("pointermove", e => { if (grafica.hasPointerCapture(e.pointerId)) leerPunto(e); });
 grafica.addEventListener("pointerdown", e => { grafica.setPointerCapture(e.pointerId); leerPunto(e); });
 grafica.addEventListener("lostpointercapture", () => { $(".lectura-grafica").hidden = true; });

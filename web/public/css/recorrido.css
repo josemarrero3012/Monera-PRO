@@ -57,7 +57,6 @@
 .postal strong { font: 800 min(12cqw, 7svh)/.94 var(--cartel); font-stretch: 75%; letter-spacing: -.025em; margin-top: .75rem; }
 .postal .abrir { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: auto; font: 500 clamp(1.05rem, 4.7cqw, 1.32rem)/1.2 var(--titulo); }
 .abrir .icono { width: 3rem; height: 3rem; border-radius: 50%; padding: .75rem; background: var(--tinta); color: var(--papel); transition: rotate .4s var(--salir); }
-.bodegon { position: absolute; inset: 45% 7% 22%; display: flex; justify-content: space-between; align-items: end; }
 [data-pila], .pila { display: block; position: relative; width: 31%; aspect-ratio: 1; }
 .pieza {
   position: absolute; left: var(--lado); width: 100%; aspect-ratio: 368/192; bottom: calc((var(--altura) - 1) * 13.6%);
@@ -65,14 +64,12 @@
   background-blend-mode: multiply; mask: url(../img/pila/moneda_lisa.webp) center / contain no-repeat;
 }
 .pieza.naranja { background: url(../img/pila/moneda_ganada.webp) center / contain no-repeat; mask: none; }
-.alarma, .prueba-carta { background: #17130e; color: white; }
-.alarma .icono, .prueba-carta .icono { background: var(--a-brillo); color: #17130e; }
+.alarma{ background: #17130e; color: white; }
+.alarma .icono{ background: var(--a-brillo); color: #17130e; }
 .alarma > svg { position: absolute; top: 37%; left: 0; height: 46%; width: 100%; }
 .alarma path { fill: none; stroke: var(--ganado); stroke-width: 7; }
 .alarma path + path { stroke: white; stroke-width: 1.5; }
 .alarma circle { fill: var(--ganado); stroke: white; stroke-width: 4; }
-.timbre { position: absolute; top: 41%; left: 13%; rotate: -13deg; }
-.timbre .icono { width: min(28cqw, 14svh); height: auto; aspect-ratio: 1; padding: 5cqw; border-radius: 50%; }
 .paleta, .amigos-carta { background: var(--campo); }
 .abanico { position: relative; display: block; aspect-ratio: 2; }
 .postal .abanico { position: absolute; top: 59%; left: 50%; width: min(78%, 34svh); translate: -50% -50%; }
@@ -86,9 +83,6 @@
 .columnas i { flex: 1; height: 60%; background: var(--tinta); border-radius: 2rem; }
 .columnas i:nth-child(even) { height: 37%; }
 .columnas i:nth-child(3n) { height: 91%; background: var(--ganado); }
-.mirada { position: absolute; inset: 35% 20% 19%; display: grid; place-items: center; }
-.mirada .icono { width: 100%; height: 100%; stroke-width: 1.3; }
-.una-pila { position: absolute; width: min(56%, 22svh); inset: auto 0 22%; margin: auto; }
 .atajos { flex-wrap: wrap; gap: .5rem; padding-bottom: 2.5rem; }
 .atajos a { min-height: 2.75rem; font-size: 1rem; }
 @media (hover: hover) {
@@ -103,7 +97,7 @@
   @keyframes repicar { 25% { rotate: 14deg; } 50% { rotate: -11deg; } 75% { rotate: 8deg; } }
   .pieza { animation: apilar .42s calc(var(--orden) * 90ms + .1s) backwards; }
   .abanico i { animation: abrir-muestras .72s var(--salir) backwards; }
-  .postal:is(:hover,:focus-visible) .timbre, .vigilando .icono { animation: repicar .55s .3s; }
+  .vigilando .icono { animation: repicar .55s .3s; }
 }
 
 /* Dos planos en escritorio. La demo y los mandos se relacionan sin scroll. */
@@ -125,12 +119,6 @@
 }
 .muestra { display: inline-flex; align-items: center; gap: .6rem; font-weight: 500; margin-bottom: 1.6rem; }
 .muestra::before { content: ""; width: .75rem; aspect-ratio: 1; border-radius: 50%; background: var(--tinta); }
-.comparar { margin: 2.2rem 0 1.8rem; }
-.comparar dt { font-size: 1.14rem; }
-.comparar dd { font-size: clamp(2.7rem, 4vw, 4.5rem); }
-.comparar .largo { font-size: 2.55rem; }
-.comparar dt::before { border: 1px solid; }
-#respuesta { min-height: 2.9em; }
 #viajes .avisos .b-texto h2, #viajes .resumen .b-texto h2 { font-size: clamp(3.5rem, min(6vw, 10vh), 6rem); }
 #viajes > .bloque.cripto, #viajes > .bloque.amigos { grid-template-columns: 25.75rem minmax(0, 1fr); }
 .cripto .b-texto { margin-top: 3vh; }
@@ -299,11 +287,6 @@
   #viajes .movil.corto { flex: 1 0 auto; border: 0; border-radius: 0; box-shadow: none; height: var(--zona); min-height: 25rem; margin: 0; }
   #viajes .movil.corto > .pantalla { border-radius: 0; }
   .movil .barra-app { margin-bottom: .15rem; }
-  :root:is([data-vista=cartera],[data-vista=perfil-demo],[data-vista=historial],[data-vista=resumen],[data-vista=mercado-demo],[data-vista=cripto]) {
-    --piso: var(--app); --sobre-piso: var(--tinta);
-  }
-  :root[data-vista=cripto] .tira { --c-pildora: var(--panel); color: var(--tinta); }
-  [data-vista=cripto] .guia #siguiente { background: var(--tinta); color: var(--papel); }
   #viajes :is(.avisos,.amigos) .b-texto { order: -1; padding: .3rem var(--margen) 1rem; }
   #viajes :is(.avisos,.amigos) .movil { min-height: 17rem; height: calc(var(--zona) - clamp(7rem, 16svh, 10rem) - 10.1rem); border-radius: 1.85rem; width: calc(100% - 1rem); }
   #viajes .avisos.escribiendo .movil { height: var(--zona); }

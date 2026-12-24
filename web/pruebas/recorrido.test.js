@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { CATALOGO } from "../public/js/catalogo.js";
 import { MONEDAS } from "../public/js/datos.js";
-import { resolver, rutas } from "../public/js/rutas.js";
+import { capitulos, resolver, rutas } from "../public/js/rutas.js";
 import { piezas } from "../public/js/pila.js";
 
 const leer = ruta => readFileSync(new URL(ruta, import.meta.url));
@@ -32,7 +32,7 @@ test("el catálogo, los detalles y las hojas se pueden abrir por su enlace", () 
   for (const moneda of Object.keys(MONEDAS)) {
     assert.deepEqual(resolver("#cripto/" + moneda), { vista: "cripto", moneda });
     assert.deepEqual(resolver("#alerta/" + moneda), { vista: "avisos", hoja: "alerta", moneda });
-    assert.deepEqual(resolver("#compra/" + moneda), { vista: "cartera", hoja: "compra", moneda });
+    assert.deepEqual(resolver("#compra/" + moneda), { vista: "apuntar", moneda });
   }
   assert.equal(resolver("#desglose").hoja, "desglose");
   for (const hash of ["", "#constructor", "#cripto/__proto__", "#alerta/%", "#cripto-bitcoin/1", "#compra/bitcoin/extra"]) {
@@ -69,5 +69,33 @@ test("la portada conserva sus accesos y el vídeo queda en una plantilla hasta e
   assert.match(pagina, /href="#cartera">Pruébala sin cuenta/);
   const pelicula = pagina.match(/<template id="pelicula">([\s\S]*?)<\/template>/)[1];
   assert.equal((pelicula.match(/img\/vuelo\//g) || []).length, 6);
-  assert.equal((pelicula.match(/<source /g) || []).length, 2);
+});
+
+test("la portada prefiere el vídeo de más detalle y siempre tiene uno que cualquier navegador entiende", () => {
+  const fuentes = [...pagina.matchAll(/<source src="([^"]+)" type=(?:"([^"]+)"|'([^']+)')( media=)?/g)]
+    .map(([, src, simple, conCodec, media]) => ({ src, tipo: simple ?? conCodec, vertical: Boolean(media) }));
+  assert.deepEqual(fuentes.map(f => f.vertical), [true, true, false, false]);
+  for (const [fina, corriente] of [fuentes.slice(0, 2), fuentes.slice(2)]) {
+    assert.match(fina.tipo, /codecs="hvc1/);
+    assert.equal(corriente.tipo, "video/mp4");
+  }
+  for (const { src } of fuentes) assert.ok(existsSync(new URL("../public/" + src, import.meta.url)), src);
+});
+
+test("los trece capítulos salen una vez y las escenas se explican con palabras", () => {
+  assert.equal(capitulos.length, 13);
+  assert.equal(new Set(capitulos).size, 13);
+  // Las cuatro escenas que se narran solas dicen cada paso con palabras, y cada paso se puede volver a ver
+  const listas = [...pagina.matchAll(/<ol class="pasos[^"]*">([\s\S]*?)<\/ol>/g)].map(m => m[1].match(/<button type="button">[^<]+/g).length);
+  assert.deepEqual(listas, [3, 4, 4, 3]);
+});
+
+test("el globo de «En el ordenador» dice lo mismo que el de la app en sus capturas", async () => {
+  const { operacionesDeEjemplo, valorEn } = await import("../public/js/datos.js");
+  const [, ahora] = leer("../public/js/ordenador.js").toString().match(/AHORA = Date\.parse\("([^"]+)"\)/);
+  const compras = operacionesDeEjemplo(Date.parse(ahora));
+  // Leídos en la app: el 27 de abril, el 21 de octubre y el día de la captura
+  for (const [dia, valor] of [["2026-04-27", 1337.59], ["2026-10-21", 2960.63], ["2026-12-26", 3724.38]]) {
+    assert.equal(Number(valorEn(compras, Date.parse(`${dia}T09:41:00+01:00`), Date.parse(ahora)).toFixed(2)), valor);
+  }
 });

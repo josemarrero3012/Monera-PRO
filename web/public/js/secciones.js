@@ -2,6 +2,7 @@
 import { pila } from "./pila.js";
 import { CATALOGO } from "./catalogo.js";
 import { alVer, quieto } from "./movimiento.js";
+import { narrar } from "./escenas.js";
 
 const $ = (s) => document.querySelector(s);
 
@@ -23,7 +24,7 @@ const $ = (s) => document.querySelector(s);
   // Lucía baja la persiana, cambia lo que enseña y la sube
   const persiana = perfil.querySelector(".persiana");
   let bajando = null;
-  document.querySelectorAll("input[name=nivel]").forEach((r) => r.addEventListener("change", async () => {
+  async function cambiar() {
     if (quieto.matches) return pintar();
     bajando?.cancel();
     const abajo = persiana.animate({ translate: ["0 -101%", "0 0"] }, { duration: 260, easing: "cubic-bezier(.5, 0, .9, .6)", fill: "forwards" });
@@ -33,7 +34,11 @@ const $ = (s) => document.querySelector(s);
     perfil.querySelector(".deslizable").scrollTop = 0;
     bajando = persiana.animate({ translate: ["0 0", "0 -101%"] }, { duration: 520, delay: 90, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "forwards" });
     abajo.cancel();
-  }));
+  }
+  document.querySelectorAll("input[name=nivel]").forEach((r) => r.addEventListener("change", cambiar));
+  // Al llegar, Lucía prueba los tres niveles y se queda como estaba
+  const elegir = (nivel, ms) => async (espera) => { $(`#n-${nivel}`).checked = true; cambiar(); await espera(ms); };
+  narrar($("#amigos"), { al: perfil, momentos: [(espera) => espera(1500), elegir("composicion", 2300), elegir("privado", 2300), elegir("visible", 900)] });
   const inicioRacha = new Date(Date.now() - 11 * 7 * 86_400_000).toLocaleDateString("es-ES", { month: "long" });
   $(".inicio-racha").textContent = `Compra cada lunes desde ${inicioRacha}`;
   pintar();
@@ -78,8 +83,7 @@ filtro.addEventListener("input", () => {
 });
 
 document.querySelectorAll("[data-pila]").forEach(nodo => {
-  const n = Number(nodo.dataset.pila);
-  pila(nodo, n - 1, 1, n);
+  pila(nodo, ...nodo.dataset.pila.split(",").map(Number));
 });
 
 /* ── Temas: visten toda la página ── */
@@ -112,9 +116,26 @@ document.querySelectorAll("[data-pila]").forEach(nodo => {
     if (!document.startViewTransition || quieto.matches) return cambiar();
     const r = desde.getBoundingClientRect();
     document.documentElement.style.setProperty("--desde", `${r.left + r.width / 2}px ${r.top + r.height / 2}px`);
-    document.startViewTransition(cambiar);
+    document.startViewTransition(cambiar).ready.catch(() => {}); // la siguiente puede saltarse esta
   }
   const modo = $("#modo");
+  // Al llegar, tres temas muy distintos y vuelta al que había
+  {
+    let puesto = null;
+    const probar = (nombre) => async (espera) => {
+      const id = nombre ?? puesto;
+      const boton = [...muro.children].find((b) => b.dataset.id === id);
+      estrenar(boton, () => { elegir(id); marcar(); });
+      await espera(1250);
+    };
+    narrar($("#temas"), {
+      al: muro,
+      antes() { puesto = window.moneraTemas.actual.id; },
+      momentos: [(espera) => espera(700), ...["ARRECIFE", "LAVANDA", "TROPICAL"].map(probar), probar()],
+      // Quien la corta no ha elegido el tema que hubiera en ese momento
+      acabar(tocada) { if (tocada) { elegir(puesto); marcar(); } }
+    });
+  }
   modo.addEventListener("click", () => {
     estrenar(modo, () => {
       window.moneraTemas.oscurecer(!window.moneraTemas.oscuro);
@@ -122,4 +143,33 @@ document.querySelectorAll("[data-pila]").forEach(nodo => {
     });
   });
   marcar();
+}
+
+/* ── La baraja: cada tarjeta hace lo suyo cuando se ve, y otra vez al pasarle por encima ── */
+{
+  const observador = new IntersectionObserver((avisos) => avisos.forEach(({ target, isIntersecting }) => target.classList.toggle("en-escena", isIntersecting)), { threshold: 0.55 });
+  for (const postal of document.querySelectorAll(".postal")) {
+    observador.observe(postal);
+    postal.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse") return;
+      postal.classList.remove("en-escena");
+      void postal.offsetWidth;
+      postal.classList.add("en-escena");
+    });
+  }
+}
+
+/* ── Los personajes del perfil ── */
+{
+  const NOMBRES = ["zorro", "buho", "perro", "toro", "cohete", "planeta", "rayo", "diamante", "ola", "escudo", "eslabones", "cima"];
+  const lista = $(".personajes");
+  lista.innerHTML = NOMBRES.map((n, i) => `<li><button type="button" style="--i:${i}" aria-pressed="${!i}" aria-label="${n[0].toUpperCase() + n.slice(1)}"><img src="img/personajes/${n}.webp" alt="" width="256" height="256" loading="lazy"></button></li>`).join("");
+  lista.addEventListener("click", (e) => {
+    const boton = e.target.closest("button");
+    if (!boton) return;
+    lista.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === boton));
+    const mio = $("#mi-personaje");
+    mio.src = boton.firstElementChild.src;
+    if (!quieto.matches) mio.animate([{ scale: 0.6, rotate: "-14deg" }, { scale: 1.12, rotate: "5deg", offset: 0.6 }, { scale: 1, rotate: "0deg" }], { duration: 480, easing: "cubic-bezier(.22,1,.36,1)" });
+  });
 }

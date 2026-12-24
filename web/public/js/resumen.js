@@ -31,9 +31,12 @@ function contar(s) {
 /** La semana en una frase grande, que se escribe palabra a palabra. */
 function escribir() {
   const s = lista[i];
-  const nombres = [...new Set(s.operaciones.map((op) => MONEDAS[op.id].nombre))].join(" y ");
-  const frase = `Tu cartera ${s.rentabilidad < 0 ? "bajó" : "subió"} un ${porcentaje(s.rentabilidad).slice(1)}. `
-    + (nombres ? `Pusiste ${eurosEnteros(s.aportacion)} en ${nombres}.` : "No compraste nada.");
+  const [mejor, peor] = [s.porActivo[0], s.porActivo.at(-1)];
+  const frase = s.resultado < 0
+    ? `${MONEDAS[peor.id].nombre} te ha dado la semana: ${eurosEnteros(peor.resultado)}.`
+      + (mejor.resultado > 0 ? ` Menos mal que ${MONEDAS[mejor.id].nombre} sumó ${eurosEnteros(mejor.resultado)}.` : " Y esta vez no se ha librado ninguna.")
+    : `${MONEDAS[mejor.id].nombre} te ha alegrado la semana: +${eurosEnteros(mejor.resultado)}.`
+      + (peor.resultado < 0 ? ` ${MONEDAS[peor.id].nombre} ha hecho lo que ha podido.` : " Y el resto también ha sumado.");
   $(".cuento").innerHTML = frase.split(" ").map((palabra, n) => `<span style="--n:${n}">${palabra}</span>`).join(" ");
 }
 

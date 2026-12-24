@@ -1,6 +1,6 @@
 /*
  * Rueda el vídeo de la web: abre escena.html, avanza el reloj a mano y guarda cada cuadro. Ver guion.md.
- * Uso, desde web/: node video/rodar.cjs prueba 1.5 6.2 | cuadros 0 720 | montar
+ * Uso, desde web/: node video/rodar.cjs prueba 1.5 6.2 | cuadros 0 720 | montar | montar 2k
  * Con «vertical» delante, el montaje para el móvil.
  */
 const { execFileSync } = require("node:child_process");
@@ -13,7 +13,7 @@ const AQUI = __dirname;
 const argumentos = process.argv.slice(2);
 const VERTICAL = argumentos[0] === "vertical";
 const [orden, ...datos] = argumentos.slice(VERTICAL ? 1 : 0);
-const CUADROS = path.join(AQUI, "cuadros", VERTICAL ? "vertical" : "horizontal");
+const CUADROS = path.join(AQUI, "cuadros", VERTICAL ? "vertical-2" : "horizontal-2");
 const SALIDA = path.join(AQUI, "../public/video");
 
 async function rodar(tomas) {
@@ -34,19 +34,29 @@ async function rodar(tomas) {
   cerrar();
 }
 
-function montar() {
+/*
+ * Dos ficheros por formato. El primero, H.264 a 1080, lo abre cualquier navegador. El segundo, HEVC de 10 bits, lleva todo el
+ * detalle con el que se rueda y no hace bandas en los degradados: pesa menos y, medido contra los cuadros a tamaño de pantalla,
+ * se parece más a ellos (43 dB frente a 39 en vertical, 44 frente a 37 en horizontal). `animation` va bien con colores lisos.
+ */
+function montar(solo2k) {
   fs.mkdirSync(SALIDA, { recursive: true });
   const entrada = ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(CUADROS, "%04d.jpg")];
   // Los JPEG vienen en rango completo y BT.601; sin convertirlos, el amarillo del vídeo no sería el de la página
-  const color = "scale=in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv420p";
-  const marcas = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-an"];
+  const color = (medida, formato) => `scale=${medida}:flags=lanczos:in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=${formato}`;
+  const marcas = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-an", "-movflags", "+faststart"];
   const ffmpeg = (...resto) => execFileSync("ffmpeg", [...entrada, ...resto], { stdio: "inherit" });
-  const nombre = VERTICAL ? "moneda-vertical" : "moneda";
-  ffmpeg("-vf", color, "-c:v", "libx264", "-preset", "slow", "-crf", VERTICAL ? "24" : "22", "-profile:v", "high", ...marcas, "-movflags", "+faststart", path.join(SALIDA, `${nombre}.mp4`));
-  ffmpeg("-frames:v", "1", "-q:v", "3", path.join(SALIDA, `${nombre}.jpg`));
+  const nombre = VERTICAL ? "monera-vertical" : "monera";
+  const corriente = VERTICAL ? "1080:1350" : "1920:1080";
+  if (!solo2k) {
+    ffmpeg("-frames:v", "1", "-vf", `scale=${corriente}:flags=lanczos`, "-q:v", "3", path.join(SALIDA, `${nombre}.jpg`));
+    ffmpeg("-vf", color(corriente, "yuv420p"), "-c:v", "libx264", "-preset", "slow", "-crf", VERTICAL ? "24" : "22", "-profile:v", "high", ...marcas, path.join(SALIDA, `${nombre}.mp4`));
+  }
+  ffmpeg("-vf", color("iw:ih", "yuv420p10le"), "-c:v", "libx265", "-preset", "slow", "-tune", "animation", "-crf", VERTICAL ? "29" : "28", "-tag:v", "hvc1",
+    "-x265-params", "log-level=error:colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited", ...marcas, path.join(SALIDA, `${nombre}-2k.mp4`));
 }
 
-if (orden === "montar") montar();
+if (orden === "montar") montar(datos[0] === "2k");
 else if (orden === "prueba") rodar(datos.map((t) => [`prueba-${t}`, Number(t)]));
 else if (orden === "cuadros") {
   const [desde, hasta] = datos.map(Number);

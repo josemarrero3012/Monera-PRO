@@ -6,7 +6,7 @@ export const HORA = 3_600_000;
 export const DIA = 24 * HORA;
 
 export const MONEDAS = {
-  bitcoin: { nombre: "Bitcoin", simbolo: "BTC", hoy: 78_400, semilla: 11, vaiven: 0.02, tendencia: 0.22 },
+  bitcoin: { nombre: "Bitcoin", simbolo: "BTC", hoy: 78_125, semilla: 11, vaiven: 0.02, tendencia: 0.22 },
   ethereum: { nombre: "Ethereum", simbolo: "ETH", hoy: 2_640, semilla: 29, vaiven: 0.027, tendencia: 0.2 },
   solana: { nombre: "Solana", simbolo: "SOL", hoy: 142, semilla: 5, vaiven: 0.032, tendencia: 0.25 },
   chainlink: { nombre: "Chainlink", simbolo: "LINK", hoy: 15.2, semilla: 41, vaiven: 0.03, tendencia: 0.1 },

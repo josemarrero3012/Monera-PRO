@@ -6,10 +6,12 @@
 import { GROSOR, alturaDe, caida, tiempoDeCaida } from "../public/js/fisica.js";
 import { DATOS_POR_MONEDA, FRAGMENTO, FRAGMENTO_SUELO, MAX_PILAS, VERTICE, VERTICE_SUELO, malla } from "../public/js/materiales.js";
 
-export const DURA = 40.4;
+export const DURA = 51;
 // Con «?vertical» sale el montaje para el móvil: el mismo guion, con la cámara más lejos donde no cabría
 const VERTICAL = new URLSearchParams(location.search).has("vertical");
 const [ANCHO, ALTO] = VERTICAL ? [1080, 1350] : [1920, 1080];
+// Todo se mide como si el cuadro fuera de 1080 líneas; `K` es cuántos píxeles de verdad tiene cada una de esas medidas
+const K = Number(new URLSearchParams(location.search).get("k") ?? 4 / 3);
 const U = 100;
 const DISTANCIA = 30;
 const VUELTA = Math.PI * 2;
@@ -166,10 +168,12 @@ function monedasDePilas(t) {
 /* ── La gráfica ── */
 
 const lienzo = document.querySelector("canvas");
-[lienzo.width, lienzo.height] = [ANCHO, ALTO];
+[lienzo.width, lienzo.height] = [ANCHO * K, ALTO * K];
 const c = lienzo.getContext("2d");
+c.scale(K, K);
+c.imageSmoothingQuality = "high";
 const capa = document.createElement("canvas");
-[capa.width, capa.height] = [ANCHO, ALTO];
+[capa.width, capa.height] = [ANCHO * K, ALTO * K];
 const gl = capa.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
 
 function programa(vertice, fragmento) {
@@ -231,7 +235,7 @@ function monedas(grupo, { suelo = false } = {}) {
     gl.uniform1i(p.de("uCuantas"), suelo ? PILAS.length : 0);
     gl.uniform3fv(p.de("uLuz"), LUZ);
   };
-  gl.viewport(0, 0, ANCHO, ALTO);
+  gl.viewport(0, 0, ANCHO * K, ALTO * K);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   if (suelo) {
@@ -266,7 +270,7 @@ function monedas(grupo, { suelo = false } = {}) {
     gl.uniform3fv(monedaGl.de("uColores"), [...lineal(mias[0].puesto), ...lineal(mias[0].ganado)]);
     gl.drawElementsInstanced(gl.TRIANGLES, forma.indices.length, gl.UNSIGNED_SHORT, 0, mias.length);
   }
-  c.drawImage(capa, 0, 0);
+  c.drawImage(capa, 0, 0, ANCHO, ALTO);
 }
 
 /* ── Las formas planas ── */
@@ -404,36 +408,88 @@ const APOYO = "400 CUERPOpx Outfit";
 // Dónde va el titular de cada sección: junto al móvil o, en vertical, encima
 const TEXTO = VERTICAL ? { x: 72, y: 84, cuerpo: 150, ancho: 936 } : { x: 130, y: 330, cuerpo: 168, ancho: 900 };
 
-/* ── El móvil: las pantallas de la web, sacadas con pantallas.cjs ── */
+/* ── El móvil: la app de verdad, grabada cuadro a cuadro con pantallas.cjs ── */
 
-const { sitios, temas } = await (await fetch("pantallas/pantallas.json")).json();
+const { tomas, sitios, temas, raton } = await (await fetch("pantallas/pantallas.json")).json();
 const cargar = async (url) => { const i = new Image(); i.src = url; await i.decode(); return i; };
-const NOMBRES = ["cartera-ano", "cartera-mes", "cartera-7d", "cartera-comprada", "hoja", "perfil", ...temas.map((n) => `tema-${n}`)];
-const PANTALLA = Object.fromEntries(await Promise.all(NOMBRES.map(async (n) => [n, await cargar(`pantallas/${n}.png`)])));
-const FORMA = PANTALLA.perfil.width / PANTALLA.perfil.height;
-const DERECHA = VERTICAL ? { x: 540, y: 905, h: 830 } : { x: 1420, y: 540, h: 968 };
-const IZQUIERDA = VERTICAL ? { x: 540, y: 1175, h: 830 } : { x: 500, y: 540, h: 968 };
+// Son cientos de pantallas: solo se guardan las últimas, y `cuadro` espera a que lleguen las que falten
+const guardadas = new Map();
+const faltan = new Set();
+function foto(nombre) {
+  const imagen = guardadas.get(nombre);
+  if (!imagen) { faltan.add(nombre); return null; }
+  guardadas.delete(nombre); guardadas.set(nombre, imagen);
+  return imagen;
+}
+async function traer() {
+  const nombres = [...faltan];
+  faltan.clear();
+  await Promise.all(nombres.map(async (n) => guardadas.set(n, await cargar(`pantallas/${n}.png`))));
+  while (guardadas.size > 30) guardadas.delete(guardadas.keys().next().value);
+}
+const cuadroDe = (toma, segundos) => `${toma}/${String(Math.round(limitar(segundos * 60, 0, tomas[toma] - 1))).padStart(3, "0")}`;
 
-/** Pinta dentro del móvil con medidas de 0 a su ancho y de 0 a su alto. */
+// Medidas de un teléfono de 390 × 844 puntos. La app ocupa todo menos la barra de estado
+const BORDE = 12;
+const ESTADO = 50;
+const [TELEFONO, LARGO] = [390 + 2 * BORDE, 844 + 2 * BORDE];
+const FORMA = TELEFONO / LARGO;
+
+/** Pinta dentro del móvil en puntos de su pantalla, con el origen en su esquina. */
 function enMovil({ x, y, h, giro = 0 }, pintar) {
-  const w = h * FORMA;
   c.save();
-  c.translate(x, y); c.rotate(giro); c.translate(-w / 2, -h / 2);
-  pintar(w, h);
+  c.translate(x, y); c.rotate(giro); c.scale(h / LARGO, h / LARGO); c.translate(-TELEFONO / 2 + BORDE, -LARGO / 2 + BORDE);
+  pintar();
   c.restore();
 }
-function movil(donde, imagen, tono = "90,62,4") {
-  enMovil(donde, (w, h) => {
-    c.save();
-    c.shadowColor = `rgba(${tono},.42)`; c.shadowBlur = 70; c.shadowOffsetY = 34;
-    c.fillStyle = "#15120f"; c.beginPath(); c.roundRect(3, 3, w - 6, h - 6, w * 0.138); c.fill();
-    c.restore();
-    c.drawImage(imagen, 0, 0, w, h);
+function barraDeEstado() {
+  c.fillStyle = TINTA; c.font = "600 16.5px Outfit"; c.textAlign = "center"; c.textBaseline = "alphabetic";
+  c.fillText("9:41", 58, 33.5);
+  for (let i = 0; i < 4; i++) { c.beginPath(); c.roundRect(301 + i * 5, 32.5 - 4.6 - i * 2.4, 3.3, 4.6 + i * 2.4, 1); c.fill(); }
+  c.strokeStyle = TINTA; c.lineCap = "round";
+  c.lineWidth = 2.3;
+  for (const r of [9.6, 5.4]) { c.beginPath(); c.arc(334.5, 32, r, -Math.PI * 0.76, -Math.PI * 0.24); c.stroke(); }
+  circulo(334.5, 31, 1.7, TINTA);
+  c.lineWidth = 1.1; c.globalAlpha *= 0.45; c.beginPath(); c.roundRect(349, 21.2, 23, 11.6, 3.6); c.stroke();
+  c.beginPath(); c.roundRect(373.4, 25, 1.6, 4, 0.8); c.fill(); c.globalAlpha /= 0.45;
+  c.beginPath(); c.roundRect(350.9, 23.1, 19.2, 7.8, 2); c.fill();
+}
+/** La pantalla encendida: la app y, encima, la barra de estado del color de lo que toca. */
+function pantalla(imagen) {
+  c.save();
+  c.beginPath(); c.roundRect(0, 0, 390, 844, 50); c.clip();
+  if (imagen) {
+    c.drawImage(imagen, 0, 0, imagen.width, 1, 0, 0, 390, ESTADO + 1);
+    c.drawImage(imagen, 0, ESTADO, 390, 794);
+  }
+  barraDeEstado();
+  c.restore();
+}
+function carcasa(tono) {
+  c.save();
+  c.shadowColor = `rgba(${tono},.42)`; c.shadowBlur = 74 * K; c.shadowOffsetY = 36 * K;
+  c.fillStyle = "#0d0c0b"; c.beginPath(); c.roundRect(-BORDE, -BORDE, TELEFONO, LARGO, 61); c.fill();
+  c.restore();
+  // Los botones y el canto de metal, que recoge la luz de arriba a la izquierda
+  c.fillStyle = "#2b2926";
+  for (const [x, y, l] of [[-BORDE - 2.2, 150, 34], [-BORDE - 2.2, 208, 62], [-BORDE - 2.2, 284, 62], [390 + BORDE - 0.8, 232, 98]]) { c.beginPath(); c.roundRect(x, y, 3, l, 1.4); c.fill(); }
+  const luz = c.createLinearGradient(-BORDE, -BORDE, 390, 844);
+  for (const [a, tinte] of [[0, "#a49d94"], [0.16, "#4a4642"], [0.5, "#2a2825"], [0.82, "#55504a"], [1, "#8c857c"]]) luz.addColorStop(a, tinte);
+  c.strokeStyle = luz; c.lineWidth = 2.6; c.beginPath(); c.roundRect(-BORDE + 1.3, -BORDE + 1.3, TELEFONO - 2.6, LARGO - 2.6, 59.7); c.stroke();
+}
+const isla = () => { c.fillStyle = "#000"; c.beginPath(); c.roundRect(195 - 60, 11, 120, 34, 17); c.fill(); };
+function movil(donde, nombre, tono = "90,62,4", encima) {
+  const [abajo, arriba, cuanto] = [nombre].flat();
+  enMovil(donde, () => {
+    carcasa(tono);
+    pantalla(foto(abajo));
+    if (arriba) { c.globalAlpha = cuanto; pantalla(foto(arriba)); c.globalAlpha = 1; }
+    if (encima) encima();
+    isla();
   });
 }
-const enPantalla = (w, h) => { const m = w * 0.0281; c.beginPath(); c.roundRect(m, m, w - 2 * m, h - 2 * m, w * 0.112); c.clip(); };
-/** El punto del cuadro donde cae el centro de un botón. */
-const puntoDe = ({ x, y, h }, [a, b, w, k]) => [x + (a + w / 2 - 0.5) * h * FORMA, y + (b + k / 2 - 0.5) * h];
+/** El punto del cuadro donde cae el centro de un sitio de la app, con el móvil en `donde`. */
+const puntoDe = ({ x, y, h }, [a, b, w, l]) => [x + (((a + w / 2) * 390 + BORDE) / TELEFONO - 0.5) * h * FORMA, y + (((b + l / 2) * 794 + ESTADO + BORDE) / LARGO - 0.5) * h];
 
 /** Un toque del dedo: el círculo llega, aprieta y suelta. */
 function toque(T, cuando, [x, y]) {
@@ -459,25 +515,48 @@ function anillo(T, cuando, [x, y], r, color, lejos = 260) {
 
 const RELOJ = [[0, 0], [1.2, 0.45], [2.5, 1.75], [3.2, 2.05], [5.35, 4.2], [7, 4.38], [7.5, 4.65], [10.9, 8], [13, 8.65]];
 const AVISADO = 13;   // el aviso se abre
-const COMPRA = 17.2;  // se pulsa «Nueva operación»
-const GUARDA = 19.5;
-const SUMA = 20.45;   // la moneda llega al total
-const CRIPTOS = 21.9;
-const AMIGOS = 26.6;
-const VESTIR = 31.4;
+const MES = 15.7;     // se pulsa «1 mes»
+const COMPRA = 17.4;  // se pulsa «Nueva operación»
+const IMPORTE = 18.35;
+const REVISA = 19.3;
+const GUARDA = 20.2;
+const SUMA = 20.95;   // la moneda llega y la Cartera ya la cuenta
+const SEMANA = 23;
+const CRIPTOS = 27.3;
+const AMIGOS = 32;
+const VESTIR = 36.8;
 const CADA = 0.34;
-const CIERRE = 35.7;
-const VOLVER = 38.4;
+const ORDENADOR = 41.1; // el móvil se estira hasta ser la ventana del ordenador
+const AL_ANIO = 43.45;  // el puntero empieza a recorrer el año
+const CIERRE = 46.3;
+const VOLVER = 49;
+
+// Dónde está el móvil y cómo de cerca. La cámara se acerca a lo que se lee y se aleja para enseñar el botón que se va a pulsar
+const [ARRIBA, LEJOS, CERCA] = [480, 858, 1390];
+const DESDE_ARRIBA = (h) => ({ x: 540, y: ARRIBA + h / 2, h });
+const PLANOS = VERTICAL
+  ? [[0, 0, DESDE_ARRIBA(LEJOS)], [13.9, 15.1, DESDE_ARRIBA(CERCA)], [16.55, 17.25, DESDE_ARRIBA(LEJOS)], [17.55, 18.25, DESDE_ARRIBA(CERCA)], [18.55, 19.2, DESDE_ARRIBA(LEJOS)],
+    [20.45, 21.1, DESDE_ARRIBA(CERCA)], [22.15, 22.85, DESDE_ARRIBA(LEJOS)], [23.2, 24.2, DESDE_ARRIBA(CERCA)]]
+  : [[0, 0, { x: 1420, y: 540, h: 968 }], [13.9, 15.3, { x: 1420, y: 596, h: 1090 }], [16.5, 17.25, { x: 1420, y: 502, h: 1090 }], [17.5, 18.25, { x: 1420, y: 596, h: 1200 }], [18.55, 19.2, { x: 1420, y: 448, h: 1200 }],
+    [20.4, 21.1, { x: 1420, y: 616, h: 1200 }], [22.1, 22.85, { x: 1420, y: 502, h: 1090 }], [23.2, 24.4, { x: 1420, y: 606, h: 1170 }]];
+const encuadre = (T) => PLANOS.slice(1).reduce((a, [desde, hasta, b]) => {
+  const u = tramo(desde, hasta, T);
+  return { x: mezcla(a.x, b.x, u), y: mezcla(a.y, b.y, u), h: mezcla(a.h, b.h, u) };
+}, PLANOS[0][2]);
+const IZQUIERDA = VERTICAL ? { x: 540, y: 1350, h: 1200 } : { x: 500, y: 540, h: 968 };
+const DERECHA = encuadre(0);
 
 const NUBE = VERTICAL ? [540, 890] : [1400, 540];
 const PILDORA = VERTICAL ? { x: 540, y: 640, w: 700, h: 150 } : { x: 1330, y: 850, w: 720, h: 164 };
 const FIRMA = VERTICAL ? { x: 540, y: 470, r: 2.5 } : { x: 560, y: 540, r: 2.35 };
-const TOTAL = puntoDe(DERECHA, sitios.total);
+const TOTAL = puntoDe(encuadre(SUMA + 0.1), sitios.total);
+const GANADO = puntoDe(encuadre(CRIPTOS - 0.3), [0.05, 0.16, 0.4, 0.05]); // el resultado de la semana
 
 const radioDeOnda = (u) => 2300 * (0.3 * u + 0.7 * u * u);
 const ONDAS = [
-  { t: COMPRA + 0.05, de: puntoDe(DERECHA, sitios.nueva), color: AMARILLO },
-  { t: CRIPTOS - 0.15, de: TOTAL, color: TINTA },
+  { t: COMPRA + 0.05, de: puntoDe(encuadre(COMPRA), sitios.nueva), color: AMARILLO },
+  { t: SEMANA + 0.05, de: puntoDe(encuadre(SEMANA), sitios.semana), color: CIELO },
+  { t: CRIPTOS - 0.15, de: GANADO, color: TINTA },
   { t: AMIGOS, de: NUBE, color: MARINO },
   ...[...TEMAS.map(([f]) => f), AMARILLO].map((color, i) => ({ t: VESTIR + i * CADA, de: [IZQUIERDA.x, IZQUIERDA.y], color }))
 ];
@@ -513,18 +592,18 @@ function monedaDeSeccion(T) {
     return enCuadro(alParar.px - 60 * u, alParar.py - 900 * u - 1500 * u * u, alParar.r, alParar.angulo + 7 * u * u, alParar.giro);
   }
   // La compra: cae girando sobre el total y se funde con él
-  if (T > GUARDA + 0.15 && T < SUMA) {
-    const u = pasar(GUARDA + 0.15, SUMA, T);
+  if (T > GUARDA && T < SUMA) {
+    const u = pasar(GUARDA, SUMA, T);
     const v = u * u * (1.5 - 0.5 * u);
     return enCuadro(mezcla(VERTICAL ? 120 : 760, TOTAL[0], u), mezcla(-260, TOTAL[1], v) + (VERTICAL ? 0 : 180 * Math.sin(Math.PI * u) * (1 - u)), mezcla(2.3, 0.3, u ** 1.6), DE_CARA + 4 * Math.PI * (u - 1), 0.5 * (1 - u));
   }
-  // Sale del total y se queda en el centro de las criptomonedas, girando despacio
+  // Sale de lo ganado en la semana y se queda en el centro de las criptomonedas, girando despacio
   const nube = CRIPTOS - 0.3;
   if (T > nube && T < AMIGOS + 0.1) {
     const u = pasar(nube, nube + 1.05, T);
     const e = suave(u);
     const r = mezcla(0.3, VERTICAL ? 1.5 : 1.75, e) * (1 + 0.12 * Math.exp(-(((T - AMIGOS + 0.1) / 0.16) ** 2)));
-    return enCuadro(mezcla(TOTAL[0], NUBE[0], e), mezcla(TOTAL[1], NUBE[1], e) - 200 * Math.sin(Math.PI * e), r, DE_CARA + 3 * Math.PI * e + 2 * Math.PI * tramo(23.6, 25.2, T));
+    return enCuadro(mezcla(GANADO[0], NUBE[0], e), mezcla(GANADO[1], NUBE[1], e) - 200 * Math.sin(Math.PI * e), r, DE_CARA + 3 * Math.PI * e + 2 * Math.PI * tramo(CRIPTOS + 1.7, CRIPTOS + 3.3, T));
   }
   // Baja a la píldora, rueda por encima y tapa los euros a su paso
   if (T >= AMIGOS + 0.1 && T < VESTIR + 0.7) {
@@ -553,57 +632,65 @@ const RUEDA1 = AMIGOS + 3.1;
 
 /* ── Las secciones ── */
 
-const enTema = (T) => T > VESTIR && T < CIERRE + 0.7;
+const enTema = (T) => T > VESTIR && T < ORDENADOR + 0.7;
+
+/**
+ * Lo que enseña la app en cada momento. Al cambiar de pantalla, la app recoloca todo en un solo cuadro: una mano no lo nota,
+ * pero en un vídeo es un parpadeo. Ahí la pantalla nueva se funde sobre la última de la anterior.
+ */
+const FUNDIDOS = [[MES, 0.1], [COMPRA, 0.2], [SUMA, 0.2]];
+function pantallaEn(T) {
+  const corte = FUNDIDOS.find(([t, dura]) => T >= t && T < t + dura);
+  return corte ? [cuadroEn(corte[0] - 0.001), cuadroEn(T), suave((T - corte[0] + 1 / 60) / corte[1])] : cuadroEn(T);
+}
+function cuadroEn(T) {
+  if (T < MES) return cuadroDe("ano", T - AVISADO - 0.12);
+  // El primer cuadro de «1 mes» es la app cargando
+  if (T < COMPRA) return cuadroDe("mes", Math.max(1 / 60, T - MES));
+  if (T < IMPORTE) return cuadroDe("nueva", Math.max(0.2, T - COMPRA));
+  if (T < REVISA) return cuadroDe("importe", T - IMPORTE);
+  if (T < SUMA) return cuadroDe("revisar", T - REVISA);
+  if (T < SEMANA - 0.35) return cuadroDe("guardar", T - SUMA + 0.08);
+  return cuadroDe("semana", T - SEMANA);
+}
 
 function cartera(T) {
   if (T > CRIPTOS + 0.6) return;
   const abre = suave(pasar(AVISADO, AVISADO + 0.62, T));
   const cae = pasar(CRIPTOS - 0.35, CRIPTOS + 0.45, T) ** 2;
-  const donde = { ...DERECHA, y: DERECHA.y + 1300 * cae, giro: 0.12 * cae };
+  const cerca = encuadre(T);
+  const donde = { ...cerca, y: cerca.y + 1500 * cae, giro: 0.12 * cae };
   if (abre < 1) {
     // El aviso crece hasta ser el móvil
     const [ax, ay] = centroDelAviso([alParar.px, alParar.py]);
     const W = DERECHA.h * FORMA;
     const [x, y, w, h] = [mezcla(ax, DERECHA.x, abre), mezcla(ay, DERECHA.y, abre), mezcla(AVISO[0], W, abre), mezcla(AVISO[1], DERECHA.h, abre)];
     c.save();
-    c.fillStyle = "#15120f"; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, mezcla(60, W * 0.14, abre)); c.fill();
+    c.fillStyle = "#0d0c0b"; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, mezcla(60, W * 0.147, abre)); c.fill();
     c.clip();
     c.globalAlpha = tramo(0.08, 0.7, abre);
-    c.drawImage(PANTALLA["cartera-ano"], x - W / 2, y - DERECHA.h / 2, W, DERECHA.h);
+    // Siempre tan ancho como la caja y pegado a su borde de arriba
+    movil({ x, y: y - h / 2 + w / FORMA / 2, h: w / FORMA }, pantallaEn(T));
     c.restore();
     return;
   }
-  const comprada = T > SUMA;
-  movil(donde, PANTALLA[comprada ? "cartera-comprada" : "cartera-ano"], T < COMPRA + 0.4 ? "18,50,104" : "90,62,4");
-  enMovil(donde, (w, h) => {
-    // Los periodos que se tocan, y vuelta al año al abrir la compra
-    const ver = (nombre, desde, hasta) => {
-      const a = pasar(desde, desde + 0.16, T) * (1 - pasar(hasta, hasta + 0.16, T));
-      if (a) { c.globalAlpha = a; c.drawImage(PANTALLA[nombre], 0, 0, w, h); c.globalAlpha = 1; }
-    };
-    ver("cartera-mes", 15.05, COMPRA + 0.5);
-    ver("cartera-7d", 16.1, COMPRA + 0.5);
-    const hoja = llegar(pasar(COMPRA + 0.12, COMPRA + 0.72, T)) * (1 - pasar(GUARDA + 0.08, GUARDA + 0.42, T) ** 2);
-    if (hoja) {
-      c.save(); enPantalla(w, h);
-      c.fillStyle = `rgba(0,0,0,${0.42 * hoja})`; c.fillRect(0, 0, w, h);
-      const [a, b, k, l] = sitios.hoja;
-      c.translate(0, h * 0.62 * (1 - hoja));
-      c.beginPath(); c.roundRect(a * w, b * h, k * w, l * h + 40, w * 0.08); c.clip();
-      c.drawImage(PANTALLA.hoja, a * w, b * h, k * w, l * h);
-      c.restore();
-    }
-  });
-  toque(T, 15.05, puntoDe(DERECHA, sitios.mes));
-  toque(T, 16.1, puntoDe(DERECHA, sitios["7d"]));
-  toque(T, COMPRA, puntoDe(DERECHA, sitios.nueva));
-  toque(T, GUARDA, puntoDe(DERECHA, sitios.guardar));
+  // La tarjeta de «Operación guardada» se recoge antes de cambiar de sección
+  const recoge = pasar(SEMANA - 0.8, SEMANA - 0.4, T);
+  const tarjeta = recoge > 0 && recoge < 1;
+  movil(donde, tarjeta ? "semana/000" : pantallaEn(T), T < COMPRA + 0.4 || T > SEMANA + 0.4 ? "18,50,104" : "90,62,4", tarjeta && (() => {
+    const guardada = foto(cuadroDe("guardar", 9));
+    if (!guardada) return;
+    c.save(); c.beginPath(); c.rect(0, ESTADO, 390, 70); c.clip();
+    c.drawImage(guardada, 0, 0, guardada.width, 70 * 3, 0, ESTADO - 78 * recoge ** 2, 390, 70);
+    c.restore();
+  }));
+  for (const [cuando, sitio] of [[MES, "mes"], [COMPRA, "nueva"], [IMPORTE, "importe"], [REVISA, "revisar"], [GUARDA, "guardar"], [SEMANA, "semana"]]) toque(T, cuando, puntoDe(cerca, sitios[sitio]));
   anillo(T, SUMA, TOTAL, 20, "#fff", 210);
   // Lo que se acaba de sumar
-  const sube = llegar(pasar(SUMA, SUMA + 0.5, T)) * (1 - pasar(CRIPTOS - 0.45, CRIPTOS - 0.2, T));
+  const sube = llegar(pasar(SUMA, SUMA + 0.5, T)) * (1 - pasar(SEMANA - 0.95, SEMANA - 0.7, T));
   if (sube) {
-    const [x, y] = VERTICAL ? [TOTAL[0] + 290, TOTAL[1] - 110] : [DERECHA.x - DERECHA.h * FORMA / 2 - 105, TOTAL[1]];
-    c.save(); c.translate(x, y); c.scale(sube, sube);
+    const y = puntoDe(cerca, sitios.total)[1];
+    c.save(); c.translate(Math.min(cerca.x + (cerca.h * FORMA) / 2 + 24, ANCHO - 165), y + (VERTICAL ? -4 : 0)); c.scale(sube, sube);
     c.fillStyle = TINTA; c.beginPath(); c.roundRect(-140, -52, 280, 104, 52); c.fill();
     c.fillStyle = "#fff"; c.font = "600 56px Outfit"; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillText("+500 €", 0, 20);
     c.restore();
@@ -632,18 +719,19 @@ function criptos(T, centro) {
 }
 
 function amigos(T, moneda) {
-  if (T < AMIGOS || T > CIERRE + 0.5) return;
+  if (T < AMIGOS || T >= ORDENADOR) return;
   const sube = llegar(pasar(AMIGOS + 0.25, AMIGOS + 1.05, T));
-  const cae = pasar(CIERRE - 0.35, CIERRE + 0.4, T) ** 2;
-  const donde = { ...IZQUIERDA, y: IZQUIERDA.y + 1250 * (1 - sube) + 1300 * cae, giro: -0.1 * (1 - sube) - 0.12 * cae };
-  movil(donde, PANTALLA.perfil, enTema(T) ? "60,40,40" : "2,14,36");
+  const donde = { ...IZQUIERDA, y: IZQUIERDA.y + 1250 * (1 - sube), giro: -0.1 * (1 - sube) };
+  const ABRE = AMIGOS + 1.2; // se toca a Lucía en la lista
+  movil(donde, T < ABRE ? "amigos" : cuadroDe("amiga", T - ABRE), enTema(T) ? "60,40,40" : "2,14,36");
+  if (T < VESTIR) toque(T, ABRE, puntoDe(donde, sitios.amiga));
   // Cada onda viste la pantalla a la vez que el fondo
-  ONDAS.slice(3).forEach((o, i) => {
+  ONDAS.slice(4).forEach((o, i) => {
     const r = ondaEn(o, T);
     if (!r) return;
     c.save();
     c.beginPath(); c.arc(...o.de, r, 0, VUELTA); c.clip();
-    enMovil(donde, (w, h) => c.drawImage(PANTALLA[i < temas.length ? `tema-${temas[i]}` : "cartera-comprada"], 0, 0, w, h));
+    enMovil(donde, () => { pantalla(foto(i < TEMAS.length ? `tema-${temas[i]}` : "tema-VERANO")); isla(); });
     c.restore();
   });
   // La píldora: a la izquierda de la moneda, lo que ven los demás
@@ -660,8 +748,85 @@ function amigos(T, moneda) {
   };
   c.save();
   c.translate(x, y); c.scale(ver, ver); c.translate(-x, -y);
-  cifra("3.724,38 €", "#fff", "#2C5A9C", corte, x + w);
+  cifra("4.224,38 €", "#fff", "#2C5A9C", corte, x + w);
   cifra("+23,96 %", TINTA, AMARILLO, x - w, corte);
+  c.restore();
+}
+
+/* ── La app en el ordenador ── */
+
+// `puntos` es lo que mide la ventana de verdad; `cerca`, adónde va la cámara mientras el puntero recorre el año
+const VENTANA = VERTICAL
+  ? { toma: "ventana-vertical", x: 540, y: 950, w: 980, puntos: [1000, 1000], cerca: { x: [555, 640], y: 411, zoom: 1.75 } }
+  : { toma: "ventana", x: 960, y: 786, w: 1420, puntos: [1440, 900], cerca: { x: [795, 850], y: 330, zoom: 1.75 } };
+
+function puntero([x, y], tam) {
+  c.save();
+  c.translate(x, y); c.scale(tam, tam);
+  c.beginPath();
+  for (const [a, b] of [[0, 0], [0, 17], [4.1, 13.3], [6.9, 19.4], [9.7, 18.1], [7, 12.2], [12.4, 12.2]]) c.lineTo(a, b);
+  c.closePath();
+  c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 5 * K; c.shadowOffsetY = 2.5 * K;
+  c.lineJoin = "round"; c.lineWidth = 2.6; c.strokeStyle = "#fff"; c.stroke();
+  c.shadowColor = "transparent"; c.fillStyle = "#14120f"; c.fill();
+  c.restore();
+}
+
+/** El móvil se estira hasta ser la ventana, como antes el aviso se abrió hasta ser el móvil. La app se recoloca igual que en la vida real. */
+function ordenador(T) {
+  if (T < ORDENADOR || T > CIERRE + 0.5) return;
+  const abre = suave(pasar(ORDENADOR, ORDENADOR + 0.85, T));
+  const cae = pasar(CIERRE - 0.35, CIERRE + 0.4, T) ** 2;
+  const acerca = tramo(AL_ANIO - 0.35, AL_ANIO + 0.55, T) * (1 - tramo(CIERRE - 0.95, CIERRE - 0.3, T));
+  const [ancho, alto] = VENTANA.puntos;
+  const punto = VENTANA.w / ancho;
+  const [W, H] = [IZQUIERDA.h * FORMA, VENTANA.w * (alto / ancho)];
+  const [w, h] = [mezcla(W, VENTANA.w, abre), mezcla(IZQUIERDA.h, H, abre)];
+  const borde = mezcla((BORDE * W) / TELEFONO, 15, abre);
+  const cuadro = Math.round(limitar((T - AL_ANIO) * 60, 0, tomas[VENTANA.toma] - 1));
+
+  c.save();
+  c.translate(mezcla(IZQUIERDA.x, VENTANA.x, abre), mezcla(IZQUIERDA.y, VENTANA.y, abre) + 1350 * cae);
+  c.rotate(0.05 * cae);
+  // La cámara: el punto de la app que se mira acaba en el centro del cuadro
+  const zoom = mezcla(1, VENTANA.cerca.zoom, acerca);
+  const mira = [(mezcla(...VENTANA.cerca.x, tramo(AL_ANIO + 0.3, AL_ANIO + 2.4, T)) - ancho / 2) * punto, (VENTANA.cerca.y - alto / 2) * punto];
+  c.translate(acerca * (ANCHO / 2 - VENTANA.x) - acerca * zoom * mira[0], acerca * (ALTO / 2 - VENTANA.y) - acerca * zoom * mira[1]);
+  c.scale(zoom, zoom);
+
+  c.save();
+  c.shadowColor = "rgba(90,62,4,.42)"; c.shadowBlur = 80 * K; c.shadowOffsetY = 38 * K;
+  c.fillStyle = "#0d0c0b"; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, mezcla(W * 0.147, 40, abre)); c.fill();
+  c.restore();
+  const luz = c.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+  for (const [a, tinte] of [[0, "#a49d94"], [0.16, "#4a4642"], [0.5, "#2a2825"], [0.82, "#55504a"], [1, "#8c857c"]]) luz.addColorStop(a, tinte);
+  c.strokeStyle = luz; c.lineWidth = 3; c.beginPath(); c.roundRect(-w / 2 + 1.5, -h / 2 + 1.5, w - 3, h - 3, mezcla(W * 0.144, 38.5, abre)); c.stroke();
+
+  c.save();
+  const [x0, y0, a, b] = [-w / 2 + borde, -h / 2 + borde, w - 2 * borde, h - 2 * borde];
+  c.beginPath(); c.roundRect(x0, y0, a, b, mezcla(W * 0.12, 26, abre)); c.clip();
+  c.fillStyle = "#FCFBFA"; c.fillRect(x0, y0, a, b);
+  const imagen = foto(`${VENTANA.toma}/${String(cuadro).padStart(3, "0")}`);
+  // Mientras se estira, la app llena el hueco pegada a la esquina de arriba a la izquierda
+  const ajuste = Math.max(a / ancho, b / alto);
+  if (imagen) c.drawImage(imagen, x0, y0, ancho * ajuste, alto * ajuste);
+  c.restore();
+  if (abre < 0.5) {
+    c.globalAlpha = 1 - tramo(0.02, 0.4, abre);
+    c.save();
+    c.beginPath(); c.roundRect(x0, y0, a, b, mezcla(W * 0.12, 26, abre)); c.clip();
+    const largo = Math.max(IZQUIERDA.h, w / FORMA);
+    enMovil({ x: 0, y: (largo - h) / 2, h: largo }, () => { pantalla(foto("tema-VERANO")); isla(); });
+    c.restore();
+    c.globalAlpha = 1;
+  }
+  const ver = tramo(ORDENADOR + 0.95, ORDENADOR + 1.2, T);
+  if (ver) {
+    const [px, py] = raton[VENTANA.toma][cuadro];
+    c.globalAlpha = ver;
+    puntero([x0 + px * ajuste, y0 + py * ajuste], VERTICAL ? 2 : 1.7);
+    c.globalAlpha = 1;
+  }
   c.restore();
 }
 
@@ -694,15 +859,21 @@ function titulares(T) {
   seccion(["ganas"], TINTA, 1.9, 3.0, { ...cara, ...despues });
   seccion(["Monera", "lo separa"], TINTA, 4.95, 7.05, VERTICAL ? { cuerpo: 220 } : { y: 120, cuerpo: 220 });
   seccion(["Te avisa aunque", "no estés mirando"], TINTA, 9.55, 12.85, VERTICAL ? { cuerpo: 134 } : { y: 92, cuerpo: 150 });
-  conApoyo(["Toda tu cartera,", "de un vistazo"], "En euros, y con lo que has ganado aparte", TINTA, AVISADO + 0.55, COMPRA + 0.05);
-  conApoyo(["Apunta una compra", "en segundos"], "Eliges la cripto, pones los euros y listo", TINTA, COMPRA + 0.65, CRIPTOS - 0.3);
+  conApoyo(["Toda tu cartera", "en una pantalla"], "En euros, y con lo que has ganado aparte", TINTA, AVISADO + 0.55, COMPRA + 0.05);
+  conApoyo(["Una compra,", "cuatro toques"], "El precio lo pone Monera", TINTA, COMPRA + 0.65, SEMANA - 0.1);
+  conApoyo(["Tu semana,", "contada"], "Cuánto ha subido y quién tiene la culpa", TINTA, SEMANA + 0.6, CRIPTOS - 0.3);
   conApoyo(["43 criptos"], "De Bitcoin a Bittensor", "#fff", CRIPTOS + 0.65, AMIGOS - 0.2, VERTICAL ? { cuerpo: 200 } : { y: 400, cuerpo: 230, ancho: 610 });
   const alLado = VERTICAL ? {} : { x: 900, y: 150, ancho: 900 };
   seccion(["Compara ideas", "sin enseñar", "tu dinero"], "#fff", AMIGOS + 0.65, VESTIR - 0.1, VERTICAL ? { cuerpo: 132 } : alLado);
   const sobre = { ...alLado, y: PILDORA.y - PILDORA.h / 2 - 70, x: PILDORA.x, alinear: "center", cuerpo: 46 };
   apoyo("Lo que ves tú", "#fff", AMIGOS + 1.1, RUEDA0 + 0.35, sobre);
   apoyo("Lo que ven tus amigos", "#fff", RUEDA0 + 0.75, VESTIR - 0.1, sobre);
-  seccion(["18 temas", "para vestirla"], TINTA, VESTIR + 0.75, CIERRE - 0.45, VERTICAL ? { cuerpo: 200 } : { ...alLado, y: 340, cuerpo: 210 });
+  seccion(["18 temas", "para vestirla"], TINTA, VESTIR + 0.75, ORDENADOR - 0.45, VERTICAL ? { cuerpo: 200 } : { ...alLado, y: 340, cuerpo: 210 });
+  if (VERTICAL) conApoyo(["En el ordenador,", "a lo grande"], "Con la misma cuenta", TINTA, ORDENADOR + 0.4, AL_ANIO - 0.35);
+  else {
+    seccion(["En el ordenador, a lo grande"], TINTA, ORDENADOR + 0.4, AL_ANIO - 0.35, { x: 960, alinear: "center", y: 70, cuerpo: 150, ancho: 1700 });
+    apoyo("Con la misma cuenta", TINTA, ORDENADOR + 0.65, AL_ANIO - 0.35, { x: 960, alinear: "center", y: 232 });
+  }
   const firma = VERTICAL ? { x: 540, alinear: "center" } : { x: 850 };
   titular(T, { lineas: ["Monera"], color: TINTA, entra: CIERRE + 0.75, sale: VOLVER, y: VERTICAL ? 800 : 372, cuerpo: VERTICAL ? 230 : 270, letra: "500 CUERPOpx Outfit", espacio: -0.045, ...firma });
   titular(T, { lineas: ["Lo que aportas", "y lo que ganas"], color: TINTA, entra: CIERRE + 1.05, sale: VOLVER, y: VERTICAL ? 1040 : 630, cuerpo: VERTICAL ? 112 : 110, ...firma });
@@ -739,7 +910,7 @@ function secciones(T) {
   ONDAS.forEach((o) => circulo(...o.de, ondaEn(o, T), o.color));
   if (enTema(T)) {
     c.save();
-    c.beginPath(); c.arc(...ONDAS[3].de, ondaEn(ONDAS[3], T), 0, VUELTA); c.clip();
+    c.beginPath(); c.arc(...ONDAS[4].de, ondaEn(ONDAS[4], T), 0, VUELTA); c.clip();
     monedas(monedasDeTemas(T));
     c.restore();
   }
@@ -749,6 +920,7 @@ function secciones(T) {
   titulares(T);
   cartera(T);
   amigos(T, m);
+  ordenador(T);
   if (!m) return;
   sombraGrande(m, T > CRIPTOS && T < VESTIR ? "0,0,0" : undefined);
   monedas([m]);
@@ -760,9 +932,13 @@ export function dibujar(segundo) {
   if (T < AVISADO) mundo(T); else secciones(T);
 }
 
-await Promise.all(["600 41px Outfit", "400 33px Outfit", "500 90px Outfit", "800 condensed 90px Anybody"].map((l) => document.fonts.load(l)));
+await Promise.all(["600 41px Outfit", "600 16px Outfit", "400 33px Outfit", "500 90px Outfit", "800 condensed 90px Anybody"].map((l) => document.fonts.load(l)));
 window.dibujar = dibujar;
-window.cuadro = (t) => { dibujar(t); return lienzo.toDataURL("image/jpeg", 0.95); };
+window.cuadro = async (t) => {
+  dibujar(t);
+  if (faltan.size) { await traer(); dibujar(t); faltan.clear(); }
+  return lienzo.toDataURL("image/jpeg", 1);
+};
 /** Una moneda suelta con el fondo transparente, para los lados de la portada (sueltas.cjs). `desenfoque`, en partes de su radio. */
 window.suelta = ({ angulo, giro, color, lado, desenfoque = 0 }) => {
   Object.assign(CAM, FIJA);

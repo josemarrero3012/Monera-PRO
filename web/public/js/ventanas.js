@@ -3,17 +3,21 @@ import { CATALOGO } from "./catalogo.js";
 
 // Título, qué es, dónde está y otras palabras con las que alguien lo buscaría
 const FUNCIONES = [
-  ["Cartera", "Lo que tienes, lo que pusiste y lo que has ganado", "cartera", "patrimonio saldo total activos compra operacion"],
-  ["Mercado", "Explora cinco criptos de ejemplo", "mercado-demo", "precio seguir"],
-  ["Privacidad", "Elige qué enseñar", "privacidad", "datos ocultar ia"],
-  ["Tu año", "Lo puesto y lo ganado, mes a mes", "anio", "monedas meses separar pilas"],
-  ["Cómo calcula", "Rentabilidad que cuenta el día en que aportas", "rentabilidad", "porcentaje calculo aportar ganancia resultado"],
-  ["Alertas", "Con la app cerrada, solo en Android", "avisos", "notificacion campana precio vigilar"],
-  ["Detalle de una cripto", "Precio, precio medio y beneficio si vendes", "cripto", "grafica mercado posicion"],
-  ["Resumen semanal", "Qué ha pasado cada semana", "resumen", "lunes semana informe"],
+  ["Qué es Monera", "La idea entera, en cinco escenas", "que-es", "como funciona empezar para que sirve dinero exchange"],
+  ["Apuntar una compra", "Cuatro toques, y el precio lo pone Monera", "apuntar", "nueva operacion comprar bitcoin importe anotar añadir"],
+  ["Cartera", "Todas tus criptos y lo que has ganado, en una pantalla", "cartera", "patrimonio saldo total activos"],
+  ["Tu año", "Lo que has puesto y lo que has ganado, mes a mes", "anio", "monedas meses separar pilas"],
+  ["Rentabilidad", "Meter dinero no cuenta como ganar", "rentabilidad", "porcentaje calculo aportar ganancia resultado"],
+  ["Alertas", "Te enteras cuando pase lo que te importa", "avisos", "notificacion campana precio vigilar"],
+  ["Tu semana", "Cuánto ha subido y quién tiene la culpa", "resumen", "resumen lunes semanal informe"],
+  ["Amigos", "Se comparan porcentajes, nunca euros", "amigos", "perfil privado compartir comparar"],
+  ["Privacidad", "Qué se ve, qué no y quién lo decide", "privacidad", "datos ocultar ia seguridad"],
+  ["En el ordenador", "La misma cuenta, a lo grande", "ordenador", "web navegador pantalla escritorio portatil pc mac"],
+  ["Mercado", "Precios en euros", "mercado-demo", "precio seguir cotizacion"],
+  ["Una cripto por dentro", "Su precio, tu precio medio y qué ganarías si vendes", "cripto", "grafica mercado posicion detalle"],
   ["Earn", "El staking también suma", "earn", "staking bloqueado subnet bittensor intereses"],
-  ["Amigos", "Comparar sin enseñar cantidades", "amigos", "perfil privado compartir"],
-  ["Temas", "Dieciocho y un modo oscuro", "temas", "color oscuro claro diseño"],
+  ["Operaciones", "Todo lo que has apuntado", "historial", "historial compras ventas editar"],
+  ["Temas", "Dieciocho, y todos con modo oscuro", "temas", "color oscuro claro diseño"],
   ["El proyecto", "Android, iPhone y web con un solo código", "proyecto", "kotlin compose firebase codigo github"]
 ].map(([titulo, detalle, id, mas]) => ({ titulo, detalle, id, texto: `${titulo} ${detalle} ${mas}` }));
 const CRIPTOS = CATALOGO.map((c) => ({ titulo: c.nombre, detalle: c.simbolo, id: `cripto-${c.logo}`, logo: c.logo, texto: `${c.nombre} ${c.simbolo}` }));

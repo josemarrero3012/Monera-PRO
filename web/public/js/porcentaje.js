@@ -1,10 +1,12 @@
 /*
- * «El día que aportas también cuenta»: un mes en el que el alto es el dinero y el ancho, el tiempo. La aportación es un
- * bloque que se arrastra por los días. La línea es el dinero que ha estado trabajando de media, sobre el que se calcula.
+ * «Ese +56 % tiene truco»: un mes en el que el alto es el dinero y el ancho, el tiempo. Se cuenta en cuatro momentos y al
+ * final queda para jugar: lo que se mete es un bloque que se arrastra por los días. La línea es el dinero que ha estado
+ * trabajando de media, que es sobre el que se calcula la rentabilidad.
  */
 import { variacion } from "./motor.js";
 import { eurosEnteros, porcentaje } from "./formato.js";
-import { alVer, demostrar, tramo } from "./movimiento.js";
+import { narrar } from "./escenas.js";
+import { quieto } from "./movimiento.js";
 
 const INICIAL = 1000;
 const RESULTADO = 60;
@@ -29,9 +31,9 @@ function pintar(d = Number(dia.value)) {
   capital.style.setProperty("--resultado", de(RESULTADO));
   capital.style.setProperty("--media", de(media));
   $("#aporta-texto").textContent = `+${eurosEnteros(a)}`;
-  $("#media").textContent = `${eurosEnteros(media)} de media`;
-  $("#dia-texto").textContent = `Aportas el día ${Math.round(d)}`;
-  $("#saldo-pct").textContent = porcentaje((final / INICIAL - 1) * 100);
+  $("#media").textContent = `${eurosEnteros(media)} trabajando de media`;
+  $("#dia-texto").textContent = `Día ${Math.round(d)}: metes ${eurosEnteros(a)}`;
+  $("#saldo-pct").textContent = porcentaje((final / INICIAL - 1) * 100).replace(",00", "");
   $("#real-pct").textContent = porcentaje(v.rentabilidad);
   dia.setAttribute("aria-valuetext", `Día ${Math.round(d)}: has ganado un ${porcentaje(v.rentabilidad)}`);
 }
@@ -58,16 +60,22 @@ bloque.addEventListener("pointercancel", soltar);
 
 pintar();
 
-// Al llegar, el bloque va y vuelve una vez por el mes: se ve que se mueve y qué cambia
-alVer(capital, () => {
-  const parada = Number(dia.value);
-  demostrar(seccion, {
-    ms: 5200,
-    paso(t) {
-      const d = parada - (parada - 2) * (tramo(0.06, 0.36, t) - tramo(0.44, 0.8, t)) + 8 * (tramo(0.44, 0.8, t) - tramo(0.86, 1, t));
-      dia.value = Math.round(d);
-      pintar(d);
-    },
-    acabar: () => pintar()
-  });
+// Lo que todavía no ha pasado no se ve: `data-momento` dice hasta dónde se ha contado
+const hasta = (n) => { seccion.dataset.momento = n; };
+if (!quieto.matches) hasta(0);
+narrar(seccion, {
+  al: capital,
+  antes() {
+    $("input[name=cuanto][value='500']").checked = true;
+    dia.value = 22;
+    pintar();
+    hasta(0);
+  },
+  momentos: [
+    async (espera) => { await espera(200); hasta(1); await espera(1700); },
+    async (espera) => { hasta(2); await espera(2300); },
+    async (espera) => { hasta(3); await espera(2000); },
+    async (espera) => { hasta(4); await espera(1500); hasta(5); await espera(2600); }
+  ],
+  acabar: () => hasta(5)
 });

@@ -38,7 +38,7 @@ function pintarPosicion() {
     + fila("Valor actual", euros(p.valor))
     + fila("Coste medio", euros(p.medio))
     + fila("Ganancia latente", `${eurosConSigno(p.latente)} (${porcentaje(p.porcentaje)})`, signo(p.latente));
-  $(".si-vendes span").textContent = p.latente < 0 ? "Si vendieras hoy, perderías" : "Si vendieras hoy, ganarías";
+  $(".si-vendes span").textContent = p.latente < 0 ? "perderías" : "ganarías";
   rodar($(".si-vendes strong"), Math.abs(p.latente), euros);
 }
 
