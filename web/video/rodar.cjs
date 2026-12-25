@@ -5,6 +5,7 @@
  */
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const servir = require("./servir.cjs");
 
@@ -41,19 +42,24 @@ async function rodar(tomas) {
  */
 function montar(solo2k) {
   fs.mkdirSync(SALIDA, { recursive: true });
+  const taller = fs.mkdtempSync(path.join(os.tmpdir(), "sonido-"));
+  execFileSync(process.execPath, [path.join(AQUI, "sonido.mjs"), taller], { stdio: "inherit" });
   const entrada = ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(CUADROS, "%04d.jpg")];
+  const sonido = ["-i", path.join(taller, "sonido.wav"), "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "160k"];
   // Los JPEG vienen en rango completo y BT.601; sin convertirlos, el amarillo del vídeo no sería el de la página
   const color = (medida, formato) => `scale=${medida}:flags=lanczos:in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=${formato}`;
-  const marcas = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-an", "-movflags", "+faststart"];
+  const marcas = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-movflags", "+faststart"];
   const ffmpeg = (...resto) => execFileSync("ffmpeg", [...entrada, ...resto], { stdio: "inherit" });
   const nombre = VERTICAL ? "monera-vertical" : "monera";
+  // Los vídeos llevan «sonido» en el nombre porque los navegadores guardan una semana los de antes, que eran mudos
   const corriente = VERTICAL ? "1080:1350" : "1920:1080";
   if (!solo2k) {
     ffmpeg("-frames:v", "1", "-vf", `scale=${corriente}:flags=lanczos`, "-q:v", "3", path.join(SALIDA, `${nombre}.jpg`));
-    ffmpeg("-vf", color(corriente, "yuv420p"), "-c:v", "libx264", "-preset", "slow", "-crf", VERTICAL ? "24" : "22", "-profile:v", "high", ...marcas, path.join(SALIDA, `${nombre}.mp4`));
+    ffmpeg(...sonido, "-vf", color(corriente, "yuv420p"), "-c:v", "libx264", "-preset", "slow", "-crf", VERTICAL ? "24" : "22", "-profile:v", "high", ...marcas, path.join(SALIDA, `${nombre}-sonido.mp4`));
   }
-  ffmpeg("-vf", color("iw:ih", "yuv420p10le"), "-c:v", "libx265", "-preset", "slow", "-tune", "animation", "-crf", VERTICAL ? "29" : "28", "-tag:v", "hvc1",
-    "-x265-params", "log-level=error:colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited", ...marcas, path.join(SALIDA, `${nombre}-2k.mp4`));
+  ffmpeg(...sonido, "-vf", color("iw:ih", "yuv420p10le"), "-c:v", "libx265", "-preset", "slow", "-tune", "animation", "-crf", VERTICAL ? "29" : "28", "-tag:v", "hvc1",
+    "-x265-params", "log-level=error:colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited", ...marcas, path.join(SALIDA, `${nombre}-sonido-2k.mp4`));
+  fs.rmSync(taller, { recursive: true });
 }
 
 if (orden === "montar") montar(datos[0] === "2k");

@@ -117,12 +117,13 @@
 
 <div class="viaje">
   <video muted loop playsinline preload="auto" width="1920" height="1080" aria-label="Presentación de Monera en 51 segundos. Una moneda recorre sus funciones: aportaciones y ganancias por separado, alertas de precio, cartera, registro de operaciones, resumen semanal, mercado, amigos, apariencia y la misma cuenta en el ordenador.">
-    <source src="video/monera-vertical-2k.mp4" type='video/mp4; codecs="hvc1.2.4.L150.B0"' media="(max-width: 700px) and (orientation: portrait)">
-    <source src="video/monera-vertical.mp4" type="video/mp4" media="(max-width: 700px) and (orientation: portrait)">
-    <source src="video/monera-2k.mp4" type='video/mp4; codecs="hvc1.2.4.L150.B0"'>
-    <source src="video/monera.mp4" type="video/mp4">
+    <source src="video/monera-vertical-sonido-2k.mp4" type='video/mp4; codecs="hvc1.2.4.L150.B0"' media="(max-width: 700px) and (orientation: portrait)">
+    <source src="video/monera-vertical-sonido.mp4" type="video/mp4" media="(max-width: 700px) and (orientation: portrait)">
+    <source src="video/monera-sonido-2k.mp4" type='video/mp4; codecs="hvc1.2.4.L150.B0"'>
+    <source src="video/monera-sonido.mp4" type="video/mp4">
   </video>
-  <button type="button" aria-label="Reproducir el vídeo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seguir" d="M8 5.5v13l11-6.5z"/><path class="parar" d="M8 5.5v13M16 5.5v13"/></svg></button>
+  <button class="sonido" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="suena" d="M15.5 9.2a4 4 0 0 1 0 5.6M18.3 6.4a8 8 0 0 1 0 11.2"/><path class="calla" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>Activar sonido</span></button>
+  <button class="reproducir" type="button" aria-label="Reproducir el vídeo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seguir" d="M8 5.5v13l11-6.5z"/><path class="parar" d="M8 5.5v13M16 5.5v13"/></svg></button>
 </div>
 
 </template>

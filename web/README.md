@@ -94,12 +94,15 @@ reproductor, y el navegador se queda con el primer fichero que sabe leer:
 
 | Pantalla | HEVC de 10 bits | H.264 | Imagen de espera |
 | --- | --- | --- | --- |
-| Apaisada | `monera-2k.mp4`, 2560 × 1440, 8,8 MB | `monera.mp4`, 1920 × 1080, 11,2 MB | `monera.jpg` |
-| Vertical | `monera-vertical-2k.mp4`, 1440 × 1800, 7,3 MB | `monera-vertical.mp4`, 1080 × 1350, 8,0 MB | `monera-vertical.jpg` |
+| Apaisada | `monera-sonido-2k.mp4`, 2560 × 1440, 9,9 MB | `monera-sonido.mp4`, 1920 × 1080, 12,3 MB | `monera.jpg` |
+| Vertical | `monera-vertical-sonido-2k.mp4`, 1440 × 1800, 8,3 MB | `monera-vertical-sonido.mp4`, 1080 × 1350, 9,1 MB | `monera-vertical.jpg` |
 
 El vídeo es el coste principal de una visita sin caché. Con 10 GB mensuales en Hosting conviene comprobar en la pestaña
 Red una visita nueva y otra con caché antes de publicar. Los vídeos se guardan una semana en la caché del navegador:
 **un vídeo distinto necesita un nombre distinto**, o quien ya haya venido seguirá viendo el anterior.
+
+El vídeo empieza en silencio. «Activar sonido» lo lleva al principio la primera vez; al salir de la portada o cambiar de
+pestaña, se para. El sonido se hace con `video/sonido.mjs`.
 
 Las pantallas del vídeo son grabaciones de la app web real, cuadro a cuadro y con datos inventados. Si la app cambia,
 [`video/guion.md`](video/guion.md) explica cómo volver a grabarlas y rodar. La versión anterior del vídeo está entera

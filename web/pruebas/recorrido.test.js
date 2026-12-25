@@ -82,6 +82,11 @@ test("la portada prefiere el vídeo de más detalle y siempre tiene uno que cual
   for (const { src } of fuentes) assert.ok(existsSync(new URL("../public/" + src, import.meta.url)), src);
 });
 
+test("el vídeo empieza en silencio y ofrece activar el sonido", () => {
+  assert.match(pagina, /<video muted loop playsinline/);
+  assert.match(pagina, /<button class="sonido" type="button">[\s\S]*?<span>Activar sonido<\/span>/);
+});
+
 test("los trece capítulos salen una vez y las escenas se explican con palabras", () => {
   assert.equal(capitulos.length, 13);
   assert.equal(new Set(capitulos).size, 13);
