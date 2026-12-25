@@ -120,6 +120,7 @@ fun BarraMonera(
                     }
                 }
                 val elegida = seccion == actual
+                val pendiente = seccion == SeccionMovil.PERFIL && avisoPerfil
                 val tinta by animateColorAsState(if (elegida) paleta.tinta else MaterialTheme.colorScheme.onSurfaceVariant)
                 val toque = remember { MutableInteractionSource() }
                 Column(
@@ -130,17 +131,17 @@ fun BarraMonera(
                         .hundir(toque, 0.92f)
                         .fillMaxSize()
                         .selectable(elegida, toque, null, role = Role.Tab) { onSeccion(seccion) }
+                        .then(if (pendiente) Modifier.semantics { contentDescription = "${seccion.etiqueta}, tienes algo pendiente" } else Modifier)
                 ) {
                     Box {
                         Icon(seccion.icono, contentDescription = null, tint = tinta, modifier = Modifier.size(22.dp))
-                        if (seccion == SeccionMovil.PERFIL && avisoPerfil) {
+                        if (pendiente) {
                             Box(
                                 Modifier
                                     .align(Alignment.TopEnd)
                                     .size(8.dp)
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.error)
-                                    .semantics { contentDescription = "Tienes algo pendiente" }
                             )
                         }
                     }

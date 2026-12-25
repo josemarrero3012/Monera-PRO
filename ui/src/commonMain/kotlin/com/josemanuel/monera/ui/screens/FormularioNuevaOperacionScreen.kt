@@ -141,7 +141,9 @@ fun FormularioNuevaOperacion(
     /** Operaciones guardadas y movimientos de staking, para avisar de lo que quedará disponible. */
     operaciones: List<OperacionEntity> = emptyList(),
     /** Lo que el servidor no acepta se queda en Mis operaciones para revisarlo (Android); si no, se reintenta desde el aviso. */
-    rechazadasEnOperaciones: Boolean = false
+    rechazadasEnOperaciones: Boolean = false,
+    /** Para quien llega diciendo que ya tiene criptos. */
+    empezarPorSaldo: Boolean = false
 ) {
     val editando = operacionEditar
     val criptoEditada = editando?.let { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) }
@@ -151,7 +153,7 @@ fun FormularioNuevaOperacion(
     var tipo by rememberSaveable {
         mutableStateOf(
             when {
-                editando == null -> TipoOperacion.COMPRA
+                editando == null -> if (empezarPorSaldo) TipoOperacion.SALDO_INICIAL else TipoOperacion.COMPRA
                 editando.esSaldoInicial -> TipoOperacion.SALDO_INICIAL
                 editando.esVenta -> TipoOperacion.VENTA
                 else -> TipoOperacion.COMPRA

@@ -61,6 +61,12 @@ class OperacionRepository(
         auth.addAuthStateListener { escuchar(it.currentUser?.uid) }
     }
 
+    /** Al eliminar la cuenta, sus cambios sin subir tampoco se quedan en el móvil. */
+    fun olvidar(cuenta: String) {
+        if (uid == cuenta) cambiarCambios(emptyMap(), guardar = false)
+        almacen?.escribir(cuenta, emptyList())
+    }
+
     private fun escuchar(nuevo: String?) {
         if (nuevo == uid) return
         uid = nuevo

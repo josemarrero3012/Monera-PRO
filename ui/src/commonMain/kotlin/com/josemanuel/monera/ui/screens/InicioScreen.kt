@@ -116,6 +116,8 @@ fun InicioScreen(
     operaciones: List<OperacionEntity>,
     estadoMercado: MercadoUiState,
     onNuevaOperacionClick: () -> Unit,
+    /** Registrar lo que ya se tenía antes de usar Monera. */
+    onSaldoInicialClick: () -> Unit,
     onCriptoClick: (Criptomoneda) -> Unit,
     stakings: List<Staking> = emptyList(),
     preciosEarn: PreciosEarn = PreciosEarn(),
@@ -222,8 +224,11 @@ fun InicioScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 3.dp, vertical = 20.dp)
                     )
-                    else VacioConMoneda("Tu primera moneda", ganada = true) {
-                        BotonPrincipal("Apuntar una compra", onNuevaOperacionClick, icono = Icons.Default.Add)
+                    else VacioConMoneda("Tu primera moneda", nota = "Añade lo que ya tienes o registra una compra", ganada = true) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            BotonPrincipal("Ya tengo criptos", onSaldoInicialClick, icono = null, modifier = Modifier.fillMaxWidth())
+                            BotonPrincipal("Registrar una compra", onNuevaOperacionClick, icono = null, secundario = true, modifier = Modifier.fillMaxWidth())
+                        }
                     }
                 }
             } else {
@@ -309,7 +314,10 @@ private fun TarjetaPatrimonio(
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClickLabel = if (ocultos) "Mostrar importes" else "Ocultar importes", onClick = cambiarOcultos)
                     // VoiceOver y TalkBack dicen además si los importes están ocultos ahora
-                    .semantics { stateDescription = if (ocultos) "Importes ocultos" else "Importes visibles" }
+                    .semantics {
+                        contentDescription = "Patrimonio total, ${if (ocultos) "mostrar" else "ocultar"} importes"
+                        stateDescription = if (ocultos) "Importes ocultos" else "Importes visibles"
+                    }
                     .heightIn(min = 32.dp)
             ) {
                 Text(if (parcial) "Valor estimado" else "Patrimonio total", style = EstilosMonera.antetitulo)

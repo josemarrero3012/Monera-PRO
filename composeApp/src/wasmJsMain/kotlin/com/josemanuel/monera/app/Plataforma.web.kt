@@ -2,6 +2,8 @@
 
 package com.josemanuel.monera.app
 
+import com.josemanuel.monera.ui.components.DatosCampoNativo
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -66,3 +68,21 @@ private fun consumirAncla(): String =
     js("{ const a = location.hash; if (a) history.replaceState(history.state, '', location.pathname + location.search); return a; }")
 
 internal actual fun enlacePideRegistro(): Boolean = consumirAncla() == "#registro"
+
+internal actual fun guardarFichero(nombre: String, contenido: String): Boolean = descargar(nombre, contenido)
+
+private fun descargar(nombre: String, contenido: String): Boolean = js(
+    """{
+        const direccion = URL.createObjectURL(new Blob([contenido], { type: 'text/csv;charset=utf-8' }));
+        const enlace = document.createElement('a');
+        enlace.href = direccion;
+        enlace.download = nombre;
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        setTimeout(() => URL.revokeObjectURL(direccion), 60000);
+        return true;
+    }"""
+)
+
+internal actual fun campoNativo(): (@Composable (DatosCampoNativo, Modifier) -> Unit)? = { datos, modifier -> CampoDelNavegador(datos, modifier) }

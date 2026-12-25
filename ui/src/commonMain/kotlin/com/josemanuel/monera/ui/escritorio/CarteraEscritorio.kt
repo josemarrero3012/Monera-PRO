@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.escritorio
 
+import androidx.compose.ui.semantics.contentDescription
 import com.josemanuel.monera.ui.screens.formatearValor
 import com.josemanuel.monera.ui.screens.AvisoComprasSinApuntar
 import com.josemanuel.monera.ui.screens.textoEstimados
@@ -127,6 +128,8 @@ fun CarteraEscritorio(
     onOperacion: (String) -> Unit,
     /** Abre el alta de una operación de esa cripto, para apuntar la compra que falta. */
     onAnadirCompra: (Criptomoneda) -> Unit = {},
+    onSaldoInicial: () -> Unit,
+    onNuevaOperacion: () -> Unit,
     /** Lo primero que se ve, si lo hay: los avisos de alertas sin mirar. */
     avisos: @Composable () -> Unit = {}
 ) {
@@ -182,14 +185,21 @@ fun CarteraEscritorio(
             val tabla: @Composable (Modifier) -> Unit = { m ->
                 Column(m) {
                     if (filas.isEmpty()) {
+                        val espera = textoCarga(cargaOperaciones, "tu cartera")
                         Text(
-                            textoCarga(cargaOperaciones, "tu cartera")
-                                ?: if (valoracion.soloEarn) "Todo lo que tienes está en Earn. Lo que retires a la cartera aparecerá aquí."
-                                else "Aún no tienes criptomonedas. Apunta tu primera compra con «Nueva operación».",
+                            espera ?: if (valoracion.soloEarn) "Todo lo que tienes está en Earn. Lo que retires a la cartera aparecerá aquí."
+                            else "Aún no tienes criptomonedas. Añade lo que ya tienes o registra una compra.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(12.dp)
                         )
+                        if (espera == null && !valoracion.soloEarn) Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        ) {
+                            BotonCompacto("Ya tengo criptos", null, onSaldoInicial)
+                            BotonSuave("Registrar una compra", null, onNuevaOperacion)
+                        }
                     } else TablaActivos(filas, ocultos, cargando = estadoMercado is MercadoUiState.Cargando, onCripto = onCripto)
                 }
             }
@@ -244,7 +254,10 @@ private fun CabeceraPatrimonio(
                         .clip(RoundedCornerShape(8.dp))
                         .pointerHoverIcon(PointerIcon.Hand)
                         .clickable(onClickLabel = if (ocultos) "Mostrar importes" else "Ocultar importes", onClick = cambiarOcultos)
-                        .semantics { stateDescription = if (ocultos) "Importes ocultos" else "Importes visibles" }
+                        .semantics {
+                            contentDescription = "Tu cartera, ${if (ocultos) "mostrar" else "ocultar"} importes"
+                            stateDescription = if (ocultos) "Importes ocultos" else "Importes visibles"
+                        }
                         .padding(vertical = 4.dp)
                 ) {
                     Text(if (parcial) "Valor estimado de tu cartera" else "Tu cartera vale", style = EstilosMonera.nombre)

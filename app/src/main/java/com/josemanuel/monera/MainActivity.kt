@@ -1,5 +1,7 @@
 package com.josemanuel.monera
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.josemanuel.monera.ui.screens.CUENTA_ELIMINADA
 import androidx.activity.compose.BackHandler
 import com.josemanuel.monera.viewmodel.ResultadoGuardado
 import com.josemanuel.monera.data.OperacionEntity
@@ -291,7 +293,9 @@ fun MoneraApp(
     // Lo que compartes sale de la misma valoración que Cartera, con Earn sumado a su cripto (B3)
     val posiciones = remember(valoracion, stakings, preciosEarn) { posicionesConEarn(valoracion, stakings, preciosEarn) }
     val estadisticas = remember(listaOperaciones, posiciones) { calcularEstadisticas(listaOperaciones, posiciones) }
-    val perfilListo = estadoPerfil is EstadoPerfil.Listo
+    // Mientras se elimina la cuenta, lo que va desapareciendo no cambia de pantalla ni se vuelve a subir
+    var eliminando by rememberSaveable { mutableStateOf(false) }
+    val perfilListo = estadoPerfil is EstadoPerfil.Listo && !eliminando
     LaunchedEffect(estadisticas, configAmigos, configCargada, perfilListo, operacionesCargadas, monedas.isNotEmpty(), avisoMercado, valoracion.earnCompleto) {
         // Sin precios de mercado los porcentajes serían de coste, no de valor: se espera a tenerlos.
         // Tampoco se publica hasta tener las operaciones de la cuenta, para no subir una cartera vacía al arrancar
@@ -372,15 +376,32 @@ fun MoneraApp(
         }
     }
 
+    LaunchedEffect(usuarioActual?.uid) { if (usuarioActual != null) eliminando = false }
+
     // Una cuenta sin perfil (recién creada, o de antes de existir el formulario) va directa a crearlo
     LaunchedEffect(estadoPerfil, usuarioActual) {
         val rutaActual = navController.currentDestination?.route
-        if (usuarioActual != null && estadoPerfil == EstadoPerfil.SinPerfil &&
+        if (usuarioActual != null && estadoPerfil == EstadoPerfil.SinPerfil && !eliminando &&
             rutaActual != null && rutaActual != Ruta.CrearPerfilScreen.path
         ) {
             navController.navigate(Ruta.CrearPerfilScreen.path) {
                 popUpTo(navController.graph.id) { inclusive = true }
             }
+        }
+    }
+
+    val cerrarSesion: () -> Unit = {
+        scope.launch {
+            app.dispositivos.olvidar()
+            cuentaViewModel.cerrarSesion()
+            app.cuentas.olvidarGoogle(app)
+            // Los avisos de esta cuenta que sigan en la barra no se quedan para la siguiente
+            androidx.core.app.NotificationManagerCompat.from(app).cancelAll()
+            // La última foto hecha con la cámara para el avatar no debe quedar para la siguiente cuenta
+            java.io.File(app.cacheDir, "fotos").deleteRecursively()
+        }
+        navController.navigate(Ruta.IniciarSesionScreen.path) {
+            popUpTo(navController.graph.id) { inclusive = true }
         }
     }
 
@@ -404,6 +425,7 @@ fun MoneraApp(
                 composable(Ruta.IniciarSesionScreen.path) {
                     IniciarSesionScreen(
                         estado = estadoCuenta,
+                        nota = CUENTA_ELIMINADA.takeIf { eliminando },
                         onIniciarSesion = { email, contrasena ->
                             cuentaViewModel.iniciarSesion(email, contrasena) {
                                 navController.irAInicioBorrandoHistorial()
@@ -438,7 +460,7 @@ fun MoneraApp(
 
                 composable(Ruta.CuentaScreen.path) {
                     acceso?.let { datosCuenta ->
-                        CuentaScreen(datosCuenta, accionesCuenta, onActualizado = { acceso = it }, onVolver = volver)
+                        CuentaScreen(datosCuenta, accionesCuenta, onActualizado = { acceso = it }, onEliminando = { eliminando = it }, onVolver = volver)
                     }
                 }
 
@@ -470,15 +492,7 @@ fun MoneraApp(
                             correo = acceso?.correo.orEmpty(),
                             cuenta = accionesCuenta,
                             onActualizado = { acceso = it },
-                            onSalir = {
-                                scope.launch {
-                                    app.dispositivos.olvidar()
-                                    cuentaViewModel.cerrarSesion()
-                                }
-                                navController.navigate(Ruta.IniciarSesionScreen.path) {
-                                    popUpTo(navController.graph.id) { inclusive = true }
-                                }
-                            }
+                            onSalir = cerrarSesion
                         )
                         return@composable
                     }
@@ -492,7 +506,8 @@ fun MoneraApp(
                                 popUpTo(navController.graph.id) { inclusive = true }
                             }
                         },
-                        onSalir = null
+                        onSalir = null,
+                        onCerrarSesion = cerrarSesion
                     )
                 }
 
@@ -502,6 +517,8 @@ fun MoneraApp(
                 ) { backStackEntry ->
                     val bienvenida = backStackEntry.arguments?.getBoolean("bienvenida") == true
                     val temaActual by app.preferencias.tema.collectAsStateWithLifecycle()
+                    // El perfil ya está creado: Atrás salta este paso en vez de cerrar la app
+                    BackHandler(enabled = bienvenida) { navController.irAInicioBorrandoHistorial() }
                     ElegirTemaScreen(
                         temaActual = temaActual,
                         bienvenida = bienvenida,
@@ -536,6 +553,7 @@ fun MoneraApp(
                         onNuevaOperacionClick = {
                             navController.navigate(Ruta.FormularioNuevaOperacionScreen.crearRuta())
                         },
+                        onSaldoInicialClick = { navController.navigate(Ruta.FormularioNuevaOperacionScreen.rutaSaldo()) },
                         onCriptoClick = { cripto ->
                             navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(cripto.name))
                         },
@@ -701,7 +719,8 @@ fun MoneraApp(
                             nullable = true
                             defaultValue = null
                         },
-                        navArgument("editar") { type = NavType.StringType; defaultValue = "" }
+                        navArgument("editar") { type = NavType.StringType; defaultValue = "" },
+                        navArgument("saldo") { type = NavType.BoolType; defaultValue = false }
                     )
                 ) { backStackEntry ->
                     val criptoInicial = backStackEntry.arguments?.getString("cripto")
@@ -723,7 +742,8 @@ fun MoneraApp(
                             onAviso = mostrarAviso,
                             operacionEditar = operacionEditar,
                             operaciones = listaOperaciones + ajustesCartera(stakings),
-                            rechazadasEnOperaciones = true
+                            rechazadasEnOperaciones = true,
+                            empezarPorSaldo = backStackEntry.arguments?.getBoolean("saldo") == true
                         )
                     }
                 }
@@ -738,20 +758,7 @@ fun MoneraApp(
                         operaciones = listaOperaciones,
                         onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
                         onAjustesClick = { navController.navigate(Ruta.AjustesScreen.path) },
-                        onCerrarSesion = {
-                            scope.launch {
-                                app.dispositivos.olvidar()
-                                cuentaViewModel.cerrarSesion()
-                                app.cuentas.olvidarGoogle(app)
-                                // Los avisos de esta cuenta que sigan en la barra no se quedan para la siguiente
-                                androidx.core.app.NotificationManagerCompat.from(app).cancelAll()
-                                // La última foto hecha con la cámara para el avatar no debe quedar para la siguiente cuenta
-                                java.io.File(app.cacheDir, "fotos").deleteRecursively()
-                            }
-                            navController.navigate(Ruta.IniciarSesionScreen.path) {
-                                popUpTo(navController.graph.id) { inclusive = true }
-                            }
-                        },
+                        onCerrarSesion = cerrarSesion,
                         estilo = estadisticas.estilo,
                         solicitudesPendientes = solicitudesRecibidas.size,
                         privacidadNueva = configCargada && !configAmigos.privacidadVista,
@@ -976,6 +983,7 @@ fun MoneraApp(
                 ) { backStackEntry ->
                     val criptoFiltro = backStackEntry.arguments?.getString("cripto")?.let { Criptomoneda.desdeNombreGuardado(it) }
                     PantallaPrincipal(
+                        onAviso = mostrarAviso,
                         viewModel = viewModel,
                         onOperacionClick = { id ->
                             navController.navigate(Ruta.DetalleScreen.crearRuta(id))

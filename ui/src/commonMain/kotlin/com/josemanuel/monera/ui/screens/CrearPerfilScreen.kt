@@ -87,6 +87,8 @@ fun CrearPerfilScreen(
     formulario: FormularioPerfil,
     onGuardado: () -> Unit,
     onSalir: (() -> Unit)?,
+    /** Al crear la cuenta el perfil es obligatorio: sin esto no habría forma de entrar con otra. */
+    onCerrarSesion: (() -> Unit)? = null,
     fotos: (@Composable () -> Unit)? = null
 ) {
     val viewModel = formulario
@@ -157,6 +159,12 @@ fun CrearPerfilScreen(
                 else viewModel.irAPaso(estado.paso + 1)
             }
         )
+        if (estado.paso == 1 && onCerrarSesion != null) TextButton(
+            onClick = onCerrarSesion,
+            modifier = Modifier.fillMaxWidth().height(48.dp)
+        ) {
+            Text("Cerrar sesión", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+        }
         if (ultimoPaso && !estado.esEdicion) {
             TextButton(
                 onClick = { viewModel.guardar(omitirPreferencias = true, onGuardado = onGuardado) },

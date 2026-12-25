@@ -1,5 +1,7 @@
 package com.josemanuel.monera
 
+import java.io.File
+import androidx.core.app.NotificationManagerCompat
 import android.app.Application
 import androidx.room.Room
 import com.josemanuel.monera.data.remote.CacheMercado
@@ -50,7 +52,13 @@ class MoneraApplication : Application() {
     }
 
     val cuentas: CuentaRepository by lazy {
-        CuentaRepository()
+        CuentaRepository(olvidarEnElMovil = { uid ->
+            repositorio.olvidar(uid)
+            resumenes.olvidar(uid)
+            preferencias.olvidarAlertasVistas(uid)
+            NotificationManagerCompat.from(this).cancelAll()
+            File(cacheDir, "fotos").deleteRecursively()
+        })
     }
 
     val perfiles: PerfilRepository by lazy {

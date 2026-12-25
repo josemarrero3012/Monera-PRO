@@ -30,6 +30,8 @@ actual fun alertasVistas(uid: String): Long? = NSUserDefaults.standardUserDefaul
 actual fun guardarAlertasVistas(uid: String, hasta: Long) =
     NSUserDefaults.standardUserDefaults.setObject(hasta.toString(), forKey = "alertasVistas.$uid")
 
+actual fun olvidarAlertasVistas(uid: String) = NSUserDefaults.standardUserDefaults.removeObjectForKey("alertasVistas.$uid")
+
 /** Resúmenes en NSUserDefaults, con claves propias (resumenes_monera.*) para no mezclarse con otras preferencias. */
 actual fun almacenResumenes(): com.josemanuel.monera.data.amigos.AlmacenResumenes =
     object : com.josemanuel.monera.data.amigos.AlmacenResumenes {

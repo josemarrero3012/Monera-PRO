@@ -1,5 +1,11 @@
 package com.josemanuel.monera.data
 
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
+import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestore
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.credentials.ClearCredentialStateRequest
@@ -38,7 +44,11 @@ data class Usuario(val uid: String, val nombre: String, val email: String)
  * Cuentas de usuario con Firebase Authentication (Google, o correo y contraseña).
  * Firebase guarda la sesión en el móvil, así que no hay que volver a entrar cada vez que se abre la app.
  */
-class CuentaRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) {
+class CuentaRepository(
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    /** Borra lo que este móvil guarda de una cuenta que se acaba de eliminar. */
+    private val olvidarEnElMovil: (uid: String) -> Unit = {}
+) {
 
     private val _usuarioActual = MutableStateFlow(auth.currentUser?.aUsuario())
 
@@ -130,7 +140,32 @@ class CuentaRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance
             return if (resultado == ResultadoCuenta.Correcto) datosAcceso() else null
         }
 
-        override suspend fun cambiarCorreo(nuevo: String, contrasena: String?): ResultadoCuenta? {
+        override suspend fun cambiarCorreo(nuevo: String, contrasena: String?): ResultadoCuenta? =
+            trasConfirmar(contrasena) { usuario ->
+                ejecutar {
+                    usuario.verifyBeforeUpdateEmail(nuevo.trim()).esperar()
+                    ResultadoCuenta.Correcto
+                }
+            }
+
+        override suspend fun eliminarCuenta(contrasena: String?): ResultadoCuenta? = trasConfirmar(contrasena) { usuario ->
+            // Desde aquí se termina aunque se cierre la pantalla: a medias quedaría una cuenta sin datos
+            withContext(NonCancellable) {
+                ejecutar {
+                    borrarDatosDeCuenta(usuario.uid, BaseCuentaFirestore)
+                    olvidarEnElMovil(usuario.uid)
+                    usuario.delete().esperar()
+                    olvidarGoogle(pantalla)
+                    ResultadoCuenta.Correcto
+                }
+            }
+        }
+
+        /** Lo delicado pide antes la contraseña, o la cuenta de Google si es null. Devuelve null si se cancela. */
+        private suspend fun trasConfirmar(
+            contrasena: String?,
+            accion: suspend (FirebaseUser) -> ResultadoCuenta
+        ): ResultadoCuenta? {
             val usuario = auth.currentUser ?: return ResultadoCuenta.Error("Vuelve a iniciar sesión")
             val identidad = cancelable {
                 val credencial = if (contrasena == null) credencialGoogle(pantalla)
@@ -140,10 +175,7 @@ class CuentaRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance
             if (identidad is ResultadoCuenta.Error) {
                 return if (identidad.mensaje == CREDENCIALES) ResultadoCuenta.Error("La contraseña no es correcta") else identidad
             }
-            return ejecutar {
-                usuario.verifyBeforeUpdateEmail(nuevo.trim()).esperar()
-                ResultadoCuenta.Correcto
-            }
+            return accion(usuario)
         }
     }
 
@@ -201,7 +233,7 @@ class CuentaRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance
         is FirebaseAuthUserCollisionException -> "Ya existe una cuenta con ese correo"
         is FirebaseAuthWeakPasswordException -> DEBIL
         is FirebaseAuthRecentLoginRequiredException -> "Por seguridad, cierra sesión y vuelve a entrar antes de hacerlo"
-        is FirebaseNetworkException -> "No hay conexión a internet. Inténtalo de nuevo"
+        is SinRespuesta, is FirebaseNetworkException -> "No hay conexión a internet. Inténtalo de nuevo"
         is FirebaseTooManyRequestsException -> "Demasiados intentos. Espera un momento"
         is FirebaseAuthException -> when (e.errorCode) {
             "ERROR_USER_MISMATCH" -> "Esa no es la cuenta de Google con la que entras"
@@ -211,6 +243,8 @@ class CuentaRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance
             "ERROR_INVALID_EMAIL", "ERROR_INVALID_NEW_EMAIL", "ERROR_INVALID_RECIPIENT_EMAIL" -> "El correo no es válido"
             else -> if (e is FirebaseAuthInvalidUserException || e is FirebaseAuthInvalidCredentialsException) CREDENCIALES else ERROR_GENERICO
         }
+        is FirebaseFirestoreException ->
+            if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE) "No hay conexión a internet. Inténtalo de nuevo" else ERROR_GENERICO
         else -> ERROR_GENERICO
     }
 
@@ -222,3 +256,28 @@ class CuentaRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance
         const val ERROR_GENERICO = "No se ha podido completar. Inténtalo de nuevo"
     }
 }
+
+/** Cuánto se espera al servidor en cada paso del borrado: sin red, Firestore no contesta nunca. */
+private const val ESPERA_BORRADO_MS = 20_000L
+
+private object BaseCuentaFirestore : BaseCuenta {
+    private val db get() = FirebaseFirestore.getInstance()
+
+    override suspend fun ids(coleccion: String, campo: String?, valor: String?): List<String> {
+        val todos = db.collection(coleccion)
+        val consulta = if (campo == null) todos else todos.whereEqualTo(campo, valor)
+        return conLimite { consulta.get(Source.SERVER).esperar().documents.map { it.id } }
+    }
+
+    override suspend fun borrar(rutas: List<String>) = conLimite {
+        val lote = db.batch()
+        rutas.forEach { lote.delete(db.document(it)) }
+        lote.commit().esperar()
+        Unit
+    }
+
+    private suspend fun <T : Any> conLimite(accion: suspend () -> T): T =
+        withTimeoutOrNull(ESPERA_BORRADO_MS) { accion() } ?: throw SinRespuesta()
+}
+
+private class SinRespuesta : Exception()

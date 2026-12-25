@@ -1,5 +1,7 @@
 package com.josemanuel.monera.app
 
+import com.josemanuel.monera.ui.components.DatosCampoNativo
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import com.josemanuel.monera.viewmodel.ResultadoGuardado
 
@@ -25,3 +27,12 @@ internal fun guardadoSinRed(): ResultadoGuardado {
 
 /** En la web, avisa antes de cerrar la pestaña con algo sin subir. El iPhone lo guarda y lo sube al volver a abrir. */
 internal expect fun vigilarEscriturasPendientes()
+
+/**
+ * Da a la persona un fichero de texto: en la web se descarga y en el iPhone se abre la hoja de compartir, donde se
+ * puede guardar en Archivos. Devuelve false si no se puede.
+ */
+internal expect fun guardarFichero(nombre: String, contenido: String): Boolean
+
+/** El campo de texto de las pantallas de acceso que entiende el gestor de contraseñas; null si vale el de Compose. */
+internal expect fun campoNativo(): (@Composable (DatosCampoNativo, Modifier) -> Unit)?

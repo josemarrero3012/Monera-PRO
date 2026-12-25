@@ -59,6 +59,8 @@ class PreferenciasRepository(context: Context) {
 
     fun guardarAlertasVistas(uid: String, hasta: Long) = prefs.edit().putLong(CLAVE_ALERTAS_VISTAS + uid, hasta).apply()
 
+    fun olvidarAlertasVistas(uid: String) = prefs.edit().remove(CLAVE_ALERTAS_VISTAS + uid).apply()
+
     private companion object {
         const val CLAVE_ALERTAS_VISTAS = "alertas_vistas_"
         const val CLAVE_OCULTAR = "ocultar_importes"

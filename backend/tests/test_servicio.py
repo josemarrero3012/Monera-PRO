@@ -164,6 +164,15 @@ def test_mantenimiento_diario_guarda_cierres_en_euros(repo):
     assert resumen["tokensBorrados"] == 1
 
 
+def test_mantenimiento_diario_borra_los_contadores_de_dias_pasados(repo):
+    """Así no queda nada de quien ha eliminado su cuenta; el de hoy sigue limitando los avisos."""
+    hoy = AHORA.strftime("%Y-%m-%d")
+    repo.avisos = {"eliminada": {"fecha": "2026-12-01", "cuenta": 3}, "u1": {"fecha": hoy, "cuenta": 2}}
+    resumen = servicio.mantenimiento_diario(repo, Proveedores().cliente(), AHORA, sin_espera)
+    assert repo.avisos == {"u1": {"fecha": hoy, "cuenta": 2}}
+    assert resumen["contadoresBorrados"] == 1
+
+
 def test_sin_dispositivos_no_gasta_cupo_pero_marca_la_alerta(repo):
     """C12: sin móviles a los que avisar (p. ej. solo iPhone) no se envía nada ni se gasta el cupo del día."""
     repo.dispositivos.pop("u1")

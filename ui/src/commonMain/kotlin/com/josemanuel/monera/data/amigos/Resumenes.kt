@@ -167,6 +167,9 @@ class ResumenRepository(
         return ResumenSemanal(semana, etiqueta, d.cambioPorcentaje, d.cambioEuros, tuSemana, amigos, pregunta, porIA = false)
     }
 
+    /** Al eliminar la cuenta no queda nada suyo en este dispositivo. */
+    fun olvidar(uid: String) = listOf(clave(uid), claveIA(uid), clavePrecios(uid)).forEach(almacen::borrar)
+
     private fun etiquetaSemana(ahora: Long): String {
         val lunes = inicioSemana(semanaDe(ahora))
         val domingo = lunes + 6 * 24L * 60 * 60 * 1000

@@ -27,3 +27,5 @@ expect fun guardarVerPeso(verPeso: Boolean)
 expect fun alertasVistas(uid: String): Long?
 
 expect fun guardarAlertasVistas(uid: String, hasta: Long)
+
+expect fun olvidarAlertasVistas(uid: String)
