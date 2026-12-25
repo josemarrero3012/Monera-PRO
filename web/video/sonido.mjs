@@ -2,7 +2,7 @@
  * El sonido del vídeo, hecho con fórmulas como la imagen: ni muestras, ni bibliotecas, ni licencias. Cada efecto sale en el
  * segundo en que ocurre lo que se ve (los de escena.js y guion.md) y la música cierra el bucle en los mismos 51 segundos.
  *
- *   node video/sonido.mjs <carpeta>    deja mezcla.wav (música y efectos) y efectos.wav (solo efectos)
+ *   node video/sonido.mjs <carpeta>    deja efectos.wav y una mezcla con cada variante de la música
  *
  * El montaje horizontal y el vertical comparten reloj, así que el sonido vale para los dos.
  */
@@ -186,56 +186,109 @@ function efectos() {
 
 const PULSO = DURA / 75;
 const en = (pulso) => 0.07 + pulso * PULSO;
-// Pulso en que entra, bajo y acorde
+// Si menor, con las mismas notas que los efectos. Pulso en que entra, bajo y acorde, abierto y sin terceras dulces arriba
 const ACORDES = [
-  [0, 38, [57, 62, 64, 66]], [5, 43, [59, 62, 66, 69]], [11, 47, [57, 62, 66, 69]], [15, 43, [59, 62, 66, 69]],
-  [19, 38, [57, 62, 66, 69]], [22, 45, [57, 61, 64, 69]], [26, 47, [57, 62, 66, 69]], [30, 43, [59, 62, 66, 69]],
-  [34, 42, [57, 62, 66, 69]], [37, 40, [59, 62, 66, 67]], [40, 47, [57, 61, 62, 66]], [44, 43, [57, 59, 62, 66]],
-  [47, 40, [59, 62, 66, 67]], [51, 45, [57, 62, 64, 69]], [54, 38, [57, 62, 66, 69]], [57, 43, [59, 62, 66, 69]],
-  [60, 47, [57, 62, 66, 69]], [64, 45, [57, 61, 64, 69]], [68, 38, [57, 62, 64, 66]], [72, 43, [59, 62, 64, 69]]
+  [0, 35, [54, 57, 62, 64]], [5, 31, [55, 59, 62, 66]], [11, 35, [54, 59, 61, 66]], [15, 40, [55, 59, 62, 66]],
+  [19, 35, [54, 57, 61, 66]], [22, 31, [54, 59, 62, 66]], [26, 42, [52, 57, 61, 64]], [30, 31, [55, 59, 62, 69]],
+  [34, 35, [54, 57, 62, 64]], [37, 40, [55, 59, 62, 66]], [40, 42, [54, 57, 61, 64]], [44, 31, [54, 59, 62, 66]],
+  [47, 35, [54, 59, 61, 66]], [51, 42, [54, 57, 61, 64]], [54, 31, [55, 59, 62, 66]], [57, 33, [57, 61, 64, 71]],
+  [60, 35, [54, 57, 62, 66]], [64, 31, [55, 59, 62, 69]], [68, 38, [57, 62, 64, 69]], [72, 42, [54, 57, 61, 64]]
 ];
+const SECCIONES = [0, 11, 19, 26, 34, 40, 47, 54, 60, 68];
 const acordeEn = (pulso) => ACORDES.findLast(([p]) => p <= pulso);
-/** Cuánta batería y cuánta melodía lleva cada tramo: empieza y acaba casi sin nada, y respira en «Comparte tu cartera». */
-const RITMO = [[0, 0], [11, 0.35], [19, 0.8], [40, 0.65], [47, 0], [54, 1], [68, 0]];
-const MELODIA = [[0, 0.35], [5, 0.65], [19, 1], [40, 0.8], [47, 0.5], [54, 0.75], [60, 1], [68, 0.4]];
-const cuanto = (tabla, pulso) => tabla.findLast(([p]) => p <= pulso)[1];
+/** Cuánta fuerza lleva cada tramo, de 0 a 1: abre y cierra casi vacío y respira en «Comparte tu cartera». */
+const FUERZA = [[0, 0.15], [5, 0.35], [11, 0.55], [19, 0.8], [26, 0.9], [34, 0.8], [40, 0.7], [47, 0.25], [54, 1], [60, 0.95], [68, 0.15]];
+const fuerza = (pulso) => FUERZA.findLast(([p]) => p <= pulso)[1];
 
-function musica() {
-  const p = pista();
-  ACORDES.forEach(([pulso, bajo, notas], i) => {
-    const dura = ((ACORDES[i + 1]?.[0] ?? 75) - pulso) * PULSO;
-    // El colchón entra antes de que se vaya el anterior
-    for (const [k, nota] of notas.entries()) for (const lado of [-0.7, 0.7]) {
-      const f = hz(nota) * (1 + 0.0016 * lado * (k + 1));
-      const fase = k * 1.7 + lado;
-      poner(p, en(pulso) - 0.25, dura + 0.9, (t) => {
-        const forma = limitar(t / 0.7) * limitar((dura + 0.9 - t) / 0.9);
-        const brillo = 0.55 + 0.45 * Math.sin(TAU * 0.11 * t + fase);
-        return forma * forma * (Math.sin(TAU * f * t + fase) + 0.3 * brillo * Math.sin(TAU * 2 * f * t) + 0.12 * brillo * Math.sin(TAU * 3 * f * t));
-      }, { nivel: 0.015, lado });
-    }
-    const f = hz(bajo);
-    poner(p, en(pulso), dura + 0.3, (t) => limitar(t / 0.03) * limitar((dura + 0.3 - t) / 0.35) * (0.55 + 0.45 * Math.exp(-t / 0.5)) * (Math.sin(TAU * f * t) + 0.35 * Math.sin(TAU * 2 * f * t) + 0.12 * Math.sin(TAU * 3 * f * t)), { nivel: 0.075 });
-  });
-  const DIBUJO = [0, 2, 1, 3, 2, 4, 3, 1];
-  for (let c = 0; c < 150; c++) {
-    const pulso = c / 2;
-    const [desde, , notas] = acordeEn(pulso);
-    const paso = Math.round((pulso - desde) * 2);
-    const m = cuanto(MELODIA, pulso);
-    // Con poca melodía solo quedan las corcheas que abren el dibujo
-    if (m > 0.45 ? !(m < 0.7 && paso % 4 === 3) : paso % 4 === 0 || paso % 8 === 3) {
-      const g = DIBUJO[paso % 8];
-      lamina(p, en(pulso), (notas[g] ?? notas[0] + 12) + 12, { nivel: 0.085 * (paso % 2 ? 0.7 : 1) * (0.6 + 0.4 * m), lado: 0.45 * Math.sin(c * 1.3), largo: 0.42 });
-    }
-    const r = cuanto(RITMO, pulso);
-    if (!r) continue;
-    if (c % 2 === 0) peso(p, en(pulso), { nivel: 0.2 * r, f: 48, largo: 0.1 });
-    let antes = 0;
-    poner(p, en(pulso), 0.09, (t) => { const x = ruido(); const agudo = x - antes; antes = x; return agudo * golpe(t, 0.004, 0.016); }, { nivel: (c % 2 ? 0.05 : 0.02) * r, lado: 0.3 });
-  }
-  return p;
+/** Onda de sierra por un filtro que se cierra: la nota corta y opaca de un sintetizador. */
+function pulsada(p, T, nota, { nivel = 0.1, lado = 0, abre = 900, largo = 0.16 } = {}) {
+  const f = hz(nota);
+  let [a, b, x, y] = [0, 0, 0.13, 0.61];
+  poner(p, T, largo * 6, (t) => {
+    x = (x + f / HZ) % 1; y = (y + (f * 1.004) / HZ) % 1;
+    const k = 1 - Math.exp((-TAU * (180 + abre * Math.exp(-t / (largo * 0.7)))) / HZ);
+    a += (x + y - 1 - a) * k; b += (a - b) * k;
+    return b * golpe(t, 0.003, largo) * limitar((largo * 6 - t) / 0.03);
+  }, { nivel, lado });
 }
+/** Una tecla con fieltro: grave, redonda y sin brillo. */
+function tecla(p, T, nota, { nivel = 0.1, lado = 0, largo = 1.3 } = {}) {
+  const f = hz(nota);
+  poner(p, T, largo * 4, (t) => [1, 0.5, 0.2, 0.1, 0.04].reduce((s, a, i) => s + a * Math.sin(TAU * f * (i + 1) * (1 + 0.0004 * i * i) * t) * golpe(t, 0.006, largo / (1 + 0.8 * i)), 0) * limitar((largo * 4 - t) / 0.1), { nivel, lado });
+}
+/** Ruido corto y agudo: el plato, o la caja si es más larga. */
+function seco(p, T, { nivel, lado = 0, largo = 0.014, cuerpo = 0 }) {
+  let antes = 0;
+  poner(p, T, largo * 7, (t) => { const x = ruido(); const agudo = x - antes; antes = x; return (agudo + cuerpo * x) * golpe(t, 0.001, largo); }, { nivel, lado });
+}
+function colchon(p, nivel, corte) {
+  ACORDES.forEach(([pulso, , notas], i) => {
+    const dura = ((ACORDES[i + 1]?.[0] ?? 75) - pulso) * PULSO + 0.9;
+    for (const [k, nota] of notas.entries()) for (const lado of [-0.8, 0.8]) {
+      const f = hz(nota) * (1 + 0.0022 * lado * (k % 2 ? 1 : -1));
+      let [x, a, b] = [(k * 0.37 + lado) % 1, 0, 0];
+      poner(p, en(pulso) - 0.25, dura, (t) => {
+        x = (x + f / HZ) % 1;
+        const c = 1 - Math.exp((-TAU * corte * (0.8 + 0.35 * fuerza(pulso) + 0.2 * Math.sin(TAU * 0.09 * t + k))) / HZ);
+        a += (2 * x - 1 - a) * c; b += (a - b) * c;
+        return b * (limitar(t / 0.8) * limitar((dura - t) / 0.9)) ** 2;
+      }, { nivel, lado });
+    }
+  });
+}
+const bajo = (p, T, dura, nota, nivel) => {
+  const f = hz(nota);
+  // Los armónicos dejan que se siga la línea en los altavoces de un portátil
+  poner(p, T, dura, (t) => limitar(t / 0.008) * limitar((dura - t) / 0.06) * (Math.sin(TAU * f * t) + 0.5 * Math.sin(TAU * 2 * f * t) + 0.22 * Math.sin(TAU * 3 * f * t) + 0.08 * Math.sin(TAU * 5 * f * t)), { nivel });
+};
+
+// Cuánto suena cada una debajo de los efectos, que son los que mandan
+const DEBAJO = { electronica: 0.72, minimalista: 0.58 };
+const VARIANTES = {
+  /** Electrónica sobria: sintetizador grave en semicorcheas, bajo sincopado y una caja que cae cada cuatro pulsos. */
+  electronica() {
+    const [notas, golpes] = [pista(), pista()];
+    colchon(notas, 0.042, 900);
+    const bombos = [];
+    for (let s = 0; s < 300; s++) {
+      const pulso = s / 4;
+      const v = fuerza(pulso);
+      const [, raiz, acorde] = acordeEn(pulso);
+      const paso = Math.round((pulso - SECCIONES.findLast((x) => x <= pulso)) * 4) % 16;
+      // 3 + 3 + 2, el acento que empuja sin melodía
+      const acento = [0, 3, 6, 8, 11, 14].includes(paso);
+      if (acento || v > 0.5) pulsada(notas, en(pulso), acento ? acorde[(paso * 5) % 4] : acorde[0] - 12, { nivel: (acento ? 0.14 : 0.07) * (0.5 + 0.5 * v), abre: 900 + 2300 * v, lado: acento ? 0.35 * Math.sin(s) : 0 });
+      if (v > 0.3 && [0, 6, 10].includes(paso)) bajo(notas, en(pulso), PULSO * (paso === 0 ? 1.3 : 0.8), raiz < 35 ? raiz + 12 : raiz, 0.12);
+      if (v > 0.5 && [0, 10].includes(paso)) { peso(golpes, en(pulso), { nivel: 0.3 * v, f: 46, largo: 0.12 }); bombos.push(en(pulso)); }
+      if (v > 0.5 && paso === 8) { seco(golpes, en(pulso), { nivel: 0.1 * v, largo: 0.045, cuerpo: 0.7 }); seco(golpes, en(pulso) + 0.012, { nivel: 0.06 * v, largo: 0.03, lado: 0.4 }); }
+      if (v > 0.5 && paso % 2 === 0) seco(golpes, en(pulso), { nivel: paso % 4 ? 0.05 * v : 0.025 * v, lado: 0.3 });
+    }
+    // Con cada bombo, el resto se encoge un instante
+    for (const T of bombos) for (let i = 0, n = 0.3 * HZ; i < n; i++) for (const x of notas) x[(Math.round(T * HZ) + i) % N] *= 1 - 0.45 * Math.exp(-i / HZ / 0.09) * limitar((n - i) / 2000);
+    return notas.map((x, k) => x.map((v, i) => v + golpes[k][i]));
+  },
+  /** Minimalista: teclas graves muy espaciadas sobre un latido continuo. Sin batería. */
+  minimalista() {
+    const p = pista();
+    colchon(p, 0.045, 700);
+    ACORDES.forEach(([pulso, raiz, acorde], i) => {
+      const v = fuerza(pulso);
+      const fin = ACORDES[i + 1]?.[0] ?? 75;
+      tecla(p, en(pulso), raiz + 12, { nivel: 0.15, largo: 1.6 });
+      acorde.forEach((nota, k) => tecla(p, en(pulso) + k * 0.018, nota, { nivel: 0.065, lado: (k - 1.5) * 0.3 }));
+      if (fin - pulso > 2) tecla(p, en(pulso + 1.5), acorde[3], { nivel: 0.075, lado: 0.3 });
+      if (fin - pulso > 3 && v > 0.3) tecla(p, en(pulso + 2.5), acorde[1], { nivel: 0.07, lado: -0.3 });
+    });
+    for (let c = 0; c < 150; c++) {
+      const pulso = c / 2;
+      const v = fuerza(pulso);
+      const [, raiz] = acordeEn(pulso);
+      if (v > 0.2) pulsada(p, en(pulso), raiz + 12, { nivel: (c % 2 ? 0.13 : 0.2) * (0.4 + 0.6 * v), abre: 260 + 500 * v, largo: 0.13 });
+      if (v > 0.5 && c % 4 === 0) peso(p, en(pulso), { nivel: 0.2 * v, f: 44, largo: 0.14 });
+    }
+    return p;
+  }
+};
 
 /* ── La sala y la mezcla ── */
 
@@ -288,7 +341,6 @@ if (!salida) throw new Error("Falta la carpeta de salida");
 fs.mkdirSync(salida, { recursive: true });
 const NIVEL = 1.75;
 const fx = sala(efectos(), 0.22);
-const base = sala(musica(), 0.3);
-const sumar = (a, b) => a.map((x, k) => x.map((v, i) => NIVEL * (v + (b ? b[k][i] * apartar(i / HZ) : 0))));
+const sumar = (a, b, debajo) => a.map((x, k) => x.map((v, i) => NIVEL * (v + (b ? debajo * b[k][i] * apartar(i / HZ) : 0))));
 guardar(path.join(salida, "efectos.wav"), sumar(fx));
-guardar(path.join(salida, "mezcla.wav"), sumar(fx, base));
+for (const [nombre, tocar] of Object.entries(VARIANTES)) guardar(path.join(salida, `${nombre}.wav`), sumar(fx, sala(tocar(), 0.22), DEBAJO[nombre]));
