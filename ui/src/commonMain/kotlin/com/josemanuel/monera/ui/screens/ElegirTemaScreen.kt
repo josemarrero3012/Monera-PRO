@@ -37,13 +37,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
 import com.josemanuel.monera.ui.components.GraficaLinea
+import com.josemanuel.monera.ui.components.IconoTema
 import com.josemanuel.monera.ui.components.PilaMonedas
 import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.theme.EstilosMonera
@@ -94,7 +94,19 @@ fun ElegirTemaScreen(
                     modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp)
                 ) {
                     Flecha(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Tema anterior") { irA(pager.currentPage - 1) }
-                    Text(tema.nombre, style = EstilosMonera.tituloGrande.copy(fontSize = 30.sp), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(paleta.campo)
+                        ) {
+                            IconoTema(tema, Modifier.size(38.dp))
+                        }
+                        Text(tema.nombre, style = EstilosMonera.tituloGrande.copy(fontSize = 30.sp), maxLines = 1, modifier = Modifier.padding(start = 12.dp))
+                    }
                     Flecha(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Tema siguiente") { irA(pager.currentPage + 1) }
                 }
 

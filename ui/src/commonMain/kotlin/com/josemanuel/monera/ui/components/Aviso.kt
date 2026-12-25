@@ -27,6 +27,7 @@ import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,9 +35,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 /** Mensaje breve que la app muestra arriba: título, una línea opcional de detalle y si es un error. */
 data class Aviso(
@@ -44,6 +47,9 @@ data class Aviso(
     val detalle: String? = null,
     val esError: Boolean = false
 )
+
+/** Lo que dura un aviso en pantalla. Quien tenga puesto más tiempo en los ajustes de accesibilidad lo ve más rato. */
+private const val DURACION_AVISO = 4_000L
 
 /** Envoltorio para pasar un [Aviso] por el SnackbarHostState de Material (cola y cierre automático). */
 private class AvisoVisuals(val aviso: Aviso) : SnackbarVisuals {
@@ -72,6 +78,14 @@ fun AvisoHost(estado: SnackbarHostState, modifier: Modifier = Modifier) {
     // Se guarda el último aviso para poder animar su salida cuando ya no hay datos
     var ultimo by remember { mutableStateOf<Aviso?>(null) }
     if (actual != null) ultimo = actual.comoAviso()
+
+    // El SnackbarHost de Material es quien cuenta el tiempo; al no usarlo, hay que contarlo aquí o el aviso no se iría
+    val accesibilidad = LocalAccessibilityManager.current
+    LaunchedEffect(actual) {
+        if (actual == null) return@LaunchedEffect
+        delay(accesibilidad?.calculateRecommendedTimeoutMillis(DURACION_AVISO, containsText = true) ?: DURACION_AVISO)
+        actual.dismiss()
+    }
 
     Box(modifier = modifier) {
         AnimatedVisibility(
