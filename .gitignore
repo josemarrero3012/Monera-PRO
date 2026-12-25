@@ -30,3 +30,7 @@ backend/tests/rules/*.log
 
 # Configuración local de Firebase para probar la app web
 composeApp/src/wasmJsMain/resources/firebase-config.json
+web/video/cuadros/
+web/video/v1/cuadros/
+web/video/pantallas/
+web/public/app/

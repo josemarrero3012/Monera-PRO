@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Monera, tu cartera de criptomonedas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Registra tus operaciones con criptomonedas, consulta cuánto has invertido y cuánto has ganado, y crea alertas de precio.">
+<meta name="theme-color" content="#F4F3F1">
+<link rel="canonical" href="https://tumonera.web.app/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://tumonera.web.app/">
+<meta property="og:title" content="Lo que aportas y lo que ganas">
+<meta property="og:description" content="Consulta cuánto has invertido en criptomonedas y cuánto has ganado.">
+<meta property="og:image" content="https://tumonera.web.app/img/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icono-180.png">
+<link rel="preload" href="fuentes/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/recorrido.css">
+<link rel="stylesheet" href="css/escenas.css">
+<link rel="stylesheet" href="css/lugar.css">
+<script src="js/temas.js"></script>
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<svg hidden>
+  <symbol id="i-ojo" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></symbol>
+  <symbol id="i-ojo-tachado" viewBox="0 0 24 24"><use href="#i-ojo"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-brote" viewBox="0 0 24 24"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></symbol>
+  <symbol id="i-historial" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2"/></symbol>
+  <symbol id="i-campana" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-adelante" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-abajo" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9L7.5 14 3 9.6l6.2-.9z"/></symbol>
+  <symbol id="i-candado-abierto" viewBox="0 0 24 24"><path d="M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8 11V7a4 4 0 0 1 7.6-1.7"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24"><path d="M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24"><path d="M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-cartera" viewBox="0 0 24 24"><path d="M20 9V7H5a2 2 0 0 1-2-2v13a2 2 0 0 0 2 2h15v-5M3 5a2 2 0 0 1 2-2h12v4M21 10h-5a2.5 2.5 0 0 0 0 5h5z"/></symbol>
+  <symbol id="i-mercado" viewBox="0 0 24 24"><path d="M7 3v3m0 8v4M5 6h4v8H5zM17 6v3m0 7v5m-2-12h4v7h-4z"/></symbol>
+  <symbol id="i-semana" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2"/></symbol>
+  <symbol id="i-perfil" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0z"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-hecho" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-agenda" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4m8-4v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></symbol>
+  <symbol id="i-indice" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+</svg>
+
+<header class="cabecera">
+  <div class="tira">
+    <a class="marca" href="#inicio" aria-label="Monera, inicio">
+      <svg viewBox="24 25 62 58" aria-hidden="true"><path d="M31 75 38.5 42 54 63 69.5 42 77 75"/><circle cx="69.5" cy="42" r="14"/><circle cx="69.5" cy="42" r="7"/></svg>
+      Monera
+    </a>
+    <nav id="menu" aria-label="Secciones">
+      <a class="inicio-menu solo-menu" href="#inicio">Inicio</a>
+      <a href="#que-es">Cómo funciona</a>
+      <a href="#explorar">Qué hace</a>
+      <a href="#monedas">Criptomonedas</a>
+      <a href="#temas">Temas</a>
+      <a href="#proyecto">El proyecto</a>
+      <a class="solo-menu" href="app/#registro">Regístrate</a>
+      <a class="solo-menu" href="app/#entrar">Inicia sesión</a>
+    </nav>
+    <div class="acceso">
+      <button class="redondo" type="button" data-abre="buscador" aria-label="Buscar"><svg class="icono" aria-hidden="true"><use href="#i-lupa"/></svg></button>
+      <a class="entrar" href="app/#entrar">Inicia sesión</a>
+      <a class="bajar" href="app/#registro">Comienza ya</a>
+      <button class="redondo abrir-menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menú"><svg class="icono" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<dialog class="ventana" id="buscador" aria-label="Buscar en la web">
+  <div class="campo-buscar"><svg class="icono" aria-hidden="true"><use href="#i-lupa"/></svg>
+    <input id="buscar" type="search" placeholder="Función o cripto" autocomplete="off" aria-label="Qué buscas" aria-controls="resultados">
+    <button class="cerrar" type="button" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
+  <ul id="resultados"></ul>
+  <p class="sin-resultados" role="status"></p>
+</dialog>
+
+<dialog class="ventana" id="descargar" aria-labelledby="t-descargar">
+  <div class="ventana-titulo"><h2 id="t-descargar">Dónde usar Monera</h2><button class="cerrar" type="button" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
+  <dl><div><dt>Navegador</dt><dd>Disponible, sin instalación</dd></div><div><dt>Android</dt><dd>Aún no está en Google Play</dd></div><div><dt>iPhone</dt><dd>Aún no está en la App Store</dd></div></dl>
+  <a class="boton" href="app/#registro">Comienza en el navegador</a>
+</dialog>
+
+<main id="contenido" tabindex="-1">
+<div id="portada">
+<section class="entrada" id="inicio" data-suelo="papel">
+  <h1>Lo que aportas y lo que ganas</h1>
+  <p>Consulta cuánto has invertido y cuánto has ganado</p>
+  <div class="acciones">
+    <a class="boton" href="app/#registro">Comienza ya</a>
+    <a class="boton suave" href="#cartera">Pruébala sin cuenta</a>
+  </div>
+</section>
+
+<template id="pelicula">
+<div class="vuelo" aria-hidden="true">
+  <img class="lejos" src="img/vuelo/naranja-lejos.webp" alt="" loading="lazy" width="180" height="180" style="--x:17%; --y:-1vh; --sale:-2.5rem; --d:4.5rem">
+  <img class="medio" src="img/vuelo/naranja-medio.webp" alt="" loading="lazy" width="360" height="360" style="--x:22.5%; --y:27vh; --sale:-9rem; --d:11rem">
+  <img class="cerca" src="img/vuelo/azul-cerca.webp" alt="" loading="lazy" width="640" height="640" style="--x:4%; --y:29vh; --sale:-18rem; --d:27rem">
+  <img class="medio" src="img/vuelo/azul-medio.webp" alt="" loading="lazy" width="360" height="360" style="--x:84%; --y:3vh; --sale:9rem; --d:12rem">
+  <img class="lejos" src="img/vuelo/azul-lejos.webp" alt="" loading="lazy" width="180" height="180" style="--x:78.5%; --y:37vh; --sale:2.5rem; --d:5rem">
+  <img class="cerca" src="img/vuelo/naranja-cerca.webp" alt="" loading="lazy" width="640" height="640" style="--x:97%; --y:35vh; --sale:18rem; --d:23rem">
+</div>
+
+<div class="viaje">
+  <video muted loop playsinline preload="auto" width="1920" height="1080" aria-label="Presentación de Monera en 51 segundos. Una moneda recorre sus funciones: aportaciones y ganancias por separado, alertas de precio, cartera, registro de operaciones, resumen semanal, mercado, amigos, apariencia y la misma cuenta en el ordenador.">
+    <source src="video/monera-vertical-2k.mp4" type='video/mp4; codecs="hvc1.2.4.L150.B0"' media="(max-width: 700px) and (orientation: portrait)">
+    <source src="video/monera-vertical.mp4" type="video/mp4" media="(max-width: 700px) and (orientation: portrait)">
+    <source src="video/monera-2k.mp4" type='video/mp4; codecs="hvc1.2.4.L150.B0"'>
+    <source src="video/monera.mp4" type="video/mp4">
+  </video>
+  <button type="button" aria-label="Reproducir el vídeo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seguir" d="M8 5.5v13l11-6.5z"/><path class="parar" d="M8 5.5v13M16 5.5v13"/></svg></button>
+</div>
+
+</template>
+</div>
+
+<section id="que-es" aria-labelledby="t-que-es" data-suelo="campo">
+  <div class="tablado">
+    <h2 id="t-que-es"><span>Toda tu cartera</span> <span class="con-moneda">cripto, <button class="moneda-ojo" type="button" aria-label="Dar la vuelta a la moneda"><canvas aria-hidden="true"></canvas><img src="img/pila/moneda_ganada.webp" alt="" width="368" height="192"></button> en un</span> <span>solo lugar</span></h2>
+    <p class="solo-lector cara-vista" role="status"></p>
+    <ul class="tarjetas">
+      <li><a href="#apuntar">
+        <h3>Registra tus operaciones y analiza tu rentabilidad</h3>
+        <span class="movil-foto" aria-hidden="true"><img src="img/app/registrar.webp" width="780" height="1588" alt="" loading="lazy" decoding="async"></span>
+        <span class="abrir"><svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span></a></li>
+      <li><a href="#cartera">
+        <h3>Consulta el valor de tu cartera y su evolución</h3>
+        <span class="movil-foto" aria-hidden="true"><img src="img/app/cartera.webp" width="780" height="1588" alt="" loading="lazy" decoding="async"></span>
+        <span class="abrir"><svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span></a></li>
+      <li><a href="#avisos">
+        <h3>Crea alertas de precio</h3>
+        <svg class="limite" viewBox="0 0 400 240" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M-10 226C40 214 58 176 96 184S150 214 186 176S232 92 270 104S330 62 410 26"/><path d="M0 132H400"/></svg>
+        <span class="aviso-carta" aria-hidden="true"><svg class="icono"><use href="#i-campana"/></svg><span><b>Bitcoin ha superado los 80.000&nbsp;€</b><small>Ahora está a 80.120&nbsp;€</small></span></span>
+        <span class="abrir"><svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span></a></li>
+    </ul>
+  </div>
+</section>
+
+<section id="explorar" aria-labelledby="t-explorar">
+  <div class="encima">
+    <div><h2 id="t-explorar">Todo lo que necesitas para seguir tu cartera</h2>
+      <p>Registra tus operaciones y Monera calcula el resto.</p></div>
+    <div class="pasar">
+      <button type="button" aria-label="Tarjeta anterior"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></button>
+      <button type="button" aria-label="Tarjeta siguiente"><svg class="icono" aria-hidden="true"><use href="#i-adelante"/></svg></button>
+    </div>
+  </div>
+  <nav class="baraja" aria-label="Lo que hace Monera">
+    <a href="#apuntar" class="postal p-apuntar">
+      <strong>Registra tus operaciones</strong>
+      <span class="mini-escena" aria-hidden="true"><span class="vale"><img src="img/cripto/bitcoin.webp" alt="" width="64" height="64"><b><i>5</i><i>0</i><i>0</i>&nbsp;€</b><span class="sello"><svg class="icono"><use href="#i-hecho"/></svg></span><i class="dedo"></i></span></span>
+      <span class="abrir">Registrar una compra <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+    <a href="#anio" class="postal p-separar">
+      <strong>Aportaciones y&nbsp;ganancias por&nbsp;separado</strong>
+      <span class="mini-escena" aria-hidden="true"><span class="monton"><i data-pila="7,0,7"></i><small>3.250 € aportados</small></span><span class="monton ganado"><i data-pila="0,1,1"></i><small>474 € ganados</small></span></span>
+      <span class="abrir">Ver tu año, moneda a moneda <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+    <a href="#rentabilidad" class="postal p-cuenta">
+      <strong>Conoce tu rentabilidad real</strong>
+      <span class="mini-escena" aria-hidden="true"><span class="falso">+56&nbsp;%</span><span class="cierto">+5,3&nbsp;%</span></span>
+      <span class="abrir">Cómo se calcula <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+    <a href="#avisos" class="postal alarma">
+      <strong>Recibe alertas de&nbsp;precio</strong>
+      <svg viewBox="0 0 350 180" aria-hidden="true"><path pathLength="1" d="M-5 42Q50 22 88 52T158 74T236 132T290 118"/><path d="M0 116H350" stroke-dasharray="6 6"/><circle cx="290" cy="118" r="11"/></svg>
+      <span class="aviso-carta" aria-hidden="true"><svg class="icono"><use href="#i-campana"/></svg><span><b>Bitcoin ha bajado de 70.000 €</b><small>Ahora está a 69.870 €</small></span></span>
+      <span class="abrir">Configurar una alerta <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+    <a href="#resumen" class="postal semana">
+      <strong>Consulta tu resumen semanal</strong>
+      <span class="columnas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="abrir">Qué ha cambiado y por qué <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+    <a href="#amigos" class="postal amigos-carta">
+      <strong>Comparte tu cartera sin mostrar importes</strong>
+      <span class="mini-escena" aria-hidden="true"><span class="secreto"><b>3.724&nbsp;€</b><b>+23,96&nbsp;%</b></span><img class="mirona" src="img/personajes/buho.webp" alt="" width="256" height="256" loading="lazy"></span>
+      <span class="abrir">Qué ven tus amigos <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+    <a href="#ordenador" class="postal p-ordenador">
+      <strong>Disponible en&nbsp;móvil y&nbsp;ordenador</strong>
+      <span class="mini-escena" aria-hidden="true"><img class="mini-ventana" src="img/app/ordenador-1200.webp" width="1200" height="750" alt="" loading="lazy" decoding="async"><img class="mini-movil" src="img/app/movil.webp" width="780" height="1588" alt="" loading="lazy" decoding="async"></span>
+      <span class="abrir">Ver la versión de ordenador <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+    <a href="#temas" class="postal paleta">
+      <strong>Personaliza la&nbsp;apariencia</strong>
+      <span class="abanico" aria-hidden="true"></span>
+      <span class="abrir">Ver los temas <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+    </a>
+  </nav>
+  <div class="atajos"><a href="#cartera">Probar la cartera</a><a href="#privacidad">Privacidad</a><a href="#monedas">Criptomonedas disponibles</a><a href="#proyecto">Cómo está hecha</a></div>
+</section>
+
+<div id="viajes" hidden>
+<nav class="guia" aria-label="Recorrido">
+  <p class="avance"><span class="solo-lector"></span></p>
+  <button type="button" id="volver" aria-label="Atrás"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg> Atrás</button>
+  <a href="#explorar"><svg class="icono" aria-hidden="true"><use href="#i-indice"/></svg> Índice</a>
+  <a id="siguiente" href="#apuntar"><span>Registrar operaciones</span> <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></a>
+</nav>
+<section class="bloque apuntar" id="apuntar" data-suelo="suelo">
+  <div class="b-texto">
+    <h2>Registra cada operación en&nbsp;segundos</h2>
+    <p>Añade compras y ventas de cualquier plataforma y sigue su rentabilidad desde un único lugar.</p>
+    <ol class="pasos">
+      <li><button type="button">Indica el importe</button></li>
+      <li><button type="button">El precio de mercado se rellena solo</button></li>
+      <li><button type="button">Revisa y guarda la operación</button></li>
+    </ol>
+    <p class="nota">Si ya tienes criptomonedas, añade tu saldo inicial y empieza a partir de ahí.</p>
+    <button class="boton suave" id="ahora-tu" type="button">Pruébalo</button>
+  </div>
+  <div class="movil corto" id="movil-apuntar" role="group" aria-label="Nueva operación, de ejemplo">
+    <i class="dedo" aria-hidden="true"></i>
+    <p class="tostada" role="status"></p>
+    <form class="pantalla" id="compra" novalidate>
+      <div class="cab"><a href="#cartera" aria-label="Volver a la cartera"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></a><h3 tabindex="-1">Nueva operación</h3></div>
+      <div class="deslizable">
+        <p class="clases" aria-hidden="true"><b>Comprar</b><span>Vender</span><span>Saldo inicial</span></p>
+        <label class="elegir-cripto"><img alt="" width="36" height="36"><span><select name="moneda" aria-label="Criptomoneda"></select><small></small></span><svg class="icono" aria-hidden="true"><use href="#i-abajo"/></svg></label>
+        <div class="t-panel cuanto-pones">
+          <label for="importe">¿Cuánto inviertes?</label>
+          <p class="cifra-grande"><input id="importe" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="calculo"><span aria-hidden="true">€</span></p>
+          <p id="calculo" aria-live="polite"></p>
+          <p class="cantidades"><button type="button" data-euros="50">50 €</button><button type="button" data-euros="100">100 €</button><button type="button" data-euros="250">250 €</button><button type="button" data-euros="500">500 €</button></p>
+        </div>
+        <dl class="t-panel ficha-compra">
+          <div class="f-precio"><dt>Precio por unidad</dt><dd></dd></div>
+          <div><dt>Fecha</dt><dd>Hoy <svg class="icono" aria-hidden="true"><use href="#i-agenda"/></svg></dd></div>
+          <div><dt>Comisión y nota</dt><dd><svg class="icono" aria-hidden="true"><use href="#i-abajo"/></svg></dd></div>
+        </dl>
+        <p class="despues" aria-live="polite"></p>
+      </div>
+      <div class="pie-movil"><button class="nueva" type="submit">Revisar compra <svg class="icono" aria-hidden="true"><use href="#i-hecho"/></svg></button></div>
+    </form>
+    <div class="hoja" id="revisar" role="dialog" aria-labelledby="t-revisar" hidden>
+      <div class="hoja-titulo"><h3 id="t-revisar" tabindex="-1">Revisa la operación</h3><button class="cerrar" type="button" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
+      <dl></dl>
+      <button class="nueva confirmar" type="button">Confirmar y guardar <svg class="icono" aria-hidden="true"><use href="#i-hecho"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section class="anio" id="anio" data-suelo="campo">
+  <div class="escena">
+    <canvas aria-hidden="true"></canvas>
+    <div class="contenido">
+      <div class="lema">
+        <h2>Tu año, moneda a&nbsp;moneda</h2>
+        <p>Las monedas naranjas son tus ganancias.</p>
+      </div>
+      <div class="meses" role="group" aria-label="Meses"></div>
+      <div class="marcador">
+        <dl class="rotulos">
+          <div class="r-puesto"><dt>Lo que has aportado</dt><dd id="puesto"></dd></div>
+          <div class="r-ganado"><dt>Lo que has ganado</dt><dd id="ganado"></dd></div>
+        </dl>
+        <p class="lectura" id="lectura" role="status"></p>
+        <div class="acciones">
+          <button class="boton suave" id="reiniciar" type="button" hidden>Reiniciar</button>
+          <button class="boton suave" id="aportar" type="button">Añadir 500 €</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="rentabilidad" id="rentabilidad" data-suelo="suelo">
+  <div class="ancho">
+    <h2>Tu rentabilidad real, sin contar tus aportaciones</h2>
+    <ol class="pasos en-linea">
+      <li><button type="button">Empiezas el mes con 1.000 €.</button></li>
+      <li><button type="button">El día 22 aportas otros 500 €.</button></li>
+      <li><button type="button">Tus criptomonedas ganan 60 €.</button></li>
+      <li><button type="button">El saldo ha crecido un 56 %, pero tu rentabilidad es otra.</button></li>
+    </ol>
+    <div class="ejemplo">
+      <div class="mes">
+        <div class="capital" aria-hidden="true">
+          <div class="s-inicial"><b>1.000 €</b></div>
+          <div class="s-aporta" id="bloque-aporta"></div>
+          <div class="s-resultado"></div>
+          <p class="etiqueta-ganado">+60 €</p>
+          <p class="media" id="media"></p>
+          <b class="etiqueta-aporta" id="aporta-texto"></b>
+        </div>
+        <input id="dia" type="range" min="1" max="30" value="22" aria-label="Día de la aportación">
+        <p class="eje"><span>Día 1</span><output id="dia-texto" for="dia"></output><span>Día 30</span></p>
+      </div>
+      <div class="cuentas">
+        <div class="cuenta mala"><p>Lo que ha crecido el saldo</p><strong id="saldo-pct"></strong></div>
+        <div class="cuenta buena"><p>Tu rentabilidad</p><strong id="real-pct"></strong></div>
+        <fieldset class="niveles cuanto"><legend>Importe de la aportación</legend>
+          <label><input type="radio" name="cuanto" value="250"><span>250 €</span></label>
+          <label><input type="radio" name="cuanto" value="500" checked><span>500 €</span></label>
+          <label><input type="radio" name="cuanto" value="1000"><span>1.000 €</span></label>
+        </fieldset>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bloque mia" id="dentro" data-suelo="suelo">
+  <div class="b-texto">
+    <h2>Toda tu cartera en una pantalla</h2>
+    <ol class="pasos">
+      <li><button type="button">El valor actual de tu cartera</button></li>
+      <li><button type="button">Cuánto has aportado y cuánto has ganado</button></li>
+      <li><button type="button">La evolución en el periodo que elijas</button></li>
+      <li><button type="button">Tus posiciones en staking</button></li>
+    </ol>
+    <p class="muestra">Es una cartera de ejemplo. Puedes probar todas las opciones.</p>
+  </div>
+  <section class="movil corto" id="cartera" aria-label="Cartera de ejemplo">
+    <i class="foco" aria-hidden="true"></i><i class="dedo" aria-hidden="true"></i>
+    <p class="tostada" role="status"></p>
+    <div class="pantalla">
+      <div class="barra"><h2>Cartera</h2><span class="ejemplo-movil">Ejemplo</span>
+        <a href="#historial" aria-label="Mis operaciones"><svg class="icono" aria-hidden="true"><use href="#i-historial"/></svg></a>
+        <a href="#avisos" aria-label="Mis alertas"><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg><span class="insignia"></span></a></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Contenido de la cartera">
+        <div class="aurora">
+          <div class="estado"><button class="ojo" type="button" aria-pressed="false" aria-label="Ocultar importes">Patrimonio total <svg class="icono" aria-hidden="true"><use href="#i-ojo"/></svg></button><small class="actualizado"></small></div>
+          <p class="total"></p>
+          <button type="button" class="origen" aria-label="Ver el desglose">
+            <span class="partes"></span><span class="pila" aria-hidden="true"></span>
+          </button>
+          <output class="lectura-grafica" hidden></output>
+          <svg class="evolucion" id="evolucion-cartera" role="img"></svg>
+          <div class="periodos" role="group" aria-label="Periodo"></div>
+        </div>
+        <a class="earn" href="#earn"><span><strong>Earn</strong><small></small></span><b></b><svg class="icono" aria-hidden="true"><use href="#i-adelante"/></svg></a>
+        <div class="mis-activos"><h3>Mis activos</h3><button type="button" id="peso">Cambio 24 h ⇄</button></div>
+        <ul class="activos"></ul>
+      </div>
+      <nav class="barra-app" aria-label="Cartera de ejemplo">
+        <a href="#cartera"><svg class="icono" aria-hidden="true"><use href="#i-cartera"/></svg>Cartera</a>
+        <a href="#mercado-demo"><svg class="icono" aria-hidden="true"><use href="#i-mercado"/></svg>Mercado</a>
+        <button class="nueva" type="button" aria-label="Nueva operación"><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></button>
+        <a href="#resumen"><svg class="icono" aria-hidden="true"><use href="#i-semana"/></svg>Semana</a>
+        <a href="#perfil-demo"><svg class="icono" aria-hidden="true"><use href="#i-perfil"/></svg>Perfil</a>
+      </nav>
+    </div>
+
+    <div class="hoja" id="desglose" role="dialog" aria-labelledby="t-desglose" hidden>
+      <div class="hoja-titulo"><h3 id="t-desglose" tabindex="-1"></h3><button class="cerrar" type="button" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
+      <dl></dl>
+      <a class="ir-semana" href="#resumen">Ver mi semana →</a>
+    </div>
+  </section>
+</section>
+
+<section class="bloque mercado-demo" id="mercado-demo" data-suelo="campo">
+  <div class="b-texto"><h2>Precios de mercado actualizados</h2><p>El valor de cada criptomoneda que tienes, al día.</p>
+    <ul class="panel-cambio" aria-label="Lo que tienes de cada criptomoneda y lo que vale"></ul>
+    <button class="boton suave" id="girar" type="button">Ver las unidades</button></div>
+  <div class="movil corto">
+    <div class="pantalla">
+      <div class="barra"><h2>Mercado</h2></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Mercado de ejemplo">
+        <input type="search" placeholder="Nombre o símbolo" aria-label="Buscar en el mercado de ejemplo" autocomplete="off">
+        <div class="filtros" role="group" aria-label="Filtrar el mercado">
+          <button type="button" aria-pressed="true">Todas</button><button type="button" aria-pressed="false">Siguiendo</button><button type="button" aria-pressed="false">En cartera</button>
+        </div>
+        <div class="movidas"></div><ul class="activos"></ul><p role="status"></p>
+        <a class="ir-semana" href="#monedas">Ver todas las criptomonedas →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bloque perfil-demo" id="perfil-demo" data-suelo="suelo">
+  <div class="b-texto"><h2>Elige tu imagen de perfil</h2><p>Escoge un personaje y su color, o usa tu propia foto.</p>
+    <ul class="personajes" aria-label="Los personajes de Monera"></ul></div>
+  <div class="movil corto">
+    <div class="pantalla">
+      <div class="barra"><h2>Perfil</h2></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Perfil de ejemplo">
+        <div class="aurora quien"><img class="avatar" id="mi-personaje" src="img/personajes/zorro.webp" alt="" width="256" height="256"><span><strong>Álex Martín</strong><small>@alex · Perfil de ejemplo</small></span></div>
+        <div class="mosaicos">
+          <a href="#historial"><svg class="icono" aria-hidden="true"><use href="#i-historial"/></svg>Operaciones<b id="n-operaciones"></b></a>
+          <a href="#earn"><svg class="icono" aria-hidden="true"><use href="#i-brote"/></svg>En Earn<b>1</b></a>
+          <a href="#amigos"><svg class="icono" aria-hidden="true"><use href="#i-perfil"/></svg>Amigos<b>1</b></a>
+          <a href="#mercado-demo" id="ver-seguidas"><svg class="icono" aria-hidden="true"><use href="#i-estrella"/></svg>Siguiendo<b>0</b></a>
+        </div>
+        <div class="t-panel opciones"><a href="#temas">Ajustes <span id="nombre-tema"></span><svg class="icono" aria-hidden="true"><use href="#i-adelante"/></svg></a><a href="#privacidad">Privacidad <svg class="icono" aria-hidden="true"><use href="#i-adelante"/></svg></a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bloque historial" id="historial" data-suelo="papel">
+  <div class="b-texto"><h2>Todas tus operaciones, con fecha y precio</h2><p>Edítalas o elimínalas cuando lo necesites. Tu rentabilidad se recalcula al momento.</p>
+    <a class="boton" href="#apuntar">Registrar otra</a></div>
+  <div class="movil corto">
+    <div class="pantalla">
+      <div class="cab"><a href="#cartera" aria-label="Volver a la cartera"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></a><h3>Mis operaciones</h3></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Operaciones de ejemplo"><ul class="t-panel"></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="bloque avisos" id="avisos" data-suelo="noche">
+  <div class="b-texto">
+    <h2>Alertas de precio a tu medida</h2>
+    <p>Elige una criptomoneda y un precio. Monera te avisa cuando lo alcance.</p>
+    <div class="mando">
+      <div class="marcha" aria-hidden="true"><svg></svg><ul></ul><i class="tirador"></i></div>
+      <div class="mercado"><label for="mercado">Sube o baja el mercado</label><output id="mercado-texto" for="mercado"></output></div>
+      <input id="mercado" type="range" min="-15" max="15" step="1" value="0" autocomplete="off">
+    </div>
+    <p class="nota">En Android recibes el aviso con la app cerrada. En iPhone y en la web, al abrirla.</p>
+  </div>
+  <div class="movil corto" id="movil-avisos" role="group" aria-label="Alertas de ejemplo">
+    <ul class="buzon" role="status"></ul>
+    <div class="pantalla mis-alertas">
+      <div class="cab"><a href="#cartera" aria-label="Cartera"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></a><h3>Mis alertas</h3></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Lista de alertas">
+        <div class="aurora vigilando"><b class="cuantas"></b><span class="cuantas-texto"></span><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg></div>
+        <div class="listas"></div>
+      </div>
+      <div class="pie-movil"><button class="nueva abrir-alerta" type="button">Nueva alerta <svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></button></div>
+    </div>
+    <form class="pantalla nueva-alerta" novalidate hidden>
+      <div class="cab"><button class="volver" type="button" aria-label="Volver a mis alertas"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></button><h3 tabindex="-1">Nueva alerta</h3></div>
+      <div class="deslizable">
+        <fieldset class="tipos-campo"><legend>¿Qué quieres vigilar?</legend><div class="tipos"></div></fieldset>
+        <label class="elegir-cripto"><img alt="" width="36" height="36"><span><select name="cripto" aria-label="Criptomoneda"></select><small></small></span><svg class="icono" aria-hidden="true"><use href="#i-abajo"/></svg></label>
+        <fieldset class="sentido"><legend class="solo-lector">Cuándo avisar</legend>
+          <label><input type="radio" name="sentido" value="arriba"><span class="s-arriba">Supere</span></label>
+          <label><input type="radio" name="sentido" value="abajo" checked><span class="s-abajo">Baje de</span></label></fieldset>
+        <div class="umbral"><label for="umbral"></label><div class="con-unidad"><input id="umbral" inputmode="decimal" autocomplete="off" aria-describedby="pista"><i aria-hidden="true"></i></div></div>
+        <p class="pista" id="pista"></p>
+        <div class="aurora resumen-caja"><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg><p class="resumen-aviso" aria-live="polite"></p></div>
+        <div class="una-vez"><span><strong id="t-una-vez">Avisar solo una vez</strong><small>Si lo apagas, avisa cada vez que cruce</small></span><button class="interruptor" id="una-vez" type="button" role="switch" aria-checked="true" aria-labelledby="t-una-vez"></button></div>
+      </div>
+      <div class="pie-movil"><button class="guardar" type="submit">Crear alerta</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="bloque cripto" id="cripto" data-suelo="noche">
+  <svg class="curva-grande" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="marcas" aria-hidden="true"></div>
+  <div class="movil corto" role="group" aria-label="Detalle de una criptomoneda, de ejemplo">
+    <div class="pantalla">
+      <div class="cab"><a href="#mercado-demo" aria-label="Mercado"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></a><img alt="" width="34" height="34"><h3></h3><button class="estrella" type="button"><svg class="icono" aria-hidden="true"><use href="#i-estrella"/></svg></button></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Contenido del detalle">
+        <div class="aurora">
+          <small class="de"></small>
+          <p class="total"></p><p class="cambio"></p>
+          <svg class="evolucion" id="evolucion-cripto" role="img"></svg>
+          <div class="periodos" role="group" aria-label="Periodo"></div>
+        </div>
+        <h3>Tu posición</h3>
+        <dl class="t-panel posicion"></dl>
+        <h3>Mercado</h3>
+        <div class="t-panel rango"><small>Rango 24 h</small><div class="carril"><i></i></div><p><small class="rango-min"></small><small class="rango-max"></small></p></div>
+      </div>
+      <div class="pie-movil operar"><button type="button" class="nueva" id="operar">Nueva operación</button><button class="avisarme" aria-label="Avisarme de este precio" type="button"><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg></button></div>
+    </div>
+  </div>
+  <div class="b-texto">
+    <fieldset><legend><h2>Si vendieras hoy tu</h2></legend><div class="nombres"></div></fieldset>
+    <p class="si-vendes"><span></span><strong></strong></p>
+  </div>
+</section>
+
+<section class="bloque resumen" id="resumen" data-suelo="suelo">
+  <div class="b-texto">
+    <h2>Resumen semanal de tu cartera</h2>
+    <p class="cuento"></p>
+    <div class="elegir-semana"><p id="t-barras">Tus últimas doce semanas</p><div class="barras" role="group" aria-labelledby="t-barras"></div></div>
+  </div>
+  <div class="movil corto" role="group" aria-label="Resumen semanal de ejemplo">
+    <div class="pantalla">
+      <div class="barra"><h2>Tu semana</h2></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Contenido del resumen">
+        <div class="semanas"><button class="previa" type="button" aria-label="Semana anterior"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></button>
+          <p aria-live="polite"><strong class="semana-nombre"></strong></p>
+          <button class="siguiente" type="button" aria-label="Semana siguiente"><svg class="icono" aria-hidden="true"><use href="#i-adelante"/></svg></button></div>
+        <div class="aurora">
+          <div class="resultado-semana"><strong></strong><span class="rentabilidad-semana"></span></div>
+          <b class="variacion"></b>
+          <div class="escalones"></div>
+        </div>
+        <div class="tu-semana"><p class="contada"></p><small>Resumen automático</small></div>
+        <h3>Quién ha movido tu semana</h3>
+        <ul class="t-panel por-activo"></ul>
+        <h3>Operaciones de la semana</h3>
+        <div class="de-la-semana"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bloque earn-web" id="earn" data-suelo="papel">
+  <h2>Incluye tu staking en la cartera</h2>
+  <p class="entrada-earn">Registra también lo que tienes bloqueado, incluidas las subnets de Bittensor, para ver el valor completo.</p>
+  <p class="suma"></p>
+  <div class="reparto"><div id="en-earn"><b></b>En staking</div><div id="en-cartera"><b></b>Disponible</div></div>
+</section>
+
+<section class="bloque amigos" id="amigos" data-suelo="campo">
+  <div class="movil corto" id="perfil" role="group" aria-label="Así te ve un amigo">
+    <div class="persiana" aria-hidden="true"></div>
+    <div class="pantalla">
+      <div class="cab"><a href="#perfil-demo" aria-label="Perfil"><svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg></a><h3>Lucía</h3></div>
+      <div class="deslizable" tabindex="0" role="group" aria-label="Contenido del perfil">
+        <div class="quien"><img class="avatar" src="img/personajes/buho.webp" alt="" width="256" height="256"><span><strong>Lucía Ramos</strong><small>@lucia_btc · amigos desde marzo</small></span></div>
+        <p class="confianza" data-en="visible composicion"><svg class="icono" aria-hidden="true"><use href="#i-info"/></svg>Son los datos que Lucía apunta en su app. Solo los ves porque sois amigos.</p>
+        <div class="t-panel mezcla" data-en="visible composicion"><strong>Composición de la cartera</strong>
+          <div><svg viewBox="0 0 42 42" role="img" aria-label="Bitcoin 55 %, Ethereum 30 %, Solana 15 %">
+            <circle cx="21" cy="21" r="15.9" pathLength="100" stroke="#f7931a" stroke-dasharray="54 46"/>
+            <circle cx="21" cy="21" r="15.9" pathLength="100" stroke="#627eea" stroke-dasharray="29 71" stroke-dashoffset="-55"/>
+            <circle cx="21" cy="21" r="15.9" pathLength="100" stroke="#9945ff" stroke-dasharray="14 86" stroke-dashoffset="-85"/></svg>
+            <span class="centro" aria-hidden="true"><b>3</b><small>criptos</small></span>
+            <ul aria-hidden="true"><li style="--c:#f7931a">Bitcoin <b>55 %</b></li><li style="--c:#627eea">Ethereum <b>30 %</b></li><li style="--c:#9945ff">Solana <b>15 %</b></li></ul></div></div>
+        <p class="nada-mas" data-en="composicion">Lucía solo comparte la composición de su cartera.</p>
+        <div class="dos cajas" data-en="visible"><p><small>Estilo inversor</small><b>Holder</b><small>Mantiene sus criptos 9 meses de media</small></p><p><small>Rendimiento</small><b class="sube">+18,40 %</b><small>Desde su primera operación</small></p></div>
+        <div class="t-panel racha" data-en="visible"><p><strong>Racha de compras periódicas</strong><b>12 sem.</b></p><div aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><small class="inicio-racha"></small></div>
+        <div data-en="visible"><h3>Por qué tiene cada cripto</h3><p class="tesis"><img src="img/cripto/bitcoin.webp" alt="Bitcoin" width="32" height="32">«Lo compro cada lunes y no lo miro»</p>
+          <h3>Está siguiendo</h3><ul class="siguiendo"><li style="--c:#2a5ada">Chainlink</li><li style="--c:#4da2ff">Sui</li></ul></div>
+        <div class="cerrado" data-en="privado"><svg class="icono" aria-hidden="true"><use href="#i-candado"/></svg><strong>Lucía tiene su perfil en privado</strong><p>Seguís siendo amigos. Cuando vuelva a abrirlo, verás aquí su composición y sus ideas.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="b-texto">
+    <h2>Comparte tu cartera sin mostrar importes</h2>
+    <p>Tus amigos ven porcentajes, nunca cantidades. Tú decides qué se comparte.</p>
+    <fieldset class="niveles"><legend>Lo que Lucía comparte contigo</legend>
+      <label><input type="radio" name="nivel" id="n-visible" value="visible" checked><span>Perfil visible</span></label>
+      <label><input type="radio" name="nivel" id="n-composicion" value="composicion"><span>Solo composición</span></label>
+      <label><input type="radio" name="nivel" id="n-privado" value="privado"><span>Privado</span></label>
+    </fieldset>
+    <ul class="se-ve">
+      <li data-en="visible composicion">Composición de la cartera</li><li data-en="visible">Rentabilidad en porcentaje</li><li data-en="visible">Motivo de cada inversión</li><li data-en="">Importes</li>
+    </ul>
+    <p id="nivel-texto" class="solo-lector" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="ancho privado" id="privacidad" data-suelo="papel">
+  <h2>Tus datos, bajo tu control</h2>
+  <ul class="garantias">
+    <li><div class="prueba tapar"><button type="button" aria-pressed="false" aria-label="Ocultar el importe"><span class="cifra"></span><svg class="icono" aria-hidden="true"><use href="#i-ojo"/></svg></button></div>
+      <h3>Oculta los importes</h3><p>Un toque basta para consultar tu cartera en público con discreción.</p></li>
+    <li><div class="prueba filtro"><div class="camino" aria-hidden="true"><b class="entra">1.564 €</b><i></i><b class="sale">42 %</b><span>IA</span></div>
+      <button class="interruptor" type="button" role="switch" aria-checked="false" aria-label="Encender la IA"></button></div>
+      <h3>La IA no recibe tus importes</h3><p>Redacta tu resumen solo con porcentajes. Está desactivada por defecto y no se usa en la web.</p></li>
+    <li><div class="prueba caja"><p class="contenido-caja" role="status"><svg class="icono" aria-hidden="true"><use href="#i-candado"/></svg><b>••••</b></p>
+      <div role="group" aria-label="Quién intenta abrirla"><button type="button" class="avatar" data-quien="otro" aria-label="Lucía"><img src="img/personajes/buho.webp" alt="" width="256" height="256"></button><button type="button" class="avatar" data-quien="otro" aria-label="Pablo"><img src="img/personajes/perro.webp" alt="" width="256" height="256"></button><button type="button" class="avatar" data-quien="yo">Tú</button></div></div>
+      <h3>Solo tú accedes a tus operaciones</h3><p>Están vinculadas a tu cuenta y nadie más puede consultarlas.</p></li>
+  </ul>
+</section>
+
+<section class="ordenador" id="ordenador" data-suelo="suelo">
+  <div class="ancho">
+    <div class="b-texto">
+      <h2>También en el&nbsp;ordenador</h2>
+      <ol class="pasos">
+        <li><button type="button">La evolución de tu cartera, día a día</button></li>
+        <li><button type="button">El detalle de cada criptomoneda</button></li>
+        <li><button type="button">La misma cuenta que en el móvil</button></li>
+      </ol>
+      <a class="boton" href="app/#registro">Abrir en el navegador</a>
+    </div>
+    <div class="escritorio">
+      <div class="ventana-app" role="img" aria-label="Monera en el ordenador: el menú a la izquierda, la gráfica de todo el año arriba y, debajo, una tabla con cada criptomoneda, su precio y lo que ha ganado.">
+        <div class="camara">
+          <img src="img/app/ordenador-1200.webp" srcset="img/app/ordenador-1200.webp 1200w, img/app/ordenador-2160.webp 2160w" sizes="(max-width: 940px) 720px, 90vw" width="2160" height="1350" alt="" loading="lazy" decoding="async">
+          <img class="con-compra" src="img/app/ordenador-despues-1200.webp" srcset="img/app/ordenador-despues-1200.webp 1200w, img/app/ordenador-despues-2160.webp 2160w" sizes="(max-width: 940px) 720px, 90vw" width="2160" height="1350" alt="" loading="lazy" decoding="async">
+          <span class="fila-tabla"></span>
+          <span class="guia-dia"><i></i><i></i><span class="globo"></span></span>
+        </div>
+      </div>
+      <div class="movil-chico" aria-hidden="true"><img src="img/app/movil.webp" width="780" height="1588" alt="" loading="lazy" decoding="async"></div>
+    </div>
+  </div>
+</section>
+
+<section class="monedas-web" id="monedas" data-suelo="papel">
+  <div class="ancho">
+    <h2>Criptomonedas disponibles</h2>
+    <div class="busca-catalogo"><input type="search" placeholder="Nombre o símbolo" aria-label="Filtrar las criptomonedas"><span role="status"></span></div>
+    <ul id="catalogo"></ul>
+  </div>
+</section>
+
+<section class="temas" id="temas" data-suelo="campo">
+  <div class="ancho">
+    <div><h2>Elige el tema que prefieras</h2><p id="tema-actual" aria-live="polite"></p>
+      <button class="boton suave" id="modo" type="button" aria-pressed="false">Modo oscuro</button></div>
+    <div class="abanico" aria-hidden="true"></div>
+  </div>
+  <div id="temas-lista" role="group" aria-label="Temas"></div>
+</section>
+
+<section class="proyecto" id="proyecto" data-suelo="noche">
+  <div class="ancho">
+    <h2>Un solo código para Android, iPhone y web</h2>
+    <p class="entrada-texto">Un cambio llega a las tres plataformas.</p>
+    <div class="fabrica">
+      <div class="linea"><code>porcentaje.decimales = <b>2</b></code><button class="boton" type="button">Cambiar la línea</button></div>
+      <div class="vigilan"><div aria-hidden="true"></div><p>Pruebas automáticas en GitHub</p></div>
+      <div class="llega">
+        <figure class="android"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>Android</h3>Avisos en segundo plano</figcaption></figure>
+        <figure class="iphone"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>iPhone</h3>Sin avisos con la app cerrada</figcaption></figure>
+        <figure class="web"><i class="cable"></i><div><small>Rentabilidad</small><b></b><svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><figcaption><h3>Web</h3><a href="app/">Abrir la app</a></figcaption></figure>
+      </div>
+      <p class="solo-lector" role="status"></p>
+    </div>
+    <ul class="hecha-con"><li>Compose Multiplatform</li><li>Kotlin Multiplatform</li><li>Firebase</li><li>Cloud Functions en Python</li><li>CoinGecko</li></ul>
+  </div>
+</section>
+
+<section class="caras" id="caras" data-suelo="campo">
+  <canvas aria-hidden="true"></canvas>
+  <div class="b-texto">
+    <h2>Empieza a seguir tu cartera</h2>
+    <p>Crea tu cuenta gratis y registra tu primera operación. Sin instalar nada.</p>
+    <div class="acciones">
+      <a class="boton" href="app/#registro">Comienza ya</a>
+      <button class="boton suave" id="lanzar" type="button">Lanzar la moneda</button>
+    </div>
+    <p class="salio" role="status"></p>
+    <p class="ya-tienes">¿Ya tienes cuenta? <a href="app/#entrar">Inicia sesión</a></p>
+  </div>
+</section>
+
+</div>
+</main>
+
+<footer>
+  <div class="ancho">
+    <p>Diseñada y programada por <a href="https://github.com/josemarrero3012">José Manuel López Marrero</a>.</p>
+    <p>Monera no compra, vende ni guarda criptomonedas, y nada de lo que muestra es un consejo de inversión. Los logos son de sus proyectos. Esta página no usa cookies ni analítica.</p>
+    <p class="enlaces"><button type="button" data-abre="descargar">Android y iPhone</button><a href="https://github.com/josemarrero3012/Monera-PRO">Código en GitHub</a></p>
+  </div>
+</footer>
+
+<script type="module" src="js/recorrido.js"></script>
+</body>
+</html>

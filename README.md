@@ -56,6 +56,7 @@ app/src/main/java/com/josemanuel/monera/
   ui/screens/    Inicio, Buscar, detalle de cripto, operaciones, Earn, Amigos, Alertas, Resumen y Ajustes
   ui/theme/      Colores, tema y tipografía
   viewmodel/     ViewModels y sus Factory
+web/             Página de presentación de Monera (ver web/README.md)
 capturas/        Capturas de la app antes y después del rediseño
 docs/            Diario del desarrollo y del uso de la IA
 propuesta_ui/    Propuesta del rediseño visual
