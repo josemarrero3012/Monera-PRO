@@ -94,7 +94,7 @@ reproductor, y el navegador se queda con el primer fichero que sabe leer:
 
 | Pantalla | HEVC de 10 bits | H.264 | Imagen de espera |
 | --- | --- | --- | --- |
-| Apaisada | `monera-2k.mp4`, 2560 × 1440, 8,7 MB | `monera.mp4`, 1920 × 1080, 11,1 MB | `monera.jpg` |
+| Apaisada | `monera-2k.mp4`, 2560 × 1440, 8,8 MB | `monera.mp4`, 1920 × 1080, 11,2 MB | `monera.jpg` |
 | Vertical | `monera-vertical-2k.mp4`, 1440 × 1800, 7,3 MB | `monera-vertical.mp4`, 1080 × 1350, 8,0 MB | `monera-vertical.jpg` |
 
 El vídeo es el coste principal de una visita sin caché. Con 10 GB mensuales en Hosting conviene comprobar en la pestaña
