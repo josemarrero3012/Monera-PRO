@@ -5,6 +5,7 @@ import platform.Foundation.NSUserDefaults
 private const val CLAVE_TEMA = "tema"
 private const val CLAVE_MODO_OSCURO = "modoOscuro"
 private const val CLAVE_OCULTAR = "importesOcultos"
+private const val CLAVE_VER_PESO = "verPeso"
 
 actual fun temaGuardado(): String? = NSUserDefaults.standardUserDefaults.stringForKey(CLAVE_TEMA)
 
@@ -19,6 +20,10 @@ actual fun guardarModoOscuro(activo: Boolean) = NSUserDefaults.standardUserDefau
 actual fun importesOcultosGuardados(): Boolean = NSUserDefaults.standardUserDefaults.boolForKey(CLAVE_OCULTAR)
 
 actual fun guardarImportesOcultos(ocultos: Boolean) = NSUserDefaults.standardUserDefaults.setBool(ocultos, forKey = CLAVE_OCULTAR)
+
+actual fun verPesoGuardado(): Boolean = NSUserDefaults.standardUserDefaults.boolForKey(CLAVE_VER_PESO)
+
+actual fun guardarVerPeso(verPeso: Boolean) = NSUserDefaults.standardUserDefaults.setBool(verPeso, forKey = CLAVE_VER_PESO)
 
 /** Resúmenes en NSUserDefaults, con claves propias (resumenes_monera.*) para no mezclarse con otras preferencias. */
 actual fun almacenResumenes(): com.josemanuel.monera.data.amigos.AlmacenResumenes =

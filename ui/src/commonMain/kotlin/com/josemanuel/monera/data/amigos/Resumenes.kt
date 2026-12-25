@@ -149,8 +149,8 @@ class ResumenRepository(
         val tuSemana = buildString {
             when {
                 d.cambioPorcentaje == null -> append("Aún no hay datos suficientes para ver cómo ha ido tu cartera esta semana.")
-                d.cambioPorcentaje >= 0 -> append("Sin contar lo que aportaste, tu cartera ha subido un ${unDecimal(d.cambioPorcentaje)} % esta semana.")
-                else -> append("Sin contar lo que aportaste, tu cartera ha bajado un ${unDecimal(-d.cambioPorcentaje)} % esta semana.")
+                d.cambioPorcentaje >= 0 -> append("Sin contar lo que aportaste, tu cartera ha subido un ${dosDecimales(d.cambioPorcentaje)} % esta semana.")
+                else -> append("Sin contar lo que aportaste, tu cartera ha bajado un ${dosDecimales(-d.cambioPorcentaje)} % esta semana.")
             }
             append(" ")
             append(if (d.operaciones.isEmpty()) "No has hecho ninguna operación." else "Has hecho ${d.operaciones.size} ${if (d.operaciones.size == 1) "operación" else "operaciones"}.")
@@ -161,7 +161,7 @@ class ResumenRepository(
             principal != null && principal.porcentaje >= 60 ->
                 "El ${principal.porcentaje} % de tu cartera está en ${principal.criptomoneda?.nombre ?: principal.cripto}. ¿Es el reparto que quieres o ha crecido solo?"
             d.rachaSemanas >= 2 -> "Llevas ${d.rachaSemanas} semanas seguidas comprando. ¿Sigues el plan que te marcaste?"
-            else -> "¿Qué te gustaría que hubiera cambiado en tu cartera dentro de un mes?"
+            else -> "¿Qué quieres cambiar en tu cartera este mes?"
         }
         val amigos = d.hechosAmigos.take(3).map { LineaAmigo(it.uid, "${it.nombre} ${it.hecho}.") }
         return ResumenSemanal(semana, etiqueta, d.cambioPorcentaje, d.cambioEuros, tuSemana, amigos, pregunta, porIA = false)
@@ -174,8 +174,8 @@ class ResumenRepository(
         return formatearFechaPatron(lunes, if (mismoMes) "d" else "d MMM") + " – " + formatearFechaPatron(domingo, "d MMM")
     }
 
-    /** Una cifra decimal con coma, como "%.1f" en español: 2,3. */
-    private fun unDecimal(valor: Double): String = formatearNumero(valor, 1, miles = false)
+    /** Dos decimales con coma, como en la cifra de la semana que lo acompaña: 4,55. */
+    private fun dosDecimales(valor: Double): String = formatearNumero(valor, 2, miles = false)
 
     private fun clave(uid: String) = "${PREFIJO_CLAVE}$uid"
     private fun claveIA(uid: String) = "ia_$uid"

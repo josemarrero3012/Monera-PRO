@@ -11,7 +11,7 @@ private val ES = Locale.forLanguageTag("es-ES")
 actual fun formatearEuros(importe: Double): String =
     String.format(ES, "%,.2f €", BigDecimal.valueOf(importe).setScale(2, RoundingMode.HALF_EVEN))
 
-actual fun formatearUnidades(cantidad: Double): String =
+internal actual fun formatearUnidadesExactas(cantidad: Double): String =
     DecimalFormat("#,##0.##################", DecimalFormatSymbols(ES)).format(BigDecimal.valueOf(cantidad))
 
 actual fun formatearNumero(valor: Double, decimales: Int, miles: Boolean): String =

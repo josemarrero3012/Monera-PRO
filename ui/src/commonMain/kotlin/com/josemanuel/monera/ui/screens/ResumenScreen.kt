@@ -209,7 +209,7 @@ fun ResumenScreen(
             val cifras: @Composable () -> Unit = {
                 if (enPagina) TarjetaSemana(semana, enCurso = hasta >= actualizado)
                 else BloqueSemana(semana, enCurso = hasta >= actualizado)
-                AvisoHistorico(ids, periodoPrecios, historicos)
+                AvisoHistorico(ids, periodoPrecios.dias.takeIf { periodoPrecios.necesitaHistorico }, historicos)
             }
 
             val origen = when {
@@ -397,7 +397,7 @@ private fun BloqueSemana(semana: SemanaCartera, enCurso: Boolean) {
                 val trasAportar = d.inicial + d.aportacion
                 Escalones(
                     listOfNotNull(
-                        Escalon(0.0, d.inicial, paleta.puesto, "Lunes", privado(formatearEurosRedondo(d.inicial))),
+                        if (d.inicial >= 0.005) Escalon(0.0, d.inicial, paleta.puesto, "Lunes", privado(formatearEurosRedondo(d.inicial))) else null,
                         if (aporta) Escalon(d.inicial, trasAportar, if (d.aportacion > 0) paleta.puesto else null, if (d.aportacion > 0) "Pusiste" else "Sacaste", privado(formatearEurosRedondo(abs(d.aportacion)))) else null,
                         Escalon(trasAportar, d.final, if (perdida) null else paleta.ganado, if (perdida) "Perdiste" else "Ganaste", privado(formatearEurosRedondo(abs(d.resultado)))),
                         Escalon(0.0, d.final, paleta.tinta, if (enCurso) "Ahora" else "Domingo", privado(formatearEurosRedondo(d.final)))
@@ -433,22 +433,15 @@ private fun TarjetaSemana(semana: SemanaCartera, enCurso: Boolean) {
                 modifier = Modifier.padding(vertical = 12.dp)
             )
             else -> {
-                Text(privado(eurosConSigno(d.variacion)), style = EstilosMonera.cifra, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                // El titular es el resultado, como en el móvil: lo que se aportó no es una ganancia
+                Text(privado(eurosConSigno(d.resultado)), style = EstilosMonera.cifra, color = colorCambio(d.resultado), maxLines = 1, modifier = Modifier.padding(top = 2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Variación del patrimonio", style = EstilosMonera.sub)
-                    if (d.inicial > 0) TextoCambio(euros = null, porcentaje = d.variacion / d.inicial * 100)
+                    Text("Resultado de la semana", style = EstilosMonera.sub)
+                    d.rentabilidad?.let { TextoCambio(euros = null, porcentaje = it) }
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
                 BarraComposicion(aportacion = d.aportacion, resultado = d.resultado)
-                if (d.rentabilidad != null) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Rentabilidad", style = EstilosMonera.sub)
-                        TextoCambio(euros = null, porcentaje = d.rentabilidad, ocultarEuros = ocultos)
-                    }
-                }
-
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
                     DatoResumen("Al empezar", privado(formatearEuros(d.inicial)), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
                     DatoResumen(if (enCurso) "Ahora" else "Al terminar", privado(formatearEuros(d.final)), MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))

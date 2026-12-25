@@ -519,7 +519,8 @@ fun MoneraApp(
                         alertasActivas = alertas.count { it.vigilando },
                         onAlertasClick = { navController.navigate(Ruta.AlertasScreen.path) },
                         cargaOperaciones = cargaOperaciones,
-                        cambiosRechazados = cambiosRechazados.size
+                        cambiosRechazados = cambiosRechazados.size,
+                        onAnadirCompra = { navController.navigate(Ruta.FormularioNuevaOperacionScreen.crearRuta(it.name)) }
                     )
                 }
 

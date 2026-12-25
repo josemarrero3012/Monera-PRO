@@ -25,3 +25,14 @@ data class DesgloseVariacion(
 
 fun desgloseVariacion(serie: List<PuntoEvolucion>, flujos: List<Pair<Long, Double>>): DesgloseVariacion? =
     MotorFinanciero.variacion(serie, flujos)
+
+/**
+ * Desde la primera operación: antes no había nada, así que la primera compra es una aportación y no un saldo que ya
+ * se tenía. El porcentaje es sobre todo lo puesto, como el rendimiento total.
+ */
+fun desgloseDesdeCero(serie: List<PuntoEvolucion>, flujos: List<Pair<Long, Double>>): DesgloseVariacion? {
+    if (serie.size < 2) return null
+    val entradas = flujos.map { it.second }.filter { it > 0 }
+    return DesgloseVariacion(0.0, serie.last().valor, flujos.sumaDecimal { it.second }, serie.first().instante, serie.last().instante,
+        entradas.sumaDecimal { it })
+}

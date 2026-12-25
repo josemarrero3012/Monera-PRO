@@ -286,7 +286,8 @@ fun formatearPrecio(precio: Double): String {
     val decimales = when {
         precio >= 1 -> 2
         precio >= 0.01 -> 4
-        else -> 8
+        precio >= 0.000001 || precio <= 0 -> 8
+        else -> 12
     }
     return formatearNumero(precio, decimales) + " €"
 }

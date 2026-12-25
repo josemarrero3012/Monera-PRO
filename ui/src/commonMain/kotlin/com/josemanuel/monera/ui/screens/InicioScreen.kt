@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.earn.criptosSinCompra
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -125,7 +126,9 @@ fun InicioScreen(
     /** Cargando, lista o error de las operaciones: sin operaciones aún no se invita a la primera compra. */
     cargaOperaciones: EstadoCarga = EstadoCarga.LISTA,
     /** Cambios que el servidor no aceptó (B1); se revisan en el historial. */
-    cambiosRechazados: Int = 0
+    cambiosRechazados: Int = 0,
+    /** Abre el alta de una operación de esa cripto, para apuntar la compra que falta. */
+    onAnadirCompra: (Criptomoneda) -> Unit = {}
 ) {
     val exito = estadoMercado as? MercadoUiState.Exito
     val monedas = exito?.monedas.orEmpty()
@@ -146,8 +149,9 @@ fun InicioScreen(
 
     // 1 mes y 1 año necesitan el histórico de cada cripto: se pide al elegir el periodo (queda en caché)
     val ids = remember(operaciones, stakings) { idsNecesarios(operaciones, stakings) }
-    LaunchedEffect(periodo, ids, exito?.actualizado, LocalRecarga.current.revision) {
-        if (periodo.necesitaHistorico && ids.isNotEmpty()) onCargarHistoricos(ids, periodo.dias)
+    val dias = remember(periodo, operaciones, stakings, actualizado) { diasDeHistorico(periodo, operaciones, stakings, actualizado) }
+    LaunchedEffect(dias, ids, exito?.actualizado, LocalRecarga.current.revision) {
+        if (dias != null && ids.isNotEmpty()) onCargarHistoricos(ids, dias)
     }
     val grafica = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo, exito?.aviso) {
         when (estadoMercado) {
@@ -181,8 +185,8 @@ fun InicioScreen(
                     onPeriodo = { periodo = it },
                     onDesglose = { verDesglose = true }
                 )
-                AvisoHistorico(ids, periodo, historicos)
-
+                AvisoHistorico(ids, dias, historicos)
+                AvisoComprasSinApuntar(operaciones, stakings, onAnadirCompra, Modifier.padding(top = 10.dp))
             }
 
             item {
@@ -329,6 +333,9 @@ private fun TarjetaPatrimonio(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        // En Android lo ofrece la barra de aviso de arriba; en iPhone y en la web no hay otra forma de volver a pedirlos
+        val recarga = LocalRecarga.current
+        if (estadoMercado is MercadoUiState.Error && !recarga.avisoVisible) EnlaceAccion("Reintentar", recarga.reintentar)
 
         // Gráfica a todo el ancho de la tarjeta
         val hayGrafica = grafica.puntos.size >= 2 && grafica.puntos.any { it.valor > 0 }
@@ -352,6 +359,7 @@ private fun TarjetaPatrimonio(
         val aviso = when {
             grafica.estado == EstadoGrafica.PARCIAL && grafica.puntos.isNotEmpty() ->
                 "${grafica.limitacion ?: "Histórico parcial"} · desde ${formatearInstante(grafica.puntos.first().instante, periodo)}"
+            textoEstimados(grafica) != null -> textoEstimados(grafica)
             grafica.desdePrimeraOperacion && grafica.puntos.isNotEmpty() ->
                 "Desde tu primera operación · ${formatearInstante(grafica.puntos.first().instante, periodo)}"
             else -> null
@@ -401,7 +409,8 @@ private fun DeDondeSale(desglose: DesgloseVariacion, ocultos: Boolean, onDesglos
                     Text(porcentajeConSigno(r), color = claro, style = EstilosMonera.valorPar.copy(fontSize = 14.sp, lineHeight = 18.sp))
                 }
             }
-            Origen("Tenías", importe(desglose.inicial), paleta.puesto)
+            // Si el periodo empieza con tu primera operación, antes no había nada que enseñar
+            if (desglose.inicial >= 0.005) Origen("Tenías", importe(desglose.inicial), paleta.puesto)
             if (kotlin.math.abs(aportacion) >= 0.005) Origen(if (aportacion > 0) "Pusiste" else "Sacaste", importe(aportacion), paleta.puesto)
             Origen(if (resultado < 0) "Perdiste" else "Ganaste", importe(resultado), if (resultado < 0) null else paleta.ganado)
         }
@@ -429,6 +438,33 @@ private fun Origen(verbo: String, importe: String, color: Color?) {
     }
 }
 
+/** «Hasta el 18 dic, SN51 se valora por los TAO que pusiste», o null si todo tiene precio en todo el periodo. */
+fun textoEstimados(grafica: GraficaCartera): String? {
+    val ultimo = grafica.estimados.maxOfOrNull { it.second } ?: return null
+    val nombres = grafica.estimados.map { it.first.simbolo }.distinct()
+    val lista = if (nombres.size == 1) nombres.single() else nombres.dropLast(1).joinToString(", ") + " y " + nombres.last()
+    return "Hasta el ${formatearDiaMes(ultimo)}, $lista ${if (nombres.size == 1) "se valora" else "se valoran"} por los TAO que pusiste"
+}
+
+/** Se ha vendido más de lo apuntado: esas unidades no cuentan como ganancia hasta que se apunte su compra. */
+@Composable
+fun AvisoComprasSinApuntar(operaciones: List<OperacionEntity>, stakings: List<Staking>, onAnadir: (Criptomoneda) -> Unit, modifier: Modifier = Modifier) {
+    val faltan = remember(operaciones, stakings) { criptosSinCompra(operaciones, stakings) }
+    val (cripto, unidades) = faltan.firstOrNull() ?: return
+    val ocultos = LocalImportesOcultos.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier.fillMaxWidth()) {
+        Text(
+            (if (ocultos) "Has vendido más ${cripto.simbolo} del que tienes apuntado" else "Has vendido ${formatearUnidades(unidades)} ${cripto.simbolo} que no tienes apuntados") +
+                ". No cuentan en el resultado hasta que añadas su compra, con la fecha en que la hiciste." +
+                if (faltan.size > 1) " Te pasa también con ${faltan.drop(1).joinToString(", ") { it.first.simbolo }}." else "",
+            style = EstilosMonera.sub,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        EnlaceAccion("Añadir compra", { onAnadir(cripto) })
+    }
+}
+
 private fun textoSinVariacion(estado: EstadoGrafica): String = when (estado) {
     EstadoGrafica.CARGANDO -> "Cargando el histórico…"
     EstadoGrafica.PARCIAL -> "Datos insuficientes para calcular el resultado"
@@ -448,11 +484,13 @@ private fun HojaDesglose(
     val d = grafica.desglose ?: return
     val ocultos = LocalImportesOcultos.current
     fun conSigno(v: Double) = if (ocultos) "$OCULTO €" else eurosConSigno(v)
-    HojaInferior(titulo = if (grafica.estado == EstadoGrafica.PARCIAL) "Desde ${formatearInstante(d.desde, periodo)}" else "Cambio en ${periodo.etiqueta}", onCerrar = onCerrar) {
+    HojaInferior(titulo = if (grafica.estado == EstadoGrafica.PARCIAL) "Desde ${formatearInstante(d.desde, periodo)}" else if (periodo == PeriodoGrafica.TODO) "Desde tu primera operación" else "Cambio en ${periodo.etiqueta}", onCerrar = onCerrar) {
         BarraPuestoGanado(d.inicial + d.aportacion, d.resultado, Modifier.padding(top = 4.dp, bottom = 14.dp), alto = 22.dp)
         Panel(color = colorPanelHoja()) {
-            FilaPar("Saldo inicial · ${formatearDiaMes(d.desde)}", privado(formatearEuros(d.inicial)))
-            Divisor()
+            if (d.inicial >= 0.005) {
+                FilaPar("Tenías el ${formatearDiaMes(d.desde)}", privado(formatearEuros(d.inicial)))
+                Divisor()
+            }
             FilaPar("Aportación neta", conSigno(d.aportacion))
             Divisor()
             FilaPar(
@@ -532,7 +570,7 @@ private fun FilaPosicion(
         logo = { LogoActivo(cripto, 36.dp) },
         titulo = cripto?.nombre ?: posicion.nombreGuardado,
         subtitulo = if (ocultos) "$OCULTO $simbolo" else "${formatearCantidad(posicion.unidades)} $simbolo",
-        valor = if (cargando) "—" else privado(formatearEuros(posicion.valor)),
+        valor = if (cargando) "—" else if (posicion.precio <= 0) "Sin precio" else privado(formatearValor(posicion.valor)),
         detalle = when {
             verPeso -> peso?.let { formatearNumero(it, 1, miles = false) + " %" }
             else -> cambio24h?.let { porcentajeConSigno(it) }

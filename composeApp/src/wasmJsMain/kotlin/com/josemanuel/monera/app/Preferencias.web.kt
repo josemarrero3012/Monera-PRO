@@ -7,6 +7,7 @@ import com.josemanuel.monera.data.amigos.AlmacenResumenes
 private const val CLAVE_TEMA = "monera.tema"
 private const val CLAVE_MODO_OSCURO = "monera.modoOscuro"
 private const val CLAVE_OCULTAR = "monera.importesOcultos"
+private const val CLAVE_VER_PESO = "monera.verPeso"
 
 // Con las cookies bloqueadas el navegador ni deja mirar localStorage: la app funciona igual, pero no recuerda nada
 private fun leer(clave: String): String? = js("{ try { return localStorage.getItem(clave); } catch (e) { return null; } }")
@@ -24,6 +25,10 @@ actual fun guardarModoOscuro(activo: Boolean) = escribir(CLAVE_MODO_OSCURO, acti
 actual fun importesOcultosGuardados(): Boolean = leer(CLAVE_OCULTAR) == "true"
 
 actual fun guardarImportesOcultos(ocultos: Boolean) = escribir(CLAVE_OCULTAR, ocultos.toString())
+
+actual fun verPesoGuardado(): Boolean = leer(CLAVE_VER_PESO) == "true"
+
+actual fun guardarVerPeso(verPeso: Boolean) = escribir(CLAVE_VER_PESO, verPeso.toString())
 
 /** Resúmenes en localStorage, con claves propias. */
 actual fun almacenResumenes(): AlmacenResumenes = object : AlmacenResumenes {

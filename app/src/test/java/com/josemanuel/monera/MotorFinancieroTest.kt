@@ -83,7 +83,9 @@ class MotorFinancieroTest {
     @Test fun parteExternaDelStakingEsAportacion() {
         val s = listOf(stake.copy(salidaCartera = 0.1))
         val d = calcularSemanaCartera(listOf(compra), s, precios, monedas, hoy, emptyMap(), inicio, hoy).desglose!!
-        assertEquals(20.0, d.aportacion, 0.0)
+        // La compra es la primera operación: también es dinero que se puso esta semana
+        assertEquals(0.0, d.inicial, 0.0)
+        assertEquals(120.0, d.aportacion, 0.0)
         assertEquals(0.0, d.resultado, 0.0)
     }
 
@@ -95,7 +97,7 @@ class MotorFinancieroTest {
             val semana = calcularSemanaCartera(listOf(compra), listOf(s), precios, monedas, hoy, emptyMap(), inicio, hoy)
             assertEquals(3.0, semana.desglose!!.resultado, 0.0)
             assertEquals(3.0, semana.porActivo.single().resultado, 0.0)
-            assertEquals(if (devolver) 0.0 else -33.0, semana.desglose!!.aportacion, 0.0)
+            assertEquals(if (devolver) 100.0 else 67.0, semana.desglose!!.aportacion, 0.0)
         }
     }
 

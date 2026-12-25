@@ -259,7 +259,8 @@ fun FormularioNuevaOperacion(
             comision = if (esSaldo) 0.0 else comisionNumero,
             nota = if (esSaldo) "" else nota,
             precioMercado = precioMercado,
-            textos = if (esSaldo) listOf(cantidadSaldo, precioMedio) else listOf(if (enUnidades) unidadesTexto else importeEuros, precioUnidad, comision)
+            textos = if (esSaldo) listOf(cantidadSaldo, precioMedio).filter { cifrasTocadas } else listOf(if (enUnidades) unidadesTexto else importeEuros, if (precioEditado) precioUnidad else "", comision)
+                .filter { cifrasTocadas }
         )
         val ahora = ahoraMs()
         val mismas = operaciones.filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == criptoSeleccionada && it.id != editando?.id }
@@ -371,6 +372,11 @@ fun FormularioNuevaOperacion(
                     enUnidades -> CampoImporte(valor = unidadesTexto, onValorChange = { unidadesTexto = it }, sufijo = criptoSeleccionada.simbolo, nombre = "Cantidad de ${criptoSeleccionada.simbolo}")
                     else -> CampoImporte(valor = importeEuros, onValorChange = { importeEuros = it }, nombre = "Importe en euros")
                 }
+                when {
+                    esSaldo -> ElegirLectura(cantidadSaldo) { cantidadSaldo = it }
+                    enUnidades -> ElegirLectura(unidadesTexto) { unidadesTexto = it }
+                    else -> ElegirLectura(importeEuros) { importeEuros = it }
+                }
                 // Conversión: unidades que recibes o vendes, o euros que equivalen
                 Text(
                     text = when {
@@ -443,6 +449,9 @@ fun FormularioNuevaOperacion(
                         nombre = if (esSaldo) "Precio medio en euros" else "Precio por unidad en euros"
                     )
                 }
+                if (esSaldo) ElegirLectura(precioMedio) { precioMedio = it }
+                // El de mercado lo ha puesto Monera: ese no se pregunta
+                else if (precioEditado && precioUnidad != textosIniciales[1]) ElegirLectura(precioUnidad) { precioUnidad = it }
                 Divisor()
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -477,6 +486,7 @@ fun FormularioNuevaOperacion(
                             Text("Comisión", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                             CampoPequeno(valor = comision, onValorChange = { comision = it }, vacio = "0,00", nombre = "Comisión en euros")
                         }
+                        ElegirLectura(comision) { comision = it }
                         Divisor()
                         BasicTextField(
                             value = nota,
@@ -516,9 +526,8 @@ fun FormularioNuevaOperacion(
             if (esSaldo) {
                 Text(
                     text = if (precioMedioNumero == null) {
-                        "Sin precio, contamos desde el de hoy" +
-                            (precioMercado?.let { " (${formatearPrecio(it)})" } ?: "") +
-                            ". No cuenta como dinero invertido."
+                        "Sin precio medio no se puede saber cuánto ganabas ya: el resultado contará desde " +
+                            if (fecha == null) "hoy." else "la fecha que has puesto."
                     } else {
                         "Coste total: ${formatearEuros((cantidadSaldoNumero ?: 0.0) * precioMedioNumero)}. No cuenta como dinero invertido."
                     },
@@ -583,7 +592,7 @@ fun FormularioNuevaOperacion(
             }
             revisado.avisos.forEach { aviso ->
                 Spacer(modifier = Modifier.height(8.dp))
-                AvisoSuave(aviso.texto, error = aviso != AvisoRevision.SALDO_SIN_PRECIO)
+                AvisoSuave(aviso.texto, error = aviso != AvisoRevision.SALDO_SIN_PRECIO && aviso != AvisoRevision.SALDO_SIN_PRECIO_CON_FECHA)
             }
             Spacer(modifier = Modifier.height(16.dp))
             BotonPrincipal(
@@ -684,6 +693,20 @@ private fun CampoPequeno(valor: String, onValorChange: (String) -> Unit, vacio: 
             modifier = Modifier.widthIn(min = 60.dp, max = 130.dp).semantics { contentDescription = nombre }
         )
         Text(text = " €", style = EstilosMonera.valorPar)
+    }
+}
+
+/** «70,000» puede ser 70 o 70.000: se pregunta, y lo elegido se escribe de forma que no quede duda. */
+@Composable
+fun ElegirLectura(texto: String, onElegir: (String) -> Unit) {
+    val (decimales, miles) = EntradaDecimal.lecturas(texto) ?: return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(vertical = 8.dp)
+    ) {
+        Text("¿Qué cantidad es?", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        listOf(decimales, miles).forEach { v -> ChipRapido(formatearUnidades(v)) { onElegir(EntradaDecimal.sinDuda(v)) } }
     }
 }
 

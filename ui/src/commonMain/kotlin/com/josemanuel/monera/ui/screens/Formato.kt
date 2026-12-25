@@ -7,8 +7,21 @@ import com.josemanuel.monera.data.redondear
 /** Importe en euros con formato español y redondeo bancario: 1234.5 → «1.234,50 €». */
 expect fun formatearEuros(importe: Double): String
 
-/** Unidades de una cripto con todos sus decimales significativos: 0.00242515 → «0,00242515». */
-expect fun formatearUnidades(cantidad: Double): String
+/** Unidades con todos sus decimales (hasta 18), sin ceros de sobra. */
+internal expect fun formatearUnidadesExactas(cantidad: Double): String
+
+/**
+ * Unidades de una cripto con 8 decimales como mucho, los de un satoshi: 0.00242515 → «0,00242515».
+ * Lo que se guarda no se redondea; solo por debajo de una millonésima se enseñan más, para que no quede en cero.
+ */
+fun formatearUnidades(cantidad: Double): String {
+    if (!cantidad.isFinite()) return formatearUnidadesExactas(cantidad)
+    val decimales = if (kotlin.math.abs(cantidad) < 1e-6) 14 else 8
+    return formatearUnidadesExactas(cantidad.decimal().redondear(decimales).doble())
+}
+
+/** Valor de algo que se tiene: si es menos de un céntimo lo dice, porque «0,00 €» parece que no hay nada. */
+fun formatearValor(importe: Double): String = if (importe > 0 && importe < 0.005) "< 0,01 €" else formatearEuros(importe)
 
 /**
  * Cantidad para listas (Mis activos): sin la cola de decimales que deja el cálculo. Hasta 2 decimales desde 1.000,

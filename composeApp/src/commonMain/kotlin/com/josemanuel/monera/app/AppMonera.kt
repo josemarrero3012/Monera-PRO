@@ -447,7 +447,8 @@ private fun PantallaPrincipal(
                         onBuscar = { irA(Pantalla.Buscar) },
                         onEarn = { irA(Pantalla.Earn) },
                         onHistorial = { irA(Pantalla.Historial(null)) },
-                        onOperacion = { abrir(Pantalla.DetalleOperacion(it)) }
+                        onOperacion = { abrir(Pantalla.DetalleOperacion(it)) },
+                        onAnadirCompra = { abrir(Pantalla.NuevaOperacion(it)) }
                     ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         PantallaCartera(
                             datos,
@@ -457,7 +458,8 @@ private fun PantallaPrincipal(
                             onHistorial = { abrir(Pantalla.Historial(null)) },
                             alertasActivas = alertas.count { it.vigilando },
                             onAlertas = { abrir(Pantalla.Alertas) },
-                            onResumen = { irA(Pantalla.Resumen) }
+                            onResumen = { irA(Pantalla.Resumen) },
+                            onAnadirCompra = { abrir(Pantalla.NuevaOperacion(it)) }
                         )
                     }
                     Pantalla.Buscar, Pantalla.Siguiendo -> {
@@ -1064,8 +1066,10 @@ private fun PantallaCartera(
     onHistorial: () -> Unit,
     alertasActivas: Int,
     onAlertas: () -> Unit,
-    onResumen: () -> Unit
+    onResumen: () -> Unit,
+    onAnadirCompra: (Criptomoneda) -> Unit
 ) {
+    var verPeso by remember { mutableStateOf(verPesoGuardado()) }
     val operaciones = datos.operaciones
     val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
     InicioScreen(
@@ -1082,6 +1086,9 @@ private fun PantallaCartera(
         preciosEarn = preciosEarn,
         historicos = datos.historicos,
         onCargarHistoricos = datos::cargarHistoricos,
+        verPeso = verPeso,
+        onCambiarVerPeso = { verPeso = !verPeso; guardarVerPeso(verPeso) },
+        onAnadirCompra = onAnadirCompra,
         cargaOperaciones = if (operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA
     )
 }

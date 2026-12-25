@@ -55,6 +55,19 @@ val ORDEN_ALTA: Comparator<OperacionEntity> =
 /** Orden cronológico estable: por fecha y, si coincide, por [ORDEN_ALTA]. */
 val ORDEN_CRONOLOGICO: Comparator<OperacionEntity> = compareBy<OperacionEntity> { it.fecha }.then(ORDEN_ALTA)
 
+/**
+ * Instante con el que una operación entra en las cuentas. Una fecha elegida en el calendario se guarda a medianoche:
+ * una venta de ese día va detrás de las compras del mismo día que sí llevan hora, y no parece una venta sin compra.
+ */
+internal val OperacionEntity.momento: Long
+    get() = if (esVenta && importeEuros > 0 && fecha % CUARTO_DE_HORA_MS == 0L) fecha + DIA_MS - 1 else fecha
+
+private const val CUARTO_DE_HORA_MS = 15 * 60 * 1000L
+
+/** Orden para las cuentas de coste: si coinciden, primero las compras y los saldos. */
+internal val ORDEN_CUENTAS: Comparator<OperacionEntity> =
+    compareBy<OperacionEntity>({ it.momento }, { it.esVenta }).then(ORDEN_ALTA)
+
 private const val ALFABETO_ID = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 
 /**
