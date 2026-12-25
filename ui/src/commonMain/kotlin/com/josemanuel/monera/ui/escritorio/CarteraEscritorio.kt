@@ -126,7 +126,9 @@ fun CarteraEscritorio(
     onHistorial: () -> Unit,
     onOperacion: (String) -> Unit,
     /** Abre el alta de una operación de esa cripto, para apuntar la compra que falta. */
-    onAnadirCompra: (Criptomoneda) -> Unit = {}
+    onAnadirCompra: (Criptomoneda) -> Unit = {},
+    /** Lo primero que se ve, si lo hay: los avisos de alertas sin mirar. */
+    avisos: @Composable () -> Unit = {}
 ) {
     val exito = estadoMercado as? MercadoUiState.Exito
     val monedas = exito?.monedas.orEmpty()
@@ -164,6 +166,7 @@ fun CarteraEscritorio(
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        avisos()
         CabeceraPatrimonio(
             total = valoracion.total,
             parcial = valoracion.estado == EstadoValoracion.PARCIAL,

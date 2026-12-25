@@ -61,7 +61,7 @@ fun datosSemana(
         .filter { it.value >= 2 && it.key !in tuyas }
         .forEach { (cripto, veces) ->
             val nombre = Criptomoneda.desdeNombreGuardado(cripto)?.nombre ?: cripto
-            hechos += HechoAmigo("varios", "Varios amigos", "$nombre está en la watchlist de $veces amigos y tú no la sigues")
+            hechos += HechoAmigo("varios", "Varios amigos", "$veces amigos siguen $nombre y tú no")
         }
 
     return DatosSemana(

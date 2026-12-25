@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.VigilarCambios
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,8 @@ fun ContactoScreen(
     var enviando by rememberSaveable { mutableStateOf(false) }
     val alcance = rememberCoroutineScope()
 
+    VigilarCambios((plataforma + texto).isNotBlank())
+
     Column(modifier = Modifier.fillMaxSize()) {
         BarraSuperior(titulo = "Contacto", onVolver = onVolver)
         Column(
@@ -97,9 +100,10 @@ fun ContactoScreen(
             CampoEtiquetado(
                 etiqueta = if (tipo == TipoMensaje.STAKING) "Cuéntame tu caso" else "Tu mensaje",
                 valor = texto,
-                onValorChange = { if (it.length <= 2000) texto = it },
+                onValorChange = { texto = it.take(2000) },
                 marcador = if (tipo == TipoMensaje.STAKING) "Qué tienes en staking y cómo te aparece" else null,
-                lineas = 4
+                lineas = 4,
+                pista = if (texto.length >= 1500) "${texto.length} de 2000 caracteres" else null
             )
             BotonInferior(
                 texto = if (enviando) "Enviando…" else "Enviar mensaje",

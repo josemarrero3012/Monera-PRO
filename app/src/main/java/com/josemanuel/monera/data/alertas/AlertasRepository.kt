@@ -96,7 +96,7 @@ class AlertasRepository(
     private fun avisarError(texto: String, error: Exception) {
         Log.w(TAG, texto, error)
         val permiso = (error as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
-        _errores.tryEmit(if (permiso) "$texto: Firestore lo ha rechazado (¿reglas sin publicar?)" else texto)
+        _errores.tryEmit(if (permiso) "$texto: el servidor no lo ha aceptado" else texto)
     }
 
     private fun coleccion(uid: String) = db.collection("usuarios").document(uid).collection("alertas")

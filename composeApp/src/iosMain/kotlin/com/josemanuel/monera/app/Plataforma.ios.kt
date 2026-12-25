@@ -3,7 +3,7 @@ package com.josemanuel.monera.app
 import androidx.compose.runtime.Composable
 
 @Composable
-actual fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Unit) = Unit
+actual fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Boolean) = Unit
 
 internal actual fun vigilarEscriturasPendientes() = Unit
 

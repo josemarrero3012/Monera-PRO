@@ -63,6 +63,10 @@ fun ajustesCartera(stakings: List<Staking>): List<OperacionEntity> = stakings.fl
     }
 }
 
+/** Las unidades que se quieren poner en staking y no están en la cartera. Por debajo de una milmillonésima es redondeo. */
+fun unidadesQueFaltan(salen: Double, enCartera: Double): Double =
+    (salen.decimal() - enCartera.coerceAtLeast(0.0).decimal()).doble().takeIf { it > 1e-9 } ?: 0.0
+
 private fun movimiento(cripto: Criptomoneda, unidades: Double, fecha: Long, esVenta: Boolean) = OperacionEntity(
     nombreCriptomoneda = cripto.name,
     importeEuros = 0.0,

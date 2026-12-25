@@ -1,5 +1,10 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import com.josemanuel.monera.ui.components.TextoAjustado
 import com.josemanuel.monera.data.earn.criptosSinCompra
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -128,7 +133,9 @@ fun InicioScreen(
     /** Cambios que el servidor no aceptó (B1); se revisan en el historial. */
     cambiosRechazados: Int = 0,
     /** Abre el alta de una operación de esa cripto, para apuntar la compra que falta. */
-    onAnadirCompra: (Criptomoneda) -> Unit = {}
+    onAnadirCompra: (Criptomoneda) -> Unit = {},
+    /** Lo primero que se ve, si lo hay: los avisos de alertas sin mirar. */
+    avisos: @Composable () -> Unit = {}
 ) {
     val exito = estadoMercado as? MercadoUiState.Exito
     val monedas = exito?.monedas.orEmpty()
@@ -176,6 +183,8 @@ fun InicioScreen(
             contentPadding = PaddingValues(start = margen, end = margen, bottom = 24.dp)
         ) {
             item {
+                // En el mismo elemento que la tarjeta: si fuera otro, al llegar un aviso la lista lo dejaría por encima, sin verse
+                avisos()
                 TarjetaPatrimonio(
                     patrimonio = patrimonio,
                     parcial = parcial,
@@ -261,7 +270,7 @@ fun InicioScreen(
 /** Campana de «Mis alertas» junto al avatar, con el número de alertas activas. */
 @Composable
 private fun CampanaAlertas(activas: Int, onClick: () -> Unit) {
-    val descripcion = if (activas > 0) "Alertas, $activas activas" else "Alertas"
+    val descripcion = if (activas > 0) "Alertas, $activas ${if (activas == 1) "activa" else "activas"}" else "Alertas"
     IconButton(onClick = onClick, modifier = Modifier.size(40.dp).semantics { contentDescription = descripcion }) {
         BadgedBox(badge = {
             if (activas > 0) {
@@ -333,7 +342,7 @@ private fun TarjetaPatrimonio(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        // En Android lo ofrece la barra de aviso de arriba; en iPhone y en la web no hay otra forma de volver a pedirlos
+        // Normalmente lo ofrece la barra de aviso de arriba
         val recarga = LocalRecarga.current
         if (estadoMercado is MercadoUiState.Error && !recarga.avisoVisible) EnlaceAccion("Reintentar", recarga.reintentar)
 
@@ -423,18 +432,31 @@ private fun DeDondeSale(desglose: DesgloseVariacion, ocultos: Boolean, onDesglos
     }
 }
 
-/** Un renglón de [DeDondeSale]: el punto de su color (hueco si es lo que se perdió), el verbo y el importe. */
+/**
+ * Un renglón de [DeDondeSale]: el punto de su color (hueco si es lo que se perdió), el verbo y el importe. Si no caben
+ * en la misma línea (letra grande o cantidades enormes), el importe baja debajo del verbo.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Origen(verbo: String, importe: String, color: Color?) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.semantics(mergeDescendants = true) {}) {
+    val anchoVerbo = with(LocalDensity.current) { 58.sp.toDp() }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.semantics(mergeDescendants = true) {}) {
         val borde = paleta.tinta
-        Box(
-            Modifier.size(10.dp).clip(CircleShape)
-                .then(if (color != null) Modifier.background(color) else Modifier)
-                .border(1.2.dp, borde, CircleShape)
-        )
-        Text(verbo, style = EstilosMonera.sub.copy(fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(58.dp))
-        Text(importe, style = EstilosMonera.valorPar, maxLines = 1)
+        val alto = with(LocalDensity.current) { EstilosMonera.valorPar.lineHeight.toDp() }
+        Box(Modifier.height(alto), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(10.dp).clip(CircleShape)
+                    .then(if (color != null) Modifier.background(color) else Modifier)
+                    .border(1.2.dp, borde, CircleShape)
+            )
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(
+                verbo, style = EstilosMonera.sub.copy(fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = anchoVerbo)
+            )
+            TextoAjustado(importe, EstilosMonera.valorPar)
+        }
     }
 }
 
@@ -546,7 +568,7 @@ private fun TarjetaEarn(activos: Int, valor: Double?, parte: Double?, onClick: (
                 )
             }
             if (activos > 0) {
-                Text(text = valor?.let { privado(formatearEuros(it)) } ?: "—", style = EstilosMonera.cifraMedia.copy(fontSize = 23.sp), maxLines = 1)
+                TextoAjustado(valor?.let { privado(formatearEuros(it)) } ?: "—", EstilosMonera.cifraMedia.copy(fontSize = 23.sp), Modifier.widthIn(max = 190.dp))
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
         }

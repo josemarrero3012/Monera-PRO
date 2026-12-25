@@ -71,7 +71,7 @@ fun PrivacidadScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             SelectorSegmentado(
-                opciones = NivelPrivacidad.entries.map { it.corto },
+                opciones = NivelPrivacidad.entries.map { it.titulo },
                 seleccion = NivelPrivacidad.entries.indexOf(config.nivel),
                 onSeleccion = { i -> onCambio { it.copy(nivel = NivelPrivacidad.entries[i]) } }
             )
@@ -93,9 +93,9 @@ fun PrivacidadScreen(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    Text("Tus tesis", style = EstilosMonera.tituloBloque, modifier = Modifier.padding(top = 8.dp))
+                    Text("Motivo de cada inversión", style = EstilosMonera.tituloBloque, modifier = Modifier.padding(top = 8.dp))
                     Text(
-                        "Por qué la tienes, en una frase",
+                        "Por qué tienes cada cripto, en una frase. Lo ven tus amigos.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -110,14 +110,6 @@ fun PrivacidadScreen(
         }
     }
 }
-
-/** Nombre de cada nivel en el selector. */
-private val NivelPrivacidad.corto: String
-    get() = when (this) {
-        NivelPrivacidad.VISIBLE -> "Perfil"
-        NivelPrivacidad.COMPOSICION -> "Solo reparto"
-        NivelPrivacidad.PRIVADO -> "Nada"
-    }
 
 /** Lo que ven tus amigos con lo elegido, tal cual: cambia al tocar el selector o un interruptor. */
 @Composable
@@ -155,8 +147,8 @@ private fun asiTeVen(config: ConfigAmigos, e: EstadisticasCalculadas?): String {
             add(reparto)
             e?.estilo?.let { add("estilo ${it.etiqueta}") }
             if ((e?.rachaSemanas ?: 0) > 0) add("racha de ${e?.rachaSemanas} ${if (e?.rachaSemanas == 1) "semana" else "semanas"}")
-            if (config.tesis.isNotEmpty()) add("tus tesis")
-            if (config.mostrarWatchlist) add("tu watchlist")
+            if (config.tesis.isNotEmpty()) add("tus motivos")
+            if (config.mostrarWatchlist) add("las criptos que sigues")
             if (config.mostrarRendimiento) e?.rendimiento?.let { add("rendimiento ${formatearPorcentaje(it)}") }
         }.joinToString(" · ")
     }
@@ -198,9 +190,9 @@ private fun CampoTesis(cripto: Criptomoneda, guardada: String, onGuardar: (Strin
         LogoCripto(cripto, 32.dp)
         TextField(
             value = texto,
-            onValueChange = { if (it.length <= 90) texto = it },
+            onValueChange = { texto = it.take(90) },
             placeholder = { Text("Tengo ${cripto.simbolo} porque…") },
-            label = { Text("Tesis de ${cripto.nombre}") },
+            label = { Text("Motivo: ${cripto.nombre}") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { guardar(); foco.clearFocus() }),
             colors = TextFieldDefaults.colors(

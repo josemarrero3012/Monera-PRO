@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
@@ -450,7 +451,12 @@ fun SelectorPeriodo(opciones: List<String>, seleccion: Int, onSeleccion: (Int) -
                     .semantics { selected = sel; role = Role.Tab }
                     .clickable { onSeleccion(i) }
             ) {
-                Text(text = texto, color = color, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                TextoAjustado(
+                    texto,
+                    LocalTextStyle.current.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
+                    Modifier.padding(horizontal = 2.dp),
+                    color
+                )
             }
         }
     }
@@ -513,6 +519,9 @@ fun FilaActivo(
     parte: Float? = null
 ) {
     val estrecha = pantallaEstrecha()
+    // Con la letra grande o un importe enorme, el sitio de la minigráfica es para el nombre y las cifras
+    val grande = letraGrande()
+    val adorno = !grande && valor.length <= 14
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (estrecha) 8.dp else 12.dp),
@@ -525,10 +534,10 @@ fun FilaActivo(
     ) {
         logo()
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = titulo, style = EstilosMonera.nombre.copy(fontSize = if (estrecha) 15.sp else 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = titulo, style = EstilosMonera.nombre.copy(fontSize = if (estrecha) 15.sp else 16.sp), maxLines = if (grande) 2 else 1, overflow = TextOverflow.Ellipsis)
             Text(text = subtitulo, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (parte != null) {
+        if (parte != null && adorno) {
             val crecida = parteAnimada(parte)
             val color = paleta.puesto
             val carril = colorCarril()
@@ -539,7 +548,7 @@ fun FilaActivo(
                     drawRoundRect(color, size = Size((size.width * crecida()).coerceAtLeast(size.height), size.height), cornerRadius = r)
                 }
             )
-        } else if (minigrafica != null && minigrafica.size >= 2) {
+        } else if (minigrafica != null && minigrafica.size >= 2 && adorno) {
             GraficaLinea(
                 valores = minigrafica,
                 color = colorGrafica,
@@ -549,8 +558,8 @@ fun FilaActivo(
                     .height(28.dp)
             )
         }
-        Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = anchoValor)) {
-            Text(text = valor, style = EstilosMonera.valor.copy(fontSize = if (estrecha) 15.sp else 17.sp), maxLines = 1)
+        Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = anchoValor, max = maxOf(anchoValor, if (estrecha) 128.dp else 156.dp))) {
+            TextoAjustado(valor, EstilosMonera.valor.copy(fontSize = if (estrecha) 15.sp else 17.sp))
             if (detalle != null) {
                 Text(text = detalle, style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"), color = colorDetalle, maxLines = 1)
             }

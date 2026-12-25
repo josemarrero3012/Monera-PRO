@@ -5,10 +5,11 @@ import com.josemanuel.monera.viewmodel.ResultadoGuardado
 
 /**
  * Une el botón Atrás del navegador con las pantallas abiertas: [profundidad] es cuántas hay sobre la Cartera, y
- * [onIrA] deja solo las que toquen. En el iPhone no hay botón Atrás y no hace nada.
+ * [onIrA] deja solo las que toquen y dice si lo ha hecho: si pregunta antes, porque hay algo sin guardar, el navegador
+ * vuelve a donde estaba. En el iPhone no hay botón Atrás y no hace nada.
  */
 @Composable
-expect fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Unit)
+expect fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Boolean)
 
 /**
  * Si se ha llegado desde un enlace que pide crear cuenta (`#registro` en la web). Solo cuenta la primera vez: al cerrar

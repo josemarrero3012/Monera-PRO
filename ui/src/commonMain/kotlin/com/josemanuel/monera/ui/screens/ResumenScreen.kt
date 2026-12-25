@@ -275,7 +275,7 @@ fun ResumenScreen(
                 val deLaSemana = operaciones.filter { it.fecha in desde until hasta }.sortedByDescending { it.fecha }
                 // Sin operaciones, en el móvil no se ocupa sitio en decirlo
                 if (enPagina || deLaSemana.isNotEmpty()) TituloBloque(
-                    if (enPagina) "Operaciones de la semana" else "Lo que hiciste",
+                    "Operaciones de la semana",
                     arriba = 6.dp,
                     accion = onHistorial?.let { { EnlaceAccion("Historial", it) } }
                 )

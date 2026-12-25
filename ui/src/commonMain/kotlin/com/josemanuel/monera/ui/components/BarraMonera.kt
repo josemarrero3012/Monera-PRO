@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -143,7 +144,12 @@ fun BarraMonera(
                             )
                         }
                     }
-                    Text(seccion.etiqueta, color = tinta, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = if (elegida) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                    TextoAjustado(
+                        seccion.etiqueta,
+                        LocalTextStyle.current.copy(fontSize = 11.sp, lineHeight = 13.sp, fontWeight = if (elegida) FontWeight.Bold else FontWeight.Medium),
+                        Modifier.padding(horizontal = 4.dp),
+                        tinta
+                    )
                 }
             }
         }

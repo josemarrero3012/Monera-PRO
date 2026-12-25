@@ -23,13 +23,15 @@ private fun dejarDeEscuchar(escucha: JsAny) { js("removeEventListener('popstate'
  * si se cierra una desde la app, se retrocede también en el historial. «Adelante» no reabre pantallas: se deshace.
  */
 @Composable
-actual fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Unit) {
+actual fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Boolean) {
     val actual by rememberUpdatedState(profundidad)
     val irA by rememberUpdatedState(onIrA)
     DisposableEffect(Unit) {
         val escucha = escucharHistorial {
             val nivel = nivelActual()
-            if (nivel < actual) irA(nivel) else if (nivel > actual) moverHistorial(actual - nivel)
+            val antes = actual
+            // Si la app se queda en la pantalla, el historial también: si no, el siguiente «atrás» saldría de Monera
+            if (nivel > antes || (nivel < antes && !irA(nivel))) moverHistorial(antes - nivel)
         }
         onDispose { dejarDeEscuchar(escucha) }
     }

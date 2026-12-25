@@ -64,4 +64,8 @@ object OperacionCodec {
         revision = (actual?.revision ?: 0) + 1,
         creada = actual?.creada?.takeIf { it > 0 } ?: operacion.creada.takeIf { it > 0 } ?: if (actual == null) ahora else 0
     )
+
+    /** true si guardar [operacion] no cambiaría nada de lo que ya hay: una segunda pulsación, o un reintento de algo que sí llegó. */
+    fun yaGuardada(operacion: OperacionEntity, actual: OperacionEntity?): Boolean =
+        actual != null && actual.revision > 0 && operacion.copy(revision = actual.revision, creada = actual.creada) == actual
 }

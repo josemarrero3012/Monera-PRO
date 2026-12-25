@@ -22,3 +22,8 @@ expect fun almacenResumenes(): com.josemanuel.monera.data.amigos.AlmacenResumene
 expect fun verPesoGuardado(): Boolean
 
 expect fun guardarVerPeso(verPeso: Boolean)
+
+/** Hasta cuándo ha visto esta cuenta los avisos de sus alertas en este dispositivo; null si nunca se ha apuntado. */
+expect fun alertasVistas(uid: String): Long?
+
+expect fun guardarAlertasVistas(uid: String, hasta: Long)

@@ -30,6 +30,10 @@ actual fun verPesoGuardado(): Boolean = leer(CLAVE_VER_PESO) == "true"
 
 actual fun guardarVerPeso(verPeso: Boolean) = escribir(CLAVE_VER_PESO, verPeso.toString())
 
+actual fun alertasVistas(uid: String): Long? = leer("monera.alertasVistas.$uid")?.toLongOrNull()
+
+actual fun guardarAlertasVistas(uid: String, hasta: Long) = escribir("monera.alertasVistas.$uid", hasta.toString())
+
 /** Resúmenes en localStorage, con claves propias. */
 actual fun almacenResumenes(): AlmacenResumenes = object : AlmacenResumenes {
     override fun leer(clave: String): String? = com.josemanuel.monera.app.leer("monera.resumenes.$clave")

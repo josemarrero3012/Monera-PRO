@@ -1,5 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.VigilarCambios
+import com.josemanuel.monera.ui.components.UnaVez
+import com.josemanuel.monera.ui.components.AccionAviso
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.josemanuel.monera.data.MotorFinanciero
@@ -113,6 +116,9 @@ enum class TipoOperacion(val etiqueta: String) {
     SALDO_INICIAL("Saldo inicial")
 }
 
+/** Lo que cabe en la nota de una operación. */
+private const val MAXIMO_NOTA = 200
+
 /** Importes rápidos del formulario, en euros. */
 private val IMPORTES_RAPIDOS = listOf(50, 100, 250, 500)
 
@@ -133,7 +139,9 @@ fun FormularioNuevaOperacion(
     /** Operación que se edita: el formulario sale relleno con sus datos y la guarda con el mismo id. */
     operacionEditar: OperacionEntity? = null,
     /** Operaciones guardadas y movimientos de staking, para avisar de lo que quedará disponible. */
-    operaciones: List<OperacionEntity> = emptyList()
+    operaciones: List<OperacionEntity> = emptyList(),
+    /** Lo que el servidor no acepta se queda en Mis operaciones para revisarlo (Android); si no, se reintenta desde el aviso. */
+    rechazadasEnOperaciones: Boolean = false
 ) {
     val editando = operacionEditar
     val criptoEditada = editando?.let { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) }
@@ -238,6 +246,17 @@ fun FormularioNuevaOperacion(
     val textosIniciales = remember {
         listOf(importeEuros, precioUnidad, cantidadSaldo, precioMedio)
     }
+    // Lo escrito, para preguntar antes de salir. El precio de mercado lo pone Monera: solo cuenta el escrito a mano
+    val escrito = listOf(
+        importeEuros, unidadesTexto, cantidadSaldo, precioMedio, comision, nota, fecha?.toString().orEmpty(),
+        if (precioEditado) precioUnidad else "",
+        if (editando != null) "$tipo ${criptoSeleccionada.name}" else ""
+    ).joinToString("\n")
+    val escritoAlAbrir = rememberSaveable { escrito }
+    var guardado by remember { mutableStateOf(false) }
+    val alGuardar = remember { UnaVez() }
+    VigilarCambios(!guardado && escrito != escritoAlAbrir)
+
     val cifrasTocadas = editando == null || enUnidades || criptoSeleccionada != criptoEditada ||
         listOf(importeEuros, precioUnidad, cantidadSaldo, precioMedio) != textosIniciales ||
         (editando.esVenta != esVenta) || (editando.esSaldoInicial != esSaldo)
@@ -270,15 +289,21 @@ fun FormularioNuevaOperacion(
         }
     }
 
-    /** El aviso llega cuando responde el servidor (o a los 3 s, si no hay conexión): B1. */
-    fun avisoAlTerminar(titulo: String, detalle: String): (ResultadoGuardado) -> Unit = { resultado ->
-        onAviso(
-            when (resultado) {
-                ResultadoGuardado.SUBIDO -> Aviso(titulo, detalle)
-                ResultadoGuardado.EN_EL_MOVIL -> Aviso("Guardado sin conexión", "Se subirá cuando vuelva la red · $detalle")
-                ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido guardar", "Lo tienes en Mis operaciones para reintentarlo", esError = true)
-            }
-        )
+    /** Guarda y avisa cuando responde el servidor (o a los 3 s, si no hay conexión): B1. */
+    fun enviar(op: OperacionEntity, titulo: String, detalle: String) {
+        onGuardar(op) { resultado ->
+            onAviso(
+                when (resultado) {
+                    ResultadoGuardado.SUBIDO -> Aviso(titulo, detalle)
+                    ResultadoGuardado.EN_EL_MOVIL -> Aviso("Guardado sin conexión", "Se subirá cuando vuelva la red · $detalle")
+                    ResultadoGuardado.RECHAZADO -> if (rechazadasEnOperaciones) {
+                        Aviso("No se ha podido guardar", "Lo tienes en Mis operaciones para reintentarlo", esError = true)
+                    } else {
+                        Aviso("No se ha podido guardar", detalle, esError = true, accion = AccionAviso("Reintentar") { enviar(op, titulo, detalle) })
+                    }
+                }
+            )
+        }
     }
 
     /** Guarda exactamente lo revisado. */
@@ -292,7 +317,8 @@ fun FormularioNuevaOperacion(
             else -> (if (editando != null) "Cambios guardados" else "Operación guardada") to
                 "${if (op.esVenta) "Venta" else "Compra"} de ${formatearUnidades(op.totalUnidades)} $simbolo · ${formatearEuros(op.importeEuros)}"
         }
-        onGuardar(op, avisoAlTerminar(titulo, detalle))
+        guardado = true
+        enviar(op, titulo, detalle)
         onGuardada()
     }
 
@@ -490,7 +516,7 @@ fun FormularioNuevaOperacion(
                         Divisor()
                         BasicTextField(
                             value = nota,
-                            onValueChange = { if (it.length <= 200) nota = it },
+                            onValueChange = { nota = it.take(MAXIMO_NOTA) },
                             textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -502,7 +528,13 @@ fun FormularioNuevaOperacion(
                                     campo()
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Nota" }
+                        )
+                        if (nota.length >= MAXIMO_NOTA / 2) Text(
+                            "${nota.length} de $MAXIMO_NOTA caracteres",
+                            style = EstilosMonera.sub,
+                            color = if (nota.length == MAXIMO_NOTA) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 10.dp)
                         )
                     }
                 }
@@ -602,8 +634,10 @@ fun FormularioNuevaOperacion(
                     else -> "Confirmar y guardar"
                 },
                 onClick = {
-                    borrador = null
-                    guardar(revisado)
+                    alGuardar.hacer {
+                        borrador = null
+                        guardar(revisado)
+                    }
                 },
                 icono = Icons.Default.Check,
                 modifier = Modifier.fillMaxWidth()

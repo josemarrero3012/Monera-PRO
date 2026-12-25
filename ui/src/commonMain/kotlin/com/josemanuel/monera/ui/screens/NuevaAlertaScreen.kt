@@ -1,5 +1,10 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.runtime.remember
+import com.josemanuel.monera.data.alertas.vigilaLoMismoQue
+import com.josemanuel.monera.data.nuevoIdOperacion
+import com.josemanuel.monera.ui.components.VigilarCambios
+import com.josemanuel.monera.ui.components.UnaVez
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -88,7 +93,11 @@ fun NuevaAlertaScreen(
     criptoInicial: Criptomoneda?,
     stakingInicial: String?,
     onCrear: (Alerta) -> Unit,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    /** Las que ya hay, para no crear dos iguales. */
+    alertas: List<Alerta> = emptyList(),
+    /** Dónde llega el aviso desde este dispositivo. Cada app dice lo suyo. */
+    dondeLlega: String = ""
 ) {
     var tipo by rememberSaveable { mutableStateOf(if (stakingInicial != null) TipoAlerta.STAKING else TipoAlerta.PRECIO) }
     var direccion by rememberSaveable { mutableStateOf(DireccionAlerta.ARRIBA) }
@@ -102,6 +111,13 @@ fun NuevaAlertaScreen(
 
     val staking = datos.staking(stakingId)
     val borrador = calcularBorrador(tipo, direccion, cripto, staking, precio, porcentaje, objetivoCartera, objetivoStaking, unaVez, datos)
+    val repetida = borrador.alerta?.let { nueva -> alertas.any { it.vigilando && it.vigilaLoMismoQue(nueva) } } == true
+    val problema = borrador.problema ?: if (repetida) "Ya tienes esta alerta activa." else null
+    // Id fijo y una sola pulsación: «Crear alerta» dos veces no crea dos
+    val idAlerta = rememberSaveable { nuevoIdOperacion() }
+    val alCrear = remember { UnaVez() }
+    var creada by remember { mutableStateOf(false) }
+    VigilarCambios(!creada && (precio + objetivoCartera + objetivoStaking).isNotBlank())
     val margen = margenPantalla()
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -161,8 +177,15 @@ fun NuevaAlertaScreen(
                 }
             }
 
-            if (borrador.problema != null) {
-                AvisoSuave(borrador.problema, error = true)
+            when (tipo) {
+                TipoAlerta.PRECIO -> ElegirLectura(precio) { precio = it }
+                TipoAlerta.CARTERA -> ElegirLectura(objetivoCartera) { objetivoCartera = it }
+                TipoAlerta.STAKING -> ElegirLectura(objetivoStaking) { objetivoStaking = it }
+                TipoAlerta.VARIACION, TipoAlerta.PRECIO_MEDIO -> Unit
+            }
+
+            if (problema != null) {
+                AvisoSuave(problema, error = true)
             } else if (borrador.resumen.isNotEmpty()) {
                 TarjetaDestacada {
                     Row(verticalAlignment = Alignment.Top) {
@@ -172,7 +195,12 @@ fun NuevaAlertaScreen(
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(end = 12.dp, top = 1.dp).size(22.dp)
                         )
-                        Text(borrador.resumen, style = MaterialTheme.typography.bodyMedium)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(borrador.resumen, style = MaterialTheme.typography.bodyMedium)
+                            if (dondeLlega.isNotEmpty()) {
+                                Text(dondeLlega, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     }
                 }
             }
@@ -193,8 +221,15 @@ fun NuevaAlertaScreen(
             BotonPrincipal(
                 texto = "Crear alerta",
                 icono = null,
-                activo = borrador.alerta != null && borrador.problema == null,
-                onClick = { borrador.alerta?.let(onCrear) },
+                activo = borrador.alerta != null && problema == null,
+                onClick = {
+                    borrador.alerta?.let { alerta ->
+                        alCrear.hacer {
+                            creada = true
+                            onCrear(alerta.copy(id = idAlerta))
+                        }
+                    }
+                },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -227,7 +262,7 @@ private fun PildoraTipo(texto: String, elegida: Boolean, onClick: () -> Unit) {
 private fun SelectorStaking(staking: Staking?, datos: DatosAlertas, onSeleccion: (Staking) -> Unit) {
     var abierta by rememberSaveable { mutableStateOf(false) }
     if (datos.stakings.isEmpty()) {
-        AvisoSuave("Primero añade un staking en Earn")
+        AvisoSuave("Aún no tienes ningún staking")
         return
     }
     Surface(
@@ -310,8 +345,8 @@ private fun calcularBorrador(
             val umbral = decimal(precioTexto) ?: return Borrador(null, ayudaPrecioActual(actual), "")
             val ayuda = when {
                 actual == null -> ayudaPrecioActual(null)
-                direccion == DireccionAlerta.ARRIBA && umbral.doble() <= actual -> "Ya está por encima: avisará en la próxima revisión"
-                direccion == DireccionAlerta.ABAJO && umbral.doble() >= actual -> "Ya está por debajo: avisará en la próxima revisión"
+                direccion == DireccionAlerta.ARRIBA && umbral.doble() <= actual -> "Ya se cumple: ahora está a ${formatearPrecio(actual)}. Avisará en la próxima revisión"
+                direccion == DireccionAlerta.ABAJO && umbral.doble() >= actual -> "Ya se cumple: ahora está a ${formatearPrecio(actual)}. Avisará en la próxima revisión"
                 else -> "Un ${porcentajeDistancia(umbral, actual)} por ${if (direccion == DireccionAlerta.ARRIBA) "encima" else "debajo"} del precio actual"
             }
             val verbo = if (direccion == DireccionAlerta.ARRIBA) "supere los" else "baje de"

@@ -25,6 +25,11 @@ actual fun verPesoGuardado(): Boolean = NSUserDefaults.standardUserDefaults.bool
 
 actual fun guardarVerPeso(verPeso: Boolean) = NSUserDefaults.standardUserDefaults.setBool(verPeso, forKey = CLAVE_VER_PESO)
 
+actual fun alertasVistas(uid: String): Long? = NSUserDefaults.standardUserDefaults.stringForKey("alertasVistas.$uid")?.toLongOrNull()
+
+actual fun guardarAlertasVistas(uid: String, hasta: Long) =
+    NSUserDefaults.standardUserDefaults.setObject(hasta.toString(), forKey = "alertasVistas.$uid")
+
 /** Resúmenes en NSUserDefaults, con claves propias (resumenes_monera.*) para no mezclarse con otras preferencias. */
 actual fun almacenResumenes(): com.josemanuel.monera.data.amigos.AlmacenResumenes =
     object : com.josemanuel.monera.data.amigos.AlmacenResumenes {

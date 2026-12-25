@@ -1,5 +1,6 @@
 package com.josemanuel.monera.data
 
+import com.google.android.gms.tasks.Tasks
 import android.util.Log
 import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
@@ -101,6 +102,8 @@ class OperacionRepository(
      */
     fun insertar(operacion: OperacionEntity): Task<Void>? {
         val conId = if (operacion.id.isBlank()) operacion.copy(id = nuevoIdOperacion()) else operacion
+        // Una segunda pulsación pediría la misma revisión y las reglas la rechazarían, con un error que no es tal
+        if (uid != null && OperacionCodec.yaGuardada(conId, _operaciones.value.find { it.id == conId.id })) return Tasks.forResult(null)
         return guardar(conId)
     }
 

@@ -97,7 +97,7 @@ fun EarnEscritorio(
                 ) { onCripto(it.cripto) }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = sangria.padding(top = 26.dp)) {
-                Text("¿Tu staking no encaja?", style = MaterialTheme.typography.bodyMedium, color = suave)
+                Text("¿Falta tu staking?", style = MaterialTheme.typography.bodyMedium, color = suave)
                 EnlaceAccion("Pídeme que lo añada", onContacto)
             }
         }
