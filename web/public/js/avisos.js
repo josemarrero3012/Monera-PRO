@@ -20,7 +20,7 @@ const buzon = $(".buzon");
 const marcha = crearMarcha(document.querySelector(".marcha"), mercado);
 
 const TIPOS = [["precio", "Precio"], ["variacion", "Subida o caída %"], ["medio", "Mi precio medio"], ["cartera", "Mi cartera"], ["staking", "Staking"]];
-const ETIQUETA = { precio: "Precio en euros", variacion: "Porcentaje", cartera: "Valor total de tu cartera", staking: "Valor objetivo" };
+const ETIQUETA = { precio: "Precio", variacion: "Porcentaje", cartera: "Valor total de tu cartera", staking: "Valor objetivo" };
 
 const factor = () => 1 + Number(mercado.value) / 100;
 const cotizacion = (id) => precio(id, 0) * factor();
@@ -181,14 +181,14 @@ function pintarFormulario() {
   campo.setAttribute("aria-invalid", !a);
 
   const lejos = a && (a.umbral / ahora - 1) * 100;
-  $(".pista").textContent = !a ? (tipo === "variacion" ? "Escribe un porcentaje entre 0 y 90." : "Escribe un importe en euros.")
+  $(".pista").textContent = !a ? (tipo === "variacion" ? "Escribe un porcentaje entre 0 y 90." : "Escribe un importe.")
     : tipo === "medio" ? `Se actualiza solo si compras o vendes más ${MONEDAS[moneda].simbolo}`
     : tipo === "variacion" ? `Desde el precio de ahora: avisará a ${umbral(a.umbral)}`
     : cumplida(a, ahora) ? `Ya está por ${arriba ? "encima" : "debajo"}: elige un valor más ${arriba ? "alto" : "bajo"}`
     : tipo === "precio" ? `Un ${porcentaje(lejos).slice(1)} por ${lejos > 0 ? "encima" : "debajo"} del precio actual`
     : `Ahora vale ${euros(ahora)}${tipo === "cartera" ? " · incluye Earn" : ""}`;
 
-  $(".resumen-aviso").textContent = !a ? "Falta decir cuándo quieres el aviso." : {
+  $(".resumen-aviso").textContent = !a ? "Indica cuándo quieres recibir el aviso." : {
     precio: () => `Te avisaremos cuando ${n} ${arriba ? "supere los" : "baje de"} ${umbral(a.umbral)}.`,
     variacion: () => `Te avisaremos cuando ${n} ${arriba ? "suba" : "caiga"} un ${pct(a.cuanto)} desde ahora (${euros(ahora)}).`,
     medio: () => `Te avisaremos cuando ${n} vuelva a tu precio medio de compra (${umbral(a.umbral)}). Ahora está a ${euros(ahora)}.`,

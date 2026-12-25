@@ -25,11 +25,30 @@ test("los temas son los de Temas.kt", () => {
   assert.deepEqual(temasDeLaWeb().map((t) => ({ id: t.id, nombre: t.nombre, a: t.a, b: t.b, duo: Boolean(t.segundo) })), temas);
 });
 
+test("cada tema tiene su icono", async () => {
+  const { ICONOS } = await import("../public/js/iconos-temas.js");
+  assert.deepEqual(Object.keys(ICONOS), temasDeLaWeb().map((t) => t.id));
+  for (const [id, capas] of Object.entries(ICONOS)) for (const [papel, grosor, d] of capas) {
+    assert.match(papel, /^[aAlbBm]$/, id);
+    assert.ok(grosor >= 0 && /^M[\d. ACLHSVZM-]+$/.test(d), `${id}: ${d}`);
+  }
+});
+
+const DE_LA_APP = new URL("../../ui/src/commonMain/kotlin/com/josemanuel/monera/ui/theme/IconosTemas.kt", import.meta.url);
+test("los iconos de los temas son los de la app", { skip: !existsSync(DE_LA_APP) && "la app todavía no los lleva" }, async () => {
+  const { ICONOS } = await import("../public/js/iconos-temas.js");
+  const kotlin = readFileSync(DE_LA_APP, "utf8");
+  const app = [...kotlin.matchAll(/TemaMonera\.([A-Z]+) to listOf\(([\s\S]*?)\n {4}\)/g)]
+    .map(([, id, capas]) => [id, [...capas.matchAll(/Capa\('(\w)', ([\d.]+)f, "([^"]+)"\)/g)].map(([, papel, grosor, d]) => [papel, Number(grosor), d])]);
+  assert.deepEqual(Object.fromEntries(app), ICONOS);
+});
+
 test("el catálogo es el de FichaCripto.kt y cada moneda tiene su logo", () => {
   const kotlin = leer("../../shared/src/commonMain/kotlin/com/josemanuel/monera/data/FichaCripto.kt");
   const fichas = [...kotlin.matchAll(/^ {4}\w+\("([^"]+)", "([^"]+)", 0x/gm)].map(([, nombre, simbolo]) => ({ nombre, simbolo }));
   assert.deepEqual(CATALOGO.map(({ nombre, simbolo }) => ({ nombre, simbolo })), fichas);
-  assert.match(leer("../public/index.html"), new RegExp(`${fichas.length} criptomonedas, de`));
+  // El catálogo crece: ni la portada ni el buscador dicen cuántas hay
+  for (const f of ["index.html", "js/ventanas.js"]) assert.doesNotMatch(leer(`../public/${f}`), new RegExp(`\\b${fichas.length}\\b`), f);
   for (const c of CATALOGO) assert.ok(existsSync(publico(`img/cripto/${c.logo}.webp`)), c.logo);
 });
 

@@ -110,6 +110,19 @@ export function crearPilas(lienzo) {
     [lienzo.width, lienzo.height] = medidas;
   }
 
+  /** La moneda se vuelve poco a poco hacia donde le han pedido (`inclinar`). */
+  function mirar(k, p, t) {
+    const m = k.mira;
+    const parte = 1 - Math.exp(-9 * Math.max(0, t - m.t));
+    m.t = t;
+    for (const eje of ["x", "z"]) m[eje] += (m.a[eje] - m[eje]) * parte;
+    const falta = Math.hypot(m.a.x - m.x, m.a.z - m.z);
+    if (falta < 0.002) Object.assign(m, m.a);
+    p.angulo = Math.hypot(m.x, m.z);
+    if (p.angulo) p.rumbo = Math.atan2(m.z, m.x);
+    return falta >= 0.002;
+  }
+
   /** Coloca cada moneda en el instante `t`. Devuelve si queda algo en marcha. */
   function mover(t) {
     let sigue = false;
@@ -117,7 +130,8 @@ export function crearPilas(lienzo) {
     for (const k of monedas) {
       const g = k.gesto;
       const p = k.postura;
-      Object.assign(p, { x: k.x, y: k.y, z: k.z, angulo: 0, rumbo: k.rumbo, tamano: 1, ver: true });
+      Object.assign(p, { x: k.x, y: k.y, z: k.z, angulo: 0, rumbo: k.rumbo, giro: 0, tamano: 1, ver: true });
+      if (k.mira) sigue = mirar(k, p, t) || sigue;
       if (g) {
         const u = t - g.inicio;
         const q = g.camino.en(Math.max(0, u));
@@ -127,6 +141,7 @@ export function crearPilas(lienzo) {
         p.z += q.z ?? 0;
         p.angulo = q.angulo;
         p.rumbo = q.rumbo ?? k.rumbo;
+        p.giro = q.giro ?? 0;
         // Hasta que no le toca salir, no existe: nada espera su turno flotando a la vista
         p.ver = u >= 0 || Boolean(g.estaba);
         if (g.crece) p.tamano = 0.3 + 0.7 * suave(Math.min(1, Math.max(0, u / g.crece)));
@@ -174,7 +189,7 @@ export function crearPilas(lienzo) {
       const [abajo, arriba] = [vistas[i - 1], vistas[i + 1]];
       const encima = arriba?.pila === k.pila ? arriba.postura.y - p.y - GROSOR + Math.abs(arriba.postura.x - p.x) * 0.5 : 9;
       const bajo = abajo?.pila === k.pila ? p.y - abajo.postura.y - GROSOR + Math.abs(abajo.postura.x - p.x) * 0.5 : p.y - GROSOR / 2;
-      copias.set([x + p.x, p.y, z + p.z, k.giro, p.rumbo, p.angulo, k.tipo, roza(encima), k.pila, roza(bajo), p.tamano], i * DATOS_POR_MONEDA);
+      copias.set([x + p.x, p.y, z + p.z, k.giro + p.giro, p.rumbo, p.angulo, k.tipo, roza(encima), k.pila, roza(bajo), p.tamano], i * DATOS_POR_MONEDA);
     });
 
     const [cy, sy, cp, sp] = [Math.cos(vista.giro), Math.sin(vista.giro), Math.cos(vista.inclinacion), Math.sin(vista.inclinacion)];
@@ -358,6 +373,24 @@ export function crearPilas(lienzo) {
       k.gesto = { inicio: reloj, cae: 2 + cara, alCaer, camino: lanzamiento({ dura: 1.02, medias }) };
       animar();
       return this.reposo();
+    },
+    /** La moneda sola llega rodando de canto, vista de frente, desde `x` radios a su izquierda. */
+    entrar(cara, x, dura = 1.5) {
+      const k = { ...nueva(0, 2 + cara, 0), x: 0, z: 0, y: alturaDe(0), giro: 0 };
+      monedas = [k];
+      // Rueda sin patinar: gira justo lo que avanza, y va perdiendo velocidad
+      k.gesto = { inicio: reloj, camino: { fin: dura, en: (t) => { const falta = -x * (1 - Math.min(1, t / dura)) ** 2.4; return { x: falta, y: 0, angulo: 0, giro: -falta }; } } };
+      animar();
+      return this.reposo();
+    },
+    /** Inclina la moneda sola hacia (x, z), en radianes. */
+    inclinar(x, z) {
+      const k = monedas[0];
+      if (!k) return;
+      k.mira ??= { x: 0, z: 0, t: reloj };
+      if (!pedido) k.mira.t = reloj;
+      k.mira.a = { x, z };
+      animar();
     },
     /** Colores en hexadecimal: puesto, ganado, sombra y fondo. */
     colores({ puesto, ganado, sombra, fuerzaSombra, fondo, noche }) {

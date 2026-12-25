@@ -744,21 +744,23 @@ function titulares(T) {
   for (const [entra, sale] of [[-2, 2.95], [VOLVER + 0.75, 99]]) seccion(["Lo que"], TINTA, entra, sale, { ...cara, ...antes });
   for (const [entra, sale] of [[-2, 1.55], [VOLVER + 0.85, 99]]) seccion(["aportas"], TINTA, entra, sale, { ...cara, ...despues });
   seccion(["ganas"], TINTA, 1.9, 3.0, { ...cara, ...despues });
-  seccion(["Monera", "lo separa"], TINTA, 4.95, 7.05, VERTICAL ? { cuerpo: 220 } : { y: 120, cuerpo: 220 });
-  seccion(["Te avisa aunque", "no estés mirando"], TINTA, 9.55, 12.85, VERTICAL ? { cuerpo: 134 } : { y: 92, cuerpo: 150 });
-  conApoyo(["Cuánto tienes,", "cuánto pusiste"], "Lo ganado va aparte, en naranja", TINTA, AVISADO + 0.55, COMPRA + 0.05);
-  conApoyo(["Tú apuntas", "la compra"], "Monera hace las cuentas", TINTA, COMPRA + 0.65, CRIPTOS - 0.3);
-  conApoyo(["43 criptos"], "De Bitcoin a Bittensor", "#fff", CRIPTOS + 0.65, AMIGOS - 0.2, VERTICAL ? { cuerpo: 200 } : { y: 400, cuerpo: 230, ancho: 610 });
+  seccion(["Aportaciones", "y ganancias"], TINTA, 4.95, 7.05, VERTICAL ? { cuerpo: 220 } : { y: 120, cuerpo: 220 });
+  seccion(["Alertas", "de precio"], TINTA, 9.55, 12.85, VERTICAL ? { cuerpo: 134 } : { y: 92, cuerpo: 150 });
+  conApoyo(["El valor de", "tu cartera"], "Evolución de 24 horas a 5 años", TINTA, AVISADO + 0.55, COMPRA + 0.05);
+  conApoyo(["Registra tus", "operaciones"], "Compras, ventas y saldos iniciales", TINTA, COMPRA + 0.65, CRIPTOS - 0.3);
+  // En vertical los logos llegan hasta el titular: ahí va sin apoyo
+  if (VERTICAL) seccion(["Sigue tus", "criptomonedas"], "#fff", CRIPTOS + 0.65, AMIGOS - 0.2, { cuerpo: 144 });
+  else conApoyo(["Sigue tus", "criptomonedas"], "Precios de mercado", "#fff", CRIPTOS + 0.65, AMIGOS - 0.2, { y: 360, ancho: 610 });
   const alLado = VERTICAL ? {} : { x: 900, y: 150, ancho: 900 };
-  seccion(["Tus amigos", "ven tu reparto,", "no tus euros"], "#fff", AMIGOS + 0.65, VESTIR - 0.1, VERTICAL ? { cuerpo: 132 } : alLado);
+  seccion(["Comparte", "tu cartera sin", "mostrar importes"], "#fff", AMIGOS + 0.65, VESTIR - 0.1, VERTICAL ? { cuerpo: 132 } : alLado);
   const sobre = { ...alLado, y: PILDORA.y - PILDORA.h / 2 - 70, x: PILDORA.x, alinear: "center", cuerpo: 46 };
   apoyo("Lo que ves tú", "#fff", AMIGOS + 1.1, RUEDA0 + 0.35, sobre);
   apoyo("Lo que ven tus amigos", "#fff", RUEDA0 + 0.75, VESTIR - 0.1, sobre);
-  seccion(["18 temas", "para vestirla"], TINTA, VESTIR + 0.75, ORDENADOR - 0.15, VERTICAL ? { cuerpo: 200 } : { ...alLado, y: 340, cuerpo: 210 });
-  if (VERTICAL) conApoyo(["En el móvil y", "en el ordenador"], "La misma cuenta, en tu navegador", TINTA, ORDENADOR + 0.35, CIERRE - 0.4);
+  seccion(["Personaliza", "la apariencia"], TINTA, VESTIR + 0.75, ORDENADOR - 0.15, VERTICAL ? { cuerpo: 200 } : { ...alLado, y: 340, cuerpo: 210 });
+  if (VERTICAL) conApoyo(["Disponible en", "móvil y web"], "Accede con la misma cuenta", TINTA, ORDENADOR + 0.35, CIERRE - 0.4);
   else {
-    seccion(["En el móvil y en el ordenador"], TINTA, ORDENADOR + 0.35, CIERRE - 0.4, { x: 960, alinear: "center", y: 62, cuerpo: 138, ancho: 1700 });
-    apoyo("La misma cuenta, en tu navegador", TINTA, ORDENADOR + 0.65, CIERRE - 0.4, { x: 960, alinear: "center", y: 212, cuerpo: 50 });
+    seccion(["Disponible en móvil y web"], TINTA, ORDENADOR + 0.35, CIERRE - 0.4, { x: 960, alinear: "center", y: 62, cuerpo: 138, ancho: 1700 });
+    apoyo("Accede con la misma cuenta", TINTA, ORDENADOR + 0.65, CIERRE - 0.4, { x: 960, alinear: "center", y: 212, cuerpo: 50 });
   }
   const firma = VERTICAL ? { x: 540, alinear: "center" } : { x: 850 };
   titular(T, { lineas: ["Monera"], color: TINTA, entra: CIERRE + 0.75, sale: VOLVER, y: VERTICAL ? 800 : 372, cuerpo: VERTICAL ? 230 : 270, letra: "500 CUERPOpx Outfit", espacio: -0.045, ...firma });

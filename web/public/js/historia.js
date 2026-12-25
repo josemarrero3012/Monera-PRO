@@ -1,11 +1,11 @@
 /*
- * «Qué es Monera», contado en cinco planos con las mismas monedas: las compras de un año, el saldo en el que se mezclan,
- * lo puesto y lo ganado por separado, una compra más y quién toca el dinero. Pasa solo mientras se ve; se puede parar,
+ * «Qué es Monera», contado en cinco planos con las mismas monedas: las operaciones de un año, el valor de la cartera,
+ * lo aportado y lo ganado por separado, la rentabilidad con una compra más y quién controla las criptos. Pasa solo mientras se ve; se puede parar,
  * ir y volver. Con «reducir movimiento» no avanza y cada plano se ve ya terminado.
  */
 import { ahora, DATOS } from "./relato.js";
 import { GROSOR, crearPilas } from "./pilas.js";
-import { eurosEnteros } from "./formato.js";
+import { eurosEnteros, porcentaje } from "./formato.js";
 import { quieto, rodar } from "./movimiento.js";
 import { coloresDePilas } from "./tonos.js";
 import { pila } from "./pila.js";
@@ -16,7 +16,7 @@ const lienzo = $("canvas");
 const planos = [...$(".planos").children];
 const barras = [...$(".avance").children];
 const seguir = $(".parar-relato");
-const { compras, puesto, ganado, mas, moneda, suelta } = DATOS;
+const { compras, puesto, ganado, rentabilidad, mas, moneda, suelta } = DATOS;
 const AZULES = puesto / moneda;
 const NARANJAS = Math.round(ganado / moneda);
 const NUEVAS = mas / moneda;
@@ -89,7 +89,8 @@ function llaves() {
   };
   poner($(".llave.azul"), 0, mezcla ? azules + NARANJAS : azules);
   poner($(".llave.naranja"), azules, NARANJAS);
-  $(".llave.azul span").textContent = mezcla ? "dice el saldo" : "los has puesto tú";
+  $(".llave.azul span").textContent = mezcla ? "valor total" : "aportado";
+  $(".llave.naranja span").textContent = plano === 3 ? `${porcentaje(rentabilidad)} en un año` : "ganado";
   const ms = quieto.matches ? 0 : 900;
   rodar($(".llave.azul b"), mezcla ? Math.floor(puesto + ganado) : puesto + (plano >= 3 ? mas : 0), eurosEnteros, ms);
 }

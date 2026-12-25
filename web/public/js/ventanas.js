@@ -3,20 +3,20 @@ import { CATALOGO } from "./catalogo.js";
 
 // Título, qué es, dónde está y otras palabras con las que alguien lo buscaría
 const FUNCIONES = [
-  ["Qué es Monera", "La idea entera, en cinco escenas", "que-es", "como funciona empezar para que sirve dinero exchange"],
-  ["Cartera", "Lo que tienes, lo que pusiste y lo que has ganado", "cartera", "patrimonio saldo total activos compra operacion"],
-  ["Mercado", "Precios en euros, con cinco criptos de ejemplo", "mercado-demo", "precio seguir"],
-  ["Privacidad", "Importes ocultos, IA apagada y nada conectado", "privacidad", "datos ocultar ia"],
-  ["Tu año", "Lo puesto y lo ganado, mes a mes", "anio", "monedas meses separar pilas"],
-  ["Cómo calcula", "Por qué el porcentaje tiene en cuenta el día en que metes dinero", "rentabilidad", "porcentaje calculo aportar ganancia resultado"],
-  ["Alertas", "Te avisa al llegar a un precio. Con la app cerrada, en Android", "avisos", "notificacion campana precio vigilar"],
-  ["Detalle de una cripto", "Precio, precio medio y beneficio si vendes", "cripto", "grafica mercado posicion"],
-  ["Resumen semanal", "Cuánto se ha movido y qué cripto ha tenido la culpa", "resumen", "lunes semana informe"],
-  ["Earn", "Lo que tienes en staking, dentro del total", "earn", "staking bloqueado subnet bittensor intereses"],
-  ["Amigos", "Ven tu reparto, no tus euros", "amigos", "perfil privado compartir"],
-  ["En el ordenador", "La misma cuenta, desde el navegador", "ordenador", "web escritorio navegador portatil pantalla"],
-  ["Temas", "Dieciocho y un modo oscuro", "temas", "color oscuro claro diseño"],
-  ["El proyecto", "Android, iPhone y web con un solo código", "proyecto", "kotlin compose firebase codigo github"]
+  ["Qué es Monera", "Presentación de la aplicación en cinco apartados", "que-es", "como funciona empezar para que sirve dinero exchange"],
+  ["Cartera", "Valor total, aportaciones y ganancias", "cartera", "patrimonio saldo total activos compra operacion"],
+  ["Mercado", "Cotización de las criptomonedas y valor de tus posiciones", "mercado-demo", "precio seguir euros"],
+  ["Privacidad", "Importes ocultos, IA opcional y sin conexión a exchanges", "privacidad", "datos ocultar ia"],
+  ["Evolución anual", "Aportaciones y ganancias de cada mes", "anio", "año tu monedas meses separar pilas"],
+  ["Cálculo de la rentabilidad", "Importe y fecha de cada aportación", "rentabilidad", "porcentaje calculo aportar ganancia resultado"],
+  ["Alertas", "Notificación al alcanzar un precio. En segundo plano, en Android", "avisos", "notificacion campana precio vigilar"],
+  ["Detalle de una cripto", "Precio, precio medio y ganancia latente", "cripto", "grafica mercado posicion"],
+  ["Resumen semanal", "Variación de la cartera y criptomonedas con más impacto", "resumen", "lunes semana informe"],
+  ["Earn", "Staking incluido en el valor total", "earn", "staking bloqueado subnet bittensor intereses"],
+  ["Amigos", "Cartera compartida sin importes", "amigos", "perfil privado compartir"],
+  ["Versión para ordenador", "Acceso con la misma cuenta desde el navegador", "ordenador", "web escritorio navegador portatil pantalla"],
+  ["Temas", "Colores de la aplicación y modo oscuro", "temas", "color oscuro claro diseño"],
+  ["El proyecto", "Android, iPhone y web con un mismo código", "proyecto", "kotlin compose firebase codigo github"]
 ].map(([titulo, detalle, id, mas]) => ({ titulo, detalle, id, texto: `${titulo} ${detalle} ${mas}` }));
 const CRIPTOS = CATALOGO.map((c) => ({ titulo: c.nombre, detalle: c.simbolo, id: `cripto-${c.logo}`, logo: c.logo, texto: `${c.nombre} ${c.simbolo}` }));
 
@@ -35,7 +35,7 @@ function buscar() {
   const encontrados = palabras.length ? [...FUNCIONES, ...CRIPTOS].filter(cumple).sort((a, b) => porNombre(a) - porNombre(b)).slice(0, 7) : FUNCIONES;
   lista.innerHTML = encontrados.map((r) =>
     `<li><a href="#${r.id}">${r.logo ? `<img src="img/cripto/${r.logo}.webp" alt="" width="36" height="36">` : ""}<span><strong>${r.titulo}</strong><small>${r.detalle}</small></span></a></li>`).join("");
-  buscador.querySelector(".sin-resultados").textContent = encontrados.length ? "" : "No hay nada con ese nombre. Prueba con otra palabra.";
+  buscador.querySelector(".sin-resultados").textContent = encontrados.length ? "" : "No hay resultados para esa búsqueda.";
 }
 
 document.querySelectorAll("[data-abre]").forEach((boton) => boton.addEventListener("click", () => {

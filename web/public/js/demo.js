@@ -32,7 +32,7 @@ function pintar() {
        <span class="valor"><b>${euros(m.hoy)}</b><small>${porcentaje(m.cambio)}</small></span>
      </a></li>`).join("");
   mercado.querySelector("[role=status]").textContent = visibles.length ? ""
-    : texto ? "Sin coincidencias en las cinco criptos de ejemplo." : "Aún no sigues ninguna. Toca la estrella de una cripto.";
+    : texto ? "Sin coincidencias en el mercado de ejemplo." : "No sigues ninguna criptomoneda. Selecciona la estrella de una para añadirla.";
 }
 filtros.forEach((b, i) => b.addEventListener("click", () => { filtro = i; pintar(); }));
 campo.addEventListener("input", pintar);

@@ -13,7 +13,7 @@ let pilas = null;
 let cara = 0;
 let enElAire = false;
 
-const decir = () => { $(".salio").textContent = cara ? "Ha salido lo que has ganado." : "Ha salido lo que has puesto."; };
+const decir = () => { $(".salio").textContent = cara ? "Cara naranja: lo que ganas." : "Cara azul: lo que aportas."; };
 
 function encuadrar() {
   const caja = bloque.getBoundingClientRect();

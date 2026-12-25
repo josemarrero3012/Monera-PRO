@@ -76,11 +76,18 @@ test("la portada conserva sus accesos y el vídeo queda en una plantilla hasta e
 
 test("las cifras que cuenta la historia son las de la cartera de ejemplo", async () => {
   const { DATOS } = await import("../public/js/relato.js");
-  const euros = (n) => Math.floor(n).toLocaleString("es-ES", { useGrouping: "always" });
-  const { puesto, ganado, compras, moneda, suelta } = DATOS;
-  const historia = pagina.match(/<ol class="planos">([\s\S]*?)<\/ol>/)[1];
-  for (const cifra of [`saldo: ${euros(puesto + ganado)}`, `Pusiste ${euros(puesto)}`, `Has ganado ${euros(ganado)}`]) assert.ok(historia.includes(cifra), cifra);
-  assert.equal(compras.length, 9); // «Nueve compras en un año»
+  const { puesto, ganado, compras, rentabilidad, moneda, suelta } = DATOS;
+  const naranja = pagina.match(/<div class="llave naranja"[^>]*><p><b>([\d.]+)/)[1];
+  assert.equal(naranja, String(Math.floor(ganado)));
+  assert.equal(compras.length, 9); // una pila por compra, y nueve columnas de fechas
+  // Una compra de hoy sube lo aportado y deja igual la rentabilidad, que es lo que enseña el cuarto plano
+  const { ahora } = await import("../public/js/relato.js");
+  const { serie } = await import("../public/js/datos.js");
+  const { variacion } = await import("../public/js/motor.js");
+  const conOtra = [...compras, { ...compras[0], t: ahora, importe: 500, unidades: 0 }];
+  const puntos = serie(compras, compras[0].t, ahora, 110);
+  puntos.at(-1).valor += 500;
+  assert.ok(Math.abs(variacion(puntos, conOtra).rentabilidad - rentabilidad) < 1e-9);
   assert.equal(puesto % moneda, 0);
   assert.ok(compras.every((c) => c.importe % suelta === 0));
 });

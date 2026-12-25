@@ -1,6 +1,7 @@
 // El resto de la página: lo que ve un amigo, el catálogo y los temas.
 import { pila } from "./pila.js";
 import { CATALOGO } from "./catalogo.js";
+import { iconoDe } from "./iconos-temas.js";
 import { alVer, demostrar, quieto } from "./movimiento.js";
 
 const $ = (s) => document.querySelector(s);
@@ -8,9 +9,9 @@ const $ = (s) => document.querySelector(s);
 /* ── Amigos: qué se ve en cada nivel de privacidad ── */
 {
   const NIVELES = {
-    visible: "Ves su composición, su estilo, su racha, por qué compra cada cripto y cuáles sigue.",
-    composicion: "Ves el porcentaje de cada cripto. Nada más.",
-    privado: "Seguís siendo amigos, pero solo ves su nombre y su usuario."
+    visible: "Se muestran la composición, el estilo, la racha, los motivos de compra y las criptomonedas seguidas.",
+    composicion: "Solo se muestra el porcentaje de cada criptomoneda.",
+    privado: "Solo se muestran el nombre y el usuario."
   };
   const perfil = $("#perfil");
   const pintar = () => {
@@ -59,25 +60,14 @@ const $ = (s) => document.querySelector(s);
 /* ── Catálogo ── */
 $("#catalogo").innerHTML = CATALOGO.map((c) =>
   `<li id="cripto-${c.logo}"><img src="img/cripto/${c.logo}.webp" alt="" width="64" height="64" loading="lazy"><span>${c.nombre}</span></li>`).join("");
-// Las monedas se dan la vuelta una a una y el titular las va contando
+// Las monedas se dan la vuelta una a una
 {
   const lista = $("#catalogo");
-  const titular = $(".monedas-web h2");
-  const texto = titular.textContent;
   const PASO = 38;
   lista.style.setProperty("--paso", `${PASO}ms`);
   [...lista.children].forEach((e, i) => e.style.setProperty("--i", i));
   alVer(lista, () => {
     lista.classList.add("contando");
-    titular.setAttribute("aria-label", texto);
-    let inicio = 0;
-    const cuadro = (t) => {
-      inicio ||= t;
-      const n = Math.min(CATALOGO.length, Math.floor((t - inicio) / PASO));
-      titular.textContent = texto.replace(/^\d+/, String(n).padStart(2, "0"));
-      if (n < CATALOGO.length) requestAnimationFrame(cuadro);
-    };
-    requestAnimationFrame(cuadro);
   });
 }
 
@@ -90,7 +80,7 @@ filtro.addEventListener("input", () => {
     item.hidden = !(nombre + " " + simbolo).toLowerCase().includes(consulta);
     if (!item.hidden) n++;
   });
-  $(".busca-catalogo span").textContent = consulta ? n + " de " + CATALOGO.length : "";
+  $(".busca-catalogo span").textContent = consulta ? n + (n === 1 ? " resultado" : " resultados") : "";
   $("#catalogo").scrollLeft = 0;
 });
 
@@ -102,10 +92,18 @@ document.querySelectorAll("[data-pila]").forEach(nodo => {
 /* ── Temas: visten toda la página ── */
 {
   const { TEMAS, elegir } = window.moneraTemas;
+  // Al elegir un tema, su icono se monta capa a capa y hace un gesto propio
+  const GESTOS = {
+    MELOCOTON: "bota", MANTEQUILLA: "bota", LIMONADA: "bota", SORBETE: "bota", FLAMENCO: "bota",
+    LAVANDA: "mece", MENTA: "mece", LILA: "mece", ARRECIFE: "mece", OLIVAR: "mece", JARDIN: "mece", TROPICAL: "mece",
+    CIELO: "pasa", BRISA: "pasa", COSTA: "pasa",
+    ATARDECER: "sube", CREPUSCULO: "sube", VERANO: "gira"
+  };
+  const grande = $(".icono-grande");
   const muro = $("#temas-lista");
   muro.innerHTML = TEMAS.map((t) => `
     <button type="button" data-id="${t.id}" style="--uno:${t.a[2]};--dos:${t.segundo ? t.b[2] : t.a[0]};--tinta:${t.a[4]}">
-      <span>${t.nombre}</span></button>`).join("");
+      <span>${t.nombre}</span>${iconoDe(t)}</button>`).join("");
   const marcar = () => {
     const actual = window.moneraTemas.actual;
     muro.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === actual.id));
@@ -115,9 +113,11 @@ document.querySelectorAll("[data-pila]").forEach(nodo => {
     for (const abanico of document.querySelectorAll(".abanico")) {
       abanico.innerHTML = [7, 9, 5, 15, 0].map((paso, n) => {
         const t = TEMAS[(i + paso) % TEMAS.length];
-        return `<i style="--n:${n - 2};--uno:${t.a[2]};--dos:${t.segundo ? t.b[2] : t.a[0]}"></i>`;
+        return `<i style="--n:${n - 2};--uno:${t.a[2]};--dos:${t.segundo ? t.b[2] : t.a[0]}">${iconoDe(t)}</i>`;
       }).join("");
     }
+    grande.innerHTML = iconoDe(actual, window.moneraTemas.oscuro);
+    grande.dataset.gesto = GESTOS[actual.id];
   };
   muro.addEventListener("click", (e) => {
     const boton = e.target.closest("button");
@@ -136,6 +136,7 @@ document.querySelectorAll("[data-pila]").forEach(nodo => {
     estrenar(modo, () => {
       window.moneraTemas.oscurecer(!window.moneraTemas.oscuro);
       modo.setAttribute("aria-pressed", window.moneraTemas.oscuro);
+      marcar();
     });
   });
   marcar();

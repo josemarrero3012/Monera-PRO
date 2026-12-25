@@ -32,10 +32,10 @@ function pintar(d = Number(dia.value)) {
   $("#acabas").textContent = eurosEnteros(final);
   $("#aporta-texto").textContent = `+${eurosEnteros(a)}`;
   $("#media").textContent = `${eurosEnteros(media)} de media`;
-  $("#dia-texto").textContent = `Los metes el día ${Math.round(d)}`;
+  $("#dia-texto").textContent = `Aportación el día ${Math.round(d)}`;
   $("#saldo-pct").textContent = porcentaje((final / INICIAL - 1) * 100);
   $("#real-pct").textContent = porcentaje(v.rentabilidad);
-  dia.setAttribute("aria-valuetext", `Día ${Math.round(d)}: has ganado un ${porcentaje(v.rentabilidad)}`);
+  dia.setAttribute("aria-valuetext", `Día ${Math.round(d)}: rentabilidad del ${porcentaje(v.rentabilidad)}`);
 }
 seccion.addEventListener("input", () => pintar());
 

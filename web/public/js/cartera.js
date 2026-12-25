@@ -103,8 +103,8 @@ function pintarComparacion() {
   }
   document.querySelector("#deshacer").hidden = !nuevas.length;
   document.querySelector("#respuesta").textContent = nuevas.length
-    ? "500 € más en azul. El naranja, como estaba."
-    : "Si metes 500 € más, el naranja ni se inmuta.";
+    ? "Las aportaciones aumentan 500 €. La ganancia no cambia."
+    : "Una aportación nueva no modifica la ganancia.";
   $(".actualizado").textContent = new Date(ahora).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 }
 
@@ -160,7 +160,7 @@ function pintarPanel() {
 
 function enCripto(si) {
   panel.classList.toggle("en-cripto", si);
-  girar.textContent = si ? "Pasarlo a euros" : "Verlo en cripto";
+  girar.textContent = si ? "Ver importes" : "Ver cantidades";
 }
 girar.addEventListener("click", () => enCripto(!panel.classList.contains("en-cripto")));
 

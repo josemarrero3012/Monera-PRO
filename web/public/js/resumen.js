@@ -33,7 +33,7 @@ function escribir() {
   const s = lista[i];
   const nombres = [...new Set(s.operaciones.map((op) => MONEDAS[op.id].nombre))].join(" y ");
   const frase = `Tu cartera ${s.rentabilidad < 0 ? "bajó" : "subió"} un ${porcentaje(s.rentabilidad).slice(1)}. `
-    + (nombres ? `Pusiste ${eurosEnteros(s.aportacion)} en ${nombres}.` : "No compraste nada.");
+    + (nombres ? `Aportaste ${eurosEnteros(s.aportacion)} en ${nombres}.` : "No registraste compras.");
   $(".cuento").innerHTML = frase.split(" ").map((palabra, n) => `<span style="--n:${n}">${palabra}</span>`).join(" ");
 }
 

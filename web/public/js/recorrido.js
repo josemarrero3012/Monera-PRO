@@ -11,6 +11,7 @@ const portada = $("#portada");
 const viajes = $("#viajes");
 const explorar = $("#explorar");
 const historia = $("#que-es");
+const gestiona = $("#gestiona");
 const titulo = document.title;
 const secciones = [...viajes.querySelectorAll(":scope > section")];
 const barra = $(".barra-app");
@@ -76,6 +77,7 @@ async function mostrar(atras = false) {
   portada.hidden = !casa;
   historia.hidden = !casa && vista !== "que-es";
   explorar.hidden = !fuera;
+  gestiona.hidden = !casa;
   viajes.hidden = fuera;
   $("footer").hidden = !fuera && vista !== "caras";
   for (const nodo of secciones) nodo.hidden = nodo !== seccion;
@@ -152,6 +154,16 @@ new IntersectionObserver((avisos, observador) => {
   observador.disconnect();
   import("./historia.js");
 }, { rootMargin: "25% 0px" }).observe(historia);
+
+// La moneda del final de la portada: se carga al acercarse y, cuando la sección ocupa el centro, oscurece toda la página.
+new IntersectionObserver((avisos, observador) => {
+  if (!avisos.at(-1).isIntersecting) return;
+  observador.disconnect();
+  import("./moneda.js");
+}, { rootMargin: "60% 0px" }).observe(gestiona);
+new IntersectionObserver((avisos) => {
+  if (actual.vista === "inicio") situar(avisos.at(-1).isIntersecting ? "noche" : "papel", "inicio");
+}, { rootMargin: "-50% 0px -49.9%" }).observe(gestiona);
 
 // Las tarjetas se mueven solo mientras se ven.
 const enVista = new IntersectionObserver((avisos) => avisos.forEach((a) => a.target.classList.toggle("a-la-vista", a.isIntersecting)), { threshold: 0.35 });

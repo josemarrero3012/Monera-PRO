@@ -50,6 +50,9 @@ Siguen funcionando `#dentro`, `#perfil` y `#movil-avisos`. Los fragmentos descon
   `ui/components/BarraMonera.kt`, `Monedas.kt` y los temas de la app común.
 - `cartera.js`, `datos.js`, `calculos.js`, `motor.js` y `resumen.js` comparten las operaciones y el cálculo de
   la rentabilidad. `avisos.js` y `marcha.js` simulan los avisos localmente, sin permisos del sistema.
+- `moneda.js` anima la moneda del final de la portada (`#gestiona`). Se carga al acercarse; sin WebGL queda una imagen fija.
+- `iconos-temas.js` dibuja el icono de cada tema con sus propios colores. La app usa los mismos trazos (`IconosTemas.kt`) y
+  `pruebas/app.test.js` comprueba que coinciden en cuanto ese archivo está en la rama.
 - `historia.js` mueve «Qué es Monera» con las cifras de `relato.js`, que salen de la cartera de ejemplo. Sus estilos, los de
   las tarjetas y los de `ordenador.js` están en `css/relato.css`. La captura de `img/app/` es de la app compilada.
 - `pila.js` reutiliza las dos imágenes de la app. Para el año, `anio.js`, `pilas.js`, `fisica.js` y

@@ -9,14 +9,14 @@ cortes: cada sección sale de la anterior y el último cuadro es otra vez el pri
 | Tiempo | Titular | Qué pasa | Cómo enlaza |
 |---|---|---|---|
 | 0,0 a 3,2 | Lo que aportas / Lo que ganas | La moneda llena el cuadro entre las palabras. Da media vuelta y, con la cara, cambia la palabra. | La moneda sale volando hacia atrás. |
-| 3,2 a 7,3 | Monera lo separa | Llueven monedas y crecen siete pilas, azules abajo y naranjas arriba. La protagonista corona la más alta. | Una línea une lo más alto de cada pila. |
-| 7,3 a 13,0 | Te avisa aunque no estés mirando | La moneda rueda por la gráfica, cruza el límite y salta un aviso. | El aviso crece hasta ser el móvil. |
-| 13,0 a 17,7 | Cuánto tienes, cuánto pusiste | La Cartera en «7 días», con pérdidas. Un toque en «1 mes» y otro en «1 año»: aparece lo ganado, en naranja. | Del botón «+» sale la onda amarilla. |
-| 17,7 a 22,8 | Tú apuntas la compra | El formulario de verdad: 500 €, «Revisar», «Confirmar y guardar». La moneda cae en el total y el total sube. | La moneda vuelve a salir del total, con la noche detrás. |
-| 22,8 a 27,5 | 43 criptos | Los 43 logos salen de la moneda y giran a su alrededor. | Los logos vuelven a la moneda y ella trae el azul. |
-| 27,5 a 32,3 | Tus amigos ven tu reparto, no tus euros | El perfil de una amiga. La moneda rueda sobre los euros y a su paso queda un porcentaje. | Del móvil sale la primera onda. |
-| 32,3 a 36,2 | 18 temas para vestirla | Nueve ondas: cada una viste a la vez la pantalla y el fondo. La última es el amarillo. | El móvil se ensancha. |
-| 36,2 a 40,1 | En el móvil y en el ordenador | El móvil se convierte en la ventana del navegador y la gráfica pasa del mes al año. | La ventana cae y baja la moneda. |
+| 3,2 a 7,3 | Aportaciones y ganancias | Llueven monedas y crecen siete pilas, azules abajo y naranjas arriba. La protagonista corona la más alta. | Una línea une lo más alto de cada pila. |
+| 7,3 a 13,0 | Alertas de precio | La moneda rueda por la gráfica, cruza el límite y salta un aviso. | El aviso crece hasta ser el móvil. |
+| 13,0 a 17,7 | El valor de tu cartera | La Cartera en «7 días», con pérdidas. Un toque en «1 mes» y otro en «1 año»: aparece lo ganado, en naranja. | Del botón «+» sale la onda amarilla. |
+| 17,7 a 22,8 | Registra tus operaciones | El formulario de verdad: 500 €, «Revisar», «Confirmar y guardar». La moneda cae en el total y el total sube. | La moneda vuelve a salir del total, con la noche detrás. |
+| 22,8 a 27,5 | Sigue tus criptomonedas | Los 43 logos salen de la moneda y giran a su alrededor. | Los logos vuelven a la moneda y ella trae el azul. |
+| 27,5 a 32,3 | Comparte tu cartera sin mostrar importes | El perfil de una amiga. La moneda rueda sobre los euros y a su paso queda un porcentaje. | Del móvil sale la primera onda. |
+| 32,3 a 36,2 | Personaliza la apariencia | Nueve ondas: cada una viste a la vez la pantalla y el fondo. La última es el amarillo. | El móvil se ensancha. |
+| 36,2 a 40,1 | Disponible en móvil y web | El móvil se convierte en la ventana del navegador y la gráfica pasa del mes al año. | La ventana cae y baja la moneda. |
 | 40,1 a 42,8 | Monera. Lo que aportas y lo que ganas | La firma. | |
 | 42,8 a 44,8 | Lo que aportas | La moneda crece girando y se para por la cara azul. | El último cuadro es el primero. |
 
@@ -27,7 +27,8 @@ El vídeo anterior, de 40 segundos y con la interfaz de antes, está entero en `
 - Azul es lo puesto y naranja lo ganado, como en toda la web. En el plano de los temas los colores son los de la app.
 - Las pantallas son las de la app: su interfaz (`:ui`) compilada para el navegador, con la cartera inventada de la web. Si la
   app cambia, se compila otra vez el plató (`estudio/`) y se sacan de nuevo con `pantallas.cjs`.
-- Un titular por sección, quieto al menos dos segundos, y como mucho una línea de apoyo.
+- Un titular por sección, quieto al menos dos segundos, y como mucho una línea de apoyo. El titular nombra la función: sin
+  juegos de palabras ni recuentos de criptos o temas, que cambian.
 - Las monedas son las de la web: misma malla, mismos materiales y mismas fórmulas de caída (`public/js`).
 - Cada cuadro sale de una fórmula del tiempo. Nada depende del cuadro anterior, así que el bucle es exacto.
 
