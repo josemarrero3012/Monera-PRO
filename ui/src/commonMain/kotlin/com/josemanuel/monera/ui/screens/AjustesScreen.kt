@@ -2,7 +2,6 @@ package com.josemanuel.monera.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -30,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.ui.components.BarraSuperior
+import com.josemanuel.monera.ui.components.IconoTema
 import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.components.SelectorSegmentado
 import com.josemanuel.monera.ui.components.colorPanel
@@ -66,10 +65,8 @@ fun AjustesScreen(
                     .clickable(onClick = onTemaClick)
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                // Los dos bloques del tema, solapados como en la app
-                Row(horizontalArrangement = Arrangement.spacedBy((-14).dp)) {
-                    Box(Modifier.size(38.dp).clip(CircleShape).background(paleta.campo))
-                    Box(Modifier.size(38.dp).clip(CircleShape).background(colorPanel()).padding(2.dp).clip(CircleShape).background(paleta.puesto))
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(paleta.campo)) {
+                    IconoTema(tema, Modifier.size(35.dp))
                 }
                 Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(text = "Tema", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)

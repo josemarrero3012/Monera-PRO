@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +44,7 @@ import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.CirculoAvatar
 import com.josemanuel.monera.ui.components.Divisor
 import com.josemanuel.monera.ui.components.FilaOpcion
+import com.josemanuel.monera.ui.components.IconoTema
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.screens.BotonesFoto
@@ -157,8 +159,11 @@ private fun Temas(actual: TemaMonera, onTema: (TemaMonera) -> Unit) {
                         .height(64.dp)
                         .border(2.dp, if (elegido) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(16.dp))
                         .padding(4.dp)
-                        .fondoAurora(t, RoundedCornerShape(12.dp))
-                )
+                        .fondoAurora(t, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    IconoTema(t, Modifier.size(42.dp))
+                }
                 Text(t.nombre, style = if (elegido) EstilosMonera.antetitulo else EstilosMonera.sub, modifier = Modifier.padding(start = 6.dp, top = 5.dp, bottom = 4.dp))
             }
         }
