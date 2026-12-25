@@ -10,7 +10,7 @@ const $ = s => document.querySelector(s);
 const raiz = document.documentElement;
 const portada = $("#portada");
 const viajes = $("#viajes");
-const historia = $("#que-es");
+const lugar = $("#que-es");
 const explorar = $("#explorar");
 const titulo = document.title;
 const secciones = [...viajes.querySelectorAll(":scope > section")];
@@ -106,7 +106,7 @@ function colocar(anterior, atras, desliza) {
   raiz.classList.toggle("en-visita", !fuera);
   if (cambio && !atras && movil) movil.querySelector(".deslizable").scrollTop = 0;
   portada.hidden = !casa;
-  historia.hidden = !casa && vista !== "que-es";
+  lugar.hidden = !casa && vista !== "que-es";
   explorar.hidden = !fuera;
   viajes.hidden = fuera;
   $("footer").hidden = !fuera && vista !== "caras";
@@ -191,12 +191,12 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && actual.vista !== "inicio") { e.preventDefault(); volver(); }
 });
 
-// La historia y sus monedas en 3D se cargan poco antes de llegar a ella.
+// La sección de la moneda y su 3D se cargan poco antes de llegar a ella.
 new IntersectionObserver((avisos, vigia) => {
   if (!avisos.at(-1).isIntersecting) return;
   vigia.disconnect();
-  import("./historia.js");
-}, { rootMargin: "25% 0px" }).observe(historia);
+  import("./lugar.js");
+}, { rootMargin: "25% 0px" }).observe(lugar);
 
 // El carrusel usa el desplazamiento nativo, también con VoiceOver y trackpad.
 const [prev, next] = document.querySelectorAll(".pasar button");

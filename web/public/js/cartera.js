@@ -144,7 +144,7 @@ function pintarPanel() {
 
 function enCripto(si) {
   panel.classList.toggle("en-cripto", si);
-  girar.textContent = si ? "Pasarlo a euros" : "Verlo en cripto";
+  girar.textContent = si ? "Ver el valor" : "Ver las unidades";
 }
 girar.addEventListener("click", () => enCripto(!panel.classList.contains("en-cripto")));
 

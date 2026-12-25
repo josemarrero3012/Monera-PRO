@@ -81,6 +81,7 @@ uniform mat3 uGiro;
 uniform float uDistancia;
 uniform float uAlto;
 uniform float uNoche;
+uniform float uOjo;     // el punto de la M hecho ojo: 0, no lo es; de casi 0 a 1, lo abierto que está
 out vec4 color;
 ${COMUN}
 // Un estudio de fotografía inventado: techo de luz, una pantalla al fondo que se refleja en las caras, dos tiras a los
@@ -110,12 +111,21 @@ vec3 trazo(vec2 p, vec2 a, vec2 b) {
   float d = length(r);
   return vec3(d - 4.7, r / max(d, 1e-4));
 }
+// El ojo se cierra de arriba abajo y, cerrado, es una raya que se curva como una sonrisa
+vec2 parpado(vec2 p) {
+  vec2 r = p - vec2(69.5, 42.);
+  r.y += (1. - uOjo) * (r.x * r.x * .034 - 3.);
+  return vec2(r.x, r.y / max(uOjo, .01));
+}
 vec3 letra(vec2 p) {
   vec3 m = cerca(trazo(p, vec2(31., 75.), vec2(38.5, 42.)), trazo(p, vec2(38.5, 42.), vec2(54., 63.)));
   m = cerca(m, cerca(trazo(p, vec2(54., 63.), vec2(69.5, 42.)), trazo(p, vec2(69.5, 42.), vec2(77., 75.))));
   vec2 r = p - vec2(69.5, 42.);
   float d = length(r);
-  return cerca(m, vec3(d - 8.2, r / max(d, 1e-4)));
+  if (uOjo <= 0.) return cerca(m, vec3(d - 8.2, r / max(d, 1e-4)));
+  vec2 q = parpado(p);
+  d = length(q);
+  return cerca(m, vec3((d - 13.5) * uOjo, normalize(vec2(q.x, q.y / uOjo) + 1e-4)));
 }
 void main() {
   vec3 ojo = transpose(uGiro) * vec3(0., uAlto, uDistancia) - vMundo;
@@ -138,6 +148,7 @@ void main() {
   float plana = tramo(.90, 1., abs(dot(normalize(vNormal), vEje)));
   float cara = step(r, .775) * plana;
   float relieve = 0.;
+  float iris = 0., pupila = 0.;
   // Cuánto dibujo cabe en un píxel, a lo ancho y a lo alto. Se mide aquí porque dentro de un «if» no está definido
   vec2 p = vec2(vLocal.x, vLocal.z * lado) * 48. + vec2(54., 58.5);
   vec2 px = dFdx(p), py = dFdy(p);
@@ -148,6 +159,11 @@ void main() {
     float pixel = length(vec2(dot(px, m.yz), dot(py, m.yz)));
     float chaflan = max(3., pixel * 2.4);
     relieve = tramo(chaflan * .5, -chaflan * .5, m.x);
+    if (uOjo > 0.) {
+      float d = length(parpado(p)), fino = max(.5, pixel * .6);
+      iris = tramo(fino, -fino, (d - 13.5) * uOjo);
+      pupila = tramo(fino, -fino, (d - 6.4) * uOjo) * tramo(.2, .45, uOjo);
+    }
     float cuesta = relieve * (1. - relieve) * 4. * 1.1 * min(1., 3. / chaflan) * mix(1., .55, lejos);
     vec2 radial = vLocal.xz / max(r, 1e-3);
     vec2 g = vec2(m.y, m.z * lado);
@@ -158,7 +174,8 @@ void main() {
   vec3 abombada = normalize(mix(n, lisa, .55 * canto) + combada);
 
   int tipo = int(vGesto.x + .5);
-  vec3 base = tipo < 2 ? uColores[tipo] : uColores[(tipo == 2) == (lado > 0.) ? 0 : 1];
+  int cual = tipo < 2 ? tipo : (tipo == 2) == (lado > 0.) ? 0 : 1;
+  vec3 base = mix(mix(uColores[cual], uColores[1 - cual], iris), vec3(.012, .01, .008), pupila);
   // El mismo tono en sombra, más saturado, y a plena luz, tirando a claro: es lo que separa el metal del plástico
   vec3 honda = base * mix(base, vec3(1.), .5);
   vec3 clara = mix(base, sqrt(base), .55);
@@ -191,6 +208,7 @@ void main() {
   vec3 c = difusa * mix(.80, .60, cara) + (metal * .70 + barniz) * mix(.45, 1., luz);
   c += clara * torneado * .40 * mix(.6, 1., luz) * (1. - .45 * uNoche);
   c *= hueco * suelo * fondo * mix(1., mix(mix(.84, .80, lejos), mix(1.16, 1.34, lejos), relieve), cara);
+  if (uOjo > 0.) c *= mix(1., mix(.86, 1.5, relieve), cara); // vista de frente, la M recibe la misma luz que la cara: se separa aquí
   // En las ranuras la luz rebota entre monedas del mismo color y no llega a negro
   c += honda * .13 * (1. - hueco);
 

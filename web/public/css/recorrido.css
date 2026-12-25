@@ -136,8 +136,13 @@
 .temas h2 { font: 500 1.5rem/1.3 var(--titulo); }
 .temas #tema-actual { margin: .55rem 0 0; font: 800 min(9vw, 12vh)/.95 var(--cartel); font-stretch: 75%; letter-spacing: -.035em; }
 #temas-lista { max-width: 76rem; border-radius: 0; gap: .55rem; }
-#temas-lista button { border-radius: 1.3rem; height: clamp(5rem, 11svh, 8rem); padding: .85rem; }
-#temas-lista [aria-pressed="true"]::after { background: #17130e; }
+#temas-lista button { border-radius: 1.3rem; height: clamp(5rem, 11svh, 8rem); padding: .85rem; background: var(--uno); box-shadow: inset 0 0 0 .09rem #17130e14; }
+#temas-lista .icono-tema { position: absolute; right: .55rem; bottom: .45rem; height: 72%; aspect-ratio: 1; }
+#temas-lista button > span { position: relative; }
+.temas .icono-tema { flex: none; }
+#tema-actual .icono-tema { display: inline-block; height: .95em; vertical-align: -.14em; margin-right: .28em; }
+.abanico .icono-tema { position: absolute; left: 14%; top: 5%; width: 72%; }
+#temas-lista [aria-pressed="true"] { box-shadow: 0 0 0 .22rem var(--piso), 0 0 0 .45rem var(--sobre-piso, var(--tinta)); }
 .busca-catalogo { display: flex; align-items: center; gap: 1.25rem; margin-top: 1.5rem; }
 .busca-catalogo input, .mercado-demo input {
   border-radius: 3rem; background: var(--panel); color: var(--tinta); padding: .7rem 1.2rem; font-size: max(1rem, 16px); border: none;
@@ -292,6 +297,7 @@
   #viajes .avisos.escribiendo .movil { height: var(--zona); }
   #viajes .avisos.escribiendo .b-texto { display: none; }
   #viajes :is(.avisos,.amigos) .b-texto h2 { font-size: clamp(1.9rem, 7vw, 2.4rem); text-wrap: initial; }
+  #viajes .avisos .movil { height: calc(var(--zona) - clamp(7rem, 16svh, 10rem) - 13.6rem); min-height: 14rem; }
   #viajes :is(.avisos,.amigos) .b-texto > p { font: 400 .9rem/1.3 var(--texto); margin-top: .5rem; max-width: none; }
   .mando { margin-top: .5rem; }
   .marcha { height: clamp(7rem, 16svh, 10rem); }
@@ -312,6 +318,7 @@
   .marcador .boton { font-size: .91rem; }
   #viajes > .rentabilidad, #viajes > .temas { padding-block: .45rem; }
   .rentabilidad h2, .monedas-web h2, .privado h2, #viajes .proyecto h2 { font-size: clamp(2.25rem, 9.5vw, 3.4rem); }
+  #viajes .rentabilidad h2, #viajes .monedas-web h2 { font-size: clamp(1.75rem, 8.2vw, 3.2rem); }
   .entrada-texto { font-size: 1.05rem; margin-top: .6rem; }
   .ejemplo { margin-top: .8rem; gap: 1.3rem; }
   .capital { height: clamp(10rem, 29svh, 18rem); }
@@ -324,7 +331,7 @@
   .temas .abanico { position: absolute; width: 36%; right: 0; bottom: 1.5rem; }
   #temas-lista { grid-template-columns: repeat(3,1fr); gap: .375rem; }
   #temas-lista button { height: clamp(3.8rem, 8.6svh, 6rem); padding: .6rem; border-radius: 1rem; font-size: .89rem; }
-  #temas-lista button::after { right: .6rem; width: .875rem; height: .875rem; bottom: calc(36% - .45rem); }
+  #temas-lista .icono-tema { height: 62%; right: .3rem; bottom: .3rem; }
   #catalogo { margin-top: 1.2rem; }
   .busca-catalogo { gap: .5rem; font-size: .875rem; }
   .busca-catalogo input { width: 70%; }

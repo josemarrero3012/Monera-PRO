@@ -1,6 +1,7 @@
 // El resto de la página: lo que ve un amigo, el catálogo y los temas.
 import { pila } from "./pila.js";
 import { CATALOGO } from "./catalogo.js";
+import { iconoDe } from "./iconos.js";
 import { alVer, quieto } from "./movimiento.js";
 import { narrar } from "./escenas.js";
 
@@ -47,26 +48,12 @@ const $ = (s) => document.querySelector(s);
 /* ── Catálogo ── */
 $("#catalogo").innerHTML = CATALOGO.map((c) =>
   `<li id="cripto-${c.logo}"><img src="img/cripto/${c.logo}.webp" alt="" width="64" height="64" loading="lazy"><span>${c.nombre}</span></li>`).join("");
-// Las monedas se dan la vuelta una a una y el titular las va contando
+// Las monedas se dan la vuelta una a una
 {
   const lista = $("#catalogo");
-  const titular = $(".monedas-web h2");
-  const texto = titular.textContent;
-  const PASO = 38;
-  lista.style.setProperty("--paso", `${PASO}ms`);
+  lista.style.setProperty("--paso", "38ms");
   [...lista.children].forEach((e, i) => e.style.setProperty("--i", i));
-  alVer(lista, () => {
-    lista.classList.add("contando");
-    titular.setAttribute("aria-label", texto);
-    let inicio = 0;
-    const cuadro = (t) => {
-      inicio ||= t;
-      const n = Math.min(CATALOGO.length, Math.floor((t - inicio) / PASO));
-      titular.textContent = texto.replace(/^\d+/, String(n).padStart(2, "0"));
-      if (n < CATALOGO.length) requestAnimationFrame(cuadro);
-    };
-    requestAnimationFrame(cuadro);
-  });
+  alVer(lista, () => lista.classList.add("contando"));
 }
 
 const filtro = $(".busca-catalogo input");
@@ -92,17 +79,17 @@ document.querySelectorAll("[data-pila]").forEach(nodo => {
   const muro = $("#temas-lista");
   muro.innerHTML = TEMAS.map((t) => `
     <button type="button" data-id="${t.id}" style="--uno:${t.a[2]};--dos:${t.segundo ? t.b[2] : t.a[0]};--tinta:${t.a[4]}">
-      <span>${t.nombre}</span></button>`).join("");
+      ${iconoDe(t)}<span>${t.nombre}</span></button>`).join("");
   const marcar = () => {
     const actual = window.moneraTemas.actual;
     muro.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === actual.id));
-    $("#tema-actual").textContent = actual.nombre;
+    $("#tema-actual").innerHTML = iconoDe(actual) + actual.nombre;
     $("#nombre-tema").textContent = actual.nombre;
     const i = TEMAS.indexOf(actual);
     for (const abanico of document.querySelectorAll(".abanico")) {
       abanico.innerHTML = [7, 9, 5, 15, 0].map((paso, n) => {
         const t = TEMAS[(i + paso) % TEMAS.length];
-        return `<i style="--n:${n - 2};--uno:${t.a[2]};--dos:${t.segundo ? t.b[2] : t.a[0]}"></i>`;
+        return `<i style="--n:${n - 2};--uno:${t.a[2]};--dos:${t.segundo ? t.b[2] : t.a[0]}">${iconoDe(t)}</i>`;
       }).join("");
     }
   };

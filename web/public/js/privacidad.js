@@ -1,4 +1,4 @@
-// «Tus números son cosa tuya»: las tres garantías, cada una con algo que tocar. Al llegar se prueban solas, una detrás de otra.
+// «Tus datos, bajo tu control»: las tres garantías, cada una con algo que tocar. Al llegar se prueban solas, una detrás de otra.
 import { alVer } from "./movimiento.js";
 
 const seccion = document.querySelector(".privado");

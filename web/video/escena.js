@@ -844,7 +844,8 @@ function monedasDeTemas(T) {
 
 function titulares(T) {
   const seccion = (lineas, color, entra, sale, mas = {}) => titular(T, { ...TEXTO, lineas, color, entra, sale, ...mas });
-  const apoyo = (linea, color, entra, sale, mas = {}) => titular(T, { ...TEXTO, lineas: [linea], color, entra, sale, cuerpo: 54, letra: APOYO, espacio: -0.012, ...mas });
+  const apoyo = (lineas, color, entra, sale, mas = {}) => [lineas].flat().forEach((linea, i) =>
+    titular(T, { ...TEXTO, lineas: [linea], color, entra, sale, cuerpo: 54, letra: APOYO, espacio: -0.012, ...mas, y: (mas.y ?? TEXTO.y) + i * 66 }));
   // El apoyo va siempre a la misma distancia del titular, mida lo que mida
   const conApoyo = (lineas, linea, color, entra, sale, mas = {}) => {
     const texto = { ...TEXTO, lineas, ...mas };
@@ -858,20 +859,20 @@ function titulares(T) {
   for (const [entra, sale] of [[-2, 1.55], [VOLVER + 0.85, 99]]) seccion(["aportas"], TINTA, entra, sale, { ...cara, ...despues });
   seccion(["ganas"], TINTA, 1.9, 3.0, { ...cara, ...despues });
   seccion(["Monera", "lo separa"], TINTA, 4.95, 7.05, VERTICAL ? { cuerpo: 220 } : { y: 120, cuerpo: 220 });
-  seccion(["Te avisa aunque", "no estés mirando"], TINTA, 9.55, 12.85, VERTICAL ? { cuerpo: 134 } : { y: 92, cuerpo: 150 });
-  conApoyo(["Toda tu cartera", "en una pantalla"], "En euros, y con lo que has ganado aparte", TINTA, AVISADO + 0.55, COMPRA + 0.05);
-  conApoyo(["Una compra,", "cuatro toques"], "El precio lo pone Monera", TINTA, COMPRA + 0.65, SEMANA - 0.1);
-  conApoyo(["Tu semana,", "contada"], "Cuánto ha subido y quién tiene la culpa", TINTA, SEMANA + 0.6, CRIPTOS - 0.3);
-  conApoyo(["43 criptos"], "De Bitcoin a Bittensor", "#fff", CRIPTOS + 0.65, AMIGOS - 0.2, VERTICAL ? { cuerpo: 200 } : { y: 400, cuerpo: 230, ancho: 610 });
+  seccion(["Alertas de precio"], TINTA, 9.55, 12.85, VERTICAL ? { cuerpo: 220 } : { y: 92, cuerpo: 220, ancho: 1660 });
+  conApoyo(["Toda tu cartera", "en una pantalla"], "Con tus ganancias siempre a la vista", TINTA, AVISADO + 0.55, COMPRA + 0.05);
+  conApoyo(["Registra tus", "operaciones"], "Con el precio de mercado ya incluido", TINTA, COMPRA + 0.65, SEMANA - 0.1);
+  conApoyo(["Resumen", "semanal"], "Cuánto ha variado tu cartera y por qué", TINTA, SEMANA + 0.6, CRIPTOS - 0.3);
+  conApoyo(VERTICAL ? ["Sigue el mercado"] : ["Sigue", "el mercado"], VERTICAL ? "Precio y evolución de cada criptomoneda" : ["Precio y evolución", "de cada criptomoneda"], "#fff", CRIPTOS + 0.65, AMIGOS - 0.2, VERTICAL ? { cuerpo: 200 } : { y: 330, cuerpo: 230, ancho: 610 });
   const alLado = VERTICAL ? {} : { x: 900, y: 150, ancho: 900 };
-  seccion(["Compara ideas", "sin enseñar", "tu dinero"], "#fff", AMIGOS + 0.65, VESTIR - 0.1, VERTICAL ? { cuerpo: 132 } : alLado);
+  seccion(["Comparte tu", "cartera sin", "mostrar importes"], "#fff", AMIGOS + 0.65, VESTIR - 0.1, VERTICAL ? { cuerpo: 132 } : alLado);
   const sobre = { ...alLado, y: PILDORA.y - PILDORA.h / 2 - 70, x: PILDORA.x, alinear: "center", cuerpo: 46 };
   apoyo("Lo que ves tú", "#fff", AMIGOS + 1.1, RUEDA0 + 0.35, sobre);
   apoyo("Lo que ven tus amigos", "#fff", RUEDA0 + 0.75, VESTIR - 0.1, sobre);
-  seccion(["18 temas", "para vestirla"], TINTA, VESTIR + 0.75, ORDENADOR - 0.45, VERTICAL ? { cuerpo: 200 } : { ...alLado, y: 340, cuerpo: 210 });
-  if (VERTICAL) conApoyo(["En el ordenador,", "a lo grande"], "Con la misma cuenta", TINTA, ORDENADOR + 0.4, AL_ANIO - 0.35);
+  seccion(["Personaliza", "la apariencia"], TINTA, VESTIR + 0.75, ORDENADOR - 0.45, VERTICAL ? { cuerpo: 200 } : { ...alLado, y: 340, cuerpo: 210 });
+  if (VERTICAL) conApoyo(["También en", "el ordenador"], "Con la misma cuenta", TINTA, ORDENADOR + 0.4, AL_ANIO - 0.35);
   else {
-    seccion(["En el ordenador, a lo grande"], TINTA, ORDENADOR + 0.4, AL_ANIO - 0.35, { x: 960, alinear: "center", y: 70, cuerpo: 150, ancho: 1700 });
+    seccion(["También en el ordenador"], TINTA, ORDENADOR + 0.4, AL_ANIO - 0.35, { x: 960, alinear: "center", y: 70, cuerpo: 150, ancho: 1700 });
     apoyo("Con la misma cuenta", TINTA, ORDENADOR + 0.65, AL_ANIO - 0.35, { x: 960, alinear: "center", y: 232 });
   }
   const firma = VERTICAL ? { x: 540, alinear: "center" } : { x: 850 };

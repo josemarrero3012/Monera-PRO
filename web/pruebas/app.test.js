@@ -29,8 +29,19 @@ test("el catálogo es el de FichaCripto.kt y cada moneda tiene su logo", () => {
   const kotlin = leer("../../shared/src/commonMain/kotlin/com/josemanuel/monera/data/FichaCripto.kt");
   const fichas = [...kotlin.matchAll(/^ {4}\w+\("([^"]+)", "([^"]+)", 0x/gm)].map(([, nombre, simbolo]) => ({ nombre, simbolo }));
   assert.deepEqual(CATALOGO.map(({ nombre, simbolo }) => ({ nombre, simbolo })), fichas);
-  assert.match(leer("../public/index.html"), new RegExp(`${fichas.length} criptomonedas, de`));
+  // Se irán añadiendo más: la página no dice cuántas hay
+  assert.doesNotMatch(leer("../public/index.html"), new RegExp(`${fichas.length} cripto`));
   for (const c of CATALOGO) assert.ok(existsSync(publico(`img/cripto/${c.logo}.webp`)), c.logo);
+});
+
+test("cada tema tiene su icono, el mismo que en la app", () => {
+  const web = leer("../public/js/iconos.js");
+  const trazados = [...web.matchAll(/"([Mm][^"]+)"/g)].map(([, d]) => d);
+  for (const { id } of temasDeLaWeb()) assert.match(web, new RegExp(`${id}: \\[`), id);
+  const app = "../../ui/src/commonMain/kotlin/com/josemanuel/monera/ui/components/IconosTema.kt";
+  if (!existsSync(new URL(app, import.meta.url))) return; // llega con su propio pull request
+  const kotlin = leer(app);
+  for (const d of trazados) assert.ok(kotlin.includes(d), d);
 });
 
 test("los ficheros y las secciones que enlaza la portada existen", () => {

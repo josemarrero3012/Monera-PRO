@@ -32,11 +32,11 @@ function contar(s) {
 function escribir() {
   const s = lista[i];
   const [mejor, peor] = [s.porActivo[0], s.porActivo.at(-1)];
+  const suma = `${MONEDAS[mejor.id].nombre} es la que más ha sumado: +${eurosEnteros(mejor.resultado)}.`;
+  const resta = `${MONEDAS[peor.id].nombre} es la que más ha restado: ${eurosEnteros(peor.resultado)}.`;
   const frase = s.resultado < 0
-    ? `${MONEDAS[peor.id].nombre} te ha dado la semana: ${eurosEnteros(peor.resultado)}.`
-      + (mejor.resultado > 0 ? ` Menos mal que ${MONEDAS[mejor.id].nombre} sumó ${eurosEnteros(mejor.resultado)}.` : " Y esta vez no se ha librado ninguna.")
-    : `${MONEDAS[mejor.id].nombre} te ha alegrado la semana: +${eurosEnteros(mejor.resultado)}.`
-      + (peor.resultado < 0 ? ` ${MONEDAS[peor.id].nombre} ha hecho lo que ha podido.` : " Y el resto también ha sumado.");
+    ? `${resta} ${mejor.resultado > 0 ? suma : "Ninguna ha subido esta semana."}`
+    : `${suma} ${peor.resultado < 0 ? resta : "Todas han subido esta semana."}`;
   $(".cuento").innerHTML = frase.split(" ").map((palabra, n) => `<span style="--n:${n}">${palabra}</span>`).join(" ");
 }
 

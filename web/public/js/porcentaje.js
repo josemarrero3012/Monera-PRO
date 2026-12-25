@@ -1,5 +1,5 @@
 /*
- * «Ese +56 % tiene truco»: un mes en el que el alto es el dinero y el ancho, el tiempo. Se cuenta en cuatro momentos y al
+ * «Tu rentabilidad real»: un mes en el que el alto es el dinero y el ancho, el tiempo. Se cuenta en cuatro momentos y al
  * final queda para jugar: lo que se mete es un bloque que se arrastra por los días. La línea es el dinero que ha estado
  * trabajando de media, que es sobre el que se calcula la rentabilidad.
  */
@@ -31,8 +31,8 @@ function pintar(d = Number(dia.value)) {
   capital.style.setProperty("--resultado", de(RESULTADO));
   capital.style.setProperty("--media", de(media));
   $("#aporta-texto").textContent = `+${eurosEnteros(a)}`;
-  $("#media").textContent = `${eurosEnteros(media)} trabajando de media`;
-  $("#dia-texto").textContent = `Día ${Math.round(d)}: metes ${eurosEnteros(a)}`;
+  $("#media").textContent = `${eurosEnteros(media)} invertidos de media`;
+  $("#dia-texto").textContent = `Día ${Math.round(d)}: aportas ${eurosEnteros(a)}`;
   $("#saldo-pct").textContent = porcentaje((final / INICIAL - 1) * 100).replace(",00", "");
   $("#real-pct").textContent = porcentaje(v.rentabilidad);
   dia.setAttribute("aria-valuetext", `Día ${Math.round(d)}: has ganado un ${porcentaje(v.rentabilidad)}`);

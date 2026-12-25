@@ -10,7 +10,7 @@ function tapar() {
   for (const pieza of [cabecera.querySelector(".marca"), cabecera.querySelector(".bajar")]) {
     const r = pieza.getBoundingClientRect();
     pieza.classList.toggle("tapa", portada && [r.top, r.bottom].some(y => [r.left, r.left + r.width / 2, r.right - 1].some(x =>
-      document.elementsFromPoint(x, y).some(e => !cabecera.contains(e) && e.closest(".viaje, .relato, h1, h2, p, a, button, footer")))));
+      document.elementsFromPoint(x, y).some(e => !cabecera.contains(e) && e.closest(".viaje, h1, h2, p, a, button, footer")))));
   }
 }
 

@@ -622,11 +622,8 @@ input[type="range"]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border-
 .temas p { max-width: 30em; margin-top: 1.375rem; }
 #modo { margin: 1.375rem 0 2rem; }
 [aria-pressed="true"]#modo { background: var(--tinta); color: var(--papel); }
-#temas-lista { display: grid; grid-template-columns: repeat(6, 1fr); width: var(--bloque); margin-inline: auto; border-radius: var(--redondo); overflow: hidden; }
+#temas-lista { display: grid; grid-template-columns: repeat(6, 1fr); width: var(--bloque); margin-inline: auto; border-radius: var(--redondo); }
 #temas-lista button { height: clamp(6.5rem, calc(11vw * var(--escala)), 10rem); background: linear-gradient(var(--uno) 0 64%, var(--dos) 64%); color: var(--tinta); text-align: left; padding: .875rem 1rem; display: flex; font: 500 clamp(1.0625rem, calc(1.5vw * var(--escala)), 1.3125rem)/1.2 var(--titulo); letter-spacing: -.02em; position: relative; }
-#temas-lista button::after { content: ""; position: absolute; right: 1rem; bottom: calc(36% - .5625rem); width: 1.125rem; height: 1.125rem; border-radius: 50%; background: var(--punto); border: .1875rem solid #fff; scale: 0; transition: scale .2s; }
-#temas-lista button:not([aria-pressed="true"]):hover::after { scale: .6; }
-#temas-lista [aria-pressed="true"]::after { scale: 1.25; }
 #temas-lista button:focus-visible { outline-offset: -.3125rem; outline-color: #17130e; border-radius: 0; }
 
 /* ── Proyecto ── */

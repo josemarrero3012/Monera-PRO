@@ -20,7 +20,7 @@ const buzon = $(".buzon");
 const marcha = crearMarcha(document.querySelector(".marcha"), mercado);
 
 const TIPOS = [["precio", "Precio"], ["variacion", "Subida o caída %"], ["medio", "Mi precio medio"], ["cartera", "Mi cartera"], ["staking", "Staking"]];
-const ETIQUETA = { precio: "Precio en euros", variacion: "Porcentaje", cartera: "Valor total de tu cartera", staking: "Valor objetivo" };
+const ETIQUETA = { precio: "Precio", variacion: "Porcentaje", cartera: "Valor total de tu cartera", staking: "Valor objetivo" };
 
 const factor = () => 1 + Number(mercado.value) / 100;
 const cotizacion = (id) => precio(id, 0) * factor();

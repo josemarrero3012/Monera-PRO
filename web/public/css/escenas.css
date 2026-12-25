@@ -97,6 +97,15 @@ section:not(.contando) .pasos .ahora button::before { background: currentColor; 
 /* ── El mes de la rentabilidad, que aparece según se cuenta ── */
 #viajes > .rentabilidad { padding-block: 0; }
 #viajes .rentabilidad .ejemplo { margin-top: 1rem; }
+/* Los titulares largos, en dos líneas y sin que nada quede debajo de la barra */
+@media (min-width: 941px) {
+  #viajes .rentabilidad h2 { font-size: min(4.6vw, 8svh); }
+  #viajes .rentabilidad .capital { height: clamp(13rem, 34svh, 25rem); }
+  #viajes .amigos .b-texto h2 { font-size: min(4.7vw, 9.4svh); }
+  #viajes .avisos .b-texto h2 { font-size: min(4.6vw, 8.4svh); }
+  #viajes .avisos .marcha { height: clamp(8rem, 21svh, 15rem); }
+  #viajes .earn-web h2 { font-size: min(4.6vw, 7.6svh); }
+}
 .rentabilidad .capital { height: clamp(14rem, 38svh, 25rem); }
 .capital .s-inicial { width: 100%; }
 .cuenta { position: relative; justify-self: start; align-self: start; }

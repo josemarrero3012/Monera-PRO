@@ -1,5 +1,5 @@
 /*
- * «En el ordenador, a lo grande»: una captura de la app de verdad (video/pantallas.cjs) y una cámara que se acerca a lo que se
+ * «También en el ordenador»: una captura de la app de verdad (video/pantallas.cjs) y una cámara que se acerca a lo que se
  * cuenta. El globo de la gráfica se rehace aquí, con las mismas cuentas de la app, para que el año se pueda recorrer.
  */
 import { operacionesDeEjemplo, valorEn } from "./datos.js";

@@ -93,8 +93,8 @@ function decir(importe, ms) {
   rodar($("#ganado"), ganado, eurosConSigno, ms);
   [...meses.children].forEach((b, i) => b.setAttribute("aria-pressed", i === elegido));
   $("#lectura").textContent = importe
-    ? `Has puesto ${(Number.isInteger(importe) ? eurosEnteros : euros)(importe)} más y lo ganado sigue igual.`
-    : pilas ? `Cada moneda son unos ${eurosEnteros(contar().valor)}. Toca un mes.` : "Toca un mes.";
+    ? `Has aportado ${(Number.isInteger(importe) ? eurosEnteros : euros)(importe)} más y tus ganancias no cambian.`
+    : pilas ? `Cada moneda equivale a unos ${eurosEnteros(contar().valor)}. Elige un mes para ver el detalle.` : "Elige un mes para ver el detalle.";
 }
 
 function pintar(importe, boton) {
