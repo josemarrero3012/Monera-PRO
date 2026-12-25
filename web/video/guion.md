@@ -1,6 +1,6 @@
 # El viaje de una moneda
 
-Vídeo de 51 segundos, sin sonido y en bucle, para la portada de Monera, a 60 imágenes por segundo. Se rueda a 2560 × 1440 y,
+Vídeo de 51 segundos, con sonido y en bucle, para la portada de Monera, a 60 imágenes por segundo. Se rueda a 2560 × 1440 y,
 para el móvil, en un montaje vertical de 1440 × 1800. Es la segunda versión; la primera, con todo lo necesario para rodarla o
 volver a ponerla, está en `v1/`.
 
@@ -39,6 +39,18 @@ cortes: cada sección sale de la anterior y el último cuadro es otra vez el pri
 - Las monedas son las de la web: misma malla, mismos materiales y mismas fórmulas de caída (`public/js`).
 - Cada cuadro sale de una fórmula del tiempo. Nada depende del cuadro anterior, así que el bucle es exacto.
 
+## Sonido
+
+`sonido.mjs` lo hace entero con fórmulas, música y efectos: no hay muestras ni licencias que respetar. Los segundos de cada
+sección los lee de `escena.js`; los de los tres primeros planos, que llevan otro reloj, están escritos al principio del
+fichero y hay que cambiarlos a mano si se mueven.
+
+- Los efectos están en re mayor pentatónica y la música en si menor, que comparten notas: nada desafina caiga donde caiga.
+- La música son 75 pulsos justos, y lo que suena al final sigue en el principio. Gana fuerza cuando aparece la app y se calma
+  en «Comparte tu cartera» y en el cierre.
+- `node video/sonido.mjs <carpeta>` deja `sonido.wav` y `efectos.wav`, sin música. `rodar.cjs montar` lo llama y lo añade.
+- En la web el vídeo empieza en silencio, porque los navegadores suelen bloquear el sonido hasta que alguien pulsa algo.
+
 ## Volver a hacerlo
 
 Hacen falta Playwright, ffmpeg con x264 y x265, la app web compilada con un `firebase-config.json` que lleve
@@ -58,8 +70,8 @@ repartir en varios procesos dando a cada uno un trozo.
 
 | Fichero en `public/video` | Para quién |
 |---|---|
-| `monera-2k.mp4`, `monera-vertical-2k.mp4` | HEVC de 10 bits: iPhone, Mac y casi cualquier equipo reciente |
-| `monera.mp4`, `monera-vertical.mp4` | H.264 a 1080: los demás |
+| `monera-sonido-2k.mp4`, `monera-vertical-sonido-2k.mp4` | HEVC de 10 bits: iPhone, Mac y casi cualquier equipo reciente |
+| `monera-sonido.mp4`, `monera-vertical-sonido.mp4` | H.264 a 1080: los demás |
 
 El navegador coge el primero que entiende y solo baja ese. El servidor deja guardar los vídeos una semana, así que un vídeo
 nuevo necesita un nombre nuevo.
