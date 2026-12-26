@@ -109,8 +109,8 @@ fun Escalones(escalones: List<Escalon>, modifier: Modifier = Modifier, alto: Dp 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
             escalones.forEach { e ->
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                    Text(e.etiqueta, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    Text(e.importe, style = EstilosMonera.valorPar.copy(fontSize = 14.sp), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    TextoAjustado(e.etiqueta, EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextoAjustado(e.importe, EstilosMonera.valorPar.copy(fontSize = 14.sp))
                 }
             }
         }

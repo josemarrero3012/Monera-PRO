@@ -40,8 +40,10 @@ data class BorradorOperacion(
 enum class AvisoRevision(val texto: String) {
     PRECIO_DE_HOY("El precio es el de hoy, no el del día de la operación. Si lo sabes, escribe el que pagaste."),
     VENTA_SIN_ORIGEN("En esa fecha no tenías registradas tantas unidades. Puedes guardarla igualmente si te falta alguna compra por apuntar."),
-    LECTURA_AMBIGUA("Un número con punto y tres cifras se ha leído como miles (1.234 = mil doscientos treinta y cuatro). Si querías decimales, usa coma."),
-    SALDO_SIN_PRECIO("Sin precio medio se toma el de hoy: tus ganancias contarán desde hoy.")
+    LECTURA_AMBIGUA("Uno de los números se puede leer de dos maneras (1.234 como mil doscientos treinta y cuatro o como 1,234). Comprueba las cifras antes de guardar."),
+    PRECIO_LEJANO("El precio que has escrito se aleja mucho del precio de mercado de ahora. Comprueba que no sobra ni falta un cero o una coma."),
+    SALDO_SIN_PRECIO("Sin precio medio no se puede saber cuánto ganabas ya. El resultado de cada periodo contará desde hoy."),
+    SALDO_SIN_PRECIO_CON_FECHA("Sin precio medio no se puede saber cuánto ganabas ya. El resultado de cada periodo contará desde la fecha que has puesto.")
 }
 
 sealed interface Revision {
@@ -86,7 +88,9 @@ fun revisar(
         if (errores.isNotEmpty() || unidades == null) return Revision.Errores(errores)
         val conservar = original != null && original.esSaldoInicial && !cifrasTocadas
         val precio = entrada.precio ?: entrada.precioMercado ?: 0.0
-        if (entrada.precio == null) avisos += AvisoRevision.SALDO_SIN_PRECIO
+        if (entrada.precio == null) {
+            avisos += if (fecha == FECHA_DESCONOCIDA) AvisoRevision.SALDO_SIN_PRECIO else AvisoRevision.SALDO_SIN_PRECIO_CON_FECHA
+        }
         val operacion = if (conservar) {
             original!!.copy(fecha = fecha, nota = nota)
         } else {
@@ -132,8 +136,10 @@ fun revisar(
     if (!entrada.precioManual && !conservar && entrada.fecha != null && esDiaAnterior(entrada.fecha, finDeHoy)) {
         avisos += AvisoRevision.PRECIO_DE_HOY
     }
-    if (esVenta && MotorFinanciero.unidadesNetas(mismasCripto.filter { it.fecha <= fecha }) < unidades) {
-        avisos += AvisoRevision.VENTA_SIN_ORIGEN
+    // Solo en operaciones recientes: el precio de hace años no se parece al de hoy
+    if (entrada.precioManual && !conservar && entrada.precioMercado != null && entrada.precioMercado > 0 &&
+        fecha > finDeHoy - SIETE_DIAS_MS && precio / entrada.precioMercado !in 0.5..2.0) {
+        avisos += AvisoRevision.PRECIO_LEJANO
     }
 
     val operacion = OperacionEntity(
@@ -149,6 +155,9 @@ fun revisar(
         revision = original?.revision ?: 0,
         creada = original?.creada ?: ahora
     )
+    if (esVenta && MotorFinanciero.unidadesNetas(mismasCripto.filter { it.fecha <= operacion.momento }) < unidades) {
+        avisos += AvisoRevision.VENTA_SIN_ORIGEN
+    }
     return Revision.Lista(BorradorOperacion(operacion, avisos))
 }
 

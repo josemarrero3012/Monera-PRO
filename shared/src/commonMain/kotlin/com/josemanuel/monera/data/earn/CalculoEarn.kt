@@ -63,6 +63,10 @@ fun ajustesCartera(stakings: List<Staking>): List<OperacionEntity> = stakings.fl
     }
 }
 
+/** Las unidades que se quieren poner en staking y no están en la cartera. Por debajo de una milmillonésima es redondeo. */
+fun unidadesQueFaltan(salen: Double, enCartera: Double): Double =
+    (salen.decimal() - enCartera.coerceAtLeast(0.0).decimal()).doble().takeIf { it > 1e-9 } ?: 0.0
+
 private fun movimiento(cripto: Criptomoneda, unidades: Double, fecha: Long, esVenta: Boolean) = OperacionEntity(
     nombreCriptomoneda = cripto.name,
     importeEuros = 0.0,
@@ -81,6 +85,11 @@ fun precioStakingEn(
     precios: PreciosEarn,
     instante: Long,
     actualizado: Long,
+    /**
+     * Si no hay precio de la subnet en ese instante, valorarla por los TAO que se pusieron en ella.
+     * Es una estimación y quien la use tiene que decirlo.
+     */
+    estimar: Boolean = false,
     precioEn: (idCoinGecko: String, instante: Long) -> Double?
 ): Double? {
     return when (staking.tipo) {
@@ -91,9 +100,15 @@ fun precioStakingEn(
             val inicio = actualizado - SIETE_DIAS_MS
             val paso = SIETE_DIAS_MS.toDouble() / (serie.size - 1)
             com.josemanuel.monera.data.SeriePrecios(serie.mapIndexed { i, p -> (inicio + (i * paso).toLong()) to p }).precioEn(instante)
-        }
+        } ?: if (estimar) staking.taoPuestos?.let { tao ->
+            precioEn(Criptomoneda.BITTENSOR.idCoinGecko, instante)?.let { (tao.decimal() * it.decimal()).entre(staking.cantidad.decimal()).doble() }
+        } else null
     }
 }
+
+/** TAO que se pusieron en la subnet, si se sabe. */
+val Staking.taoPuestos: Double?
+    get() = (taoAportados ?: salidaCartera).takeIf { tipo == TipoStaking.SUBNET && it > 0 && cantidad > 0 }
 
 /**
  * Valor de lo que estaba en staking en un instante (el último punto, con el precio actual).
@@ -105,11 +120,12 @@ fun valorEnStakingEnInstante(
     instante: Long,
     esUltimo: Boolean,
     actualizado: Long,
+    estimar: Boolean = false,
     precioEn: (idCoinGecko: String, instante: Long) -> Double?
 ): Double? = stakings.sumaDecimal { s ->
     val activo = s.fechaInicio <= instante && (s.fechaRetiro == null || instante < s.fechaRetiro)
     if (!activo) return@sumaDecimal 0.0
-    val precio = if (esUltimo) precios.precio(s) else precioStakingEn(s, precios, instante, actualizado, precioEn)
+    val precio = if (esUltimo) precios.precio(s) else precioStakingEn(s, precios, instante, actualizado, estimar, precioEn)
     MotorFinanciero.producto(s.cantidad, precio ?: return null)
 }
 
@@ -124,6 +140,7 @@ fun flujosStaking(
     desde: Long,
     hasta: Long,
     actualizado: Long,
+    estimar: Boolean = false,
     precioEn: (idCoinGecko: String, instante: Long) -> Double?
 ): List<Pair<Long, Double>> = stakings.flatMap { s ->
     buildList {
@@ -135,7 +152,7 @@ fun flujosStaking(
                 else -> (s.cantidad.decimal() * (principal.decimal() - s.salidaCartera.decimal()))
                     .entre(principal.decimal()).doble()
             }
-            if (externo > 0) precioStakingEn(s, precios, s.fechaInicio, actualizado, precioEn)?.let {
+            if (externo > 0) precioStakingEn(s, precios, s.fechaInicio, actualizado, estimar, precioEn)?.let {
                 add(s.fechaInicio to MotorFinanciero.producto(externo, it))
             }
         }
@@ -146,7 +163,7 @@ fun flujosStaking(
             if (recibido != null && moneda != null) {
                 precioEn(moneda.idCoinGecko, retiro)?.let { add(retiro to -MotorFinanciero.producto(recibido, it)) }
             } else {
-                precioStakingEn(s, precios, retiro, actualizado, precioEn)?.let { add(retiro to -MotorFinanciero.producto(s.cantidad, it)) }
+                precioStakingEn(s, precios, retiro, actualizado, estimar, precioEn)?.let { add(retiro to -MotorFinanciero.producto(s.cantidad, it)) }
             }
         }
     }

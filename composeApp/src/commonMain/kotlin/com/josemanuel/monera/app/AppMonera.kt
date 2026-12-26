@@ -1,5 +1,20 @@
 package com.josemanuel.monera.app
 
+import com.josemanuel.monera.ui.components.LocalCampoNativo
+import com.josemanuel.monera.ui.screens.nombreFicheroOperaciones
+import com.josemanuel.monera.ui.screens.operacionesEnCsv
+import com.josemanuel.monera.ui.screens.CUENTA_ELIMINADA
+import com.josemanuel.monera.ui.screens.fechaMercado
+import com.josemanuel.monera.ui.screens.AvisoMercado
+import com.josemanuel.monera.data.alertas.paraRestaurar
+import com.josemanuel.monera.data.alertas.avisosSinVer
+import com.josemanuel.monera.data.earn.Staking
+import com.josemanuel.monera.ui.screens.NotaAvisos
+import com.josemanuel.monera.ui.screens.AlertasSinVer
+import com.josemanuel.monera.ui.components.PreguntaCambiosSinGuardar
+import com.josemanuel.monera.ui.components.LocalCambiosSinGuardar
+import com.josemanuel.monera.ui.components.CambiosSinGuardar
+import com.josemanuel.monera.ui.components.AccionAviso
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -156,11 +171,12 @@ fun AppMonera() {
             val auth = remember { Firebase.auth.apply { languageCode = "es" } }
             val usuario by auth.authStateChanged.collectAsState(auth.currentUser)
             val uid = usuario?.uid
+            var eliminando by remember { mutableStateOf(false) }
             if (uid == null) {
-                PantallaEntrar()
+                PantallaEntrar(nota = CUENTA_ELIMINADA.takeIf { eliminando }, alEntrar = { eliminando = false })
             } else {
                 PantallaPrincipal(
-                    uid, tema,
+                    uid, tema, eliminando, { eliminando = it },
                     onCambiarTema = { elegido ->
                         tema = elegido
                         guardarTema(elegido.name)
@@ -246,6 +262,9 @@ private val SeccionMovil.pantalla: Pantalla
 private val List<Pantalla>.seccionMovil: SeccionMovil?
     get() = if (size > 2) null else SeccionMovil.entries.find { it.pantalla == last() }
 
+/** Aquí no hay notificaciones con la app cerrada: se dice antes de crear la alerta, no después. */
+private const val DONDE_AVISA = "Aquí verás el aviso al abrir Monera. Con la app cerrada, solo llega a tus móviles Android."
+
 /** Pantallas con sesión abierta; la última de la pila es la que se ve. */
 private sealed interface Pantalla {
     data object Cartera : Pantalla
@@ -259,7 +278,7 @@ private sealed interface Pantalla {
     data object TemaBienvenida : Pantalla
     data object EditarPerfil : Pantalla
     /** Nueva operación, con la cripto ya elegida si se abre desde su detalle. */
-    data class NuevaOperacion(val cripto: Criptomoneda?, val editar: String? = null) : Pantalla
+    data class NuevaOperacion(val cripto: Criptomoneda?, val editar: String? = null, val saldo: Boolean = false) : Pantalla
     data object Earn : Pantalla
     /** Mis operaciones, filtradas por una cripto si se abre desde su detalle. */
     data class Historial(val cripto: Criptomoneda?) : Pantalla
@@ -288,19 +307,26 @@ private sealed interface Pantalla {
 private fun PantallaPrincipal(
     uid: String,
     tema: TemaMonera,
+    /** Se está eliminando la cuenta: lo que va desapareciendo del servidor no debe cambiar de pantalla ni volver a subirse. */
+    eliminando: Boolean,
+    onEliminando: (Boolean) -> Unit,
     onCambiarTema: (TemaMonera) -> Unit,
     modoOscuro: Boolean,
     onModoOscuroChange: (Boolean) -> Unit
 ) {
     var pila by remember(uid) { mutableStateOf(listOf<Pantalla>(Pantalla.Cartera)) }
-    val abrir: (Pantalla) -> Unit = { pila = pila + it }
-    val volver: () -> Unit = { if (pila.size > 1) pila = pila.dropLast(1) }
+    // Antes de cerrar un formulario con algo escrito se pregunta, se salga por donde se salga
+    val cambios = remember(uid) { CambiosSinGuardar() }
+    val abrir: (Pantalla) -> Unit = { if (pila.last() != it) pila = pila + it }
+    val cerrar: () -> Unit = { if (pila.size > 1) pila = pila.dropLast(1) }
+    val volver: () -> Unit = { cambios.salir(cerrar) }
     // Un sitio del menú lateral empieza un camino nuevo desde la Cartera
     val irA: (Pantalla) -> Unit = { destino ->
-        pila = if (destino == Pantalla.Cartera) listOf(Pantalla.Cartera) else listOf(Pantalla.Cartera, destino)
+        cambios.salir { pila = if (destino == Pantalla.Cartera) listOf(Pantalla.Cartera) else listOf(Pantalla.Cartera, destino) }
     }
     // El botón Atrás del navegador, en la web
-    AtrasDelSistema(profundidad = pila.lastIndex, onIrA = { hasta -> pila = pila.take(hasta + 1) })
+    AtrasDelSistema(profundidad = pila.lastIndex, onIrA = { hasta -> cambios.salir { pila = pila.take(hasta + 1) } })
+    PreguntaCambiosSinGuardar(cambios)
     val estadosPantallas = rememberSaveableStateHolder()
     val quieto = movimientoReducido()
     val clavesGuardadas = remember(uid) { mutableSetOf<String>() }
@@ -330,7 +356,6 @@ private fun PantallaPrincipal(
             datosAlertas.recalcular(alertas).forEach { alerta -> runCatching { recalcularAlerta(uid, alerta) } }
         }
     }
-    var avisoPushDado by remember(uid) { mutableStateOf(false) }
     val mostrarAviso: (Aviso) -> Unit = { aviso -> scope.launch { avisos.mostrarAviso(aviso) } }
     // Amigos vive lo que dura la sesión de esta cuenta: al salir se cierran sus escuchas
     val alcanceAmigos = remember(uid) { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
@@ -349,7 +374,7 @@ private fun PantallaPrincipal(
     }
     // Como Android: se publica lo que ven tus amigos cuando hay perfil, ajustes y operaciones, y precios
     // de mercado sin avisos (sin ellos los porcentajes serían de coste, no de valor)
-    val perfilListo = perfil?.perfil != null
+    val perfilListo = perfil?.perfil != null && !eliminando
     val operacionesCargadas = datos.operaciones != null
     val mercadoListo = datos.monedas.isNotEmpty() && !datos.recarga.avisoVisible && valoracionCartera.earnCompleto
     LaunchedEffect(estadisticas, configAmigos, configCargada, perfilListo, operacionesCargadas, mercadoListo) {
@@ -362,8 +387,50 @@ private fun PantallaPrincipal(
     val mensajesContacto by remember(uid) { mensajesContactoDe(uid) }.collectAsState(emptyList())
     val alcanceFormulario = rememberCoroutineScope()
 
+    fun alRestaurar(resultado: ResultadoGuardado, detalle: String) = mostrarAviso(
+        if (resultado == ResultadoGuardado.RECHAZADO) Aviso("No se ha podido recuperar", detalle, esError = true) else Aviso("Recuperado", detalle)
+    )
+    // El saldo inicial va antes: sin él, el staking sacaría de la cartera unidades que no están
+    fun guardarNuevoStaking(staking: Staking, saldo: OperacionEntity?) {
+        val detalle = "${formatearUnidades(staking.cantidad)} ${staking.simbolo}"
+        val reintentar = AccionAviso("Reintentar") { guardarNuevoStaking(staking, saldo) }
+        scope.launch {
+            val primero = saldo?.let { guardarOperacion(uid, it, datos.operaciones.orEmpty()) }
+            mostrarAviso(
+                if (primero == ResultadoGuardado.RECHAZADO) Aviso("No se ha podido guardar", detalle, esError = true, accion = reintentar)
+                else avisoStaking(guardarStaking(uid, staking), "Staking guardado", detalle, siFalla = reintentar)
+            )
+        }
+    }
+    fun crearAlerta(alerta: Alerta) {
+        scope.launch {
+            mostrarAviso(
+                when (guardarAlerta(uid, alerta)) {
+                    ResultadoGuardado.SUBIDO -> Aviso("Alerta creada", tituloAlerta(alerta))
+                    ResultadoGuardado.EN_EL_MOVIL -> Aviso("Alerta guardada sin conexión", "Se subirá cuando vuelva la red")
+                    ResultadoGuardado.RECHAZADO -> Aviso(
+                        "No se ha podido guardar la alerta", tituloAlerta(alerta), esError = true,
+                        accion = AccionAviso("Reintentar") { crearAlerta(alerta) }
+                    )
+                }
+            )
+        }
+    }
+
+    // Lo que han avisado las alertas desde la última vez que se miraron: aquí no llegan notificaciones
+    var vistoHasta by remember(uid) {
+        mutableStateOf(alertasVistas(uid) ?: ahoraMs().also { guardarAlertasVistas(uid, it) })
+    }
+    val abiertaDesde = remember(uid) { ahoraMs() }
+    val sinVer = remember(alertas, vistoHasta) { avisosSinVer(alertas, vistoHasta) }
+    val marcarVistas: () -> Unit = {
+        // La hora del aviso la pone el servidor: puede ir por delante de la de este dispositivo
+        vistoHasta = maxOf(ahoraMs(), sinVer.firstOrNull()?.ultimoAviso ?: 0)
+        guardarAlertasVistas(uid, vistoHasta)
+    }
+
     // Cuenta recién creada (o sin perfil): primero el formulario de perfil, como en Android
-    val sinPerfil = perfil != null && perfil?.perfil == null
+    val sinPerfil = perfil != null && perfil?.perfil == null && !eliminando
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val escritorio = maxWidth >= ANCHO_ESCRITORIO && maxHeight >= ALTO_ESCRITORIO &&
             !sinPerfil && pila.last() != Pantalla.TemaBienvenida
@@ -371,6 +438,11 @@ private fun PantallaPrincipal(
         val alternarSeguir: ((Criptomoneda) -> Unit)? = if (configCargada) { { c ->
             amigosIphone.cambiarConfig { it.copy(watchlist = if (c.name in it.watchlist) it.watchlist - c.name else it.watchlist + c.name) }
         } } else null
+        val exportar: () -> Unit = {
+            if (!guardarFichero(nombreFicheroOperaciones(), operacionesEnCsv(datos.operaciones.orEmpty()))) {
+                mostrarAviso(Aviso("No se ha podido guardar el fichero", esError = true))
+            }
+        }
         val cerrarSesion: () -> Unit = { scope.launch { runCatching { Firebase.auth.signOut() } } }
         fun guardarDelPerfil(fallo: String, accion: suspend () -> Unit) {
             scope.launch {
@@ -389,7 +461,16 @@ private fun PantallaPrincipal(
         val guardarFoto: (ByteArray) -> Unit = { jpeg ->
             guardarDelPerfil("No se ha podido guardar la foto") { cambiarFoto(uid, jpeg) }
         }
-        CompositionLocalProvider(LocalRecarga provides datos.recarga) {
+        // En ordenador, la cartera ya dice qué pasa y deja reintentar. El Mercado enseña su propio error
+        val avisoPrecios = when (val estado = datos.estado) {
+            is MercadoUiState.Error -> estado.mensaje.takeUnless { pila.last() == Pantalla.Buscar || pila.last() == Pantalla.Siguiendo }
+            is MercadoUiState.Exito -> estado.aviso?.let { "$it · Precios del ${fechaMercado(estado.actualizado)}" }
+            else -> null
+        }.takeUnless { escritorio || sinPerfil }
+        CompositionLocalProvider(
+            LocalRecarga provides datos.recarga.copy(avisoVisible = avisoPrecios != null),
+            LocalCambiosSinGuardar provides cambios
+        ) {
             // Lo que se ve en cada sitio de la pila; null es el formulario de quien aún no tiene perfil
             val verPantalla: @Composable (Pantalla?) -> Unit = { visible ->
                 when (val pantalla = visible) {
@@ -409,6 +490,7 @@ private fun PantallaPrincipal(
                             formulario = formulario,
                             onGuardado = { pila = listOf(Pantalla.Cartera, Pantalla.TemaBienvenida) },
                             onSalir = null,
+                            onCerrarSesion = cerrarSesion,
                             fotos = { BotonesFotoApp(formulario::preparandoFoto, formulario::usarFoto) }
                         )
                     }
@@ -420,7 +502,7 @@ private fun PantallaPrincipal(
                             )
                         }
                         CrearPerfilScreen(
-                            formulario = formulario, onGuardado = volver, onSalir = volver,
+                            formulario = formulario, onGuardado = cerrar, onSalir = volver,
                             fotos = { BotonesFotoApp(formulario::preparandoFoto, formulario::usarFoto) }
                         )
                     }
@@ -447,17 +529,34 @@ private fun PantallaPrincipal(
                         onBuscar = { irA(Pantalla.Buscar) },
                         onEarn = { irA(Pantalla.Earn) },
                         onHistorial = { irA(Pantalla.Historial(null)) },
-                        onOperacion = { abrir(Pantalla.DetalleOperacion(it)) }
+                        onOperacion = { abrir(Pantalla.DetalleOperacion(it)) },
+                        onAnadirCompra = { abrir(Pantalla.NuevaOperacion(it)) },
+                        onSaldoInicial = { abrir(Pantalla.NuevaOperacion(null, saldo = true)) },
+                        onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) },
+                        avisos = {
+                            AlertasSinVer(
+                                sinVer, abiertaDesde, onVer = { irA(Pantalla.Alertas) }, onCerrar = marcarVistas,
+                                modifier = Modifier.padding(start = 36.dp, end = 36.dp, top = 24.dp, bottom = 20.dp).widthIn(max = ANCHO_CONTENIDO)
+                            )
+                        }
                     ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         PantallaCartera(
                             datos,
                             onCripto = { abrir(Pantalla.Detalle(it)) },
                             onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) },
+                            onSaldoInicial = { abrir(Pantalla.NuevaOperacion(null, saldo = true)) },
                             onEarn = { abrir(Pantalla.Earn) },
                             onHistorial = { abrir(Pantalla.Historial(null)) },
                             alertasActivas = alertas.count { it.vigilando },
                             onAlertas = { abrir(Pantalla.Alertas) },
-                            onResumen = { irA(Pantalla.Resumen) }
+                            onResumen = { irA(Pantalla.Resumen) },
+                            onAnadirCompra = { abrir(Pantalla.NuevaOperacion(it)) },
+                            avisos = {
+                                AlertasSinVer(
+                                    sinVer, abiertaDesde, onVer = { abrir(Pantalla.Alertas) }, onCerrar = marcarVistas,
+                                    modifier = Modifier.padding(bottom = 12.dp)
+                                )
+                            }
                         )
                     }
                     Pantalla.Buscar, Pantalla.Siguiendo -> {
@@ -537,16 +636,17 @@ private fun PantallaPrincipal(
                         val editar = pantalla.editar?.let { id -> operaciones.find { it.id == id } }
                         FormularioNuevaOperacion(
                             onGuardar = { operacion, alAcabar ->
-                                scope.launch { alAcabar(guardarOperacion(uid, operacion, operaciones)) }
+                                scope.launch { alAcabar(guardarOperacion(uid, operacion, datos.operaciones.orEmpty())) }
                             },
                             criptoInicial = pantalla.cripto,
                             monedas = datos.monedas,
                             onVolver = volver,
                             // Como Android: tras guardar se vuelve a la Cartera
-                            onGuardada = { if (editar != null) volver() else pila = listOf(Pantalla.Cartera) },
+                            onGuardada = { if (editar != null) cerrar() else pila = listOf(Pantalla.Cartera) },
                             onAviso = mostrarAviso,
                             operacionEditar = editar,
-                            operaciones = operaciones + ajustesCartera(datos.stakings)
+                            operaciones = operaciones + ajustesCartera(datos.stakings),
+                            empezarPorSaldo = pantalla.saldo
                         )
                     }
                     Pantalla.Earn -> if (escritorio) EarnEscritorio(
@@ -585,13 +685,9 @@ private fun PantallaPrincipal(
                             precios = preciosEarn,
                             unidadesEnCartera = { cripto -> unidadesCartera.find { it.cripto == cripto }?.unidades ?: 0.0 },
                             onVigilarSubnet = { netuid -> scope.launch { datos.leerAlphas(setOf(netuid)) } },
-                            onGuardar = { staking ->
-                                scope.launch {
-                                    mostrarAviso(
-                                        avisoStaking(guardarStaking(uid, staking), "Staking guardado", "${formatearUnidades(staking.cantidad)} ${staking.simbolo}")
-                                    )
-                                }
-                                volver()
+                            onGuardar = { staking, saldo ->
+                                guardarNuevoStaking(staking, saldo)
+                                cerrar()
                             },
                             onVolver = volver,
                             onContacto = { abrir(Pantalla.Contacto(staking = true)) },
@@ -614,7 +710,8 @@ private fun PantallaPrincipal(
                             },
                             onEliminar = {
                                 scope.launch {
-                                    mostrarAviso(avisoStaking(eliminarStaking(uid, pantalla.id), "Staking eliminado", staking?.nombre))
+                                    val deshacer = staking?.let { s -> AccionAviso("Deshacer") { scope.launch { alRestaurar(guardarStaking(uid, s), s.nombre) } } }
+                                    mostrarAviso(avisoStaking(eliminarStaking(uid, pantalla.id), "Staking eliminado", staking?.nombre, deshacer))
                                 }
                                 volver()
                             },
@@ -633,20 +730,13 @@ private fun PantallaPrincipal(
                             scope.launch {
                                 mostrarAviso(
                                     if (eliminarAlerta(uid, alerta.id) == ResultadoGuardado.RECHAZADO) Aviso("No se ha podido borrar la alerta", esError = true)
-                                    else Aviso("Alerta borrada", tituloAlerta(alerta))
+                                    else Aviso("Alerta borrada", tituloAlerta(alerta), accion = AccionAviso("Deshacer") {
+                                        scope.launch { alRestaurar(guardarAlerta(uid, alerta.paraRestaurar()), tituloAlerta(alerta)) }
+                                    })
                                 )
                             }
                         }
-                        // Con un Apple ID gratuito no hay notificaciones push: avisan los móviles Android de la cuenta
-                        // (una vez por sesión, como la hoja del permiso en Android)
-                        val permisoAvisos: @Composable () -> Unit = {
-                            LaunchedEffect(Unit) {
-                                if (!avisoPushDado) {
-                                    avisoPushDado = true
-                                    mostrarAviso(Aviso("Avisos en Android", "Aquí ves tus alertas; el aviso con la app cerrada llega a tus móviles Android"))
-                                }
-                            }
-                        }
+                        LaunchedEffect(sinVer) { if (sinVer.isNotEmpty()) marcarVistas() }
                         if (escritorio) AlertasEscritorio(
                             alertas = alertas,
                             datos = datosAlertas,
@@ -661,7 +751,7 @@ private fun PantallaPrincipal(
                                 onNueva = { abrir(Pantalla.NuevaAlerta()) },
                                 onActivar = activar,
                                 onEliminar = eliminar,
-                                permisoAvisos = permisoAvisos
+                                estadoAvisos = { NotaAvisos(DONDE_AVISA) }
                             )
                         }
                     }
@@ -673,19 +763,13 @@ private fun PantallaPrincipal(
                             criptoInicial = pantalla.cripto,
                             stakingInicial = pantalla.staking,
                             onCrear = { alerta ->
-                                scope.launch {
-                                    mostrarAviso(
-                                        when (guardarAlerta(uid, alerta)) {
-                                            ResultadoGuardado.SUBIDO -> Aviso("Alerta creada", tituloAlerta(alerta))
-                                            ResultadoGuardado.EN_EL_MOVIL -> Aviso("Alerta guardada sin conexión", "Se subirá cuando vuelva la red")
-                                            ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido guardar la alerta", esError = true)
-                                        }
-                                    )
-                                }
+                                crearAlerta(alerta)
                                 // Como Android: se quita el formulario y se enseña «Mis alertas» sin duplicarla
                                 pila = pila.dropLast(1).let { if (it.lastOrNull() == Pantalla.Alertas) it else it + Pantalla.Alertas }
                             },
-                            onVolver = volver
+                            onVolver = volver,
+                            alertas = alertas,
+                            dondeLlega = DONDE_AVISA
                         )
                     }
                     is Pantalla.Historial -> if (escritorio) OperacionesEscritorio(
@@ -693,7 +777,8 @@ private fun PantallaPrincipal(
                         carga = if (datos.operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA,
                         criptoInicial = pantalla.cripto,
                         onOperacion = { abrir(Pantalla.DetalleOperacion(it)) },
-                        onNueva = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) }
+                        onNueva = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
+                        onExportar = exportar
                     ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         ListaOperaciones(
                             operaciones = datos.operaciones.orEmpty(),
@@ -701,7 +786,8 @@ private fun PantallaPrincipal(
                             onNuevaOperacionClick = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
                             onVolver = volver,
                             criptoInicial = pantalla.cripto,
-                            carga = if (datos.operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA
+                            carga = if (datos.operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA,
+                            onExportar = exportar
                         )
                     }
                     is Pantalla.DetalleOperacion -> Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -716,7 +802,9 @@ private fun PantallaPrincipal(
                                     val r = eliminarOperacion(uid, op)
                                     mostrarAviso(
                                         when (r) {
-                                            ResultadoGuardado.SUBIDO -> Aviso("Operación eliminada")
+                                            ResultadoGuardado.SUBIDO -> Aviso("Operación eliminada", accion = AccionAviso("Deshacer") {
+                                                scope.launch { alRestaurar(guardarOperacion(uid, op, datos.operaciones.orEmpty()), "Operación") }
+                                            })
                                             ResultadoGuardado.EN_EL_MOVIL -> Aviso("Eliminada sin conexión", "Se borrará también en tu cuenta cuando vuelva la red")
                                             ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido eliminar", esError = true)
                                         }
@@ -776,7 +864,7 @@ private fun PantallaPrincipal(
                     }
                     Pantalla.Cuenta -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
                         acceso?.let { datosCuenta ->
-                            CuentaScreen(datosCuenta, CuentaFirebase, onActualizado = { acceso = it }, onVolver = volver)
+                            CuentaScreen(datosCuenta, CuentaFirebase, onActualizado = { acceso = it }, onEliminando = onEliminando, onVolver = volver)
                         }
                     }
                     Pantalla.Ajustes -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -960,6 +1048,11 @@ private fun PantallaPrincipal(
                 // Con el teclado abierto la barra solo quitaría sitio
                 val barra = seccionActual != null && WindowInsets.ime.getBottom(LocalDensity.current) == 0
                 Column(Modifier.align(Alignment.TopCenter).widthIn(max = ANCHO_CONTENIDO)) {
+                    if (avisoPrecios != null) Box(
+                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    ) {
+                        AvisoMercado(avisoPrecios, datos.recarga.reintentar)
+                    }
                     AnimatedContent(
                         targetState = Destino(claveActual, if (sinPerfil) null else pila.last(), pila.size, seccionActual),
                         contentKey = { it.clave },
@@ -974,6 +1067,7 @@ private fun PantallaPrincipal(
                         },
                         modifier = Modifier
                             .weight(1f)
+                            .then(if (avisoPrecios != null) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier)
                             .then(if (barra) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) else Modifier)
                     ) { destino ->
                         estadosPantallas.SaveableStateProvider(destino.clave) { verPantalla(destino.pantalla) }
@@ -1007,7 +1101,7 @@ private enum class Entrada { INICIAR_SESION, REGISTRO, RECUPERAR }
 
 /** Las mismas pantallas de entrar, crear cuenta y recuperar la contraseña que Android. */
 @Composable
-private fun PantallaEntrar() {
+private fun PantallaEntrar(nota: String?, alEntrar: () -> Unit) {
     var estado by remember { mutableStateOf(CuentaUiState()) }
     var entrada by rememberSaveable { mutableStateOf(if (enlacePideRegistro()) Entrada.REGISTRO else Entrada.INICIAR_SESION) }
     var correoRecuperar by rememberSaveable { mutableStateOf("") }
@@ -1022,12 +1116,14 @@ private fun PantallaEntrar() {
             return
         }
         estado = CuentaUiState(cargando = true)
+        alEntrar()
         scope.launch { estado = CuentaUiState(error = (accion() as? ResultadoCuenta.Error)?.mensaje) }
     }
     val conGoogle: () -> Unit = { hacer(null) { CuentaFirebase.entrarConGoogle() } }
     Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
         Box(Modifier.widthIn(max = ANCHO_ACCESO)) {
-            when (entrada) {
+            // Solo aquí: en un diálogo, el campo del navegador quedaría por debajo
+            CompositionLocalProvider(LocalCampoNativo provides campoNativo()) { when (entrada) {
                 Entrada.REGISTRO -> RegistroScreen(
                     estado = estado,
                     onRegistrar = { email, contrasena, repetir ->
@@ -1047,9 +1143,10 @@ private fun PantallaEntrar() {
                     onIrARegistro = { ir(Entrada.REGISTRO) },
                     onCambioCampo = limpiar,
                     onGoogle = conGoogle,
-                    onOlvidada = { email -> correoRecuperar = email; ir(Entrada.RECUPERAR) }
+                    onOlvidada = { email -> correoRecuperar = email; ir(Entrada.RECUPERAR) },
+                    nota = nota
                 )
-            }
+            } }
         }
     }
 }
@@ -1060,18 +1157,23 @@ private fun PantallaCartera(
     datos: DatosMonera,
     onCripto: (Criptomoneda) -> Unit,
     onNuevaOperacion: () -> Unit,
+    onSaldoInicial: () -> Unit,
     onEarn: () -> Unit,
     onHistorial: () -> Unit,
     alertasActivas: Int,
     onAlertas: () -> Unit,
-    onResumen: () -> Unit
+    onResumen: () -> Unit,
+    onAnadirCompra: (Criptomoneda) -> Unit,
+    avisos: @Composable () -> Unit
 ) {
+    var verPeso by remember { mutableStateOf(verPesoGuardado()) }
     val operaciones = datos.operaciones
     val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
     InicioScreen(
         operaciones = operaciones.orEmpty(),
         estadoMercado = datos.estado,
         onNuevaOperacionClick = onNuevaOperacion,
+        onSaldoInicialClick = onSaldoInicial,
         onEarnClick = onEarn,
         onHistorialClick = onHistorial,
         onResumenClick = onResumen,
@@ -1082,6 +1184,10 @@ private fun PantallaCartera(
         preciosEarn = preciosEarn,
         historicos = datos.historicos,
         onCargarHistoricos = datos::cargarHistoricos,
+        verPeso = verPeso,
+        onCambiarVerPeso = { verPeso = !verPeso; guardarVerPeso(verPeso) },
+        onAnadirCompra = onAnadirCompra,
+        avisos = avisos,
         cargaOperaciones = if (operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA
     )
 }
@@ -1096,8 +1202,10 @@ internal fun valorar(operaciones: List<OperacionEntity>, precios: Map<String, Do
     )
 
 /** El aviso al acabar de guardar un staking, como en Android, con el caso sin conexión (B1). */
-private fun avisoStaking(resultado: ResultadoGuardado, titulo: String, detalle: String?): Aviso = when (resultado) {
-    ResultadoGuardado.SUBIDO -> Aviso(titulo, detalle)
-    ResultadoGuardado.EN_EL_MOVIL -> Aviso("Guardado sin conexión", "Se subirá cuando vuelva la red")
-    ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido guardar el staking", esError = true)
+private fun avisoStaking(
+    resultado: ResultadoGuardado, titulo: String, detalle: String?, accion: AccionAviso? = null, siFalla: AccionAviso? = null
+): Aviso = when (resultado) {
+    ResultadoGuardado.SUBIDO -> Aviso(titulo, detalle, accion = accion)
+    ResultadoGuardado.EN_EL_MOVIL -> Aviso(titulo, "Sin conexión: se subirá cuando vuelva la red", accion = accion)
+    ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido guardar el staking", detalle, esError = true, accion = siFalla)
 }

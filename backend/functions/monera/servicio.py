@@ -30,6 +30,7 @@ class Repositorio(Protocol):
     def tokens(self, uid: str) -> list[str]: ...
     def borrar_tokens(self, uid: str, tokens: list[str]) -> None: ...
     def borrar_tokens_antiguos(self, antes_de: datetime) -> int: ...
+    def borrar_avisos_antiguos(self, antes_de: str) -> int: ...
     def reservar_aviso(self, uid: str, fecha: str, maximo: int) -> bool: ...
     def leer_consumo(self) -> dict: ...
     def guardar_consumo(self, cambios: dict) -> None: ...
@@ -164,7 +165,7 @@ def actualizar_mercado(repo: Repositorio, http: httpx.Client, notificar: Notific
 
 
 def mantenimiento_diario(repo: Repositorio, http: httpx.Client, ahora: datetime | None = None, dormir=None) -> dict:
-    """Una vez al día: cierre de ayer de cada moneda del catálogo y limpieza de tokens caducados."""
+    """Una vez al día: cierre de ayer de cada moneda del catálogo y limpieza de tokens y contadores caducados."""
     ahora = ahora or datetime.now(timezone.utc)
     extra = {"dormir": dormir} if dormir else {}
     resumen = {}
@@ -180,6 +181,8 @@ def mantenimiento_diario(repo: Repositorio, http: httpx.Client, ahora: datetime 
         log.error("No se pudieron guardar los cierres de %s: %s", fecha, e)
         resumen["errorCierres"] = str(e)
     resumen["tokensBorrados"] = repo.borrar_tokens_antiguos(ahora - timedelta(days=60))
+    # El contador solo vale para su día: así tampoco queda nada de una cuenta eliminada
+    resumen["contadoresBorrados"] = repo.borrar_avisos_antiguos(fecha)
     estado = repo.leer_consumo()
     resumen["coingeckoMes"], resumen["coingeckoDia"] = consumo.usadas(estado, ahora)
     return resumen

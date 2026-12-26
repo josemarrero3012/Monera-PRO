@@ -97,7 +97,8 @@ fun ListaOperaciones(
     rechazados: List<CambioOperacion> = emptyList(),
     carga: EstadoCarga = EstadoCarga.LISTA,
     onReintentar: (CambioOperacion) -> Unit = {},
-    onDescartar: (CambioOperacion) -> Unit = {}
+    onDescartar: (CambioOperacion) -> Unit = {},
+    onExportar: () -> Unit = {}
 ) {
     var filtro by rememberSaveable { mutableStateOf(FiltroOperaciones.TODAS) }
     var cripto by rememberSaveable { mutableStateOf(criptoInicial) }
@@ -106,7 +107,10 @@ fun ListaOperaciones(
 
     Column(modifier = Modifier.fillMaxSize()) {
         CabeceraPantalla(titulo = "Mis operaciones", onVolver = onVolver) {
-            if (operaciones.isNotEmpty()) BotonIcono(IconosMonera.Filtros, "Filtrar por criptomoneda", { eligiendoCripto = true })
+            if (operaciones.isNotEmpty()) {
+                BotonIcono(IconosMonera.Descargar, "Exportar a CSV", onExportar)
+                BotonIcono(IconosMonera.Filtros, "Filtrar por criptomoneda", { eligiendoCripto = true })
+            }
         }
 
         // Los cambios rechazados van arriba aunque la lista esté vacía (un alta rechazada no está en ella)

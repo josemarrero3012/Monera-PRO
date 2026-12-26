@@ -124,7 +124,7 @@ class CapturasRedisenoTest {
     @Composable
     private fun Cartera() = InicioScreen(
         operaciones = operaciones, estadoMercado = mercado,
-        onNuevaOperacionClick = {}, onCriptoClick = {},
+        onNuevaOperacionClick = {}, onSaldoInicialClick = {}, onCriptoClick = {},
         stakings = stakings, preciosEarn = PreciosEarn(monedas)
     )
 
@@ -140,7 +140,7 @@ class CapturasRedisenoTest {
             MoneraTheme {
                 Column {
                     AvisoMercado(error.mensaje) { reintentos++ }
-                    InicioScreen(operaciones, error, {}, {})
+                    InicioScreen(operaciones, error, {}, {}, {})
                 }
             }
         }
@@ -151,10 +151,10 @@ class CapturasRedisenoTest {
     }
 
     @Test fun carteraVacia() = capturar("1_cartera_vacia") {
-        InicioScreen(emptyList(), mercado, {}, {})
+        InicioScreen(emptyList(), mercado, {}, {}, {})
     }
     @Test fun carteraCargando() = capturar("1_cartera_cargando") {
-        InicioScreen(operaciones, MercadoUiState.Cargando, {}, {})
+        InicioScreen(operaciones, MercadoUiState.Cargando, {}, {}, {})
     }
 
     @Test fun detalle() = capturar("2_detalle_bitcoin") {
@@ -222,15 +222,13 @@ class CapturasRedisenoTest {
     @Test fun perfil() = capturar("8_perfil") {
         PerfilScreen(
             perfil = perfil, iniciales = perfil.iniciales, operaciones = operaciones, onVolver = {},
-            onCambiarAvatar = { _, _, _ -> }, stakingsActivos = 1, siguiendo = 2, numeroAmigos = 3,
-            nombreTema = "Melocotón", onTemaClick = {}, onModoOscuroChange = {}, solicitudesPendientes = 1
+            onCambiarAvatar = { _, _, _ -> }, stakingsActivos = 1, siguiendo = 2, numeroAmigos = 3, solicitudesPendientes = 1
         )
     }
     @Test fun perfilOscuro() = capturar("8_perfil_oscuro", oscuro = true) {
         PerfilScreen(
             perfil = perfil, iniciales = perfil.iniciales, operaciones = operaciones, onVolver = {},
-            onCambiarAvatar = { _, _, _ -> }, stakingsActivos = 1, siguiendo = 2, numeroAmigos = 3,
-            nombreTema = "Oscuro", onTemaClick = {}, modoOscuro = true, onModoOscuroChange = {}
+            onCambiarAvatar = { _, _, _ -> }, stakingsActivos = 1, siguiendo = 2, numeroAmigos = 3
         )
     }
 }

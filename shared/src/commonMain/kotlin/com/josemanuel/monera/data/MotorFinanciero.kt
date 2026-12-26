@@ -1,5 +1,8 @@
 package com.josemanuel.monera.data
 
+import com.josemanuel.monera.data.earn.Staking
+import com.josemanuel.monera.data.earn.TipoStaking
+
 /*
  * La frontera con Firestore y la interfaz sigue siendo Double. No se redondean los importes a céntimos al sumar.
  * Las operaciones con Decimal están en Decimal.kt (BigDecimal en Android, NSDecimalNumber en iOS).
@@ -63,35 +66,97 @@ object MotorFinanciero {
     fun unidadesNetas(operaciones: List<OperacionEntity>): Double =
         operaciones.sumaDecimal { if (it.esVenta) -it.totalUnidades else it.totalUnidades }
 
-    /** Para fechas iguales se incorporan primero los saldos y compras. Después, el orden de alta (B4). */
-    fun coste(operaciones: List<OperacionEntity>): CostePosicion {
+    /**
+     * Coste medio de una cripto. Para fechas iguales se incorporan primero los saldos y compras. Después, el orden de alta (B4).
+     *
+     * [stakings] son los de esa misma cripto (en una subnet, TAO). Lo que está en staking sigue siendo tuyo y conserva
+     * su coste; una recompensa entra con coste cero, y los TAO de una subnet se llevan el suyo hasta que vuelven.
+     */
+    fun coste(operaciones: List<OperacionEntity>, stakings: List<Staking> = emptyList()): CostePosicion {
         var unidades = DECIMAL_CERO
         var coste = DECIMAL_CERO
+        // Las que están en la cartera, sin las que siguen en staking: solo esas se pueden vender
+        var libres = DECIMAL_CERO
         var realizada = DECIMAL_CERO
+        var sinCompra = DECIMAL_CERO
         var conocida = true
         var ventasConocidas = true
-        val orden = compareBy<OperacionEntity>({ it.fecha }, { it.esVenta }).then(ORDEN_ALTA)
-        for (op in operaciones.sortedWith(orden)) {
+        val enSubnets = mutableMapOf<Staking, Decimal?>()
+
+        /** Saca [cantidad] unidades con la parte de coste que les toca. */
+        fun sacar(cantidad: Decimal): Decimal {
+            val base = when {
+                unidades.signo() <= 0 -> DECIMAL_CERO
+                cantidad.compareTo(unidades) == 0 -> coste
+                else -> (coste * cantidad).entre(unidades)
+            }
+            coste -= base
+            unidades -= cantidad
+            return base
+        }
+        fun cerrarSiVacia() { if (unidades.signo() <= 0) conocida = true }
+
+        fun operar(op: OperacionEntity) {
             val cantidad = op.totalUnidades.decimal()
-            if (cantidad.signo() <= 0) continue
+            if (cantidad.signo() <= 0) return
             if (!op.esVenta) {
                 unidades += cantidad
+                libres += cantidad
                 coste += if (op.esSaldoInicial) op.importeEuros.decimal() else flujo(op)
                 if (op.esSaldoInicial && (!op.precioMedioConocido || op.importeEuros <= 0)) conocida = false
-                continue
+                return
             }
-            val vendidas = menor(cantidad, unidades)
+            val vendidas = menor(cantidad, libres)
+            sinCompra += cantidad - vendidas
             if (vendidas < cantidad || !conocida) ventasConocidas = false
-            if (vendidas.signo() == 0) continue
-            val base = if (vendidas.compareTo(unidades) == 0) coste else (coste * vendidas).entre(unidades)
-            realizada += (flujo(op) * vendidas).entre(cantidad) - base
-            coste -= base
-            unidades -= vendidas
-            if (unidades.signo() == 0) conocida = true
+            if (vendidas.signo() == 0) return
+            realizada += (flujo(op) * vendidas).entre(cantidad) - sacar(vendidas)
+            libres -= vendidas
+            cerrarSiVacia()
         }
+
+        fun empezar(s: Staking) {
+            val salen = menor(s.salidaCartera.decimal(), libres)
+            libres -= salen
+            if (s.tipo == TipoStaking.SUBNET) {
+                // Solo se sabe lo que costaron si salieron todos de la cartera y con coste conocido
+                val completo = conocida && s.salidaCartera > 0 && salen.compareTo(s.salidaCartera.decimal()) == 0
+                enSubnets[s] = sacar(salen).takeIf { completo }
+                cerrarSiVacia()
+            } else {
+                unidades += s.cantidad.decimal() - salen
+                if (s.cantidad.decimal() > salen) conocida = false
+            }
+        }
+
+        fun retirar(s: Staking) {
+            val vuelve = (s.cantidadRecibida ?: if (s.tipo == TipoStaking.NORMAL) s.cantidad else s.salidaCartera).decimal()
+            if (s.tipo == TipoStaking.SUBNET) {
+                val suCoste = enSubnets.remove(s)
+                if (!s.devueltoACartera) return
+                if (suCoste == null) conocida = false else coste += suCoste
+                unidades += vuelve
+                libres += vuelve
+            } else if (s.devueltoACartera) {
+                unidades += vuelve - s.cantidad.decimal()
+                libres += vuelve
+            } else {
+                sacar(menor(s.cantidad.decimal(), unidades))
+                cerrarSiVacia()
+            }
+        }
+
+        val sucesos = operaciones.sortedWith(ORDEN_CUENTAS).map { op -> Suceso(op.momento, if (op.esVenta) 3 else 0) { operar(op) } } +
+            stakings.map { s -> Suceso(s.fechaInicio, 1) { empezar(s) } } +
+            stakings.mapNotNull { s -> s.fechaRetiro?.let { f -> Suceso(maxOf(f, s.fechaInicio), 2) { retirar(s) } } }
+        // sortedWith es estable: dentro de la misma fecha y turno se conserva el orden de alta
+        sucesos.sortedWith(compareBy({ it.fecha }, { it.turno })).forEach { it.aplicar() }
+
         return CostePosicion(unidades.doble(), coste.doble(), realizada.doble(),
-            operaciones.any { it.esVenta }, conocida, ventasConocidas)
+            operaciones.any { it.esVenta }, conocida, ventasConocidas, sinCompra.doble())
     }
+
+    private class Suceso(val fecha: Long, val turno: Int, val aplicar: () -> Unit)
 
     fun variacion(serie: List<PuntoEvolucion>, flujos: List<Pair<Long, Double>>): DesgloseVariacion? {
         if (serie.size < 2) return null

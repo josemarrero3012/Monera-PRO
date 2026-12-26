@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -157,7 +158,7 @@ fun BuscarCriptoScreen(
                             if (filtro == 0 && consulta.isEmpty() && movidas.size >= 2) item(key = "movidas") {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(start = 3.dp, end = 3.dp, top = 14.dp, bottom = 8.dp)) {
                                     listOf(movidas.maxBy { it.porcentajeCambio24h ?: 0.0 } to paleta.campo, movidas.minBy { it.porcentajeCambio24h ?: 0.0 } to paleta.suelo)
-                                        .forEach { (moneda, fondo) -> MasMovida(moneda, fondo, Modifier.weight(1f), onCriptoClick) }
+                                        .forEachIndexed { i, (moneda, fondo) -> MasMovida(moneda, i == 0, fondo, Modifier.weight(1f), onCriptoClick) }
                                 }
                             } else item { Spacer(Modifier.height(10.dp)) }
                             items(filtradas, key = { it.id }) { moneda ->
@@ -188,12 +189,22 @@ fun BuscarCriptoScreen(
     }
 }
 
-/** La que más sube o más baja del día, en un bloque de color con su cambio en grande. */
+/** La que más sube o más baja del día, en un bloque de color con su cambio en grande. Si no hay ninguna, lo dice. */
 @Composable
-private fun MasMovida(moneda: MonedaMercado, fondo: Color, modifier: Modifier, onCripto: (Criptomoneda) -> Unit) {
+private fun MasMovida(moneda: MonedaMercado, sube: Boolean, fondo: Color, modifier: Modifier, onCripto: (Criptomoneda) -> Unit) {
     val cripto = Criptomoneda.desdeIdCoinGecko(moneda.id)
     val cambio = moneda.porcentajeCambio24h ?: 0.0
     val toque = remember { MutableInteractionSource() }
+    // Un día en que todas bajan, «la que más sube» sería una moneda estable al 0,00 %
+    if (if (sube) cambio < 0.005 else cambio > -0.005) {
+        SobreBloque {
+            Column(modifier.clip(RoundedCornerShape(Medidas.radioPanel)).background(fondo).padding(14.dp)) {
+                Icon(if (sube) IconosMonera.Sube else IconosMonera.Baja, contentDescription = null, modifier = Modifier.size(22.dp))
+                Text(if (sube) "Ninguna sube hoy" else "Ninguna baja hoy", style = EstilosMonera.nombre, modifier = Modifier.padding(top = 10.dp))
+            }
+        }
+        return
+    }
     SobreBloque {
         Column(
             modifier
@@ -243,7 +254,7 @@ private fun CampoBusqueda(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .heightIn(min = 54.dp)
     )
 }
 
@@ -286,7 +297,8 @@ fun formatearPrecio(precio: Double): String {
     val decimales = when {
         precio >= 1 -> 2
         precio >= 0.01 -> 4
-        else -> 8
+        precio >= 0.000001 || precio <= 0 -> 8
+        else -> 12
     }
     return formatearNumero(precio, decimales) + " €"
 }

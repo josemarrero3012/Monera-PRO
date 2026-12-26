@@ -1,5 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.VigilarCambios
+import com.josemanuel.monera.ui.components.UnaVez
+import com.josemanuel.monera.ui.components.AccionAviso
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.josemanuel.monera.data.MotorFinanciero
@@ -113,6 +116,9 @@ enum class TipoOperacion(val etiqueta: String) {
     SALDO_INICIAL("Saldo inicial")
 }
 
+/** Lo que cabe en la nota de una operación. */
+private const val MAXIMO_NOTA = 200
+
 /** Importes rápidos del formulario, en euros. */
 private val IMPORTES_RAPIDOS = listOf(50, 100, 250, 500)
 
@@ -133,7 +139,11 @@ fun FormularioNuevaOperacion(
     /** Operación que se edita: el formulario sale relleno con sus datos y la guarda con el mismo id. */
     operacionEditar: OperacionEntity? = null,
     /** Operaciones guardadas y movimientos de staking, para avisar de lo que quedará disponible. */
-    operaciones: List<OperacionEntity> = emptyList()
+    operaciones: List<OperacionEntity> = emptyList(),
+    /** Lo que el servidor no acepta se queda en Mis operaciones para revisarlo (Android); si no, se reintenta desde el aviso. */
+    rechazadasEnOperaciones: Boolean = false,
+    /** Para quien llega diciendo que ya tiene criptos. */
+    empezarPorSaldo: Boolean = false
 ) {
     val editando = operacionEditar
     val criptoEditada = editando?.let { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) }
@@ -143,7 +153,7 @@ fun FormularioNuevaOperacion(
     var tipo by rememberSaveable {
         mutableStateOf(
             when {
-                editando == null -> TipoOperacion.COMPRA
+                editando == null -> if (empezarPorSaldo) TipoOperacion.SALDO_INICIAL else TipoOperacion.COMPRA
                 editando.esSaldoInicial -> TipoOperacion.SALDO_INICIAL
                 editando.esVenta -> TipoOperacion.VENTA
                 else -> TipoOperacion.COMPRA
@@ -238,6 +248,17 @@ fun FormularioNuevaOperacion(
     val textosIniciales = remember {
         listOf(importeEuros, precioUnidad, cantidadSaldo, precioMedio)
     }
+    // Lo escrito, para preguntar antes de salir. El precio de mercado lo pone Monera: solo cuenta el escrito a mano
+    val escrito = listOf(
+        importeEuros, unidadesTexto, cantidadSaldo, precioMedio, comision, nota, fecha?.toString().orEmpty(),
+        if (precioEditado) precioUnidad else "",
+        if (editando != null) "$tipo ${criptoSeleccionada.name}" else ""
+    ).joinToString("\n")
+    val escritoAlAbrir = rememberSaveable { escrito }
+    var guardado by remember { mutableStateOf(false) }
+    val alGuardar = remember { UnaVez() }
+    VigilarCambios(!guardado && escrito != escritoAlAbrir)
+
     val cifrasTocadas = editando == null || enUnidades || criptoSeleccionada != criptoEditada ||
         listOf(importeEuros, precioUnidad, cantidadSaldo, precioMedio) != textosIniciales ||
         (editando.esVenta != esVenta) || (editando.esSaldoInicial != esSaldo)
@@ -259,7 +280,8 @@ fun FormularioNuevaOperacion(
             comision = if (esSaldo) 0.0 else comisionNumero,
             nota = if (esSaldo) "" else nota,
             precioMercado = precioMercado,
-            textos = if (esSaldo) listOf(cantidadSaldo, precioMedio) else listOf(if (enUnidades) unidadesTexto else importeEuros, precioUnidad, comision)
+            textos = if (esSaldo) listOf(cantidadSaldo, precioMedio).filter { cifrasTocadas } else listOf(if (enUnidades) unidadesTexto else importeEuros, if (precioEditado) precioUnidad else "", comision)
+                .filter { cifrasTocadas }
         )
         val ahora = ahoraMs()
         val mismas = operaciones.filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == criptoSeleccionada && it.id != editando?.id }
@@ -269,15 +291,21 @@ fun FormularioNuevaOperacion(
         }
     }
 
-    /** El aviso llega cuando responde el servidor (o a los 3 s, si no hay conexión): B1. */
-    fun avisoAlTerminar(titulo: String, detalle: String): (ResultadoGuardado) -> Unit = { resultado ->
-        onAviso(
-            when (resultado) {
-                ResultadoGuardado.SUBIDO -> Aviso(titulo, detalle)
-                ResultadoGuardado.EN_EL_MOVIL -> Aviso("Guardado sin conexión", "Se subirá cuando vuelva la red · $detalle")
-                ResultadoGuardado.RECHAZADO -> Aviso("No se ha podido guardar", "Lo tienes en Mis operaciones para reintentarlo", esError = true)
-            }
-        )
+    /** Guarda y avisa cuando responde el servidor (o a los 3 s, si no hay conexión): B1. */
+    fun enviar(op: OperacionEntity, titulo: String, detalle: String) {
+        onGuardar(op) { resultado ->
+            onAviso(
+                when (resultado) {
+                    ResultadoGuardado.SUBIDO -> Aviso(titulo, detalle)
+                    ResultadoGuardado.EN_EL_MOVIL -> Aviso("Guardado sin conexión", "Se subirá cuando vuelva la red · $detalle")
+                    ResultadoGuardado.RECHAZADO -> if (rechazadasEnOperaciones) {
+                        Aviso("No se ha podido guardar", "Lo tienes en Mis operaciones para reintentarlo", esError = true)
+                    } else {
+                        Aviso("No se ha podido guardar", detalle, esError = true, accion = AccionAviso("Reintentar") { enviar(op, titulo, detalle) })
+                    }
+                }
+            )
+        }
     }
 
     /** Guarda exactamente lo revisado. */
@@ -291,7 +319,8 @@ fun FormularioNuevaOperacion(
             else -> (if (editando != null) "Cambios guardados" else "Operación guardada") to
                 "${if (op.esVenta) "Venta" else "Compra"} de ${formatearUnidades(op.totalUnidades)} $simbolo · ${formatearEuros(op.importeEuros)}"
         }
-        onGuardar(op, avisoAlTerminar(titulo, detalle))
+        guardado = true
+        enviar(op, titulo, detalle)
         onGuardada()
     }
 
@@ -371,6 +400,11 @@ fun FormularioNuevaOperacion(
                     enUnidades -> CampoImporte(valor = unidadesTexto, onValorChange = { unidadesTexto = it }, sufijo = criptoSeleccionada.simbolo, nombre = "Cantidad de ${criptoSeleccionada.simbolo}")
                     else -> CampoImporte(valor = importeEuros, onValorChange = { importeEuros = it }, nombre = "Importe en euros")
                 }
+                when {
+                    esSaldo -> ElegirLectura(cantidadSaldo) { cantidadSaldo = it }
+                    enUnidades -> ElegirLectura(unidadesTexto) { unidadesTexto = it }
+                    else -> ElegirLectura(importeEuros) { importeEuros = it }
+                }
                 // Conversión: unidades que recibes o vendes, o euros que equivalen
                 Text(
                     text = when {
@@ -443,6 +477,9 @@ fun FormularioNuevaOperacion(
                         nombre = if (esSaldo) "Precio medio en euros" else "Precio por unidad en euros"
                     )
                 }
+                if (esSaldo) ElegirLectura(precioMedio) { precioMedio = it }
+                // El de mercado lo ha puesto Monera: ese no se pregunta
+                else if (precioEditado && precioUnidad != textosIniciales[1]) ElegirLectura(precioUnidad) { precioUnidad = it }
                 Divisor()
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -477,10 +514,11 @@ fun FormularioNuevaOperacion(
                             Text("Comisión", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                             CampoPequeno(valor = comision, onValorChange = { comision = it }, vacio = "0,00", nombre = "Comisión en euros")
                         }
+                        ElegirLectura(comision) { comision = it }
                         Divisor()
                         BasicTextField(
                             value = nota,
-                            onValueChange = { if (it.length <= 200) nota = it },
+                            onValueChange = { nota = it.take(MAXIMO_NOTA) },
                             textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -492,7 +530,13 @@ fun FormularioNuevaOperacion(
                                     campo()
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Nota" }
+                        )
+                        if (nota.length >= MAXIMO_NOTA / 2) Text(
+                            "${nota.length} de $MAXIMO_NOTA caracteres",
+                            style = EstilosMonera.sub,
+                            color = if (nota.length == MAXIMO_NOTA) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 10.dp)
                         )
                     }
                 }
@@ -516,9 +560,8 @@ fun FormularioNuevaOperacion(
             if (esSaldo) {
                 Text(
                     text = if (precioMedioNumero == null) {
-                        "Sin precio, contamos desde el de hoy" +
-                            (precioMercado?.let { " (${formatearPrecio(it)})" } ?: "") +
-                            ". No cuenta como dinero invertido."
+                        "Sin precio medio no se puede saber cuánto ganabas ya: el resultado contará desde " +
+                            if (fecha == null) "hoy." else "la fecha que has puesto."
                     } else {
                         "Coste total: ${formatearEuros((cantidadSaldoNumero ?: 0.0) * precioMedioNumero)}. No cuenta como dinero invertido."
                     },
@@ -583,7 +626,7 @@ fun FormularioNuevaOperacion(
             }
             revisado.avisos.forEach { aviso ->
                 Spacer(modifier = Modifier.height(8.dp))
-                AvisoSuave(aviso.texto, error = aviso != AvisoRevision.SALDO_SIN_PRECIO)
+                AvisoSuave(aviso.texto, error = aviso != AvisoRevision.SALDO_SIN_PRECIO && aviso != AvisoRevision.SALDO_SIN_PRECIO_CON_FECHA)
             }
             Spacer(modifier = Modifier.height(16.dp))
             BotonPrincipal(
@@ -593,8 +636,10 @@ fun FormularioNuevaOperacion(
                     else -> "Confirmar y guardar"
                 },
                 onClick = {
-                    borrador = null
-                    guardar(revisado)
+                    alGuardar.hacer {
+                        borrador = null
+                        guardar(revisado)
+                    }
                 },
                 icono = Icons.Default.Check,
                 modifier = Modifier.fillMaxWidth()
@@ -684,6 +729,20 @@ private fun CampoPequeno(valor: String, onValorChange: (String) -> Unit, vacio: 
             modifier = Modifier.widthIn(min = 60.dp, max = 130.dp).semantics { contentDescription = nombre }
         )
         Text(text = " €", style = EstilosMonera.valorPar)
+    }
+}
+
+/** «70,000» puede ser 70 o 70.000: se pregunta, y lo elegido se escribe de forma que no quede duda. */
+@Composable
+fun ElegirLectura(texto: String, onElegir: (String) -> Unit) {
+    val (decimales, miles) = EntradaDecimal.lecturas(texto) ?: return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(vertical = 8.dp)
+    ) {
+        Text("¿Qué cantidad es?", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        listOf(decimales, miles).forEach { v -> ChipRapido(formatearUnidades(v)) { onElegir(EntradaDecimal.sinDuda(v)) } }
     }
 }
 

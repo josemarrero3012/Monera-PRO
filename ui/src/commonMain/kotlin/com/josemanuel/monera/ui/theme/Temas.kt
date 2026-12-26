@@ -67,7 +67,7 @@ enum class TemaMonera(
         get() = segundo?.let { "${principal.nombre} + ${it.nombre}" } ?: "tono único"
 
     companion object {
-        val PREDETERMINADO = MELOCOTON
+        val PREDETERMINADO = VERANO
 
         fun desdeId(id: String?): TemaMonera = entries.firstOrNull { it.name == id } ?: PREDETERMINADO
     }

@@ -1,14 +1,17 @@
 package com.josemanuel.monera.app
 
+import com.josemanuel.monera.ui.components.DatosCampoNativo
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import com.josemanuel.monera.viewmodel.ResultadoGuardado
 
 /**
  * Une el botón Atrás del navegador con las pantallas abiertas: [profundidad] es cuántas hay sobre la Cartera, y
- * [onIrA] deja solo las que toquen. En el iPhone no hay botón Atrás y no hace nada.
+ * [onIrA] deja solo las que toquen y dice si lo ha hecho: si pregunta antes, porque hay algo sin guardar, el navegador
+ * vuelve a donde estaba. En el iPhone no hay botón Atrás y no hace nada.
  */
 @Composable
-expect fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Unit)
+expect fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Boolean)
 
 /**
  * Si se ha llegado desde un enlace que pide crear cuenta (`#registro` en la web). Solo cuenta la primera vez: al cerrar
@@ -24,3 +27,12 @@ internal fun guardadoSinRed(): ResultadoGuardado {
 
 /** En la web, avisa antes de cerrar la pestaña con algo sin subir. El iPhone lo guarda y lo sube al volver a abrir. */
 internal expect fun vigilarEscriturasPendientes()
+
+/**
+ * Da a la persona un fichero de texto: en la web se descarga y en el iPhone se abre la hoja de compartir, donde se
+ * puede guardar en Archivos. Devuelve false si no se puede.
+ */
+internal expect fun guardarFichero(nombre: String, contenido: String): Boolean
+
+/** El campo de texto de las pantallas de acceso que entiende el gestor de contraseñas; null si vale el de Compose. */
+internal expect fun campoNativo(): (@Composable (DatosCampoNativo, Modifier) -> Unit)?

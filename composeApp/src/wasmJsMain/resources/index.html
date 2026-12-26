@@ -27,6 +27,13 @@
 <script>
     addEventListener('error', () => document.body.classList.add('fallo'));
     addEventListener('unhandledrejection', () => { if (document.getElementById('carga')) document.body.classList.add('fallo'); });
+    // Al borrar y volver a escribir deprisa, Compose pide poner el cursor donde el campo todavía no tiene texto; el
+    // navegador responde con un error y el campo deja de aceptar letras. Se deja en la última posición que existe
+    const seleccionar = Selection.prototype.setBaseAndExtent;
+    const fin = (nodo) => nodo.nodeType === Node.TEXT_NODE ? nodo.length : nodo.childNodes.length;
+    Selection.prototype.setBaseAndExtent = function (a, i, b, j) {
+        return seleccionar.call(this, a, Math.min(i, fin(a)), b, Math.min(j, fin(b)));
+    };
 </script>
 <script src="monera.js"></script>
 </body>

@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.UnaVez
 import androidx.compose.material3.HorizontalDivider
 import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.components.BotonPrincipal
@@ -32,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -223,6 +225,7 @@ private fun HojaRetirada(
     var fecha by rememberSaveable { mutableLongStateOf(ahoraMs()) }
     var recibida by rememberSaveable { mutableStateOf("") }
     var devolver by rememberSaveable { mutableStateOf(true) }
+    val alConfirmar = remember { UnaVez() }
     val simboloRecibido = staking.criptoCartera?.simbolo.orEmpty()
 
     ModalBottomSheet(
@@ -254,6 +257,7 @@ private fun HojaRetirada(
                     pista = if (staking.tipo == TipoStaking.SUBNET) "Los TAO que recibiste al sacar tus ${staking.simbolo}."
                     else "Si recibiste recompensas, pon el total."
                 )
+                ElegirLectura(recibida) { recibida = it }
                 CasillaTexto(
                     texto = "Devolver los $simboloRecibido a mi cartera",
                     marcada = devolver,
@@ -268,7 +272,7 @@ private fun HojaRetirada(
                         onAviso(Aviso("Revisa la cantidad recibida", esError = true))
                     } else if (fecha < staking.fechaInicio) {
                         onAviso(Aviso("La fecha es anterior al inicio del staking", esError = true))
-                    } else {
+                    } else alConfirmar.hacer {
                         alcance.launch { estadoHoja.hide() }.invokeOnCompletion { onConfirmar(fecha, numero, devolver) }
                     }
                 }

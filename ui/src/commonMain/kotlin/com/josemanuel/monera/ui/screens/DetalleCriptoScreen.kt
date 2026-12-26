@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.earn.posicionConEarn
+import com.josemanuel.monera.data.earn.PosicionConEarn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,14 +116,7 @@ fun DetalleCriptoScreen(
     val propias = remember(operaciones, cripto) {
         operaciones.filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == cripto }
     }
-    val coste = remember(propias) { calcularCoste(propias) }
-    val unidadesEnEarn = remember(stakings, cripto) {
-        stakings.filter { it.activo && it.criptomoneda == cripto }.sumaDecimal { it.cantidad }
-    }
-    val unidadesDisponibles = remember(propias, stakings, cripto) {
-        val ajustes = ajustesCartera(stakings).filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == cripto }
-        MotorFinanciero.unidadesNetas(propias + ajustes).coerceAtLeast(0.0)
-    }
+    val posicion = remember(operaciones, stakings, cripto) { posicionConEarn(cripto, operaciones, stakings) }
     val grafica = remember(moneda, periodo, historicos, actualizado) { graficaPrecio(moneda, periodo, historicos, actualizado) }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -147,17 +142,17 @@ fun DetalleCriptoScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = margen)
         ) {
-            TarjetaPrecio(cripto, moneda, periodo, grafica, actualizado, preciosGuardados, coste, propias, onPeriodo = { periodo = it })
+            TarjetaPrecio(cripto, moneda, periodo, grafica, actualizado, preciosGuardados, posicion.costeMedio, propias, onPeriodo = { periodo = it })
 
-            AvisoHistorico(listOf(cripto.idCoinGecko), periodo, historicos)
+            AvisoHistorico(listOf(cripto.idCoinGecko), periodo.dias.takeIf { periodo.necesitaHistorico }, historicos)
 
             // Tu posición: solo si has operado con esta cripto
-            if (propias.isNotEmpty() || unidadesEnEarn > 0) {
+            if (propias.isNotEmpty() || posicion.enEarn > 0) {
                 TituloBloque(
                     texto = "Tu posición",
                     accion = onHistorial?.let { { EnlaceAccion("Historial", it) } }
                 )
-                BloquePosicion(cripto, moneda, coste, unidadesDisponibles, unidadesEnEarn)
+                BloquePosicion(cripto, moneda, posicion)
             }
 
             if (moneda != null) {
@@ -244,7 +239,8 @@ private fun TarjetaPrecio(
     grafica: GraficaPrecio,
     actualizado: Long,
     preciosGuardados: Boolean,
-    coste: com.josemanuel.monera.data.CostePosicion,
+    /** Tu precio medio, o null si no se sabe el de todas las unidades. */
+    costeMedio: Double?,
     propias: List<OperacionEntity>,
     onPeriodo: (PeriodoGrafica) -> Unit
 ) {
@@ -288,7 +284,7 @@ private fun TarjetaPrecio(
                     puntos = grafica.puntos,
                     color = paleta.tinta,
                     marcas = marcas,
-                    referencia = coste.costeMedio?.takeIf { coste.baseConocida && !ocultos },
+                    referencia = costeMedio?.takeIf { !ocultos },
                     etiqueta = { p -> "${formatearInstante(p.instante, periodo)} · ${formatearPrecio(p.valor)}" }
                 )
                 else -> Text(
@@ -304,7 +300,7 @@ private fun TarjetaPrecio(
             Text("Desde ${formatearInstante(primero.instante, periodo)}", style = EstilosMonera.sub)
         }
         SelectorPeriodo(
-            opciones = PeriodoGrafica.etiquetas,
+            opciones = PeriodoGrafica.DE_ACTIVO.map { it.etiqueta },
             seleccion = periodo.ordinal,
             onSeleccion = { onPeriodo(PeriodoGrafica.entries[it]) }
         )
@@ -314,21 +310,19 @@ private fun TarjetaPrecio(
 
 /**
  * Lo que tienes de esta cripto, en móvil: cuánto vale, qué parte pusiste y qué parte es ganancia, a escala.
- * El resto de datos (coste medio, Earn, lo ya cobrado) va debajo y solo si existe.
+ * El resto de datos (coste medio, Earn, ganancia realizada) va debajo y solo si existe.
  */
 @Composable
 private fun BloquePosicion(
     cripto: Criptomoneda,
     moneda: MonedaMercado?,
-    coste: com.josemanuel.monera.data.CostePosicion,
-    unidadesDisponibles: Double,
-    unidadesEnEarn: Double
+    posicion: PosicionConEarn
 ) {
+    val coste = posicion.coste
+    val total = posicion.total
     val ocultos = LocalImportesOcultos.current
     val precio = moneda?.precioActual
-    val total = MotorFinanciero.suma(unidadesDisponibles, unidadesEnEarn)
-    val comparable = coste.unidades == total && coste.baseConocida
-    val latente = precio?.takeIf { comparable && total > 0 }?.let { coste.gananciaLatente(it) }
+    val latente = precio?.let(posicion::gananciaLatente)
     Panel {
         Column(Modifier.padding(vertical = 14.dp)) {
             CifraRodante(
@@ -350,22 +344,22 @@ private fun BloquePosicion(
                 }
             }
         }
-        if (!comparable && total > 0) {
+        if (!posicion.costeConocido && total > 0) {
             Divisor()
-            FilaPar("Coste medio", "Falta algún precio")
+            FilaPar("Coste medio", FALTA_COMPRA)
         }
-        coste.costeMedio?.takeIf { comparable && total > 0 }?.let {
+        posicion.costeMedio?.let {
             Divisor()
             FilaPar("Coste medio", privado(formatearPrecio(it)))
         }
-        if (unidadesEnEarn > 0) {
+        if (posicion.enEarn > 0) {
             Divisor()
-            FilaPar("En Earn", privado("${formatearCantidad(unidadesEnEarn)} ${cripto.simbolo}", ""))
+            FilaPar("En Earn", privado("${formatearCantidad(posicion.enEarn)} ${cripto.simbolo}", ""))
         }
         if (coste.hayVentas) {
             Divisor()
-            if (coste.ventasCompletas) FilaPar("Ya cobrado", privado(eurosConSigno(coste.gananciaRealizada)), colorValor = colorCambio(coste.gananciaRealizada))
-            else FilaPar("Ya cobrado", "Falta algún precio")
+            if (coste.ventasCompletas) FilaPar("Ganancia realizada", privado(eurosConSigno(coste.gananciaRealizada)), colorValor = colorCambio(coste.gananciaRealizada))
+            else FilaPar("Ganancia realizada", FALTA_COMPRA)
         }
     }
 }
@@ -378,35 +372,33 @@ private fun BloquePosicion(
 internal fun PanelPosicion(
     cripto: Criptomoneda,
     moneda: MonedaMercado?,
-    coste: com.josemanuel.monera.data.CostePosicion,
-    unidadesDisponibles: Double,
-    unidadesEnEarn: Double
+    posicion: PosicionConEarn
 ) {
+    val coste = posicion.coste
+    val total = posicion.total
     val ocultos = LocalImportesOcultos.current
     val precio = moneda?.precioActual
     Panel {
-        val total = MotorFinanciero.suma(unidadesDisponibles, unidadesEnEarn)
         FilaPar("Unidades", privado("${formatearCantidad(total)} ${cripto.simbolo}", ""))
-        if (unidadesEnEarn > 0) {
+        if (posicion.enEarn > 0) {
             Divisor()
-            FilaPar("Disponibles", privado("${formatearCantidad(unidadesDisponibles)} ${cripto.simbolo}", ""))
+            FilaPar("Disponibles", privado("${formatearCantidad(posicion.disponibles)} ${cripto.simbolo}", ""))
             Divisor()
-            FilaPar("En Earn", privado("${formatearCantidad(unidadesEnEarn)} ${cripto.simbolo}", ""))
+            FilaPar("En Earn", privado("${formatearCantidad(posicion.enEarn)} ${cripto.simbolo}", ""))
         }
         if (precio != null) {
             Divisor()
             FilaPar("Valor actual", privado(formatearEuros(MotorFinanciero.producto(total, precio))))
         }
-        val comparable = coste.unidades == total && coste.baseConocida
-        if (!comparable && total > 0) {
+        if (!posicion.costeConocido && total > 0) {
             Divisor()
-            FilaPar("Coste medio", "Falta algún precio de compra")
+            FilaPar("Coste medio", FALTA_COMPRA)
         }
-        coste.costeMedio?.takeIf { comparable }?.let {
+        posicion.costeMedio?.let {
             Divisor()
             FilaPar("Coste medio", privado(formatearPrecio(it)))
         }
-        val latente = precio?.takeIf { comparable }?.let { coste.gananciaLatente(it) }
+        val latente = precio?.let(posicion::gananciaLatente)
         if (latente != null) {
             val pct = MotorFinanciero.porcentaje(latente, coste.coste)
             Divisor()
@@ -419,7 +411,7 @@ internal fun PanelPosicion(
         }
         if (coste.hayVentas && !coste.ventasCompletas) {
             Divisor()
-            FilaPar("Ganancia realizada", "Falta algún precio de compra")
+            FilaPar("Ganancia realizada", FALTA_COMPRA)
         } else if (coste.hayVentas) {
             Divisor()
             FilaPar(
@@ -430,6 +422,9 @@ internal fun PanelPosicion(
         }
     }
 }
+
+/** No se sabe lo que costó alguna unidad: una compra sin apuntar o un saldo sin precio medio. */
+private const val FALTA_COMPRA = "Falta una compra o su precio"
 
 /** Las estadísticas de mercado que haya de una cripto, con su nombre. */
 internal fun estadisticasMercado(moneda: MonedaMercado, cripto: Criptomoneda): List<Pair<String, String>> = listOfNotNull(

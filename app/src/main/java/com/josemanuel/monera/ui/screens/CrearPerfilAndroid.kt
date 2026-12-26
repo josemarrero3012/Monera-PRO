@@ -39,7 +39,8 @@ import kotlinx.coroutines.withContext
 fun CrearPerfilScreen(
     viewModel: CrearPerfilViewModel,
     onGuardado: () -> Unit,
-    onSalir: (() -> Unit)?
+    onSalir: (() -> Unit)?,
+    onCerrarSesion: (() -> Unit)? = null
 ) {
     val formulario = viewModel.formulario
     val estado by formulario.uiState.collectAsStateWithLifecycle()
@@ -49,6 +50,7 @@ fun CrearPerfilScreen(
         formulario = formulario,
         onGuardado = onGuardado,
         onSalir = onSalir,
+        onCerrarSesion = onCerrarSesion,
         fotos = { BotonesFotoAndroid(onFoto = viewModel::usarFoto) }
     )
 }

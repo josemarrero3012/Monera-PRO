@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.escritorio
 
+import com.josemanuel.monera.ui.components.IconosMonera
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +52,8 @@ fun OperacionesEscritorio(
     carga: EstadoCarga,
     criptoInicial: Criptomoneda?,
     onOperacion: (String) -> Unit,
-    onNueva: () -> Unit
+    onNueva: () -> Unit,
+    onExportar: () -> Unit
 ) {
     var filtro by rememberSaveable { mutableIntStateOf(0) }
     var cripto by rememberSaveable { mutableStateOf(criptoInicial) }
@@ -82,6 +85,8 @@ fun OperacionesEscritorio(
             ) {
                 Opciones(listOf("Todas", "Compras", "Ventas") + if (operaciones.any { it.esSaldoInicial }) listOf("Saldos iniciales") else emptyList(), filtro, { filtro = it })
                 ElegirCripto(operaciones, cripto) { cripto = it }
+                Spacer(Modifier.weight(1f))
+                BotonSuave("Exportar a CSV", IconosMonera.Descargar, onExportar)
             }
         }
         if (filas.isEmpty()) item(key = "nada") { TextoVacio("No hay operaciones con este filtro.", Modifier.padding(horizontal = MARGEN)) }

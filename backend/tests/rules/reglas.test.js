@@ -310,9 +310,14 @@ describe('Contacto con el desarrollador', () => {
     await assertFails(setDoc(doc(carla(), 'contacto/m6'), { uid: 'ana', texto: 'Suplantación' }));
   });
 
-  it('la app no puede escribir la respuesta ni borrar mensajes', async () => {
+  it('la app no puede escribir la respuesta', async () => {
     await assertFails(updateDoc(doc(ana(), 'contacto/m1'), { respuesta: 'Hecho' }));
-    await assertFails(deleteDoc(doc(ana(), 'contacto/m1')));
+  });
+
+  it('cada cuenta borra sus mensajes (al eliminarse) y no los de otra', async () => {
+    await assertFails(deleteDoc(doc(carla(), 'contacto/m1')));
+    await assertFails(deleteDoc(doc(anonimo(), 'contacto/m1')));
+    await assertSucceeds(deleteDoc(doc(ana(), 'contacto/m1')));
   });
 });
 

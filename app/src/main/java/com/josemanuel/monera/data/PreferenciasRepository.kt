@@ -50,7 +50,19 @@ class PreferenciasRepository(context: Context) {
         _verPeso.value = nuevo
     }
 
+    /** Hasta cuándo ha visto esta cuenta los avisos de sus alertas. La primera vez se apunta ahora: lo de antes ya pasó. */
+    fun alertasVistas(uid: String): Long {
+        val clave = CLAVE_ALERTAS_VISTAS + uid
+        if (!prefs.contains(clave)) guardarAlertasVistas(uid, System.currentTimeMillis())
+        return prefs.getLong(clave, 0)
+    }
+
+    fun guardarAlertasVistas(uid: String, hasta: Long) = prefs.edit().putLong(CLAVE_ALERTAS_VISTAS + uid, hasta).apply()
+
+    fun olvidarAlertasVistas(uid: String) = prefs.edit().remove(CLAVE_ALERTAS_VISTAS + uid).apply()
+
     private companion object {
+        const val CLAVE_ALERTAS_VISTAS = "alertas_vistas_"
         const val CLAVE_OCULTAR = "ocultar_importes"
         const val CLAVE_VER_PESO = "ver_peso"
         const val CLAVE_MODO_OSCURO = "modo_oscuro"
