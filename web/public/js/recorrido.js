@@ -12,6 +12,8 @@ const raiz = document.documentElement;
 const portada = $("#portada");
 const viajes = $("#viajes");
 const lugar = $("#que-es");
+const cine = $("#cine");
+const contado = $("#contado");
 const explorar = $("#explorar");
 const titulo = document.title;
 const secciones = [...viajes.querySelectorAll(":scope > section")];
@@ -107,7 +109,8 @@ function colocar(anterior, atras, desliza) {
   raiz.classList.toggle("en-visita", !fuera);
   if (cambio && !atras && movil) movil.querySelector(".deslizable").scrollTop = 0;
   portada.hidden = !casa;
-  lugar.hidden = !casa && vista !== "que-es";
+  cine.hidden = !casa;
+  lugar.hidden = contado.hidden = !casa && vista !== "que-es";
   explorar.hidden = !fuera;
   viajes.hidden = fuera;
   $("footer").hidden = !fuera && vista !== "caras";

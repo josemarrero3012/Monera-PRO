@@ -9,7 +9,7 @@
 .saltar { position: fixed; z-index: 31; }
 :root:not([data-vista="inicio"]) .pulso { display: none; }
 :root:not([data-vista="inicio"]) .marca circle { visibility: visible !important; }
-:root:not([data-vista="inicio"]) .cabecera { background: var(--piso); }
+:root:not([data-vista="inicio"], [data-vista="que-es"]) .cabecera { background: var(--piso); }
 #viajes { padding-block: var(--cabecera) calc(5.75rem + var(--pie)); }
 #viajes > section { min-height: var(--zona); }
 #viajes > section:where(:not(.bloque,.anio,.caras)) { display: grid; align-content: center; padding-block: 1.5rem; }

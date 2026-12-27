@@ -1,16 +1,18 @@
 /*
- * «Toda tu cartera cripto, en un solo lugar»: la moneda cae en el hueco de la frase y da la vuelta al pulsarla. Debajo se
- * cuenta lo principal en cinco partes, seguidas y sin tener que abrir nada. Lo que se ve de la app son trozos ampliados.
+ * «Toda tu cartera cripto, en un solo lugar»: las criptomonedas sueltas entran en el hueco de la frase y sale una sola, la de
+ * Monera. Al pulsarla se repite y da la vuelta. Después del vídeo se cuenta lo principal en cinco partes, seguidas y sin tener que abrir nada. Lo que se ve de la app son trozos ampliados.
  */
 import { evolucion } from "./curva.js";
 import { operacionesDeEjemplo, serie } from "./datos.js";
+import { crearReunion } from "./criptos.js";
 import { alVer, quieto } from "./movimiento.js";
 import { crearPilas } from "./pilas.js";
 import { coloresDePilas } from "./tonos.js";
 
-const seccion = document.querySelector("#que-es");
+const seccion = document.querySelector("#contado");
+const frase = document.querySelector("#que-es");
 const $ = (s) => seccion.querySelector(s);
-const boton = $(".moneda-frase");
+const boton = frase.querySelector(".moneda-frase");
 const lienzo = boton.querySelector("canvas");
 const raiz = document.documentElement;
 
@@ -35,20 +37,36 @@ async function girar(sale) {
   await Promise.race([pilas.lanzar(cara, quieto.matches), esperar(3500)]);
 }
 
-async function caer() {
-  // Cae por la frase como por un tobogán y rebota al encajar; las vueltas las da la moneda
-  const cae = [0, 0.36, 0.52, 0.66, 0.78, 0.88, 1].map((offset, i) => ({ offset, translate: `0 ${[-95, 0, -9, 0, -2.4, 0, 0][i]}svh`, easing: i % 2 ? "cubic-bezier(.2,.7,.6,1)" : "cubic-bezier(.45,0,.85,.45)" }));
-  lienzo.animate(cae, { duration: 1500 });
+/* ── Las criptomonedas que se reúnen ── */
+const reunion = quieto.matches ? Promise.resolve(null) : crearReunion(frase.querySelector(".sueltas"), boton).catch(() => null);
+const latir = () => boton.animate([{ scale: 1 }, { scale: 1.09 }, { scale: 1 }], { duration: 200 });
+
+/** Entran una a una y, con la última, sale la moneda de Monera dando vueltas. */
+async function juntar() {
+  const sueltas = await reunion;
+  await Promise.race([sueltas?.reunir(latir), esperar(4000)]);
   boton.classList.add("puesta");
+  lienzo.animate([{ scale: .3 }, { scale: 1.16, offset: .55 }, { scale: .96, offset: .8 }, { scale: 1 }], { duration: 620, easing: "ease-out" });
   await girar(cara);
+}
+async function llegar() {
+  await esperar(500); // lo justo para verlas sueltas
+  await juntar();
   ocupada = false;
 }
 
 boton.addEventListener("click", async () => {
   if (ocupada || !pilas) return;
   ocupada = true;
-  await girar(1 - cara);
-  $(".cara-vista").textContent = cara ? "Se ve la cara naranja, la de las ganancias." : "Se ve la cara de las aportaciones.";
+  cara = 1 - cara;
+  const sueltas = quieto.matches ? null : await reunion;
+  if (sueltas) {
+    boton.classList.remove("puesta");
+    await Promise.race([sueltas.soltar(), esperar(3000)]);
+    await esperar(350);
+    await juntar();
+  } else await girar(cara);
+  frase.querySelector(".cara-vista").textContent = cara ? "Se ve la cara naranja, la de las ganancias." : "Se ve la cara de las aportaciones.";
   ocupada = false;
 });
 
@@ -57,26 +75,25 @@ boton.addEventListener("click", async () => {
   encuadrar();
   pilas?.lanzar(0, true);
   const puede = await (pilas?.lista ?? false);
-  seccion.classList.toggle("sin-pilas", !puede);
+  frase.classList.toggle("sin-pilas", !puede);
   if (!puede) return;
   encuadrar();
   new ResizeObserver(encuadrar).observe(lienzo);
   document.addEventListener("monera:tema", colorear);
   if (quieto.matches) { boton.classList.add("puesta"); ocupada = false; }
-  else alVer($("h2"), caer);
+  else alVer(frase.querySelector("h2"), llegar);
 })();
-lienzo.addEventListener("webglcontextlost", () => seccion.classList.add("sin-pilas"));
+lienzo.addEventListener("webglcontextlost", () => frase.classList.add("sin-pilas"));
 
 /* ── Lo que se cuenta al bajar ── */
 const partes = [...seccion.querySelectorAll(".parte")];
 // El suelo de la página es el de la parte que cruza el centro de la pantalla
-const inicio = document.querySelector("#inicio");
-const suelos = [[inicio, inicio.dataset.suelo], [$(".tablado"), seccion.dataset.suelo], ...partes.map((p) => [p, p.dataset.suelo])];
+const suelos = [...["#portada", "#que-es", "#cine"].map((s) => document.querySelector(s)), ...partes];
 function colocar() {
   if (seccion.hidden || !["inicio", "que-es"].includes(raiz.dataset.vista)) return;
   const medio = innerHeight / 2;
-  const aqui = suelos.find(([parte]) => { const r = parte.getBoundingClientRect(); return r.top <= medio && r.bottom > medio; });
-  raiz.dataset.piso = aqui?.[1] ?? "papel";
+  const aqui = suelos.find((parte) => { const r = parte.getBoundingClientRect(); return r.top <= medio && r.bottom > medio; });
+  raiz.dataset.piso = aqui?.dataset.suelo ?? "papel";
 }
 let pedido = 0;
 const pedir = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; colocar(); }); };

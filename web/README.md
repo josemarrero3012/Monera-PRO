@@ -23,8 +23,9 @@ La compra se limita a cinco criptomonedas de ejemplo. No ejecuta operaciones rea
 Quien no conoce Monera tiene que entenderla sin tocar nada. Cada capítulo se cuenta solo al llegar, con movimiento, y quien
 quiera puede tomar el mando en cualquier momento.
 
-Debajo de la portada está `#que-es`: «Toda tu cartera cripto, en un solo lugar», con la moneda metida en la frase, y cinco
-partes seguidas con lo principal (registrar, cartera, aportado y ganado, rentabilidad y alertas), que se leen al bajar sin abrir nada.
+Debajo de la portada va `#que-es`: «Toda tu cartera cripto, en un solo lugar», donde las criptomonedas sueltas se reúnen en la moneda de Monera.
+Después, el vídeo (`#cine`) y `#contado`: cinco partes seguidas con lo principal (registrar, cartera, aportado y ganado, rentabilidad y
+alertas), que se leen al bajar sin abrir nada. La vista «Cómo funciona» enseña la frase y las cinco partes, sin portada ni vídeo.
 
 Después vienen trece capítulos, en este orden. La barra de abajo (arriba en el móvil) enseña por dónde se va. En el móvil
 también se pasa de uno a otro con el dedo.
@@ -72,8 +73,9 @@ Monera es una app para gestionar criptomonedas, no un juego. Los textos dicen qu
 - `portada.js` mueve la portada con el ratón y `criptos.js` dibuja las criptomonedas en 3D (WebGL2) en dos lienzos, uno detrás del
   teléfono y otro delante. Su sitio está en `GRANDE` y `CHICO`, en altos de teléfono, y los símbolos en `img/criptos.webp`, que
   hace `herramientas/criptos.cjs`. Solo se dibujan mientras se ven; con «reducir movimiento» quedan quietas y sin WebGL, no salen.
-- `lugar.js` lleva `#que-es`: la moneda cae en el hueco de la frase (`crearPilas(lienzo, { deFrente: true })`) y da
-  la vuelta al pulsarla. Debajo van cinco partes seguidas (`.parte`), sin nada que abrir: registrar, cartera,
+- `lugar.js` lleva `#que-es` y `#contado`: las criptomonedas entran una a una en el hueco de la frase (`crearReunion`, en
+  `criptos.js`) y sale la de Monera (`crearPilas(lienzo, { deFrente: true })`). Al pulsarla se repite y cambia de cara.
+  Después van cinco partes seguidas (`.parte`), sin nada que abrir: registrar, cartera,
   aportado y ganado, rentabilidad y alertas. Cada una lleva su suelo en `data-suelo` y un gráfico (`.lamina` con trozos ampliados
   de la app, o `.suma`) que se monta una vez al llegar. Los estilos están en `css/contado.css`; los de `#ordenador`, en `css/lugar.css`.
 - `#explorar`, al final, solo lleva accesos a lo que las cinco partes no han contado.
@@ -116,7 +118,7 @@ en `video/v1/`: ficheros finales, pantallas y código. Para volver a ella basta 
 
 ### Comprobación manual
 
-- Entrar por la portada sin tocar nada: la moneda cae en la frase y da la vuelta al pulsarla; al bajar, cada parte monta su gráfico y tiñe el suelo.
+- Entrar por la portada sin tocar nada: las criptomonedas se reúnen en la frase y se repite al pulsar la moneda; al bajar, cada parte monta su gráfico y tiñe el suelo.
 - Abrir directamente cada sección por su dirección. Usar Atrás, Adelante y Escape, también dentro de las hojas.
 - Dejar que cada escena se cuente entera, interrumpirla a la mitad y volver a verla desde sus frases.
 - Recorrer el menú, el buscador y los controles con teclado. Revisar el foco y los anuncios con lector de pantalla.

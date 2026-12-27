@@ -30,18 +30,15 @@ const mostrar = () => {
   sonido.querySelector("span").textContent = video.muted ? "Activar sonido" : "Quitar sonido";
 };
 
-// En ordenador empieza más pequeño, para que quepa debajo del titular, y crece con el desplazamiento hasta que su borde llega a la cabecera
+// En ordenador asoma más pequeño y crece con el desplazamiento hasta que su borde llega a la cabecera
 const grande = matchMedia("(min-width: 941px)");
-const DE_ENTRADA = [0.55, 0.75];
-const A_LA_VISTA = 0.92; // cuánto del vídeo se ve nada más entrar, si con esos tamaños se puede
+const DE_ENTRADA = 0.62;
 let pedido = 0;
 function crecer() {
   pedido = 0;
   const cabecera = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-  const avance = Math.min(1, Math.max(0, scrollY / Math.max(1, caja.offsetTop - cabecera)));
-  const cabe = (innerHeight - caja.offsetTop) / caja.offsetHeight / A_LA_VISTA;
-  const entrada = Math.min(DE_ENTRADA[1], Math.max(DE_ENTRADA[0], cabe));
-  const cuanto = grande.matches && !quieto.matches ? entrada + (1 - entrada) * avance : 1;
+  const avance = Math.min(1, Math.max(0, (innerHeight - caja.offsetTop + scrollY) / (innerHeight - cabecera)));
+  const cuanto = grande.matches && !quieto.matches ? DE_ENTRADA + (1 - DE_ENTRADA) * avance : 1;
   caja.style.setProperty("--crece", cuanto.toFixed(4));
   fondo.style.setProperty("--avance", quieto.matches ? 0 : avance.toFixed(4));
 }

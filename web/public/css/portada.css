@@ -3,7 +3,8 @@
  * js/portada.js pone --mx y --my, de -1 a 1: hacia dónde está el ratón.
  */
 .entrada { position: relative; }
-#portada .viaje { margin-top: clamp(3rem, 11svh, 7rem); }
+#portada { padding-bottom: 6rem; }
+#cine { padding-top: clamp(4rem, 14svh, 9rem); }
 .mesa { perspective: 90rem; pointer-events: none; }
 .mesa canvas { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% + 5rem); } /* sobra por abajo para que no se corten las sombras */
 .disco { position: absolute; left: 50%; border-radius: 50%; background: var(--campo); translate: calc(-50% + var(--mx, 0) * .8rem) calc(-50% + var(--my, 0) * .6rem); }

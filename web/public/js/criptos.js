@@ -1,7 +1,8 @@
 /*
  * Las criptomonedas de la portada, en 3D y con su símbolo en relieve (img/criptos.webp, herramientas/criptos.cjs). Rodean al
- * teléfono: unas se dibujan en el lienzo de detrás y otras en el de delante. Flotan despacio, miran hacia el ratón, se
- * apartan cuando se acerca y, si pasa deprisa, dan una vuelta. Medidas en altos de teléfono, desde su centro.
+ * teléfono: unas se dibujan en el lienzo de detrás y otras en el de delante. Flotan despacio, se
+ * inclinan hacia el ratón sin moverse de su sitio y, si les pasa deprisa por encima, dan una vuelta. Medidas en altos de
+ * teléfono, desde su centro. Más abajo, las mismas monedas se reúnen en la frase «en un solo lugar» (crearReunion).
  */
 import { quieto } from "./movimiento.js";
 
@@ -97,7 +98,10 @@ function tornear() {
   return { puntos: new Float32Array(puntos), indices: new Uint16Array(indices) };
 }
 const lineal = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 1.35);
-const cargar = async () => { const i = new Image(); i.src = new URL("../img/criptos.webp", import.meta.url); await i.decode(); return i; };
+const acunar = (s) => ({ casilla: SIMBOLOS.indexOf(s), color: lineal(COLORES[s][0]), color2: lineal(COLORES[s].at(-1)), ver: 1 });
+let dibujo;
+const traer = async () => { const i = new Image(); i.src = new URL("../img/criptos.webp", import.meta.url); await i.decode(); return i; };
+const cargar = () => (dibujo ??= traer());
 
 function preparar(lienzo, dibujo) {
   const gl = lienzo.getContext("webgl2", { antialias: true, premultipliedAlpha: true });
@@ -173,9 +177,7 @@ export async function crearCriptos(mesa, telefono) {
     densidad = Math.min(2, devicePixelRatio);
     const lista = chico.matches ? CHICO : GRANDE;
     if (monedas.lista === lista) return;
-    monedas = lista.map(([s, x, y, d, z, ry, rx], i) => ({
-      x, y, d, z, ry, rx, i, casilla: SIMBOLOS.indexOf(s), color: lineal(COLORES[s][0]), color2: lineal(COLORES[s].at(-1)), ox: 0, oy: 0, vx: 0, vy: 0, vuelta: 0, gira: 0, ver: 1
-    }));
+    monedas = lista.map(([s, x, y, d, z, ry, rx], i) => ({ ...acunar(s), x, y, d, z, ry, rx, i, vuelta: 0, gira: 0 }));
     monedas.lista = lista;
   }
 
@@ -194,27 +196,14 @@ export async function crearCriptos(mesa, telefono) {
       const lejos = Math.abs(z);
       // En pantallas estrechas se juntan, para no quedar debajo del texto
       const abre = chico.matches ? 1 : Math.min(1.35, ancho / T / 2.5);
-      const sx = cx + m.x * (Math.abs(m.x) > .4 ? abre : 1) * T * sale - raton.mx * z * T * .045 + calma * Math.sin(t * .31 + i * 1.9) * T * .006;
-      const sy = cy + m.y * T * sale - raton.my * z * T * .035 + calma * Math.sin(t * (.55 + .06 * (i % 4)) + i * 2.4) * T * .012;
-      let [fx, fy] = [0, 0];
-      if (raton.dentro) {
-        const [dx, dy] = [sx + m.ox - raton.x, sy + m.oy - raton.y];
-        const d = Math.hypot(dx, dy) || 1;
-        const cerca = Math.max(0, 1 - d / (m.radio * 2.6 + T * .06));
-        const empuja = cerca * cerca * m.radio * 1.1;
-        fx = (dx / d) * empuja;
-        fy = (dy / d) * empuja;
-        // Un golpe rápido de ratón la hace girar, y siempre acaba de frente
-        if (cerca > .3) m.gira += Math.max(-34, Math.min(34, (raton.vx / m.radio) * 1.5)) * dt * 5;
-      }
-      m.vx += ((fx - m.ox) * 55 - m.vx * 9) * dt;
-      m.vy += ((fy - m.oy) * 55 - m.vy * 9) * dt;
-      m.ox += m.vx * dt;
-      m.oy += m.vy * dt;
+      const sx = cx + m.x * (Math.abs(m.x) > .4 ? abre : 1) * T * sale + calma * Math.sin(t * .31 + i * 1.9) * T * .006;
+      const sy = cy + m.y * T * sale + calma * Math.sin(t * (.55 + .06 * (i % 4)) + i * 2.4) * T * .012;
+      // El ratón no las mueve de su sitio: si pasa deprisa por encima, giran, y siempre acaban de frente
+      if (raton.dentro && Math.hypot(sx - raton.x, sy - raton.y) < m.radio * 1.15) m.gira += Math.max(-34, Math.min(34, (raton.vx / m.radio) * 1.5)) * dt * 5;
       m.gira = Math.max(-14, Math.min(14, m.gira + (-16 * Math.sin(m.vuelta) - 2 * m.gira) * dt));
       m.vuelta += m.gira * dt;
-      m.px = sx + m.ox;
-      m.py = sy + m.oy;
+      m.px = sx;
+      m.py = sy;
       const ry = m.ry + raton.mx * .5 * (.6 + lejos * .4) + calma * Math.sin(t * .47 + i) * .16 + m.vuelta + (1 - sale) * 5;
       const rx = m.rx + raton.my * .42 * (.6 + lejos * .4) + calma * Math.sin(t * .39 + i * 1.3) * .1;
       m.giro = girar(ry, rx, m.x * -.35 + calma * Math.sin(t * .33 + i * 2.1) * .06);
@@ -228,4 +217,54 @@ export async function crearCriptos(mesa, telefono) {
   };
   colocar();
   return { colocar, pintar, tocar };
+}
+
+// Alrededor de la frase: símbolo, x e y (de 0 a 1), diámetro (del lado corto) y hacia dónde mira
+const SUELTAS = [
+  ["btc", .05, .4, .2, .5, .2], ["eth", .95, .38, .18, -.5, .15], ["sol", .87, .79, .19, -.45, -.2], ["xrp", .13, .81, .16, .5, -.2], ["bnb", .3, .15, .12, .3, .35],
+  ["avax", .71, .14, .13, -.3, .35], ["ada", .25, .9, .12, .3, -.35], ["doge", .72, .9, .12, -.3, -.35], ["link", .04, .64, .11, .6, 0], ["ltc", .965, .61, .11, -.6, 0]
+];
+const [SALTO, VIAJE] = [.085, .95]; // segundos entre una moneda y la siguiente, y lo que tarda cada una
+
+/** Las monedas flotan sueltas alrededor de la frase y, al reunirse, entran una a una en el hueco. */
+export async function crearReunion(lienzo, hueco) {
+  const pintor = preparar(lienzo, await cargar());
+  if (!pintor) return null;
+  const monedas = SUELTAS.map(([s, x, y, d, ry, rx], i) => ({ ...acunar(s), x, y, d, ry, rx, i }));
+  const DURA = SALTO * (monedas.length - 1) + VIAJE;
+  let [reloj, antes, pedido, seVe, dentro, marcha] = [0, 0, 0, false, false, null];
+
+  function cuadro(ms) {
+    const dt = Math.min(.033, (ms - (antes || ms - 16)) / 1000);
+    antes = ms;
+    reloj += dt;
+    const [ancho, alto] = [lienzo.clientWidth, lienzo.parentElement.clientHeight];
+    const [marco, r] = [lienzo.getBoundingClientRect(), hueco.getBoundingClientRect()];
+    const [hx, hy] = [r.left + r.width / 2 - marco.left, r.top + r.height / 2 - marco.top];
+    if (marcha) marcha.t += dt;
+    for (const m of monedas) {
+      const { i } = m;
+      let q = dentro ? 1 : 0;
+      if (marcha) {
+        const u = Math.min(1, Math.max(0, (marcha.t - i * SALTO) / VIAJE));
+        q = marcha.entra ? u * u * (2.2 * u - 1.2) : (1 - u) ** 3; // antes de entrar cogen un poco de carrerilla
+        if (marcha.entra && u === 1 && marcha.llegadas === i) { marcha.llegadas++; marcha.alLlegar?.(); }
+      }
+      const [x, y] = [m.x * ancho + Math.sin(reloj * .4 + i * 1.9) * alto * .008, m.y * alto + Math.sin(reloj * (.6 + .06 * (i % 4)) + i * 2.4) * alto * .014];
+      const curva = Math.sin(Math.PI * Math.max(0, q)) * .22;
+      m.px = x + (hx - x) * q - (hy - y) * curva;
+      m.py = y + (hy - y) * q + (hx - x) * curva;
+      m.radio = (Math.min(ancho * 1.25, 300 + ancho * .42, alto) * m.d * (1 - .5 * Math.max(0, q))) / 2;
+      m.ver = Math.min(1, (1 - q) * 14);
+      m.giro = girar(m.ry * (1 - q) + Math.sin(reloj * .5 + i) * .2 + q * Math.PI * 2, m.rx * (1 - q) + Math.sin(reloj * .43 + i * 1.3) * .14, (m.x - .5) * -.5);
+    }
+    pintor(monedas.filter((m) => m.ver > 0), ancho, lienzo.clientHeight, Math.min(2, devicePixelRatio));
+    if (marcha && marcha.t >= DURA) { dentro = marcha.entra; const { fin } = marcha; marcha = null; fin(); }
+    pedido = seVe && (marcha || !dentro) ? requestAnimationFrame(cuadro) : 0;
+    if (!pedido) antes = 0;
+  }
+  const andar = () => { pedido ||= requestAnimationFrame(cuadro); };
+  const mover = (entra, alLlegar) => new Promise((fin) => { marcha = { entra, alLlegar, fin, t: 0, llegadas: 0 }; andar(); });
+  new IntersectionObserver(([aviso]) => { seVe = aviso.isIntersecting; if (seVe && (marcha || !dentro)) andar(); }).observe(lienzo);
+  return { reunir: (alLlegar) => mover(true, alLlegar), soltar: () => mover(false) };
 }

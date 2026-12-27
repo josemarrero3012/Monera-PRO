@@ -98,7 +98,7 @@
 </dialog>
 
 <main id="contenido" tabindex="-1">
-<div id="portada">
+<div id="portada" data-suelo="sol">
 <section class="entrada" id="inicio" data-suelo="sol">
   <div class="mesa" aria-hidden="true">
     <span class="disco"></span>
@@ -115,7 +115,15 @@
     </div>
   </div>
 </section>
+</div>
 
+<section id="que-es" class="tablado" data-suelo="campo" aria-labelledby="t-que-es">
+  <h2 id="t-que-es"><span>Toda tu cartera</span> <span class="con-moneda">cripto, <button class="moneda-frase" type="button" aria-label="Volver a reunir las criptomonedas"><canvas aria-hidden="true"></canvas><img src="img/pila/moneda_ganada.webp" alt="" width="368" height="192"></button> en un</span> <span>solo lugar</span></h2>
+  <p class="solo-lector cara-vista" role="status"></p>
+  <canvas class="sueltas" aria-hidden="true"></canvas>
+</section>
+
+<div id="cine" data-suelo="papel">
 <template id="pelicula">
 <div class="vuelo" aria-hidden="true">
   <img class="lejos" src="img/vuelo/naranja-lejos.webp" alt="" loading="lazy" width="180" height="180" style="--x:17%; --y:-1vh; --sale:-2.5rem; --d:4.5rem">
@@ -140,12 +148,7 @@
 </template>
 </div>
 
-<section id="que-es" aria-labelledby="t-que-es" data-suelo="campo">
-  <div class="tablado">
-    <h2 id="t-que-es"><span>Toda tu cartera</span> <span class="con-moneda">cripto, <button class="moneda-frase" type="button" aria-label="Dar la vuelta a la moneda"><canvas aria-hidden="true"></canvas><img src="img/pila/moneda_ganada.webp" alt="" width="368" height="192"></button> en un</span> <span>solo lugar</span></h2>
-    <p class="solo-lector cara-vista" role="status"></p>
-  </div>
-
+<section id="contado" aria-label="Qué hace Monera">
   <article class="parte" data-suelo="suelo">
     <div class="p-texto"><h3>Registra tus operaciones</h3>
       <ul><li>Indica el importe o las unidades</li><li>El precio de mercado se rellena solo</li><li>Añade la fecha, la comisión y una nota</li><li>Sin conexión, se sube al recuperar la red</li></ul></div>
