@@ -1,0 +1,77 @@
+/*
+ * La portada: la frase a un lado y, al otro, el teléfono con la cartera y lo que hay en ella flotando alrededor.
+ * js/portada.js pone --mx y --my, de -1 a 1: hacia dónde está el ratón. Cada pieza se aparta según lo cerca que está (--z).
+ */
+.entrada { position: relative; }
+.entrada-frase { display: flex; flex-direction: column; align-items: center; }
+.mesa { position: relative; perspective: 90rem; }
+.disco { position: absolute; border-radius: 50%; background: var(--campo); }
+.flota { position: absolute; left: var(--x); top: var(--y); translate: calc(-50% + var(--mx, 0) * var(--z) * -1.15rem) calc(-50% + var(--my, 0) * var(--z) * -.9rem); }
+.flota > img { width: var(--d); height: auto; max-width: none; filter: drop-shadow(0 1.4rem 1.2rem #17130e33); }
+
+/* ── El teléfono ── Las capas de detrás, que pone js/portada.js, le dan el grueso */
+.telefono-3d { position: relative; display: block; width: var(--ancho); aspect-ratio: 400 / 842; transform-style: preserve-3d; transform: rotateX(calc(9deg - var(--my, 0) * 3deg)) rotateY(calc(-23deg + var(--mx, 0) * 5deg)) rotateZ(7deg); --r: calc(var(--ancho) * .152); }
+.telefono-3d > i { position: absolute; inset: 0; border-radius: var(--r); background: #6d6861; transform: translateZ(calc(var(--capa) * -.105rem)); }
+.telefono-3d > i:first-of-type, .telefono-3d > i:last-of-type { background: #c9c3b9; }
+.telefono-3d > i:last-of-type { box-shadow: -3rem 4rem 4rem -1rem #17130e59; }
+.telefono-3d > .tecla { inset: 25% -.16rem auto auto; width: 1rem; height: 12%; border-radius: .2rem; background: #8f8980; }
+.cara-3d { position: absolute; inset: 0; padding: calc(var(--ancho) * .1 + .1rem) calc(var(--ancho) * .028) 0; overflow: clip; border-radius: var(--r); background: #fcfaf8; border: calc(var(--ancho) * .026) solid #060606; outline: .1rem solid #a7a097; outline-offset: -.08rem; padding-inline: 0; }
+.cara-3d > img { width: 100%; height: auto; }
+.cara-3d::after { content: ""; position: absolute; inset: 0; background: linear-gradient(112deg, #ffffff70, #ffffff1c 26%, #fff0 26.4%); }
+.cara-3d .estado-movil { zoom: var(--zoom-cara); color: #17130e; padding-inline: 2.7rem 1.7rem; }
+
+/* ── Las fichas ── Gruesas, con el canto hacia abajo a la izquierda */
+.tarjeton {
+  --canto: #d9d3c9; --giro: 0deg;
+  position: relative; display: grid; justify-items: center; align-content: center; gap: .15rem; width: 9.2rem; height: 9.2rem; padding: .8rem; border-radius: 2.1rem; background: #fff; color: #17130e; text-align: center;
+  transform: rotate(var(--giro)) skew(-3deg, -3deg);
+  box-shadow: inset 0 .1rem 0 #ffffffb3, -.08rem .12rem 0 var(--canto), -.16rem .24rem 0 var(--canto), -.24rem .36rem 0 var(--canto), -.32rem .48rem 0 var(--canto), -.4rem .6rem 0 var(--canto), -.48rem .72rem 0 var(--canto), -.56rem .84rem 0 var(--canto), -2rem 3rem 2.6rem -.6rem #17130e40;
+}
+.tarjeton > img { width: 3.4rem; height: 3.4rem; margin-bottom: .3rem; border-radius: 50%; }
+.tarjeton b { font: 600 1.1rem/1.2 var(--titulo); letter-spacing: -.015em; }
+.tarjeton small { font: 450 .92rem/1.25 var(--texto); opacity: .78; }
+.tarjeton .icono { width: 2.9rem; height: 2.9rem; margin-bottom: .3rem; padding: .7rem; border-radius: 50%; background: var(--a-brillo); color: #17130e; }
+.tarjeton.oscura { --canto: #4c443b; background: #17130e; color: #fff; }
+.tarjeton.azul { --canto: color-mix(in oklab, var(--suelo-claro), #17130e 28%); background: var(--suelo-claro); }
+.barritas { width: 3.6rem; margin-bottom: .45rem; fill: #17130e; }
+.barritas .alta { fill: var(--ganado); }
+
+@media (min-width: 941px) {
+  .entrada.entrada { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; height: min(100svh, 68rem); min-height: 38rem; padding: var(--cabecera) var(--margen-portada) 0; --margen-portada: clamp(1rem, 4vw, 4.5rem); text-align: left; }
+  .entrada-frase { align-items: start; padding-bottom: 2rem; }
+  .entrada.entrada h1 { font-size: clamp(4rem, min(7.1vw, 17svh), 9.5rem); }
+  .entrada.entrada p { max-width: 22em; margin-top: 2.1rem; }
+  .entrada.entrada .acciones { justify-content: start; margin-top: 2rem; }
+  .mesa { align-self: stretch; --ancho: min(21.5rem, 41svh); --zoom-cara: .72; }
+  .disco { width: min(44rem, 84svh, 100%); aspect-ratio: 1; left: 50%; top: 52%; translate: calc(-50% + var(--mx, 0) * .4rem) calc(-50% + var(--my, 0) * .3rem); }
+  .p-telefono { --x: 50%; --y: 51%; }
+  .p-bitcoin { --x: 15%; --y: 29%; } .p-bitcoin .tarjeton { --giro: -11deg; }
+  .p-aviso { --x: 88%; --y: 34%; } .p-aviso .tarjeton { --giro: 11deg; }
+  .p-ganado { --x: 17%; --y: 73%; } .p-ganado .tarjeton { --giro: 8deg; }
+  .p-moneda { --x: 87%; --y: 77%; --d: 11rem; }
+  .p-moneda-azul { --x: 31%; --y: 9%; --d: 6.4rem; }
+  .p-moneda-lejos { --x: 74%; --y: 11%; --d: 4.6rem; }
+}
+@media (max-width: 940px) {
+  .mesa { width: 100vw; margin-inline: calc(50% - 50vw); height: 27rem; margin-top: 1.5rem; overflow: clip; -webkit-mask: linear-gradient(#000 86%, #0000); mask: linear-gradient(#000 86%, #0000); --ancho: 14rem; --zoom-cara: .52; }
+  .entrada.entrada { padding-bottom: 1.5rem; }
+  .disco { width: 22rem; aspect-ratio: 1; left: 50%; top: 4rem; translate: -50% 0; }
+  .tarjeton { zoom: .62; }
+  .p-telefono { --x: 50%; --y: 57%; }
+  .p-bitcoin { --x: 15%; --y: 27%; } .p-bitcoin .tarjeton { --giro: -10deg; }
+  .p-aviso { --x: 85%; --y: 38%; } .p-aviso .tarjeton { --giro: 10deg; }
+  .p-ganado { --x: 16%; --y: 72%; } .p-ganado .tarjeton { --giro: 8deg; }
+  .p-moneda { --x: 84%; --y: 80%; --d: 6.2rem; }
+  .p-moneda-azul { --x: 30%; --y: 7%; --d: 3.4rem; }
+  .p-moneda-lejos { --x: 78%; --y: 10%; --d: 2.7rem; }
+}
+@media (max-width: 940px) and (max-height: 500px) and (orientation: landscape) { .mesa { height: 24rem; } }
+
+/* Cada una sube y baja despacio, a su ritmo */
+@media (prefers-reduced-motion: no-preference) {
+  .flota > * { animation: flotar var(--dura, 9s) ease-in-out infinite alternate; }
+  .flota:nth-child(2n) { --dura: 7.4s; }
+  .flota:nth-child(3n) { --dura: 10.5s; --sube: 1.1rem; --gira: -3.5deg; }
+  .p-telefono { --sube: .55rem; --gira: .6deg; }
+  @keyframes flotar { from { translate: 0 calc(var(--sube, .8rem) * -.5); rotate: calc(var(--gira, 3deg) * -.5); } to { translate: 0 calc(var(--sube, .8rem) * .5); rotate: calc(var(--gira, 3deg) * .5); } }
+}

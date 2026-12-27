@@ -4,6 +4,7 @@ import { quieto } from "./movimiento.js";
 import { coloresDePilas } from "./tonos.js";
 import "./ventanas.js";
 import "./secciones.js";
+import "./portada.js";
 import { alPasar } from "./gestos.js";
 
 const $ = s => document.querySelector(s);

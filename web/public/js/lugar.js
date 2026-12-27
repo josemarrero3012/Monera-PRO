@@ -1,5 +1,5 @@
 /*
- * «Toda tu cartera cripto, en un solo lugar»: la moneda cae en el hueco de la frase y guiña el punto de la M. Al pulsarla
+ * «Toda tu cartera cripto, en un solo lugar»: la moneda cae en el hueco de la frase. Al pulsarla
  * da la vuelta y enseña la otra cara. Después suben tres tarjetas en un montón, que en ordenador se abren en abanico y en
  * el móvil se reparten de una en una. Las mueve el desplazamiento de la página; con «reducir movimiento» se ven ya puestas.
  */
@@ -9,14 +9,14 @@ import { coloresDePilas } from "./tonos.js";
 
 const seccion = document.querySelector("#que-es");
 const $ = (s) => seccion.querySelector(s);
-const boton = $(".moneda-ojo");
+const boton = $(".moneda-frase");
 const lienzo = boton.querySelector("canvas");
 const tarjetas = [...$(".tarjetas").children];
 const deUnaEnUna = matchMedia("(max-width: 940px)");
 const raiz = document.documentElement;
 
 /* ── La moneda ── */
-const pilas = crearPilas(lienzo, { ojo: true });
+const pilas = crearPilas(lienzo, { deFrente: true });
 let cara = 0;
 let ocupada = true;
 
@@ -42,8 +42,6 @@ async function caer() {
   lienzo.animate(cae, { duration: 1500 });
   boton.classList.add("puesta");
   await girar(cara);
-  await esperar(150);
-  pilas.guinar();
   ocupada = false;
 }
 
@@ -52,7 +50,6 @@ boton.addEventListener("click", async () => {
   ocupada = true;
   await girar(1 - cara);
   $(".cara-vista").textContent = cara ? "Se ve la cara naranja, la de las ganancias." : "Se ve la cara de las aportaciones.";
-  if (!quieto.matches) pilas.guinar();
   ocupada = false;
 });
 

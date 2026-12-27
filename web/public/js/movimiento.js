@@ -1,4 +1,4 @@
-// Lo que se mueve al bajar por la página. Nada depende del ratón, y con «reducir movimiento» se ve ya terminado.
+// Lo que se mueve al bajar por la página. El ratón solo mueve la portada (js/portada.js). Con «reducir movimiento» se ve ya terminado.
 /** Cuánto encoge o agranda la página el tamaño de letra de <html>: 1 en el móvil, 0,85 en ordenador. */
 export const escala = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
 

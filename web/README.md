@@ -69,7 +69,7 @@ Monera es una app para gestionar criptomonedas, no un juego. Los textos dicen qu
 - `escenas.js` narra: `narrar(seccion, { al, momentos })` recorre los momentos de una sección y marca su frase en `.pasos`.
   Se corta al tocar la pantalla, cada frase vuelve a su momento al pulsarla y con «reducir movimiento» se ve el final.
   La usan `apuntar.js`, `porcentaje.js`, `visita.js` (la Cartera), `ordenador.js` y, sin frases, amigos y temas en `secciones.js`.
-- `lugar.js` lleva `#que-es`: la moneda cae en el hueco de la frase, guiña el punto de la M (`crearPilas(lienzo, { ojo: true })`) y da
+- `lugar.js` lleva `#que-es`: la moneda cae en el hueco de la frase (`crearPilas(lienzo, { deFrente: true })`) y da
   la vuelta al pulsarla. Las tres tarjetas las mueve el desplazamiento con `--sube`, `--abre` y `--fuera`: en ordenador se abren
   en abanico y en el móvil se reparten de una en una. Sus estilos y los de `#ordenador` están en `css/lugar.css`.
 - `iconos.js` tiene el dibujo de cada tema, el mismo que `ui/components/IconosTema.kt` en la app. Si cambia uno, cambia el otro.
@@ -111,7 +111,7 @@ en `video/v1/`: ficheros finales, pantallas y código. Para volver a ella basta 
 
 ### Comprobación manual
 
-- Entrar por la portada sin tocar nada: la moneda cae en la frase, guiña y da la vuelta al pulsarla; al bajar, las tarjetas suben y se abren.
+- Entrar por la portada sin tocar nada: la moneda cae en la frase y da la vuelta al pulsarla; al bajar, las tarjetas suben y se abren.
 - Abrir directamente cada sección por su dirección. Usar Atrás, Adelante y Escape, también dentro de las hojas.
 - Dejar que cada escena se cuente entera, interrumpirla a la mitad y volver a verla desde sus frases.
 - Recorrer el menú, el buscador y los controles con teclado. Revisar el foco y los anuncios con lector de pantalla.
