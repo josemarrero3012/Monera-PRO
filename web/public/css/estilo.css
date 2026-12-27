@@ -54,6 +54,7 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--cabecera) - 2px);
  * vez y poco a poco: página, letra y cabecera. Las partes de la página no llevan fondo propio, así que no hay ningún borde.
  */
 html { background: var(--piso); color: var(--sobre-piso); --piso: var(--papel); --sobre-piso: var(--tinta); transition: background-color .5s var(--salir), color .5s var(--salir); }
+[data-piso="sol"] { --piso: light-dark(color-mix(in oklab, var(--a-brillo) 42%, #fff), color-mix(in oklab, var(--a-profundo) 26%, var(--noche))); }
 [data-piso="campo"] { --piso: var(--campo); }
 [data-piso="suelo"] { --piso: var(--suelo); }
 [data-piso="noche"] { --piso: light-dark(#17130e, #1f1a16); --sobre-piso: #fff; }
@@ -88,7 +89,7 @@ h2 { font: 800 clamp(2.75rem, calc(5.6vw * var(--escala)), 5.5rem)/.92 var(--car
   position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: var(--bloque); height: var(--cabecera); margin-inline: auto;
 }
 .tira > * { pointer-events: auto; }
-:is([data-piso="campo"], [data-piso="suelo"]) .tira { --c-pildora: light-dark(color-mix(in oklab, var(--piso), #fff 72%), color-mix(in oklab, var(--piso), #000 28%)); --c-boton: var(--tinta); --c-sobre: var(--papel); }
+:is([data-piso="sol"], [data-piso="campo"], [data-piso="suelo"]) .tira { --c-pildora: light-dark(color-mix(in oklab, var(--piso), #fff 72%), color-mix(in oklab, var(--piso), #000 28%)); --c-boton: var(--tinta); --c-sobre: var(--papel); }
 [data-piso="noche"] .tira { --c-pildora: color-mix(in oklab, var(--piso), #fff 13%); --c-boton: var(--a-brillo); }
 /* Sobre una tarjeta de color, el botón amarillo se perdería: se vuelve blanco como las demás piezas */
 [data-piso="papel"] .bajar.tapa { --c-boton: var(--c-pildora); --c-sobre: var(--tinta); }

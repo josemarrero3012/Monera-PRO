@@ -63,7 +63,7 @@ test("las piezas de la cartera usan las dos caras de la app y distinguen benefic
 });
 
 test("la portada conserva sus accesos y el vídeo queda en una plantilla hasta entrar", () => {
-  assert.ok(pagina.includes("<h1>Lo que aportas y lo que ganas</h1>"));
+  assert.ok(pagina.includes("<h1><span>Lo que aportas</span> <span>y lo que ganas</span></h1>"));
   assert.match(pagina, /href="app\/#registro">Comienza ya/);
   assert.match(pagina, /href="app\/#entrar">Inicia sesión/);
   assert.match(pagina, /href="#cartera">Pruébala sin cuenta/);

@@ -70,7 +70,8 @@ lienzo.addEventListener("webglcontextlost", () => seccion.classList.add("sin-pil
 /* ── Lo que se cuenta al bajar ── */
 const partes = [...seccion.querySelectorAll(".parte")];
 // El suelo de la página es el de la parte que cruza el centro de la pantalla
-const suelos = [[$(".tablado"), seccion.dataset.suelo], ...partes.map((p) => [p, p.dataset.suelo])];
+const inicio = document.querySelector("#inicio");
+const suelos = [[inicio, inicio.dataset.suelo], [$(".tablado"), seccion.dataset.suelo], ...partes.map((p) => [p, p.dataset.suelo])];
 function colocar() {
   if (seccion.hidden || !["inicio", "que-es"].includes(raiz.dataset.vista)) return;
   const medio = innerHeight / 2;

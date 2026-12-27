@@ -69,6 +69,9 @@ Monera es una app para gestionar criptomonedas, no un juego. Los textos dicen qu
 - `escenas.js` narra: `narrar(seccion, { al, momentos })` recorre los momentos de una sección y marca su frase en `.pasos`.
   Se corta al tocar la pantalla, cada frase vuelve a su momento al pulsarla y con «reducir movimiento» se ve el final.
   La usan `apuntar.js`, `porcentaje.js`, `visita.js` (la Cartera), `ordenador.js` y, sin frases, amigos y temas en `secciones.js`.
+- `portada.js` mueve la portada con el ratón y `criptos.js` dibuja las criptomonedas en 3D (WebGL2) en dos lienzos, uno detrás del
+  teléfono y otro delante. Su sitio está en `GRANDE` y `CHICO`, en altos de teléfono, y los símbolos en `img/criptos.webp`, que
+  hace `herramientas/criptos.cjs`. Solo se dibujan mientras se ven; con «reducir movimiento» quedan quietas y sin WebGL, no salen.
 - `lugar.js` lleva `#que-es`: la moneda cae en el hueco de la frase (`crearPilas(lienzo, { deFrente: true })`) y da
   la vuelta al pulsarla. Debajo van cinco partes seguidas (`.parte`), sin nada que abrir: registrar, cartera,
   aportado y ganado, rentabilidad y alertas. Cada una lleva su suelo en `data-suelo` y un gráfico (`.lamina` con trozos ampliados

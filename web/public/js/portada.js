@@ -1,4 +1,5 @@
-// La portada: el grueso del teléfono y las piezas que se apartan un poco del ratón.
+// La portada: el grueso del teléfono y, a su alrededor, las criptomonedas de js/criptos.js. Todo responde al ratón.
+import { crearCriptos } from "./criptos.js";
 import { quieto } from "./movimiento.js";
 
 const portada = document.querySelector(".entrada");
@@ -15,23 +16,42 @@ tecla.className = "tecla";
 tecla.style.setProperty("--capa", CAPAS / 2);
 telefono.prepend(tecla);
 
-// Siguen al ratón con retraso, como si pesaran, y vuelven a su sitio cuando se va
-let [x, y, haciaX, haciaY, pedido, antes] = [0, 0, 0, 0, 0, 0];
+const raton = { x: 0, y: 0, vx: 0, mx: 0, my: 0, dentro: false };
+let [haciaX, haciaY, xAntes, reloj, antes, pedido, seVe, criptos] = [0, 0, 0, 0, 0, 0, false, null];
+
 function cuadro(ms) {
-  const k = 1 - Math.exp(-Math.min(50, ms - (antes || ms - 16)) / 220);
+  const dt = Math.min(.033, (ms - (antes || ms - 16)) / 1000);
   antes = ms;
-  x += (haciaX - x) * k;
-  y += (haciaY - y) * k;
-  const llega = Math.abs(haciaX - x) + Math.abs(haciaY - y) < 0.002;
-  mesa.style.setProperty("--mx", x.toFixed(4));
-  mesa.style.setProperty("--my", y.toFixed(4));
-  pedido = llega ? 0 : requestAnimationFrame(cuadro);
-  if (llega) antes = 0;
+  reloj += dt;
+  // Sigue al ratón con un poco de retraso, como si pesara, y vuelve a su sitio cuando se va
+  const k = 1 - Math.exp(-dt / .16);
+  raton.mx += (haciaX - raton.mx) * k;
+  raton.my += (haciaY - raton.my) * k;
+  raton.vx = dt ? (raton.x - xAntes) / dt : 0;
+  xAntes = raton.x;
+  mesa.style.setProperty("--mx", raton.mx.toFixed(4));
+  mesa.style.setProperty("--my", raton.my.toFixed(4));
+  criptos?.pintar(reloj, dt, raton);
+  pedido = seVe && !quieto.matches ? requestAnimationFrame(cuadro) : 0;
+  if (!pedido) antes = 0;
 }
-const mover = (a, b) => { [haciaX, haciaY] = [a, b]; pedido ||= requestAnimationFrame(cuadro); };
+const andar = () => { if (seVe) pedido ||= requestAnimationFrame(cuadro); };
+
+const enMesa = (e) => { const r = mesa.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r]; };
 portada.addEventListener("pointermove", (e) => {
   if (e.pointerType !== "mouse" || quieto.matches) return;
-  const caja = portada.getBoundingClientRect();
-  mover(((e.clientX - caja.left) / caja.width) * 2 - 1, ((e.clientY - caja.top) / caja.height) * 2 - 1);
+  const [x, y, r] = enMesa(e);
+  if (!raton.dentro) xAntes = x;
+  Object.assign(raton, { x, y, dentro: true });
+  [haciaX, haciaY] = [(x / r.width) * 2 - 1, (y / r.height) * 2 - 1];
 });
-portada.addEventListener("pointerleave", () => mover(0, 0));
+portada.addEventListener("pointerleave", () => { raton.dentro = false; [haciaX, haciaY] = [0, 0]; });
+portada.addEventListener("click", (e) => { if (!quieto.matches && !e.target.closest("a")) criptos?.tocar(...enMesa(e)); });
+
+new IntersectionObserver(([aviso]) => { seVe = aviso.isIntersecting; andar(); }).observe(mesa);
+quieto.addEventListener("change", andar);
+crearCriptos(mesa, mesa.querySelector(".p-telefono")).then((c) => {
+  criptos = c;
+  reloj = 0;
+  if (c) new ResizeObserver(() => { c.colocar(); andar(); }).observe(mesa);
+}).catch(() => {}); // sin WebGL se queda el teléfono solo
