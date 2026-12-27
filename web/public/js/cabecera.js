@@ -6,7 +6,7 @@ const menu = cabecera.querySelector("nav");
 const barra = document.querySelector('meta[name="theme-color"]');
 
 function tapar() {
-  const portada = ["inicio", "que-es"].includes(raiz.dataset.vista);
+  const portada = raiz.dataset.vista === "inicio";
   for (const pieza of [cabecera.querySelector(".marca"), cabecera.querySelector(".bajar")]) {
     const r = pieza.getBoundingClientRect();
     pieza.classList.toggle("tapa", portada && [r.top, r.bottom].some(y => [r.left, r.left + r.width / 2, r.right - 1].some(x =>

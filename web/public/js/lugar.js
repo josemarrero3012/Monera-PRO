@@ -1,6 +1,6 @@
 /*
  * «Toda tu cartera cripto, en un solo lugar»: las criptomonedas sueltas entran en el hueco de la frase y sale una sola, la de
- * Monera. Al pulsarla se repite y da la vuelta. Después del vídeo se cuenta lo principal en cinco partes, seguidas y sin tener que abrir nada. Lo que se ve de la app son trozos ampliados.
+ * Monera. Al pulsarla se repite y da la vuelta. Después del vídeo se cuenta lo principal en cuatro partes, seguidas y sin tener que abrir nada. Lo que se ve de la app son trozos ampliados.
  */
 import { evolucion } from "./curva.js";
 import { operacionesDeEjemplo, serie } from "./datos.js";
@@ -10,7 +10,7 @@ import { crearPilas } from "./pilas.js";
 import { coloresDePilas } from "./tonos.js";
 
 const seccion = document.querySelector("#contado");
-const frase = document.querySelector("#que-es");
+const frase = document.querySelector("#frase");
 const $ = (s) => seccion.querySelector(s);
 const boton = frase.querySelector(".moneda-frase");
 const lienzo = boton.querySelector("canvas");
@@ -88,9 +88,9 @@ lienzo.addEventListener("webglcontextlost", () => frase.classList.add("sin-pilas
 /* ── Lo que se cuenta al bajar ── */
 const partes = [...seccion.querySelectorAll(".parte")];
 // El suelo de la página es el de la parte que cruza el centro de la pantalla
-const suelos = [...["#portada", "#que-es", "#cine"].map((s) => document.querySelector(s)), ...partes];
+const suelos = [...["#portada", "#frase"].map((s) => document.querySelector(s)), ...partes, ...["#cine", "#explorar", "#confianza", "#cierre"].map((s) => document.querySelector(s))];
 function colocar() {
-  if (seccion.hidden || !["inicio", "que-es"].includes(raiz.dataset.vista)) return;
+  if (seccion.hidden || raiz.dataset.vista !== "inicio") return;
   const medio = innerHeight / 2;
   const aqui = suelos.find((parte) => { const r = parte.getBoundingClientRect(); return r.top <= medio && r.bottom > medio; });
   raiz.dataset.piso = aqui?.dataset.suelo ?? "papel";
@@ -108,7 +108,7 @@ const vigia = new IntersectionObserver((avisos) => avisos.forEach(({ target, isI
   target.classList.add("a-la-vista");
   vigia.unobserve(target);
 }), { rootMargin: "0px 0px -28%" });
-partes.forEach((p) => vigia.observe(p.querySelector(".lamina, .suma")));
+document.querySelectorAll("#contado .lamina, #contado .suma").forEach((e) => vigia.observe(e));
 
 const grafica = $("#evolucion-contado");
 const ahora = Date.now();

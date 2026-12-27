@@ -67,7 +67,7 @@
     <nav id="menu" aria-label="Secciones">
       <a class="inicio-menu solo-menu" href="#inicio">Inicio</a>
       <a href="#que-es">Cómo funciona</a>
-      <a href="#explorar">Qué hace</a>
+      <a href="#explorar">Más funciones</a>
       <a href="#monedas">Criptomonedas</a>
       <a href="#temas">Temas</a>
       <a href="#proyecto">El proyecto</a>
@@ -98,7 +98,7 @@
 </dialog>
 
 <main id="contenido" tabindex="-1">
-<div id="portada" data-suelo="sol">
+<div id="portada" data-casa data-suelo="sol">
 <section class="entrada" id="inicio" data-suelo="sol">
   <div class="mesa" aria-hidden="true">
     <span class="disco"></span>
@@ -117,13 +117,69 @@
 </section>
 </div>
 
-<section id="que-es" class="tablado" data-suelo="campo" aria-labelledby="t-que-es">
-  <h2 id="t-que-es"><span>Toda tu cartera</span> <span class="con-moneda">cripto, <button class="moneda-frase" type="button" aria-label="Volver a reunir las criptomonedas"><canvas aria-hidden="true"></canvas><img src="img/pila/moneda_ganada.webp" alt="" width="368" height="192"></button> en un</span> <span>solo lugar</span></h2>
+<section id="frase" data-casa class="tablado" data-suelo="campo" aria-labelledby="t-frase">
+  <h2 id="t-frase"><span>Toda tu cartera</span> <span class="con-moneda">cripto, <button class="moneda-frase" type="button" aria-label="Volver a reunir las criptomonedas"><canvas aria-hidden="true"></canvas><img src="img/pila/moneda_ganada.webp" alt="" width="368" height="192"></button> en un</span> <span>solo lugar</span></h2>
   <p class="solo-lector cara-vista" role="status"></p>
   <canvas class="sueltas" aria-hidden="true"></canvas>
 </section>
 
-<div id="cine" data-suelo="papel">
+<section id="contado" aria-labelledby="t-contado" data-casa>
+  <h2 class="solo-lector" id="t-contado">Cómo funciona</h2>
+
+  <article class="parte" data-suelo="suelo">
+    <div class="p-texto"><h3>Registra tus operaciones</h3>
+      <ul><li>Indica el importe o las unidades</li><li>El precio de mercado se rellena solo</li><li>Añade la fecha, la comisión y una nota</li><li>Sin conexión, se sube al recuperar la red</li></ul>
+      <a class="probar" href="#apuntar">Pruébalo <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></a></div>
+    <div class="lamina l-registrar" aria-hidden="true">
+      <div class="trozo t-moneda"><img src="img/cripto/bitcoin.webp" alt="" width="64" height="64" loading="lazy"><span><b>Bitcoin</b><small>78.125,00&nbsp;€</small></span><svg class="icono" aria-hidden="true"><use href="#i-abajo"/></svg></div>
+      <div class="trozo t-importe"><small>¿Cuánto inviertes?</small><b class="cifron">500&nbsp;€</b><span>Recibes 0,0064&nbsp;BTC</span></div>
+      <div class="trozo t-precio"><span>Precio por unidad</span><b>78.125,00&nbsp;€</b></div>
+      <div class="trozo t-guardada"><svg class="icono" aria-hidden="true"><use href="#i-hecho"/></svg><span><b>Operación guardada</b><small>Compra de 0,0064&nbsp;BTC · 500,00&nbsp;€</small></span></div>
+    </div>
+  </article>
+
+  <article class="parte entera" data-suelo="papel">
+    <div class="p-texto"><h3>Consulta el valor de tu cartera y cuánto has ganado</h3>
+      <p>El total se divide en dos: el dinero que has aportado y el que has ganado. También puedes ver el valor y la evolución de cada criptomoneda.</p>
+      <a class="probar" href="#cartera">Abrir una cartera de ejemplo <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></a></div>
+    <div class="suma">
+      <div class="lamina l-total" aria-hidden="true"><div class="trozo t-total"><small>Patrimonio total</small><b class="cifron">3.724,38&nbsp;€</b><span class="subida">+23,96&nbsp;%</span>
+        <svg class="evolucion" id="evolucion-contado"></svg>
+        <p><i>24 h</i><i>7 días</i><i>1 mes</i><i class="puesto">1 año</i><i>5 años</i><i>Todo</i></p></div></div>
+      <span class="signo" aria-hidden="true">=</span>
+      <dl><div><dt>Has aportado</dt><dd>3.250,00&nbsp;€</dd><i data-pila="7,0,8" aria-hidden="true"></i></div></dl>
+      <span class="signo" aria-hidden="true">+</span>
+      <dl><div><dt>Has ganado</dt><dd>474,38&nbsp;€</dd><i data-pila="0,1,1" aria-hidden="true"></i></div></dl>
+    </div>
+  </article>
+
+  <article class="parte al-reves" data-suelo="campo">
+    <div class="p-texto"><h3>Conoce tu rentabilidad real</h3>
+      <p>Una aportación hace crecer el saldo, pero no es una ganancia. Monera la descuenta para calcular tu rentabilidad.</p>
+      <a class="probar" href="#rentabilidad">Probar con otros importes <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></a></div>
+    <div class="lamina l-rentabilidad">
+      <ol class="mes-esquema">
+        <li><b>1.000&nbsp;€</b><i style="--alto:64.1%"></i><span>Día 1</span><small>Empiezas el mes</small></li>
+        <li><b>+500&nbsp;€</b><i class="aporta" style="--alto:32.05%;--base:64.1%"></i><span>Día 22</span><small>Aportas</small></li>
+        <li><b>1.560&nbsp;€</b><i class="final" style="--alto:100%"></i><span>Día 30</span><small>Has ganado 60&nbsp;€</small></li>
+      </ol>
+      <dl class="veredicto"><div class="trozo"><dt>El saldo ha crecido</dt><dd class="tachado">+56&nbsp;%</dd></div><div class="trozo bueno"><dt>Tu rentabilidad</dt><dd>+5,3&nbsp;%</dd></div></dl>
+    </div>
+  </article>
+
+  <article class="parte" data-suelo="noche">
+    <div class="p-texto"><h3>Crea alertas de precio</h3>
+      <ul><li>Cuando suba o baje hasta el precio que elijas, o un porcentaje</li><li>También para el valor de tu staking</li><li>En Android, con la app cerrada. En iPhone y en la web, al abrirla</li></ul>
+      <a class="probar" href="#avisos">Probar las alertas <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></a></div>
+    <div class="lamina l-alertas" aria-hidden="true">
+      <svg class="limite" viewBox="0 0 400 240" preserveAspectRatio="none"><path d="M0 104H400"/><path class="precio" pathLength="1" d="M-6 226C40 214 58 176 96 184S150 214 186 176S232 92 270 104S330 62 406 26"/></svg>
+      <span class="trozo t-limite">80.000&nbsp;€</span>
+      <div class="trozo t-aviso"><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg><span><small>Monera · ahora</small><b>Bitcoin ha superado los 80.000&nbsp;€</b><small>Ahora está a 80.120&nbsp;€</small></span></div>
+    </div>
+  </article>
+</section>
+
+<div id="cine" data-casa data-suelo="papel">
 <template id="pelicula">
 <div class="vuelo" aria-hidden="true">
   <img class="lejos" src="img/vuelo/naranja-lejos.webp" alt="" loading="lazy" width="180" height="180" style="--x:17%; --y:-1vh; --sale:-2.5rem; --d:4.5rem">
@@ -148,67 +204,7 @@
 </template>
 </div>
 
-<section id="contado" aria-label="Qué hace Monera">
-  <article class="parte" data-suelo="suelo">
-    <div class="p-texto"><h3>Registra tus operaciones</h3>
-      <ul><li>Indica el importe o las unidades</li><li>El precio de mercado se rellena solo</li><li>Añade la fecha, la comisión y una nota</li><li>Sin conexión, se sube al recuperar la red</li></ul></div>
-    <div class="lamina l-registrar" aria-hidden="true">
-      <div class="trozo t-moneda"><img src="img/cripto/bitcoin.webp" alt="" width="64" height="64" loading="lazy"><span><b>Bitcoin</b><small>78.125,00&nbsp;€</small></span><svg class="icono" aria-hidden="true"><use href="#i-abajo"/></svg></div>
-      <div class="trozo t-importe"><small>¿Cuánto inviertes?</small><b class="cifron">500&nbsp;€</b><span>Recibes 0,0064&nbsp;BTC</span></div>
-      <div class="trozo t-precio"><span>Precio por unidad</span><b>78.125,00&nbsp;€</b></div>
-      <div class="trozo t-guardada"><svg class="icono" aria-hidden="true"><use href="#i-hecho"/></svg><span><b>Operación guardada</b><small>Compra de 0,0064&nbsp;BTC · 500,00&nbsp;€</small></span></div>
-    </div>
-  </article>
-
-  <article class="parte al-reves" data-suelo="papel">
-    <div class="p-texto"><h3>Consulta el valor de tu cartera y su evolución</h3>
-      <ul><li>El valor total, con los precios actualizados</li><li>La evolución, desde 24 horas hasta tu primera operación</li><li>El valor y el cambio de cada criptomoneda</li></ul></div>
-    <div class="lamina l-cartera" aria-hidden="true">
-      <div class="trozo t-total"><small>Patrimonio total</small><b class="cifron">3.724,38&nbsp;€</b><span class="subida">+23,96&nbsp;%</span>
-        <svg class="evolucion" id="evolucion-contado"></svg>
-        <p><i>24 h</i><i>7 días</i><i>1 mes</i><i class="puesto">1 año</i><i>5 años</i><i>Todo</i></p></div>
-      <div class="trozo t-fila"><img src="img/cripto/bitcoin.webp" alt="" width="64" height="64" loading="lazy"><span><b>Bitcoin</b><small>0,02001854 BTC</small></span><span class="valor"><b>1.563,95&nbsp;€</b><small class="sube">+0,26&nbsp;%</small></span></div>
-      <div class="trozo t-fila segunda"><img src="img/cripto/ethereum.webp" alt="" width="64" height="64" loading="lazy"><span><b>Ethereum</b><small>0,3005742 ETH</small></span><span class="valor"><b>793,52&nbsp;€</b><small class="sube">+3,97&nbsp;%</small></span></div>
-    </div>
-  </article>
-
-  <article class="parte entera" data-suelo="campo">
-    <div class="p-texto"><h3>Aportaciones y ganancias por separado</h3>
-      <p>El valor de tu cartera se divide en dos: el dinero que has aportado y el que has ganado.</p></div>
-    <dl class="suma">
-      <div><dt>Has aportado</dt><dd>3.250,00&nbsp;€</dd><i data-pila="7,0,8" aria-hidden="true"></i></div>
-      <span class="signo" aria-hidden="true">+</span>
-      <div><dt>Has ganado</dt><dd>474,38&nbsp;€</dd><i data-pila="0,1,1" aria-hidden="true"></i></div>
-      <span class="signo" aria-hidden="true">=</span>
-      <div><dt>Tu cartera</dt><dd>3.724,38&nbsp;€</dd><i data-pila="7,1,8" aria-hidden="true"></i></div>
-    </dl>
-  </article>
-
-  <article class="parte" data-suelo="suelo">
-    <div class="p-texto"><h3>Conoce tu rentabilidad real</h3>
-      <p>Una aportación hace crecer el saldo, pero no es una ganancia. Monera la descuenta para calcular tu rentabilidad.</p></div>
-    <div class="lamina l-rentabilidad">
-      <ol class="mes-esquema">
-        <li><b>1.000&nbsp;€</b><i style="--alto:64.1%"></i><span>Día 1</span><small>Empiezas el mes</small></li>
-        <li><b>+500&nbsp;€</b><i class="aporta" style="--alto:32.05%;--base:64.1%"></i><span>Día 22</span><small>Aportas</small></li>
-        <li><b>1.560&nbsp;€</b><i class="final" style="--alto:100%"></i><span>Día 30</span><small>Has ganado 60&nbsp;€</small></li>
-      </ol>
-      <dl class="veredicto"><div class="trozo"><dt>El saldo ha crecido</dt><dd class="tachado">+56&nbsp;%</dd></div><div class="trozo bueno"><dt>Tu rentabilidad</dt><dd>+5,3&nbsp;%</dd></div></dl>
-    </div>
-  </article>
-
-  <article class="parte al-reves" data-suelo="noche">
-    <div class="p-texto"><h3>Crea alertas de precio</h3>
-      <ul><li>Cuando suba o baje hasta el precio que elijas, o un porcentaje</li><li>También para el valor de tu staking</li><li>En Android, con la app cerrada. En iPhone y en la web, al abrirla</li></ul></div>
-    <div class="lamina l-alertas" aria-hidden="true">
-      <svg class="limite" viewBox="0 0 400 240" preserveAspectRatio="none"><path d="M0 104H400"/><path class="precio" pathLength="1" d="M-6 226C40 214 58 176 96 184S150 214 186 176S232 92 270 104S330 62 406 26"/></svg>
-      <span class="trozo t-limite">80.000&nbsp;€</span>
-      <div class="trozo t-aviso"><svg class="icono" aria-hidden="true"><use href="#i-campana"/></svg><span><small>Monera · ahora</small><b>Bitcoin ha superado los 80.000&nbsp;€</b><small>Ahora está a 80.120&nbsp;€</small></span></div>
-    </div>
-  </article>
-</section>
-
-<section id="explorar" aria-labelledby="t-explorar">
+<section id="explorar" data-suelo="papel" aria-labelledby="t-explorar">
   <div class="encima">
     <div><h2 id="t-explorar">También en Monera</h2></div>
     <div class="pasar">
@@ -248,7 +244,32 @@
       <span class="abrir">Ver todas <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
     </a>
   </nav>
-  <div class="atajos"><a href="#cartera">Probar la cartera</a><a href="#apuntar">Registrar una compra</a><a href="#avisos">Crear una alerta</a><a href="#anio">Tu año, moneda a moneda</a><a href="#privacidad">Privacidad</a><a href="#proyecto">Cómo está hecha</a></div>
+  <div class="atajos"><a class="solo-indice" href="#apuntar">Registrar operaciones</a><a class="solo-indice" href="#cartera">Tu cartera</a><a class="solo-indice" href="#rentabilidad">Rentabilidad</a><a class="solo-indice" href="#avisos">Alertas de precio</a><a href="#anio">Tu año, moneda a moneda</a><a class="solo-indice" href="#privacidad">Privacidad</a><a href="#proyecto">Cómo está hecha</a></div>
+</section>
+
+<section id="confianza" data-casa data-suelo="suelo" aria-labelledby="t-confianza">
+  <h2 id="t-confianza">Monera no toca tus criptomonedas</h2>
+  <ul>
+    <li><div class="garante m-claves" aria-hidden="true"><span class="tira-clave"><svg class="icono" aria-hidden="true"><use href="#i-candado"/></svg><s>Clave de tu exchange</s></span><b>No hace falta</b></div>
+      <h3>No pide tus claves</h3><p>Registras tus operaciones sin conectar tu exchange ni tu monedero.</p></li>
+    <li><div class="garante m-sitio" aria-hidden="true"><span><small>En tu exchange o monedero</small><i><img src="img/cripto/bitcoin.webp" alt="" width="64" height="64" loading="lazy"><img src="img/cripto/ethereum.webp" alt="" width="64" height="64" loading="lazy"><img src="img/cripto/solana.webp" alt="" width="64" height="64" loading="lazy"></i></span><span><small>En Monera</small><b>Tus operaciones</b></span></div>
+      <h3>No compra, vende ni guarda</h3><p>Tus criptomonedas siguen donde las tienes.</p></li>
+    <li><div class="garante m-quien" aria-hidden="true"><span>Tú <b>3.724,38&nbsp;€</b></span><span>Tus amigos <b>+23,96&nbsp;%</b></span><span>Los demás usuarios <b>••••</b></span></div>
+      <h3>Tus operaciones son privadas</h3><p>Ningún otro usuario puede verlas. Tus amigos solo ven los porcentajes que compartas.</p></li>
+  </ul>
+  <a class="probar" href="#privacidad">Ver cómo se protegen tus datos <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></a>
+</section>
+
+<section id="cierre" data-casa data-suelo="campo" aria-labelledby="t-cierre">
+  <canvas aria-hidden="true"></canvas>
+  <div>
+    <h2 id="t-cierre">Empieza a seguir tu cartera</h2>
+    <p>Crea tu cuenta gratis y úsala en el navegador, sin instalar nada. Android y&nbsp;iPhone, próximamente.</p>
+    <div class="acciones">
+      <a class="boton" href="app/#registro">Comienza ya</a>
+      <a class="boton suave" href="#cartera">Pruébala sin cuenta</a>
+    </div>
+  </div>
 </section>
 
 <div id="viajes" hidden>

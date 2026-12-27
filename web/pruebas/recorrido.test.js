@@ -12,13 +12,14 @@ const ui = "../../ui/src/commonMain/";
 
 test("cada enlace de navegación abre una vista y cada paso tiene salida", () => {
   for (const [, hash] of pagina.matchAll(/<a [^>]*href="(#[^"]+)"/g)) {
-    if (hash !== "#contenido" && hash !== "#inicio") assert.notEqual(resolver(hash).vista, "inicio", hash);
+    if (!["#contenido", "#inicio", "#que-es"].includes(hash)) assert.notEqual(resolver(hash).vista, "inicio", hash);
   }
   for (const [id, [, siguiente]] of Object.entries(rutas)) {
     assert.equal(resolver("#" + id).vista, id);
     assert.ok(pagina.includes('id="' + id + '"'), id);
     assert.ok(Object.hasOwn(rutas, siguiente), id);
   }
+  assert.deepEqual(resolver("#que-es"), { vista: "inicio", parte: "contado" });
   assert.equal(resolver("#dentro").vista, "cartera");
   assert.equal(resolver("#perfil").vista, "amigos");
   assert.equal(resolver("#movil-avisos").vista, "avisos");

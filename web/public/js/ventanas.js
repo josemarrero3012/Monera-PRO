@@ -3,7 +3,7 @@ import { CATALOGO } from "./catalogo.js";
 
 // Título, qué es, dónde está y otras palabras con las que alguien lo buscaría
 const FUNCIONES = [
-  ["Qué es Monera", "Toda tu cartera cripto, en un solo lugar", "que-es", "como funciona empezar para que sirve cartera exchange"],
+  ["Cómo funciona", "Registrar, valor y ganancias, rentabilidad y alertas", "que-es", "que es monera empezar para que sirve cartera exchange"],
   ["Registrar una operación", "Con el precio de mercado ya incluido", "apuntar", "nueva operacion comprar apuntar compra bitcoin importe anotar añadir vender venta"],
   ["Cartera", "El valor de tu cartera y tus ganancias", "cartera", "patrimonio saldo total activos valor"],
   ["Tu año", "Tus aportaciones y tus ganancias, mes a mes", "anio", "monedas meses separar pilas"],

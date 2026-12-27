@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import vm from "node:vm";
 import { CATALOGO } from "../public/js/catalogo.js";
+import { resolver } from "../public/js/rutas.js";
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), "utf8");
 const publico = (ruta) => new URL(`../public/${ruta}`, import.meta.url);
@@ -50,5 +51,5 @@ test("los ficheros y las secciones que enlaza la portada existen", () => {
   const app = [...html.matchAll(/href="(app\/[^"]*)"/g)].map(([, ruta]) => ruta);
   assert.deepEqual([...new Set(app)].sort(), ["app/", "app/#entrar", "app/#registro"]);
   for (const [, ruta] of html.matchAll(/(?:src|href)="((?!https?:|#|app\/)[^"]+)"/g)) assert.ok(existsSync(publico(ruta)), ruta);
-  for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`), id);
+  for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${resolver("#" + id).parte ?? id}"`), id);
 });

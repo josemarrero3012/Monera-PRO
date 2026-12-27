@@ -24,8 +24,9 @@ Quien no conoce Monera tiene que entenderla sin tocar nada. Cada capítulo se cu
 quiera puede tomar el mando en cualquier momento.
 
 Debajo de la portada va `#que-es`: «Toda tu cartera cripto, en un solo lugar», donde las criptomonedas sueltas se reúnen en la moneda de Monera.
-Después, el vídeo (`#cine`) y `#contado`: cinco partes seguidas con lo principal (registrar, cartera, aportado y ganado, rentabilidad y
-alertas), que se leen al bajar sin abrir nada. La vista «Cómo funciona» enseña la frase y las cinco partes, sin portada ni vídeo.
+Después, `#contado`: cuatro partes seguidas (registrar, valor y ganancias, rentabilidad y alertas) que se leen al bajar, cada una con un
+enlace opcional a su demostración. Sigue el vídeo (`#cine`), que da paso a lo demás: `#explorar`, `#confianza` (Monera no toca tus
+criptomonedas) y `#cierre`. Todo lo que lleva `data-casa` solo sale en la portada. «Cómo funciona» (`#que-es`) baja a `#contado`.
 
 Después vienen trece capítulos, en este orden. La barra de abajo (arriba en el móvil) enseña por dónde se va. En el móvil
 también se pasa de uno a otro con el dedo.
@@ -75,10 +76,10 @@ Monera es una app para gestionar criptomonedas, no un juego. Los textos dicen qu
   hace `herramientas/criptos.cjs`. Solo se dibujan mientras se ven; con «reducir movimiento» quedan quietas y sin WebGL, no salen.
 - `lugar.js` lleva `#que-es` y `#contado`: las criptomonedas entran una a una en el hueco de la frase (`crearReunion`, en
   `criptos.js`) y sale la de Monera (`crearPilas(lienzo, { deFrente: true })`). Al pulsarla se repite y cambia de cara.
-  Después van cinco partes seguidas (`.parte`), sin nada que abrir: registrar, cartera,
-  aportado y ganado, rentabilidad y alertas. Cada una lleva su suelo en `data-suelo` y un gráfico (`.lamina` con trozos ampliados
+  Después van cuatro partes seguidas (`.parte`), sin nada que abrir: registrar, valor y
+  ganancias, rentabilidad y alertas. Cada una lleva su suelo en `data-suelo` y un gráfico (`.lamina` con trozos ampliados
   de la app, o `.suma`) que se monta una vez al llegar. Los estilos están en `css/contado.css`; los de `#ordenador`, en `css/lugar.css`.
-- `#explorar`, al final, solo lleva accesos a lo que las cinco partes no han contado.
+- `#explorar`, al final, solo lleva accesos a lo que las cuatro partes no han contado. En su propia vista, «Más funciones», enseña además los accesos `.solo-indice` a las principales.
 - `iconos.js` tiene el dibujo de cada tema, el mismo que `ui/components/IconosTema.kt` en la app. Si cambia uno, cambia el otro.
 - `ordenador.js` mueve la cámara sobre `img/app/ordenador-*.webp`, capturas de la app de verdad que hace
   `video/pantallas.cjs ordenador`. El globo de la gráfica se calcula con las mismas operaciones de ejemplo, así que dice lo
