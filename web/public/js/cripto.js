@@ -9,7 +9,7 @@ import { rodar } from "./movimiento.js";
 
 const bloque = document.querySelector("#cripto");
 const $ = (s) => bloque.querySelector(s);
-const PERIODOS = [["24 h", 1], ["7 días", 7], ["1 mes", 30], ["1 año", 365]];
+const PERIODOS = [["24 h", 1], ["7 días", 7], ["1 mes", 30], ["1 año", 365], ["5 años", 5 * 365]];
 const MUESTRAS = 140;
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 

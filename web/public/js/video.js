@@ -7,7 +7,9 @@ const fondo = document.querySelector(".vuelo"); // las monedas de los lados, que
 const video = caja.querySelector("video");
 const boton = caja.querySelector(".reproducir");
 const sonido = caja.querySelector(".sonido");
-let quiere = !quieto.matches;
+const ahorro = navigator.connection?.saveData; // con ahorro de datos, solo la imagen hasta que se pida el vídeo
+video.preload = ahorro ? "none" : "auto";
+let quiere = !quieto.matches && !ahorro;
 let seVe = false;
 let estrenado = false; // la primera vez que se activa el sonido, el vídeo vuelve al principio
 

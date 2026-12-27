@@ -3,7 +3,7 @@
  * apuntar.js. Avisa con el evento «monera:cartera» cada vez que cambian las operaciones.
  */
 import { DIA, MONEDAS, operacion, operacionesDeEjemplo, precio, serie } from "./datos.js";
-import { variacion } from "./motor.js";
+import { desdeCero, variacion } from "./motor.js";
 import { evolucion, minigrafica } from "./curva.js";
 import { euros, eurosConSigno, eurosEnteros, porcentaje, unidades } from "./formato.js";
 import { alVer, rodar } from "./movimiento.js";
@@ -14,7 +14,9 @@ const PERIODOS = [
   { texto: "24 h", nombre: "24 horas", dias: 1 },
   { texto: "7 días", nombre: "7 días", dias: 7 },
   { texto: "1 mes", nombre: "1 mes", dias: 30 },
-  { texto: "1 año", nombre: "1 año", dias: 365 }
+  { texto: "1 año", nombre: "1 año", dias: 365 },
+  { texto: "5 años", nombre: "5 años", dias: 5 * 365 },
+  { texto: "Todo", nombre: "todo el tiempo", dias: Infinity }
 ];
 const OCULTO = "••••";
 
@@ -41,7 +43,7 @@ const privado = (texto) => (ocultos ? `${OCULTO} €` : texto);
 const signo = (n) => (n < -0.004 ? "baja" : "sube");
 const fecha = (t) => new Date(t).toLocaleDateString("es-ES", periodo.dias === 1
   ? { hour: "2-digit", minute: "2-digit" }
-  : periodo.dias === 365 ? { day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  : periodo.dias >= 365 ? { day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 function posiciones() {
   const porMoneda = new Map();
@@ -84,7 +86,7 @@ function pintarCambio() {
   const fila = (texto, cantidad, clase) =>
     `<span class="${clase}"><span>${texto}</span><b>${privado(euros(Math.abs(cantidad)))}</b></span>`;
   $(".partes").innerHTML = `<strong>${resultado < 0 ? "↘" : "↗"} ${porcentaje(rentabilidad ?? 0)}</strong>`
-    + fila("Tenías", inicial, "puesto")
+    + (inicial ? fila("Tenías", inicial, "puesto") : "")
     + (aportacion ? fila("Pusiste", aportacion, "puesto") : "")
     + fila(resultado < 0 ? "Perdiste" : "Ganaste", resultado, resultado < 0 ? "menos" : "ganado");
   pila($(".pila"), inicial + aportacion, resultado);
@@ -96,7 +98,7 @@ function pintar() {
   const primera = operaciones[0].t;
   const desde = Math.max(ahora - periodo.dias * DIA, primera);
   puntos = serie(operaciones, desde, ahora, 110);
-  desglose = variacion(puntos, operaciones);
+  desglose = desde === primera ? desdeCero(puntos, operaciones) : variacion(puntos, operaciones);
 
   pintarTotal(desglose.final);
   pintarCambio();

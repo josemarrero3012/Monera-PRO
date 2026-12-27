@@ -316,7 +316,8 @@
   .marcador { gap: .5rem; padding-top: .8rem; }
   .marcador .acciones { margin-top: .25rem; }
   .marcador .boton { font-size: .91rem; }
-  #viajes > .rentabilidad, #viajes > .temas { padding-block: .45rem; }
+  #viajes > .rentabilidad { padding-block: .9rem .2rem; }
+  #viajes > .temas { padding-block: .45rem; }
   .rentabilidad h2, .monedas-web h2, .privado h2, #viajes .proyecto h2 { font-size: clamp(2.25rem, 9.5vw, 3.4rem); }
   #viajes .rentabilidad h2, #viajes .monedas-web h2 { font-size: clamp(1.75rem, 8.2vw, 3.2rem); }
   .entrada-texto { font-size: 1.05rem; margin-top: .6rem; }

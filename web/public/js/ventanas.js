@@ -4,19 +4,19 @@ import { CATALOGO } from "./catalogo.js";
 // Título, qué es, dónde está y otras palabras con las que alguien lo buscaría
 const FUNCIONES = [
   ["Qué es Monera", "Toda tu cartera cripto, en un solo lugar", "que-es", "como funciona empezar para que sirve cartera exchange"],
-  ["Registrar una operación", "Con el precio de mercado ya incluido", "apuntar", "nueva operacion comprar apuntar compra bitcoin importe anotar añadir"],
-  ["Cartera", "El valor de tu cartera y tus ganancias", "cartera", "patrimonio saldo total activos"],
+  ["Registrar una operación", "Con el precio de mercado ya incluido", "apuntar", "nueva operacion comprar apuntar compra bitcoin importe anotar añadir vender venta"],
+  ["Cartera", "El valor de tu cartera y tus ganancias", "cartera", "patrimonio saldo total activos valor"],
   ["Tu año", "Tus aportaciones y tus ganancias, mes a mes", "anio", "monedas meses separar pilas"],
   ["Rentabilidad", "Tu resultado, sin contar tus aportaciones", "rentabilidad", "porcentaje calculo aportar ganancia resultado"],
   ["Alertas", "Avisos cuando se alcanza el precio que elijas", "avisos", "notificacion campana precio vigilar"],
   ["Resumen semanal", "Cuánto ha variado tu cartera y por qué", "resumen", "tu semana lunes informe"],
   ["Amigos", "Comparte tu cartera sin mostrar importes", "amigos", "perfil privado compartir comparar"],
-  ["Privacidad", "Qué se comparte y quién lo decide", "privacidad", "datos ocultar ia seguridad"],
+  ["Privacidad", "Qué se comparte y quién lo decide", "privacidad", "datos ocultar ia seguridad contraseña clave cuenta"],
   ["En el ordenador", "La misma cuenta que en el móvil", "ordenador", "web navegador pantalla escritorio portatil pc mac"],
   ["Mercado", "Precios de mercado actualizados", "mercado-demo", "precio seguir cotizacion"],
   ["Detalle de una criptomoneda", "Precio, coste medio y resultado si vendes hoy", "cripto", "grafica mercado posicion detalle"],
   ["Earn", "Tus posiciones en staking", "earn", "staking bloqueado subnet bittensor intereses"],
-  ["Operaciones", "Tu historial de compras y ventas", "historial", "historial compras ventas editar"],
+  ["Operaciones", "Tu historial de compras y ventas", "historial", "historial compras ventas editar vender impuestos hacienda declaracion renta exportar csv"],
   ["Temas", "Personaliza la apariencia, en claro u oscuro", "temas", "color oscuro claro diseño"],
   ["El proyecto", "Android, iPhone y web con un solo código", "proyecto", "kotlin compose firebase codigo github"]
 ].map(([titulo, detalle, id, mas]) => ({ titulo, detalle, id, texto: `${titulo} ${detalle} ${mas}` }));
