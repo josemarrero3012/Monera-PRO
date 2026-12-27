@@ -15,6 +15,8 @@ composeMultiplatform = "1.13.0"
 gitliveFirebase = "3.0.0"
 ktor = "3.6.3"
 kotlinxSerialization = "1.11.0"
+# Solo en las pruebas; la misma versión de corrutinas que trae el resto
+kotlinxCoroutines = "1.11.0"
 # Iconos Material para Compose Multiplatform (JetBrains dejó de versionarlos con Compose en la 1.7.3)
 cmpMaterialIcons = "1.7.3"
 
@@ -52,6 +54,7 @@ ktor-client-js = { group = "io.ktor", name = "ktor-client-js", version.ref = "kt
 ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

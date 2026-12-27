@@ -13,7 +13,7 @@ import com.josemanuel.monera.data.estadoCarga
 
 /** Operaciones de la cuenta en usuarios/{uid}/operaciones, leídas con el mismo códec que Android (B4). */
 fun operacionesDe(uid: String): Flow<List<OperacionEntity>> =
-    Firebase.firestore.collection("usuarios").document(uid).collection("operaciones").snapshots
+    Firebase.firestore.collection("usuarios").document(uid).collection("operaciones").snapshots.deLaSesion(uid)
         // Una caché vacía no demuestra que no tengas operaciones: se espera al servidor, como en Android
         .filter { estadoCarga(it.metadata.isFromCache, it.documents.isEmpty()) == EstadoCarga.LISTA }
         .map { snap -> snap.documents.mapNotNull { it.aOperacion() } }

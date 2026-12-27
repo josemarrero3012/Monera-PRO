@@ -41,7 +41,7 @@ private fun usuario(uid: String) = Firebase.firestore.collection("usuarios").doc
 @OptIn(ExperimentalCoroutinesApi::class)
 fun perfilDe(uid: String): Flow<PerfilIphone> {
     // Sin ficha en la caché aún no se sabe si hay perfil: se espera al servidor (como Android)
-    val publico = usuario(uid).snapshots.filter { it.exists || !it.metadata.isFromCache }
+    val publico = usuario(uid).snapshots.deLaSesion(uid).filter { it.exists || !it.metadata.isFromCache }
     val privado = usuario(uid).collection("privado").document("perfil").snapshots
         .map<DocumentSnapshot, DocumentSnapshot?> { it }
         .onStart { emit(null) }

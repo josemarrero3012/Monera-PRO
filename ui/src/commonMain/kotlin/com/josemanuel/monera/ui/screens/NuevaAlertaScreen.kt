@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.alertas.Alerta
@@ -211,6 +212,7 @@ fun NuevaAlertaScreen(
                 Switch(
                     checked = unaVez,
                     onCheckedChange = { unaVez = it },
+                    modifier = Modifier.semantics { contentDescription = "Avisar solo una vez" },
                     colors = coloresInterruptor()
                 )
             }

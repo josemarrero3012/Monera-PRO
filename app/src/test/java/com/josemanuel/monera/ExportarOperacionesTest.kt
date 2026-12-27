@@ -23,6 +23,12 @@ class ExportarOperacionesTest {
     }
 
     @Test
+    fun unSaldoSinPrecioMedioDejaVaciosElPrecioYElImporte() {
+        val saldo = op("a", 1, unidades = 2.0).copy(esSaldoInicial = true, precioMedioConocido = false, precioUnidad = 0.0, importeEuros = 0.0)
+        assertTrue(lineas(saldo)[1].startsWith("01/12/2026;Saldo inicial;Bitcoin;BTC;2;;;"))
+    }
+
+    @Test
     fun lasNotasNoRompenLasColumnasNiSeEjecutanComoFormulas() {
         val filas = lineas(op("a", 1, "dice \"hola\"; adiós"), op("b", 3, "=1+1"))
         assertTrue(filas[1].endsWith(";\"dice \"\"hola\"\"; adiós\""))

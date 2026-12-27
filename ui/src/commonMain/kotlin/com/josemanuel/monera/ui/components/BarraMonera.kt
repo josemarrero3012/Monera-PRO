@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -66,6 +67,8 @@ fun BarraMonera(
 ) {
     val fondo = MaterialTheme.colorScheme.background
     val campo = paleta.campo
+    // Con la letra del sistema muy grande, un tope que quepa en las cuatro: si no, cada una se ajusta a su aire
+    val letra = with(LocalDensity.current) { minOf(11.sp.toPx(), 13.dp.toPx()).toSp() }
     // Hueco en la barra: el botón de añadir ocupa el tercero
     val posicion = posicionPildora(if (actual.ordinal < 2) actual.ordinal else actual.ordinal + 1)
     Box(
@@ -147,7 +150,7 @@ fun BarraMonera(
                     }
                     TextoAjustado(
                         seccion.etiqueta,
-                        LocalTextStyle.current.copy(fontSize = 11.sp, lineHeight = 13.sp, fontWeight = if (elegida) FontWeight.Bold else FontWeight.Medium),
+                        LocalTextStyle.current.copy(fontSize = letra, lineHeight = letra * 1.18f, fontWeight = if (elegida) FontWeight.Bold else FontWeight.Medium),
                         Modifier.padding(horizontal = 4.dp),
                         tinta
                     )

@@ -25,8 +25,9 @@ fun operacionesEnCsv(operaciones: List<OperacionEntity>): String = buildString {
             cripto?.nombre ?: op.nombreCriptomoneda,
             cripto?.simbolo.orEmpty(),
             numero(op.totalUnidades),
-            numero(op.precioUnidad),
-            numero(op.importeEuros),
+            // Sin precio medio no se sabe lo que costó: un 0 parecería que fue gratis
+            if (op.precioMedioConocido) numero(op.precioUnidad) else "",
+            if (op.precioMedioConocido) numero(op.importeEuros) else "",
             numero(op.comisionEuros),
             texto(op.nota.orEmpty())
         )

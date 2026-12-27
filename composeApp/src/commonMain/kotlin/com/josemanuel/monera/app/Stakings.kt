@@ -13,7 +13,7 @@ import com.josemanuel.monera.data.estadoCarga
 
 /** Stakings de la cuenta en usuarios/{uid}/staking, con los mismos campos y filtros que Android. */
 fun stakingsDe(uid: String): Flow<List<Staking>> =
-    Firebase.firestore.collection("usuarios").document(uid).collection("staking").snapshots
+    Firebase.firestore.collection("usuarios").document(uid).collection("staking").snapshots.deLaSesion(uid)
         // Una caché vacía no demuestra que no tengas staking: se espera al servidor, como en Android
         .filter { estadoCarga(it.metadata.isFromCache, it.documents.isEmpty()) == EstadoCarga.LISTA }
         .map { snap -> snap.documents.mapNotNull { it.aStaking() }.sortedByDescending { it.fechaInicio } }

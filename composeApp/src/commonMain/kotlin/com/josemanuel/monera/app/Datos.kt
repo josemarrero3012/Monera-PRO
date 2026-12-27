@@ -20,7 +20,6 @@ import com.josemanuel.monera.viewmodel.MercadoUiState
 import com.josemanuel.monera.viewmodel.claveHistorico
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.catch
 
 /**
  * Lo que comparten las pantallas del iPhone (el papel de los ViewModel de Android):
@@ -112,8 +111,8 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
 @Composable
 fun rememberDatosMonera(uid: String): DatosMonera {
     val datos = remember(uid) { DatosMonera(Mercado()) }
-    LaunchedEffect(datos) { operacionesDe(uid).catch { }.collect { datos.operaciones = it } }
-    LaunchedEffect(datos) { stakingsDe(uid).catch { }.collect { datos.stakings = it; datos.stakingsCargados = true } }
+    LaunchedEffect(datos) { operacionesDe(uid).collect { datos.operaciones = it } }
+    LaunchedEffect(datos) { stakingsDe(uid).collect { datos.stakings = it; datos.stakingsCargados = true } }
 
     LaunchedEffect(datos, datos.revision) { datos.refrescarPrecios() }
     LaunchedEffect(datos, datos.revision) { datos.refrescarSubnets() }

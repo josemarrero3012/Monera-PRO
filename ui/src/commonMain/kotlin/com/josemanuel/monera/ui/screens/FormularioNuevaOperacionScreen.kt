@@ -3,6 +3,7 @@ package com.josemanuel.monera.ui.screens
 import com.josemanuel.monera.ui.components.VigilarCambios
 import com.josemanuel.monera.ui.components.UnaVez
 import com.josemanuel.monera.ui.components.AccionAviso
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.josemanuel.monera.data.MotorFinanciero
@@ -461,7 +462,7 @@ fun FormularioNuevaOperacion(
                             text = if (esSaldo) "Precio medio" else "Precio por unidad",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
+                            maxLines = 2
                         )
                         if (esSaldo) {
                             Spacer(modifier = Modifier.width(8.dp))
@@ -783,7 +784,10 @@ fun EtiquetaOpcional() {
 /** Importe en euros (o, con sufijo, una cantidad de cripto) en tamaño grande y fino, como las cifras de la app. */
 @Composable
 private fun CampoImporte(valor: String, onValorChange: (String) -> Unit, sufijo: String? = null, nombre: String) {
-    val estilo = EstilosMonera.cifra.copy(color = MaterialTheme.colorScheme.onSurface)
+    // Un número largo reduce la letra para verse entero: cortado por la izquierda parece otro
+    val caben = 9 / LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val ajuste = (caben / valor.length.coerceAtLeast(1)).coerceIn(0.4f, 1f)
+    val estilo = EstilosMonera.cifra.let { it.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = it.fontSize * ajuste) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         BasicTextField(
             value = valor,
