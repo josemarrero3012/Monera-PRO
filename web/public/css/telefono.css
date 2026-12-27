@@ -2,6 +2,9 @@
  * El teléfono de todas las demostraciones: aro de metal, botones, cristal negro, barra de estado y la raya de abajo.
  * En el móvil no hay marco: la demostración ocupa la pantalla del propio teléfono.
  */
+/* Las pantallas de la app llevan su letra, no la de la web */
+:is(.movil, .cara-3d, .movil-chico, .globo) { --titulo: Outfit, "Avenir Next", system-ui, sans-serif; --texto: Roboto, system-ui, sans-serif; font-family: var(--texto); }
+
 :root {
   --metal: linear-gradient(100deg, #56514b, #b9b2a8 3%, #77716a 8%, #4a4540 26%, #8e8880 50%, #4a4540 74%, #77716a 92%, #cfc8be 97%, #5b554e);
   --boton-metal: linear-gradient(90deg, #3d3934, #a39c92 45%, #57524b);

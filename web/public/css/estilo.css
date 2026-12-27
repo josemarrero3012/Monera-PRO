@@ -1,9 +1,10 @@
 /*
  * Web de Monera. El suelo de toda la página cambia de color según la parte en la que se está; lo demás se apoya en él. Los colores salen del tema elegido (js/temas.js pone
  * --a-*, el tono principal, y --b-*, el segundo): --campo es el primero y --suelo, el dinero puesto, el segundo.
- * El naranja del logo significa siempre lo mismo: lo ganado. Titulares en Anybody; Outfit y Roboto son las de la app.
+ * El naranja del logo significa siempre lo mismo: lo ganado. Titulares en Anybody y textos en DM Sans; Outfit y Roboto son las de la app y solo salen en sus pantallas.
  */
 @font-face { font-family: Anybody; src: url(../fuentes/anybody.woff2) format("woff2"); font-weight: 800; font-stretch: 75%; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url(../fuentes/dm-sans.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
 @font-face { font-family: Outfit; src: url(../fuentes/outfit.woff2) format("woff2"); font-weight: 200 700; font-display: swap; }
 @font-face { font-family: Roboto; src: url(../fuentes/roboto.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 
@@ -25,8 +26,8 @@
   --baja: light-dark(#a3231a, #ff9c92);
   --punto: #e07b12;
   --cartel: Anybody, "Arial Narrow", Impact, system-ui, sans-serif;
-  --titulo: Outfit, "Avenir Next", system-ui, sans-serif;
-  --texto: Roboto, system-ui, sans-serif;
+  --titulo: "DM Sans", system-ui, sans-serif;
+  --texto: "DM Sans", system-ui, sans-serif;
   /* Todo se mide en rem: el tamaño de letra de <html> y esta escala, que es la misma cifra, agrandan o encogen la web entera */
   --escala: 1;
   --cabecera: 4.5rem;
