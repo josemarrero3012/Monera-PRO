@@ -73,6 +73,8 @@ class BorradorTest {
     fun un_precio_automatico_en_una_fecha_pasada_se_marca() {
         val pasada = lista(revisar(compra(100.0, manual = false, fecha = 10 * dia), "9", ahora, finDeHoy))
         assertTrue(AvisoRevision.PRECIO_DE_HOY in pasada.avisos)
+        // El mismo aviso sale al vender: no puede hablar solo de lo que se pagó
+        assertTrue("compra o venta" in AvisoRevision.PRECIO_DE_HOY.texto)
         val hoy = lista(revisar(compra(100.0, manual = false, fecha = finDeHoy - 60_000), "9", ahora, finDeHoy))
         assertFalse(AvisoRevision.PRECIO_DE_HOY in hoy.avisos)
         val manual = lista(revisar(compra(100.0, manual = true, fecha = 10 * dia), "9", ahora, finDeHoy))
