@@ -153,7 +153,7 @@ class ResumenRepository(
                 else -> append("Sin contar lo que aportaste, tu cartera ha bajado un ${dosDecimales(-d.cambioPorcentaje)} % esta semana.")
             }
             append(" ")
-            append(if (d.operaciones.isEmpty()) "No has hecho ninguna operación." else "Has hecho ${d.operaciones.size} ${if (d.operaciones.size == 1) "operación" else "operaciones"}.")
+            append(if (d.operaciones.isEmpty()) "No has hecho compras ni ventas." else "Has hecho ${d.operaciones.size} ${if (d.operaciones.size == 1) "operación" else "operaciones"}.")
             d.estilo?.let { append(" Tu estilo sigue siendo ${it.etiqueta}.") }
         }
         val principal = d.composicion.firstOrNull()

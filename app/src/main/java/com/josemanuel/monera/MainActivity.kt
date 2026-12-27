@@ -570,7 +570,7 @@ fun MoneraApp(
                         onAlertasClick = { navController.navigate(Ruta.AlertasScreen.path) },
                         cargaOperaciones = cargaOperaciones,
                         cambiosRechazados = cambiosRechazados.size,
-                        onAnadirCompra = { navController.navigate(Ruta.FormularioNuevaOperacionScreen.crearRuta(it.name)) },
+                        onAnadirCompra = { cripto, venta -> navController.navigate(Ruta.FormularioNuevaOperacionScreen.rutaCompra(cripto.name, venta)) },
                         avisos = {
                             AlertasSinVer(
                                 sinVer, abiertaDesde, onCerrar = marcarVistas,
@@ -720,7 +720,8 @@ fun MoneraApp(
                             defaultValue = null
                         },
                         navArgument("editar") { type = NavType.StringType; defaultValue = "" },
-                        navArgument("saldo") { type = NavType.BoolType; defaultValue = false }
+                        navArgument("saldo") { type = NavType.BoolType; defaultValue = false },
+                        navArgument("venta") { type = NavType.LongType; defaultValue = 0L }
                     )
                 ) { backStackEntry ->
                     val criptoInicial = backStackEntry.arguments?.getString("cripto")
@@ -743,7 +744,8 @@ fun MoneraApp(
                             operacionEditar = operacionEditar,
                             operaciones = listaOperaciones + ajustesCartera(stakings),
                             rechazadasEnOperaciones = true,
-                            empezarPorSaldo = backStackEntry.arguments?.getBoolean("saldo") == true
+                            empezarPorSaldo = backStackEntry.arguments?.getBoolean("saldo") == true,
+                            ventaSinCompra = backStackEntry.arguments?.getLong("venta")?.takeIf { it > 0 }
                         )
                     }
                 }

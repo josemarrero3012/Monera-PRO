@@ -155,7 +155,7 @@ fun revisar(
         revision = original?.revision ?: 0,
         creada = original?.creada ?: ahora
     )
-    if (esVenta && MotorFinanciero.unidadesNetas(mismasCripto.filter { it.fecha <= operacion.momento }) < unidades) {
+    if (esVenta && MotorFinanciero.unidadesQueQuedan(mismasCripto.filter { it.fecha <= operacion.momento }) < unidades) {
         avisos += AvisoRevision.VENTA_SIN_ORIGEN
     }
     return Revision.Lista(BorradorOperacion(operacion, avisos))

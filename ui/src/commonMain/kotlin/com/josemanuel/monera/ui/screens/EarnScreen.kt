@@ -103,7 +103,7 @@ fun EarnScreen(
             item(key = "hero") {
                 TarjetaDestacada(invertido = true) {
                     Text(if (parcial) "En staking · faltan precios" else "En staking", style = EstilosMonera.antetitulo)
-                    CifraRodante(privado(formatearEuros(total)), Modifier.padding(top = 2.dp))
+                    CifraRodante(if (parcial && total <= 0) "—" else privado(formatearEuros(total)), Modifier.padding(top = 2.dp))
                     if (!parcial && total > 0 && patrimonio > 0) RepartoEnBloques(total, patrimonio)
                 }
             }
@@ -220,10 +220,11 @@ internal data class GrupoEarn(val cripto: Criptomoneda, val disponible: Double, 
     val total: Double get() = disponible + enStaking
 }
 
+/** Sin las criptos con algún staking sin precio: su reparto no se sabe, y un precio ausente no es cero. */
 internal fun agruparPorCripto(activos: List<Staking>, precios: PreciosEarn, posiciones: List<Posicion>): List<GrupoEarn> =
     activos.groupBy { it.criptoCartera }
         .mapNotNull { (cripto, lista) ->
-            cripto ?: return@mapNotNull null
+            if (cripto == null || lista.any { precios.valor(it) == null }) return@mapNotNull null
             GrupoEarn(
                 cripto = cripto,
                 disponible = posiciones.find { it.cripto == cripto }?.valor ?: 0.0,

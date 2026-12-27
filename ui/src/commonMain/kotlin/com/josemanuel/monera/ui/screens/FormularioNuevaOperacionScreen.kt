@@ -143,7 +143,9 @@ fun FormularioNuevaOperacion(
     /** Lo que el servidor no acepta se queda en Mis operaciones para revisarlo (Android); si no, se reintenta desde el aviso. */
     rechazadasEnOperaciones: Boolean = false,
     /** Para quien llega diciendo que ya tiene criptos. */
-    empezarPorSaldo: Boolean = false
+    empezarPorSaldo: Boolean = false,
+    /** Fecha de la venta a la que le falta la compra que se va a apuntar: sin ella, la compra no la cubre. */
+    ventaSinCompra: Long? = null
 ) {
     val editando = operacionEditar
     val criptoEditada = editando?.let { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) }
@@ -181,7 +183,7 @@ fun FormularioNuevaOperacion(
             if (editando?.esSaldoInicial == true && editando.precioMedioConocido) formatearUnidadesEditable(editando.precioUnidad) else ""
         )
     }
-    var fecha by rememberSaveable { mutableStateOf(editando?.takeUnless { it.sinFecha() }?.fecha) }
+    var fecha by rememberSaveable { mutableStateOf(if (editando == null) ventaSinCompra else editando.takeUnless { it.sinFecha() }?.fecha) }
     var mostrarCalendario by rememberSaveable { mutableStateOf(false) }
     // Comisión y nota (opcionales); la sección se abre sola si la operación editada ya las tenía
     var comision by rememberSaveable {
@@ -236,12 +238,15 @@ fun FormularioNuevaOperacion(
     }
 
     // Unidades que tienes de esta cripto sin contar la operación que se edita
-    val unidadesActuales = remember(operaciones, criptoSeleccionada, editando) {
-        MotorFinanciero.unidadesNetas(operaciones
-            .filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == criptoSeleccionada && (editando == null || it.id != editando.id) }
-        )
-            .coerceAtLeast(0.0)
+    val lasDemas = remember(operaciones, criptoSeleccionada, editando) {
+        operaciones.filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == criptoSeleccionada && (editando == null || it.id != editando.id) }
     }
+    val unidadesActuales = remember(lasDemas) { MotorFinanciero.unidadesQueQuedan(lasDemas) }
+
+    // Avisa sin bloquear: puede faltar por apuntar alguna compra
+    val vendeDeMas = esVenta && unidadesOperacion != null && unidadesOperacion > unidadesActuales
+    val ventaPorCubrir = ventaSinCompra?.takeIf { tipo == TipoOperacion.COMPRA && criptoSeleccionada == criptoInicial }
+    val noLaCubre = ventaPorCubrir != null && diaLocal(fecha ?: ahoraMs()) > diaLocal(ventaPorCubrir)
 
     // Al editar, si no se toca ninguna cifra (solo la nota, la fecha o la comisión) se conservan
     // importe, precio y unidades exactos: no se recalculan desde los euros (C07)
@@ -542,20 +547,24 @@ fun FormularioNuevaOperacion(
                 }
             }
 
-            // Lo que tendrás después de la operación (avisa si vendes más de lo que tienes, sin bloquear)
+            // Lo que tendrás después de la operación. Si vendes más de lo que tienes, lo dice el pie
             if (!esSaldo && unidadesOperacion != null && unidadesOperacion > 0) {
-                val despues = MotorFinanciero.suma(unidadesActuales, if (esVenta) -unidadesOperacion else unidadesOperacion)
+                // Con su fecha: una compra anterior a una venta sin origen la cubre, y entonces no queda en la cartera
+                val despues = MotorFinanciero.unidadesQueQuedan(lasDemas + OperacionEntity(
+                    nombreCriptomoneda = criptoSeleccionada.name, importeEuros = importeNumero ?: 0.0, precioUnidad = precioNumero ?: 0.0,
+                    fecha = fecha ?: ahoraMs(), esVenta = esVenta, totalUnidades = unidadesOperacion
+                ))
                 val simbolo = criptoSeleccionada.simbolo
-                if (esVenta && despues < 0.0) {
-                    AvisoSuave(
-                        "Solo tienes ${formatearUnidades(unidadesActuales)} $simbolo apuntados. ¿Te falta alguna compra?",
-                        error = true
-                    )
-                } else {
-                    val valor = precioMercado?.let { " (≈ ${formatearEuros(despues.coerceAtLeast(0.0) * it)})" } ?: ""
-                    AvisoSuave("Después tendrás ${formatearUnidades(despues.coerceAtLeast(0.0))} $simbolo$valor")
+                if (!vendeDeMas && (esVenta || despues > unidadesActuales)) {
+                    // Si toda la compra cubre una venta anterior, la cartera no cambia y no hay nada que decir
+                    val valor = precioMercado?.let { " (≈ ${formatearEuros(despues * it)})" } ?: ""
+                    AvisoSuave("Después tendrás ${formatearUnidades(despues)} $simbolo$valor")
                 }
             }
+
+            if (ventaPorCubrir != null && !noLaCubre) AvisoSuave(
+                "Pon la fecha y el precio de cuando compraste. Para cubrir la venta tiene que ser del ${formatearFecha(ventaPorCubrir)} o anterior."
+            )
 
             if (esSaldo) {
                 Text(
@@ -573,7 +582,13 @@ fun FormularioNuevaOperacion(
             Spacer(modifier = Modifier.height(4.dp))
         }
 
-        PieAcciones {
+        val aviso = when {
+            vendeDeMas && unidadesActuales <= 0 -> "No tienes ${criptoSeleccionada.simbolo} apuntados. ¿Te falta alguna compra?"
+            vendeDeMas -> "Solo tienes ${formatearUnidades(unidadesActuales)} ${criptoSeleccionada.simbolo} apuntados. ¿Te falta alguna compra?"
+            noLaCubre && ventaPorCubrir != null -> "Esta compra es posterior a la venta del ${formatearFecha(ventaPorCubrir)}, así que no la cubre."
+            else -> null
+        }
+        PieAcciones(aviso = aviso?.let { { AvisoSuave(it, error = true) } }) {
             BotonPrincipal(
                 texto = when {
                     editando != null -> "Revisar cambios"

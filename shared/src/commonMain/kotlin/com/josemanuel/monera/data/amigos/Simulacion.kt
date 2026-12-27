@@ -38,7 +38,7 @@ private fun unidadesEn(operaciones: List<OperacionEntity>, instante: Long): Map<
     operaciones.filter { it.fecha <= instante }
         .groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) }
         .mapNotNull { (cripto, ops) ->
-            val unidades = MotorFinanciero.unidadesNetas(ops)
+            val unidades = MotorFinanciero.unidadesQueQuedan(ops)
             if (cripto == null || unidades <= 0) null else cripto to unidades
         }.toMap()
 

@@ -674,17 +674,28 @@ fun DatoConPunto(etiqueta: String, valor: String, color: Color?, modifier: Modif
  * Se pone después de la lista, que debe ocupar el resto con weight(1f).
  */
 @Composable
-fun PieAcciones(modifier: Modifier = Modifier, contenido: @Composable RowScope.() -> Unit) {
+fun PieAcciones(
+    modifier: Modifier = Modifier,
+    /** Lo que hay que saber antes de pulsar. Va aquí y no en el formulario porque el teclado lo taparía. */
+    aviso: @Composable (ColumnScope.() -> Unit)? = null,
+    contenido: @Composable RowScope.() -> Unit
+) {
     val margen = margenPantalla()
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
-            .padding(start = margen, end = margen, top = 10.dp, bottom = 12.dp),
-        content = contenido
-    )
+            .padding(start = margen, end = margen, top = 10.dp, bottom = 12.dp)
+    ) {
+        aviso?.invoke(this)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+            content = contenido
+        )
+    }
 }
 
 /* ───────────────────────── Secciones desplegables ───────────────────────── */

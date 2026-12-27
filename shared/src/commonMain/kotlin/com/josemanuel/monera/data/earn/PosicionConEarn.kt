@@ -37,7 +37,7 @@ fun posicionConEarn(cripto: Criptomoneda, operaciones: List<OperacionEntity>, st
     val suyos = stakings.filter { it.criptoCartera == cripto }
     return PosicionConEarn(
         coste = MotorFinanciero.coste(propias, suyos),
-        disponibles = MotorFinanciero.unidadesNetas(propias + ajustesCartera(suyos)).coerceAtLeast(0.0),
+        disponibles = MotorFinanciero.unidadesQueQuedan(propias + ajustesCartera(suyos)),
         enEarn = suyos.filter { it.activo && it.tipo == TipoStaking.NORMAL }.sumaDecimal { it.cantidad }
     )
 }

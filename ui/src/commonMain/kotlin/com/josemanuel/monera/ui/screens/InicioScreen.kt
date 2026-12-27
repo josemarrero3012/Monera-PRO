@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.earn.posicionConEarn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -135,7 +136,7 @@ fun InicioScreen(
     /** Cambios que el servidor no aceptó (B1); se revisan en el historial. */
     cambiosRechazados: Int = 0,
     /** Abre el alta de una operación de esa cripto, para apuntar la compra que falta. */
-    onAnadirCompra: (Criptomoneda) -> Unit = {},
+    onAnadirCompra: (Criptomoneda, Long?) -> Unit = { _, _ -> },
     /** Lo primero que se ve, si lo hay: los avisos de alertas sin mirar. */
     avisos: @Composable () -> Unit = {}
 ) {
@@ -478,7 +479,7 @@ fun textoEstimados(grafica: GraficaCartera): String? {
 
 /** Se ha vendido más de lo apuntado: esas unidades no cuentan como ganancia hasta que se apunte su compra. */
 @Composable
-fun AvisoComprasSinApuntar(operaciones: List<OperacionEntity>, stakings: List<Staking>, onAnadir: (Criptomoneda) -> Unit, modifier: Modifier = Modifier) {
+fun AvisoComprasSinApuntar(operaciones: List<OperacionEntity>, stakings: List<Staking>, onAnadir: (Criptomoneda, Long?) -> Unit, modifier: Modifier = Modifier) {
     val faltan = remember(operaciones, stakings) { criptosSinCompra(operaciones, stakings) }
     val (cripto, unidades) = faltan.firstOrNull() ?: return
     val ocultos = LocalImportesOcultos.current
@@ -491,7 +492,7 @@ fun AvisoComprasSinApuntar(operaciones: List<OperacionEntity>, stakings: List<St
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
-        EnlaceAccion("Añadir compra", { onAnadir(cripto) })
+        EnlaceAccion("Añadir compra", { onAnadir(cripto, posicionConEarn(cripto, operaciones, stakings).coste.ventaSinCompra) })
     }
 }
 

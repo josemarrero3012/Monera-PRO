@@ -81,7 +81,7 @@ private val NOMBRES_TIPO = listOf(
 )
 
 /** Lo que el formulario sabe con los datos escritos: la alerta lista para guardar, o por qué falta algo. */
-private data class Borrador(val alerta: Alerta?, val ayuda: String, val resumen: String, val problema: String? = null)
+private data class Borrador(val alerta: Alerta?, val ayuda: String, val resumen: String, val problema: String? = null, val yaSeCumple: Boolean = false)
 
 /**
  * Nueva alerta, como en las maquetas: qué vigilar (5 tipos), la moneda o el staking, el valor y un resumen
@@ -162,7 +162,7 @@ fun NuevaAlertaScreen(
             }
 
             when (tipo) {
-                TipoAlerta.PRECIO -> CampoEtiquetado("Precio en euros", precio, { precio = it }, sufijo = "€", pista = borrador.ayuda, numerico = true)
+                TipoAlerta.PRECIO -> CampoEtiquetado("Precio en euros", precio, { precio = it }, sufijo = "€", pista = borrador.ayuda.takeUnless { borrador.yaSeCumple }, numerico = true)
                 TipoAlerta.VARIACION -> CampoEtiquetado("Porcentaje", porcentaje, { porcentaje = it }, sufijo = "%", pista = borrador.ayuda, numerico = true)
                 TipoAlerta.CARTERA -> CampoEtiquetado("Valor total de tu cartera", objetivoCartera, { objetivoCartera = it }, sufijo = "€", pista = borrador.ayuda, numerico = true)
                 TipoAlerta.STAKING -> if (staking != null) {
@@ -184,9 +184,7 @@ fun NuevaAlertaScreen(
                 TipoAlerta.VARIACION, TipoAlerta.PRECIO_MEDIO -> Unit
             }
 
-            if (problema != null) {
-                AvisoSuave(problema, error = true)
-            } else if (borrador.resumen.isNotEmpty()) {
+            if (problema == null && borrador.resumen.isNotEmpty()) {
                 TarjetaDestacada {
                     Row(verticalAlignment = Alignment.Top) {
                         Icon(
@@ -217,7 +215,8 @@ fun NuevaAlertaScreen(
                 )
             }
         }
-        PieAcciones {
+        val aviso = problema ?: borrador.ayuda.takeIf { borrador.yaSeCumple }
+        PieAcciones(aviso = aviso?.let { { AvisoSuave(it, error = problema != null) } }) {
             BotonPrincipal(
                 texto = "Crear alerta",
                 icono = null,
@@ -343,14 +342,14 @@ private fun calcularBorrador(
     return when (tipo) {
         TipoAlerta.PRECIO -> {
             val umbral = decimal(precioTexto) ?: return Borrador(null, ayudaPrecioActual(actual), "")
+            val yaSeCumple = actual != null && if (direccion == DireccionAlerta.ARRIBA) umbral.doble() <= actual else umbral.doble() >= actual
             val ayuda = when {
                 actual == null -> ayudaPrecioActual(null)
-                direccion == DireccionAlerta.ARRIBA && umbral.doble() <= actual -> "Ya se cumple: ahora está a ${formatearPrecio(actual)}. Avisará en la próxima revisión"
-                direccion == DireccionAlerta.ABAJO && umbral.doble() >= actual -> "Ya se cumple: ahora está a ${formatearPrecio(actual)}. Avisará en la próxima revisión"
+                yaSeCumple -> "Ya se cumple: ahora está a ${formatearPrecio(actual)}. Avisará en la próxima revisión"
                 else -> "Un ${porcentajeDistancia(umbral, actual)} por ${if (direccion == DireccionAlerta.ARRIBA) "encima" else "debajo"} del precio actual"
             }
             val verbo = if (direccion == DireccionAlerta.ARRIBA) "supere los" else "baje de"
-            Borrador(base.copy(umbral = umbral), ayuda, "Te avisaremos cuando ${cripto.nombre} $verbo ${formatearUmbral(umbral)}.")
+            Borrador(base.copy(umbral = umbral), ayuda, "Te avisaremos cuando ${cripto.nombre} $verbo ${formatearUmbral(umbral)}.", yaSeCumple = yaSeCumple)
         }
         TipoAlerta.VARIACION -> {
             val pct = decimal(porcentajeTexto)

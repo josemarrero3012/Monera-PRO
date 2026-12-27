@@ -278,7 +278,7 @@ private sealed interface Pantalla {
     data object TemaBienvenida : Pantalla
     data object EditarPerfil : Pantalla
     /** Nueva operación, con la cripto ya elegida si se abre desde su detalle. */
-    data class NuevaOperacion(val cripto: Criptomoneda?, val editar: String? = null, val saldo: Boolean = false) : Pantalla
+    data class NuevaOperacion(val cripto: Criptomoneda?, val editar: String? = null, val saldo: Boolean = false, val ventaSinCompra: Long? = null) : Pantalla
     data object Earn : Pantalla
     /** Mis operaciones, filtradas por una cripto si se abre desde su detalle. */
     data class Historial(val cripto: Criptomoneda?) : Pantalla
@@ -530,7 +530,7 @@ private fun PantallaPrincipal(
                         onEarn = { irA(Pantalla.Earn) },
                         onHistorial = { irA(Pantalla.Historial(null)) },
                         onOperacion = { abrir(Pantalla.DetalleOperacion(it)) },
-                        onAnadirCompra = { abrir(Pantalla.NuevaOperacion(it)) },
+                        onAnadirCompra = { cripto, venta -> abrir(Pantalla.NuevaOperacion(cripto, ventaSinCompra = venta)) },
                         onSaldoInicial = { abrir(Pantalla.NuevaOperacion(null, saldo = true)) },
                         onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) },
                         avisos = {
@@ -550,7 +550,7 @@ private fun PantallaPrincipal(
                             alertasActivas = alertas.count { it.vigilando },
                             onAlertas = { abrir(Pantalla.Alertas) },
                             onResumen = { irA(Pantalla.Resumen) },
-                            onAnadirCompra = { abrir(Pantalla.NuevaOperacion(it)) },
+                            onAnadirCompra = { cripto, venta -> abrir(Pantalla.NuevaOperacion(cripto, ventaSinCompra = venta)) },
                             avisos = {
                                 AlertasSinVer(
                                     sinVer, abiertaDesde, onVer = { abrir(Pantalla.Alertas) }, onCerrar = marcarVistas,
@@ -646,7 +646,8 @@ private fun PantallaPrincipal(
                             onAviso = mostrarAviso,
                             operacionEditar = editar,
                             operaciones = operaciones + ajustesCartera(datos.stakings),
-                            empezarPorSaldo = pantalla.saldo
+                            empezarPorSaldo = pantalla.saldo,
+                            ventaSinCompra = pantalla.ventaSinCompra
                         )
                     }
                     Pantalla.Earn -> if (escritorio) EarnEscritorio(
@@ -1163,7 +1164,7 @@ private fun PantallaCartera(
     alertasActivas: Int,
     onAlertas: () -> Unit,
     onResumen: () -> Unit,
-    onAnadirCompra: (Criptomoneda) -> Unit,
+    onAnadirCompra: (Criptomoneda, Long?) -> Unit,
     avisos: @Composable () -> Unit
 ) {
     var verPeso by remember { mutableStateOf(verPesoGuardado()) }

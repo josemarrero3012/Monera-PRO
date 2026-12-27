@@ -147,11 +147,32 @@ class CifrasBetaTest {
     }
 
     @Test
-    fun la_compra_que_cubre_una_venta_anterior_no_es_una_perdida() {
+    fun una_compra_despues_de_vender_de_mas_se_ve_entera() {
         val ops = listOf(compra("ETHEREUM", 1.0, 50.0, hace(6)), venta("BITCOIN", 1.0, 100.0, hace(3)), compra("BITCOIN", 1.0, 100.0, hace(2)))
         val d = grafica(ops, PeriodoGrafica.SEMANA, listOf(moneda("bitcoin", 100.0), moneda("ethereum", 50.0))).desglose!!
         assertEquals(0.0, d.resultado)
-        assertEquals(50.0, d.aportacion)
+        assertEquals(150.0, d.aportacion)
+        assertEquals(150.0, d.final)
+        val bitcoin = ops.filter { it.nombreCriptomoneda == "BITCOIN" }
+        val p = posicionConEarn(Criptomoneda.BITCOIN, bitcoin, emptyList())
+        assertEquals(1.0, p.disponibles)
+        assertEquals(100.0, p.costeMedio)
+        assertEquals(1.0, valorarPosiciones(bitcoin, ::claveCartera) { 100.0 }.single().unidades)
+        // La venta sigue sin su compra: solo la cubre una de ese día o anterior
+        assertEquals(1.0, p.coste.unidadesSinCompra)
+        assertEquals(hace(3), p.coste.ventaSinCompra)
+        val cubierta = posicionConEarn(Criptomoneda.BITCOIN, bitcoin + compra("BITCOIN", 1.0, 80.0, hace(3)), emptyList())
+        assertEquals(0.0, cubierta.coste.unidadesSinCompra)
+        assertNull(cubierta.coste.ventaSinCompra)
+        assertEquals(1.0, cubierta.disponibles)
+    }
+
+    @Test
+    fun la_grafica_acaba_en_lo_que_ensena_la_cartera_tras_vender_de_mas() {
+        val ops = listOf(compra("BITCOIN", 1.0, 100.0, hace(6)), venta("BITCOIN", 3.0, 100.0, hace(4)), compra("BITCOIN", 0.5, 100.0, hace(1)))
+        val g = grafica(ops, PeriodoGrafica.SEMANA, listOf(moneda("bitcoin", 100.0)))
+        assertEquals(50.0, g.desglose!!.final)
+        assertEquals(0.0, g.desglose!!.resultado, 1e-9)
     }
 
     @Test

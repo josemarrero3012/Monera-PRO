@@ -98,7 +98,7 @@ fun DetalleStakingScreen(
                     LogoStaking(staking = staking, tamano = 48.dp)
                     Column(modifier = Modifier.padding(start = 14.dp)) {
                         Text(
-                            text = if (staking.activo) precios.valor(staking)?.let { privado(formatearEuros(it)) } ?: "—" else "Retirado",
+                            text = if (staking.activo) precios.valor(staking)?.let { privado(formatearValor(it)) } ?: "—" else "Retirado",
                             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp),
                             fontWeight = FontWeight.Bold
                         )

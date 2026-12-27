@@ -326,7 +326,7 @@ private fun BloquePosicion(
     Panel {
         Column(Modifier.padding(vertical = 14.dp)) {
             CifraRodante(
-                if (precio != null) privado(formatearEuros(MotorFinanciero.producto(total, precio))) else "—",
+                if (precio != null) privado(formatearValor(MotorFinanciero.producto(total, precio))) else "—",
                 estilo = EstilosMonera.cifraMedia.copy(fontSize = 34.sp, lineHeight = 38.sp)
             )
             Text(privado("${formatearCantidad(total)} ${cripto.simbolo}", ""), style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -388,7 +388,7 @@ internal fun PanelPosicion(
         }
         if (precio != null) {
             Divisor()
-            FilaPar("Valor actual", privado(formatearEuros(MotorFinanciero.producto(total, precio))))
+            FilaPar("Valor actual", privado(formatearValor(MotorFinanciero.producto(total, precio))))
         }
         if (!posicion.costeConocido && total > 0) {
             Divisor()

@@ -124,14 +124,15 @@ fun evolucionPatrimonio(
     if (hasta <= desde || puntos < 2) return emptyList()
     val porCripto = operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.name ?: it.nombreCriptomoneda.uppercase() }.values.map { ops ->
         val cripto = Criptomoneda.desdeNombreGuardado(ops.first().nombreCriptomoneda)
-        val ordenadas = ops.sortedWith(ORDEN_CRONOLOGICO)
-        var indice = 0
+        val ordenadas = ops.sortedWith(ORDEN_CUENTAS)
+        var contadas = -1
         var saldo = DECIMAL_CERO
-        // Los instantes son crecientes. Cada operación se incorpora al saldo una sola vez.
+        // Los instantes son crecientes: el saldo solo se rehace cuando ha entrado alguna operación más
         val saldoEn: (Long) -> Decimal = { t ->
-            while (indice < ordenadas.size && ordenadas[indice].fecha <= t) {
-                val op = ordenadas[indice++]
-                saldo += (if (op.esVenta) -op.totalUnidades else op.totalUnidades).decimal()
+            val hechas = ordenadas.count { it.fecha <= t }
+            if (hechas != contadas) {
+                contadas = hechas
+                saldo = ordenadas.fold(DECIMAL_CERO) { s, op -> if (op.fecha <= t) MotorFinanciero.saldoTras(s, op) else s }
             }
             saldo
         }
@@ -167,7 +168,7 @@ fun primeraFecha(operaciones: List<OperacionEntity>, fechasExtra: List<Long> = e
  * Los movimientos internos (lo que pasa a Earn) tienen importe 0 y no son flujos.
  *
  * Quien vende más de lo que tiene apuntado no gana ese dinero: le falta una compra. Las unidades sin origen no
- * estaban en la cartera, así que esa parte de la venta (y la de la compra posterior que las cubre) no cuenta.
+ * estaban en la cartera, así que esa parte de la venta no cuenta.
  */
 fun flujosDeCaja(
     operaciones: List<OperacionEntity>,
@@ -181,10 +182,10 @@ fun flujosDeCaja(
     var saldo = DECIMAL_CERO
     ops.sortedWith(ORDEN_CUENTAS).mapNotNull { op ->
         val movidas = (if (op.esVenta) -op.totalUnidades else op.totalUnidades).decimal()
-        val antes = mayor(saldo, DECIMAL_CERO)
-        saldo += movidas
+        val antes = saldo
+        saldo = MotorFinanciero.saldoTras(saldo, op)
         // Lo que cambia de verdad lo que tienes: nunca se tiene menos que nada
-        val reales = mayor(saldo, DECIMAL_CERO) - antes
+        val reales = saldo - antes
         if (op.fecha <= desde || op.fecha > hasta || movidas.signo() == 0) return@mapNotNull null
         val interno = op.importeEuros <= 0 && !op.esSaldoInicial
         val importe = when {
@@ -204,8 +205,6 @@ fun flujosDeCaja(
         else op.fecha to if (reales.compareTo(movidas) == 0) importe else (importe.decimal() * reales).entre(movidas).doble()
     }
 }.sortedBy { it.first }
-
-private fun mayor(a: Decimal, b: Decimal) = if (a < b) b else a
 
 /**
  * Un saldo inicial sin fecha ni precio cuenta desde el día en que se apuntó, que es lo que dice la app al guardarlo:

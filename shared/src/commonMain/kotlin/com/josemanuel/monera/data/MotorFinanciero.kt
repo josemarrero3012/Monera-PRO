@@ -63,8 +63,18 @@ object MotorFinanciero {
     fun patrimonio(posiciones: List<ConValor>, earn: Double = 0.0): Double =
         posiciones.fold(earn.decimal()) { total, p -> total + p.unidades.decimal() * p.precio.decimal() }.doble()
 
-    fun unidadesNetas(operaciones: List<OperacionEntity>): Double =
-        operaciones.sumaDecimal { if (it.esVenta) -it.totalUnidades else it.totalUnidades }
+    /**
+     * Unidades de una cripto que quedan después de todas las [operaciones]. Nunca se tiene menos que nada: lo vendido
+     * sin una compra anterior no se descuenta de lo que se compre después, igual que en [coste].
+     */
+    fun unidadesQueQuedan(operaciones: List<OperacionEntity>): Double =
+        operaciones.sortedWith(ORDEN_CUENTAS).fold(DECIMAL_CERO) { saldo, op -> saldoTras(saldo, op) }.doble()
+
+    /** Las unidades que quedan al aplicar [op] a [saldo]. */
+    internal fun saldoTras(saldo: Decimal, op: OperacionEntity): Decimal {
+        val unidades = op.totalUnidades.decimal()
+        return if (!op.esVenta) saldo + unidades else saldo - menor(unidades, saldo)
+    }
 
     /**
      * Coste medio de una cripto. Para fechas iguales se incorporan primero los saldos y compras. Después, el orden de alta (B4).
@@ -79,6 +89,7 @@ object MotorFinanciero {
         var libres = DECIMAL_CERO
         var realizada = DECIMAL_CERO
         var sinCompra = DECIMAL_CERO
+        var primeraSinCompra: Long? = null
         var conocida = true
         var ventasConocidas = true
         val enSubnets = mutableMapOf<Staking, Decimal?>()
@@ -108,6 +119,7 @@ object MotorFinanciero {
             }
             val vendidas = menor(cantidad, libres)
             sinCompra += cantidad - vendidas
+            if (vendidas < cantidad && primeraSinCompra == null) primeraSinCompra = op.fecha
             if (vendidas < cantidad || !conocida) ventasConocidas = false
             if (vendidas.signo() == 0) return
             realizada += (flujo(op) * vendidas).entre(cantidad) - sacar(vendidas)
@@ -153,7 +165,7 @@ object MotorFinanciero {
         sucesos.sortedWith(compareBy({ it.fecha }, { it.turno })).forEach { it.aplicar() }
 
         return CostePosicion(unidades.doble(), coste.doble(), realizada.doble(),
-            operaciones.any { it.esVenta }, conocida, ventasConocidas, sinCompra.doble())
+            operaciones.any { it.esVenta }, conocida, ventasConocidas, sinCompra.doble(), primeraSinCompra)
     }
 
     private class Suceso(val fecha: Long, val turno: Int, val aplicar: () -> Unit)
