@@ -1,9 +1,10 @@
 /*
- * «Toda tu cartera cripto, en un solo lugar»: la moneda cae en el hueco de la frase. Al pulsarla
- * da la vuelta y enseña la otra cara. Después suben tres tarjetas en un montón, que en ordenador se abren en abanico y en
- * el móvil se reparten de una en una. Las mueve el desplazamiento de la página; con «reducir movimiento» se ven ya puestas.
+ * «Toda tu cartera cripto, en un solo lugar»: la moneda cae en el hueco de la frase y da la vuelta al pulsarla. Debajo se
+ * cuenta lo principal en cinco partes, seguidas y sin tener que abrir nada. Lo que se ve de la app son trozos ampliados.
  */
-import { alVer, quieto, tramo } from "./movimiento.js";
+import { evolucion } from "./curva.js";
+import { operacionesDeEjemplo, serie } from "./datos.js";
+import { alVer, quieto } from "./movimiento.js";
 import { crearPilas } from "./pilas.js";
 import { coloresDePilas } from "./tonos.js";
 
@@ -11,8 +12,6 @@ const seccion = document.querySelector("#que-es");
 const $ = (s) => seccion.querySelector(s);
 const boton = $(".moneda-frase");
 const lienzo = boton.querySelector("canvas");
-const tarjetas = [...$(".tarjetas").children];
-const deUnaEnUna = matchMedia("(max-width: 940px)");
 const raiz = document.documentElement;
 
 /* ── La moneda ── */
@@ -68,26 +67,15 @@ boton.addEventListener("click", async () => {
 })();
 lienzo.addEventListener("webglcontextlost", () => seccion.classList.add("sin-pilas"));
 
-/* ── Las tarjetas ── */
-const poner = (n, valor) => seccion.style.setProperty(n, valor.toFixed(4));
-
+/* ── Lo que se cuenta al bajar ── */
+const partes = [...seccion.querySelectorAll(".parte")];
+// El suelo de la página es el de la parte que cruza el centro de la pantalla
+const suelos = [[$(".tablado"), seccion.dataset.suelo], ...partes.map((p) => [p, p.dataset.suelo])];
 function colocar() {
-  if (seccion.hidden || !seccion.clientHeight) return;
-  const { top, height } = seccion.getBoundingClientRect();
-  const recorrido = height - $(".tablado").clientHeight;
-  // El suelo de la página es el de la sección mientras ocupa la mitad de la pantalla
-  if (["inicio", "que-es"].includes(raiz.dataset.vista)) {
-    raiz.dataset.piso = top < innerHeight / 2 && top + height > innerHeight / 2 ? seccion.dataset.suelo : "papel";
-  }
-  if (recorrido < 1) return;
-  const p = Math.min(1, Math.max(0, -top / recorrido));
-  poner("--sube", tramo(0.1, deUnaEnUna.matches ? 0.36 : 0.52, p));
-  poner("--abre", tramo(0.5, 0.86, p));
-  tarjetas.forEach((t, i) => {
-    const [desde, hasta] = [[0.44, 0.64], [0.72, 0.92], [2, 3]][i];
-    t.style.setProperty("--fuera", tramo(desde, hasta, p).toFixed(4));
-  });
-  seccion.classList.toggle("repartida", p > 0.8);
+  if (seccion.hidden || !["inicio", "que-es"].includes(raiz.dataset.vista)) return;
+  const medio = innerHeight / 2;
+  const aqui = suelos.find(([parte]) => { const r = parte.getBoundingClientRect(); return r.top <= medio && r.bottom > medio; });
+  raiz.dataset.piso = aqui?.[1] ?? "papel";
 }
 let pedido = 0;
 const pedir = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; colocar(); }); };
@@ -95,3 +83,17 @@ addEventListener("scroll", pedir, { passive: true });
 addEventListener("resize", pedir);
 document.addEventListener("monera:vista", pedir);
 colocar();
+
+// Cada gráfico se monta una vez, al llegar a él
+const vigia = new IntersectionObserver((avisos) => avisos.forEach(({ target, isIntersecting }) => {
+  if (!isIntersecting) return;
+  target.classList.add("a-la-vista");
+  vigia.unobserve(target);
+}), { rootMargin: "0px 0px -28%" });
+partes.forEach((p) => vigia.observe(p.querySelector(".lamina, .suma")));
+
+const grafica = $("#evolucion-contado");
+const ahora = Date.now();
+const operaciones = operacionesDeEjemplo(ahora);
+const valores = serie(operaciones, operaciones[0].t, ahora, 160).map((p) => p.valor);
+new ResizeObserver(() => evolucion(grafica, valores)).observe(grafica);

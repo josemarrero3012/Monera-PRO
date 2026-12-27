@@ -3,6 +3,7 @@
  * js/portada.js pone --mx y --my, de -1 a 1: hacia dónde está el ratón. Cada pieza se aparta según lo cerca que está (--z).
  */
 .entrada { position: relative; }
+#portada .viaje { margin-top: clamp(3rem, 11svh, 7rem); }
 .entrada-frase { display: flex; flex-direction: column; align-items: center; }
 .mesa { position: relative; perspective: 90rem; }
 .disco { position: absolute; border-radius: 50%; background: var(--campo); }

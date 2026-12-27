@@ -40,13 +40,7 @@
 @media (min-width: 941px) and (max-height: 760px) { .telefono { --z: .8; } }
 @media (max-width: 940px) { .telefono { display: contents; } .telefono .estado-movil { display: none; } }
 
-/* Los teléfonos que enseñan una captura: las mismas piezas, medidas con el ancho de la tarjeta */
-.movil-foto.movil-foto { padding: 10.5cqw 0 0; border: 1.9cqw solid #060606; background: #fcfaf8; box-shadow: 0 0 0 .16rem #8f8980, 0 0 0 .22rem #4a4540, -.5rem 2.2rem 3rem -.8rem #17130e80; }
-.movil-foto.movil-foto img { border-radius: 0; }
-.movil-foto .estado-movil { inset: 0 0 auto; height: 10.5cqw; padding: 1cqw 6cqw 0 7cqw; }
-.movil-foto .estado-movil b { font-size: 3.5cqw; }
-.movil-foto .estado-movil svg { width: 15cqw; }
-.movil-foto .estado-movil i { top: 2.4cqw; width: 21cqw; height: 6.2cqw; border-radius: 4cqw; }
+/* El teléfono pequeño que sale junto al ordenador */
 .movil-chico .estado-movil { height: 1.6rem; padding: .25rem .9rem 0 1.1rem; }
 .movil-chico .estado-movil b { font-size: .6rem; }
 .movil-chico .estado-movil svg { width: 2.5rem; }
