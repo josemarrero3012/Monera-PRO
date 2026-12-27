@@ -125,7 +125,7 @@ fun DetalleOperacion(
                             Text(
                                 "Se borrará ${if (op.esSaldoInicial) "el saldo inicial" else if (op.esVenta) "la venta" else "la compra"} de " +
                                     "${formatearUnidades(op.totalUnidades)} ${buscarCripto(op.nombreCriptomoneda)?.simbolo ?: ""}" +
-                                    "${if (op.sinFecha()) "" else " del ${formatearFecha(op.fecha)}"}. No se puede deshacer."
+                                    "${if (op.sinFecha()) "" else " del ${formatearFecha(op.fecha)}"}."
                             )
                         },
                         confirmButton = {

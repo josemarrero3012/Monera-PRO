@@ -3,7 +3,7 @@ package com.josemanuel.monera.data.amigos
 import com.josemanuel.monera.data.Criptomoneda
 
 enum class NivelPrivacidad(val id: String, val titulo: String, val descripcion: String) {
-    VISIBLE("visible", "Perfil visible", "Composición, estilo inversor, racha, tesis y watchlist."),
+    VISIBLE("visible", "Perfil visible", "Composición, estilo inversor, racha, motivos y criptos que sigues."),
     COMPOSICION("composicion", "Solo composición", "Solo el donut con el % de cada cripto."),
     PRIVADO("privado", "Privado", "Seguís siendo amigos, pero no ven nada.");
 

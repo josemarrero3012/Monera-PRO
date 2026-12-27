@@ -62,4 +62,10 @@ interface AccionesCuenta {
      * El correo de la cuenta no cambia hasta que se abre ese enlace.
      */
     suspend fun cambiarCorreo(nuevo: String, contrasena: String?): ResultadoCuenta?
+
+    /**
+     * Confirma la identidad (con [contrasena], o con Google si es null), borra todos los datos y después la cuenta.
+     * No se puede deshacer. Al acabar bien, la sesión queda cerrada.
+     */
+    suspend fun eliminarCuenta(contrasena: String?): ResultadoCuenta?
 }

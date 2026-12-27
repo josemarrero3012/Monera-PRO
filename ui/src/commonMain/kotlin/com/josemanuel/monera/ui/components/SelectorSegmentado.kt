@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,14 +61,15 @@ fun SelectorSegmentado(opciones: List<String>, seleccion: Int, onSeleccion: (Int
                     .semantics { selected = sel; role = Role.Tab }
                     .clickable { onSeleccion(i) }
             ) {
-                Text(
-                    text = texto,
-                    fontSize = if (pantallaEstrecha()) 12.sp else 13.sp,
-                    fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 4.dp)
+                // Si no cabe (letra grande, móvil estrecho), se reduce en lugar de cortarse
+                TextoAjustado(
+                    texto,
+                    LocalTextStyle.current.copy(
+                        fontSize = if (pantallaEstrecha()) 12.sp else 13.sp,
+                        fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium
+                    ),
+                    Modifier.padding(horizontal = 4.dp),
+                    color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

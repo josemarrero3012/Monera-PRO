@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.escritorio
 
+import com.josemanuel.monera.data.DIA_MS
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -54,10 +55,8 @@ import kotlin.math.roundToInt
  * Lo puesto en cada punto: el patrimonio al empezar el periodo más lo aportado (menos lo retirado) desde entonces.
  * La distancia entre el patrimonio y esta línea es lo ganado o perdido.
  */
-internal fun lineaAportado(puntos: List<PuntoEvolucion>, flujos: List<Pair<Long, Double>>): List<Double> {
-    val inicio = puntos.firstOrNull() ?: return emptyList()
-    return puntos.map { p -> inicio.valor + flujos.sumOf { (t, importe) -> if (t > inicio.instante && t <= p.instante) importe else 0.0 } }
-}
+internal fun lineaAportado(puntos: List<PuntoEvolucion>, inicial: Double, flujos: List<Pair<Long, Double>>): List<Double> =
+    puntos.map { p -> inicial + flujos.sumOf { (t, importe) -> if (t <= p.instante) importe else 0.0 } }
 
 /** Marcas «redondas» (1, 2 o 5 por una potencia de 10) entre [minimo] y [maximo]. */
 internal fun marcasEje(minimo: Double, maximo: Double, cuantas: Int = 4): List<Double> {
@@ -70,11 +69,12 @@ internal fun marcasEje(minimo: Double, maximo: Double, cuantas: Int = 4): List<D
     return buildList { while (marca <= maximo) { add(marca); marca += paso } }
 }
 
-private fun patronEje(periodo: PeriodoGrafica) = when (periodo) {
+private fun patronEje(periodo: PeriodoGrafica, duracion: Double): String = when (periodo) {
     PeriodoGrafica.DIA -> "HH:mm"
     PeriodoGrafica.SEMANA, PeriodoGrafica.MES -> "d MMM"
     PeriodoGrafica.ANO -> "MMM yyyy"
-    PeriodoGrafica.CINCO_ANOS -> "yyyy"
+    // Con una cartera reciente, «5 años» y «Todo» abarcan días o meses
+    PeriodoGrafica.CINCO_ANOS, PeriodoGrafica.TODO -> if (duracion < 90 * DIA_MS) "d MMM" else if (duracion < 5 * 365.0 * DIA_MS) "MMM yyyy" else "yyyy"
 }
 
 /**
@@ -84,6 +84,8 @@ private fun patronEje(periodo: PeriodoGrafica) = when (periodo) {
 @Composable
 fun GraficaAportado(
     puntos: List<PuntoEvolucion>,
+    /** Lo que había al empezar; 0 si el periodo empieza con la primera operación. */
+    inicial: Double?,
     flujos: List<Pair<Long, Double>>,
     periodo: PeriodoGrafica,
     color: Color,
@@ -92,7 +94,7 @@ fun GraficaAportado(
     modifier: Modifier = Modifier
 ) {
     if (puntos.size < 2) return
-    val aportado = remember(puntos, flujos) { lineaAportado(puntos, flujos) }
+    val aportado = remember(puntos, inicial, flujos) { lineaAportado(puntos, inicial ?: puntos.first().valor, flujos) }
     GraficaEscritorio(
         puntos, periodo, color, margenIzquierdo, modifier,
         base = aportado,
@@ -101,7 +103,7 @@ fun GraficaAportado(
             val valor = puntos[i].valor
             listOf(
                 "Tenías" to formatearEuros(valor),
-                "Al empezar + aportado" to formatearEuros(aportado[i]),
+                (if (inicial == 0.0) "Aportado" else "Al empezar + aportado") to formatearEuros(aportado[i]),
                 (if (valor >= aportado[i]) "Ganado" else "Perdido") to eurosConSigno(valor - aportado[i])
             )
         }
@@ -177,7 +179,7 @@ fun GraficaEscritorio(
             val cortes = when (periodo) { PeriodoGrafica.SEMANA -> 7; PeriodoGrafica.CINCO_ANOS -> 5; else -> 6 }
             for (i in 0..cortes) {
                 val t = inicio + (duracion * i / cortes).toLong()
-                val texto = medidor.measure(formatearFechaPatron(t, patronEje(periodo)), estiloEje)
+                val texto = medidor.measure(formatearFechaPatron(t, patronEje(periodo, duracion)), estiloEje)
                 val libre = when (i) { 0 -> 0f; cortes -> texto.size.width.toFloat(); else -> texto.size.width / 2f }
                 drawText(texto, topLeft = Offset(x(t) - libre, size.height - texto.size.height - 4.dp.toPx()))
             }

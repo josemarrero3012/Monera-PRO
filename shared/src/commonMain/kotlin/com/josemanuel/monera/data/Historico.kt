@@ -16,9 +16,20 @@ enum class PeriodoGrafica(val etiqueta: String, val dias: Int) {
     SEMANA("7 días", 7),
     MES("1 mes", 30),
     ANO("1 año", 365),
-    CINCO_ANOS("5 años", 1827);
+    CINCO_ANOS("5 años", 1827),
+    /** Desde la primera operación. La gráfica llega hasta donde hay precios (5 años); las cifras cuentan todo. */
+    TODO("Todo", 1827);
 
-    fun inicio(hasta: Long): Long = if (this == CINCO_ANOS) restarAnosUtc(hasta, 5) else hasta - duracion
+    fun inicio(hasta: Long): Long = if (this == CINCO_ANOS || this == TODO) restarAnosUtc(hasta, 5) else hasta - duracion
+
+    /**
+     * El histórico que conviene pedir: si la primera operación es más reciente que el periodo, basta con uno más
+     * corto y más detallado. Así «1 año», «5 años» y «Todo» dan la misma cifra a quien empezó hace un mes.
+     */
+    fun paraHistorico(primera: Long?, ahora: Long): PeriodoGrafica {
+        val inicio = maxOf(inicio(ahora), primera ?: ahora)
+        return DE_ACTIVO.firstOrNull { it.dias >= 7 && it.inicio(ahora) <= inicio && it <= this } ?: if (this == TODO) CINCO_ANOS else this
+    }
 
     val duracion: Long get() = dias * DIA_MS
 
@@ -26,6 +37,9 @@ enum class PeriodoGrafica(val etiqueta: String, val dias: Int) {
 
     companion object {
         val etiquetas = entries.map { it.etiqueta }
+
+        /** Los de la gráfica de precio de una cripto, donde «Todo» no significa nada. */
+        val DE_ACTIVO = entries.filter { it != TODO }
     }
 }
 
@@ -110,14 +124,15 @@ fun evolucionPatrimonio(
     if (hasta <= desde || puntos < 2) return emptyList()
     val porCripto = operaciones.groupBy { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda)?.name ?: it.nombreCriptomoneda.uppercase() }.values.map { ops ->
         val cripto = Criptomoneda.desdeNombreGuardado(ops.first().nombreCriptomoneda)
-        val ordenadas = ops.sortedWith(ORDEN_CRONOLOGICO)
-        var indice = 0
+        val ordenadas = ops.sortedWith(ORDEN_CUENTAS)
+        var contadas = -1
         var saldo = DECIMAL_CERO
-        // Los instantes son crecientes. Cada operación se incorpora al saldo una sola vez.
+        // Los instantes son crecientes: el saldo solo se rehace cuando ha entrado alguna operación más
         val saldoEn: (Long) -> Decimal = { t ->
-            while (indice < ordenadas.size && ordenadas[indice].fecha <= t) {
-                val op = ordenadas[indice++]
-                saldo += (if (op.esVenta) -op.totalUnidades else op.totalUnidades).decimal()
+            val hechas = ordenadas.count { it.fecha <= t }
+            if (hechas != contadas) {
+                contadas = hechas
+                saldo = ordenadas.fold(DECIMAL_CERO) { s, op -> if (op.fecha <= t) MotorFinanciero.saldoTras(s, op) else s }
             }
             saldo
         }
@@ -149,26 +164,54 @@ fun primeraFecha(operaciones: List<OperacionEntity>, fechasExtra: List<Long> = e
  * - Compra: lo pagado, comisión incluida.
  * - Venta: lo recibido, ya sin la comisión (en negativo).
  * - Saldo inicial: lo que valían esas unidades ese día ([precioEn]); si no se sabe, su precio medio.
+ *   Con [saldosPorCoste], lo que costaron, si se sabe.
  * Los movimientos internos (lo que pasa a Earn) tienen importe 0 y no son flujos.
+ *
+ * Quien vende más de lo que tiene apuntado no gana ese dinero: le falta una compra. Las unidades sin origen no
+ * estaban en la cartera, así que esa parte de la venta no cuenta.
  */
 fun flujosDeCaja(
     operaciones: List<OperacionEntity>,
     desde: Long,
     hasta: Long,
+    saldosPorCoste: Boolean = false,
     precioEn: (idCoinGecko: String, instante: Long) -> Double? = { _, _ -> null }
-): List<Pair<Long, Double>> = operaciones
-    .filter { it.fecha in (desde + 1)..hasta && (it.importeEuros > 0 || it.esSaldoInicial) }
-    .map { op ->
-        val flujo = when {
+): List<Pair<Long, Double>> = operaciones.groupBy(::claveCartera).values.flatMap { ops ->
+    val cripto = Criptomoneda.desdeNombreGuardado(ops.first().nombreCriptomoneda)
+    fun precio(op: OperacionEntity) = cripto?.let { precioEn(it.idCoinGecko, op.fecha) }
+    var saldo = DECIMAL_CERO
+    ops.sortedWith(ORDEN_CUENTAS).mapNotNull { op ->
+        val movidas = (if (op.esVenta) -op.totalUnidades else op.totalUnidades).decimal()
+        val antes = saldo
+        saldo = MotorFinanciero.saldoTras(saldo, op)
+        // Lo que cambia de verdad lo que tienes: nunca se tiene menos que nada
+        val reales = saldo - antes
+        if (op.fecha <= desde || op.fecha > hasta || movidas.signo() == 0) return@mapNotNull null
+        val interno = op.importeEuros <= 0 && !op.esSaldoInicial
+        val importe = when {
+            interno -> {
+                val fuera = reales - movidas
+                if (fuera.signo() == 0) return@mapNotNull null
+                return@mapNotNull precio(op)?.let { op.fecha to (fuera * it.decimal()).doble() }
+            }
             op.esSaldoInicial -> {
-                val precio = Criptomoneda.desdeNombreGuardado(op.nombreCriptomoneda)?.let { precioEn(it.idCoinGecko, op.fecha) }
-                MotorFinanciero.producto(op.totalUnidades, precio ?: op.precioUnidad)
+                val conocido = saldosPorCoste && op.precioMedioConocido && op.importeEuros > 0
+                MotorFinanciero.producto(op.totalUnidades, precio(op).takeUnless { conocido } ?: op.precioUnidad)
             }
             op.esVenta -> -op.importeNeto
             else -> op.importeNeto
         }
-        op.fecha to flujo
+        if (reales.signo() == 0) null
+        else op.fecha to if (reales.compareTo(movidas) == 0) importe else (importe.decimal() * reales).entre(movidas).doble()
     }
+}.sortedBy { it.first }
+
+/**
+ * Un saldo inicial sin fecha ni precio cuenta desde el día en que se apuntó, que es lo que dice la app al guardarlo:
+ * lo que pasó antes no es resultado de nada que Monera conozca. Los de antes de guardar el alta se quedan igual.
+ */
+fun OperacionEntity.conFechaDeCuenta(): OperacionEntity =
+    if (sinFecha() && !precioMedioConocido && creada > 0) copy(fecha = creada) else this
 
 /** Inicio real de un periodo: no antes de la primera operación (ni de la primera fecha con datos). */
 fun inicioPeriodo(periodo: PeriodoGrafica, ahora: Long, primera: Long?, primerDato: Long? = null): Long =

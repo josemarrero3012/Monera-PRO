@@ -59,6 +59,12 @@ class RepoFalso:
                 n += 1
         return n
 
+    def borrar_avisos_antiguos(self, antes_de):
+        viejos = [uid for uid, d in self.avisos.items() if d["fecha"] < antes_de]
+        for uid in viejos:
+            del self.avisos[uid]
+        return len(viejos)
+
     def reservar_aviso(self, uid, fecha, maximo):
         d = self.avisos.get(uid, {})
         cuenta = d.get("cuenta", 0) if d.get("fecha") == fecha else 0

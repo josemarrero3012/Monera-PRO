@@ -24,7 +24,7 @@ eleccion.innerHTML = Object.entries(MONEDAS).map(([id, m]) => `<option value="${
 
 function leer() {
   const n = leerNumero(importe.value);
-  return Number.isFinite(n) && n > 0 && n <= 1_000_000 ? { id: eleccion.value, n } : null;
+  return Number.isFinite(n) && n >= 1 && n <= 1_000_000 ? { id: eleccion.value, n } : null;
 }
 const enUnidades = ({ id, n }) => `${unidades(n / precio(id, 0))} ${MONEDAS[id].simbolo}`;
 

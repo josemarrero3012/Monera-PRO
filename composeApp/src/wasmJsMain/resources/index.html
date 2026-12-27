@@ -6,27 +6,75 @@
     <meta name="robots" content="noindex">
     <title>Monera</title>
     <style>
-        html, body { margin: 0; height: 100%; overflow: hidden; background: Canvas; color-scheme: light dark; }
+        :root { --fondo: #fcfaf8; --bloque: #ffdc6e; --pieza: #eeece8; --tinta: #17140f; color-scheme: light; }
+        :root.otro-tema { --bloque: var(--pieza); }
+        :root.oscuro { --fondo: #121212; --bloque: #262626; --pieza: #1e1e1e; --tinta: #f2f2f2; color-scheme: dark; }
+        html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fondo); }
         #app { position: fixed; inset: 0; }
-        #carga { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px;
-            text-align: center; font: 15px/1.5 system-ui, sans-serif; color: CanvasText; }
+        #carga { position: fixed; inset: 0; background: var(--fondo); color: var(--tinta); font: 15px/1.5 system-ui, sans-serif; }
+        /* El hueco de lo que va a aparecer: el acceso, o la Cartera si ya se ha entrado en este navegador */
+        .silueta { box-sizing: border-box; height: 100%; padding: 16px 20px; max-width: 460px; margin: 0 auto; }
+        .silueta i { display: block; background: var(--pieza); border-radius: 16px; height: 56px; margin-top: 20px; }
+        .silueta .bloque { background: var(--bloque); border-radius: 32px; height: 200px; margin: 0; padding: 18px 22px; box-sizing: border-box; font-weight: 500; }
+        .silueta .titulo { display: none; }
+        .con-cuenta .silueta .titulo { display: block; width: 120px; height: 28px; margin: 0 0 24px; border-radius: 10px; }
+        .con-cuenta .silueta .bloque { height: 392px; }
+        .silueta .lateral { display: none; }
+        @media (min-width: 900px) {
+            .con-cuenta .silueta { max-width: none; padding: 0 0 0 225px; }
+            .con-cuenta .silueta .titulo { display: none; }
+            .con-cuenta .silueta .bloque { border-radius: 0; height: 497px; padding: 28px 36px; }
+            .con-cuenta .silueta > i { margin-left: 36px; margin-right: 36px; }
+            .con-cuenta .silueta .lateral { display: block; position: absolute; left: 12px; top: 58px; width: 200px; }
+            .con-cuenta .silueta .lateral i { height: 40px; margin-top: 8px; }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            .silueta i { animation: respirar 1.4s ease-in-out infinite alternate; }
+            @keyframes respirar { to { opacity: .45; } }
+        }
+        #carga .si-falla { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; }
         #carga strong { font-size: 24px; font-weight: 500; }
         #carga p { margin: 0; }
         #carga button { font: inherit; padding: 10px 20px; border: 1px solid; border-radius: 99px; background: none; color: inherit; cursor: pointer; }
-        body:not(.fallo) .si-falla, .fallo .cargando { display: none; }
+        body:not(.fallo) .si-falla, .fallo .cargando { display: none !important; }
     </style>
+    <script>
+        // Antes del primer dibujo: los colores guardados, y si en este navegador ya se ha entrado alguna vez
+        try {
+            const raiz = document.documentElement.classList;
+            const tema = localStorage.getItem('monera.tema');
+            if (tema && tema !== 'VERANO') raiz.add('otro-tema');
+            if (localStorage.getItem('monera.modoOscuro') === 'true') raiz.add('oscuro');
+            const pideAcceso = location.hash === '#registro' || location.hash === '#entrar';
+            if (!pideAcceso && Object.keys(localStorage).some((c) => c.startsWith('monera.alertasVistas.'))) raiz.add('con-cuenta');
+        } catch (e) { /* Sin permiso para leer lo guardado, se enseña el acceso */ }
+    </script>
 </head>
 <body>
 <div id="app"></div>
-<div id="carga" role="status">
-    <strong>Monera</strong>
-    <p class="cargando">Abriendo tu cartera…</p>
-    <p class="si-falla">No se ha podido abrir la app. Comprueba tu conexión o prueba con un navegador más reciente.</p>
-    <button class="si-falla" onclick="location.reload()">Reintentar</button>
+<div id="carga" role="status" aria-label="Abriendo Monera">
+    <div class="cargando silueta" aria-hidden="true">
+        <i class="titulo"></i>
+        <div class="bloque">Monera</div>
+        <i></i><i></i><i></i>
+        <div class="lateral"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="si-falla">
+        <strong>Monera</strong>
+        <p>No se ha podido abrir la app. Comprueba tu conexión o prueba con un navegador más reciente.</p>
+        <button onclick="location.reload()">Reintentar</button>
+    </div>
 </div>
 <script>
     addEventListener('error', () => document.body.classList.add('fallo'));
     addEventListener('unhandledrejection', () => { if (document.getElementById('carga')) document.body.classList.add('fallo'); });
+    // Al borrar y volver a escribir deprisa, Compose pide poner el cursor donde el campo todavía no tiene texto; el
+    // navegador responde con un error y el campo deja de aceptar letras. Se deja en la última posición que existe
+    const seleccionar = Selection.prototype.setBaseAndExtent;
+    const fin = (nodo) => nodo.nodeType === Node.TEXT_NODE ? nodo.length : nodo.childNodes.length;
+    Selection.prototype.setBaseAndExtent = function (a, i, b, j) {
+        return seleccionar.call(this, a, Math.min(i, fin(a)), b, Math.min(j, fin(b)));
+    };
 </script>
 <script src="monera.js"></script>
 </body>

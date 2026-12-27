@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -134,7 +136,8 @@ fun CampoEtiquetado(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
             ),
-            modifier = Modifier.fillMaxWidth()
+            // El nombre va encima, fuera del campo: sin esto, VoiceOver y TalkBack solo dirían «campo de texto»
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = etiqueta }
         )
         if (pista != null) {
             Text(

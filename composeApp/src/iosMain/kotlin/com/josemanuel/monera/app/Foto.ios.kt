@@ -67,7 +67,7 @@ internal actual suspend fun elegirFoto(origen: OrigenFoto, alElegir: () -> Unit)
     return imagen.aJpegCuadrado()
 }
 
-private fun pantallaVisible(): UIViewController? {
+internal fun pantallaVisible(): UIViewController? {
     var pantalla = UIApplication.sharedApplication.keyWindow?.rootViewController
     while (true) pantalla = pantalla?.presentedViewController ?: return pantalla
 }

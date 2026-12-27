@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -102,6 +104,7 @@ fun RecuperarContrasenaScreen(correoInicial: String, cuenta: AccionesCuenta, onV
             onCambio = { correo = it; estado = estado.copy(error = null) },
             etiqueta = "Correo electrónico",
             tipoTeclado = KeyboardType.Email,
+            esPrimero = true,
             esUltimo = true,
             onSiguiente = enviar
         )
@@ -181,10 +184,13 @@ fun CuentaScreen(
     datos: DatosAcceso,
     cuenta: AccionesCuenta,
     onActualizado: (DatosAcceso) -> Unit,
+    /** true mientras se elimina la cuenta: la app no debe reaccionar a los datos que van desapareciendo. */
+    onEliminando: (Boolean) -> Unit,
     onVolver: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val foco = LocalFocusManager.current
+    var eliminar by remember { mutableStateOf(false) }
     val actualizado by rememberUpdatedState(onActualizado)
     // Por si se ha confirmado un correo desde que se abrió la app
     LaunchedEffect(cuenta) { cuenta.actualizar()?.let(actualizado) }
@@ -296,8 +302,66 @@ fun CuentaScreen(
                 "Cambiar correo", cambiar, icono = null, activo = !ocupado, modifier = Modifier.fillMaxWidth()
             ) else BotonGoogle(cambiar, activo = !ocupado, texto = "Confirmar con Google")
             TextoMensaje(mensajeCorreo)
+
+            TituloBloque("Eliminar la cuenta", arriba = 6.dp)
+            Text(
+                "Borra tu perfil y todo lo que has guardado en Monera. Si quieres conservar tus operaciones, expórtalas antes desde Mis operaciones.",
+                style = MaterialTheme.typography.bodyMedium, color = suave
+            )
+            BotonPrincipal(
+                "Eliminar mi cuenta", { eliminar = true }, icono = null, secundario = true, activo = !ocupado, modifier = Modifier.fillMaxWidth()
+            )
         }
     }
+    if (eliminar) EliminarCuenta(datos, cuenta, onEliminando, onCerrar = { eliminar = false })
+}
+
+/** La última pregunta, con la contraseña o con Google: un móvil desbloqueado en otras manos no basta para borrar la cuenta. */
+@Composable
+private fun EliminarCuenta(datos: DatosAcceso, cuenta: AccionesCuenta, onEliminando: (Boolean) -> Unit, onCerrar: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var contrasena by remember { mutableStateOf("") }
+    var ocupado by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Mensaje?>(null) }
+    val confirmar = {
+        if (datos.conContrasena && contrasena.isEmpty()) error = Mensaje("Escribe tu contraseña", true)
+        else if (!ocupado) {
+            ocupado = true
+            error = null
+            onEliminando(true)
+            scope.launch {
+                when (val r = cuenta.eliminarCuenta(contrasena.takeIf { datos.conContrasena })) {
+                    // La sesión ya está cerrada y la app pasa sola a la pantalla de entrar
+                    ResultadoCuenta.Correcto -> Unit
+                    else -> {
+                        onEliminando(false)
+                        ocupado = false
+                        error = (r as? ResultadoCuenta.Error)?.let { Mensaje(it.mensaje, true) }
+                    }
+                }
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = { if (!ocupado) onCerrar() },
+        title = { Text("¿Eliminar tu cuenta?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Se borrarán tus operaciones, staking, alertas, amigos, mensajes, foto y perfil. No se puede recuperar.")
+                if (datos.conContrasena) CampoAcceso(
+                    valor = contrasena, onCambio = { contrasena = it; error = null }, etiqueta = "Tu contraseña",
+                    tipoTeclado = KeyboardType.Password, esContrasena = true, esUltimo = true, onSiguiente = confirmar
+                ) else Text("Confírmalo con la cuenta de Google con la que entras.")
+                TextoMensaje(error)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = confirmar, enabled = !ocupado, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                Text(if (ocupado) "Eliminando…" else "Eliminar para siempre")
+            }
+        },
+        dismissButton = { TextButton(onClick = onCerrar, enabled = !ocupado) { Text("Cancelar") } }
+    )
 }
 
 private data class Mensaje(val texto: String, val esError: Boolean)

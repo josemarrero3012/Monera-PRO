@@ -97,6 +97,14 @@ class FormularioPerfil(
     )
     val uiState: StateFlow<CrearPerfilUiState> = _uiState.asStateFlow()
 
+    /** Cómo estaba al abrirlo, para saber si hay algo sin guardar. */
+    private val alAbrir = _uiState.value
+
+    fun hayCambios(estado: CrearPerfilUiState): Boolean = !estado.guardando && (
+        estado.nombre != alAbrir.nombre || estado.apellidos != alAbrir.apellidos || estado.usuario != alAbrir.usuario ||
+            estado.avatar != alAbrir.avatar || estado.experiencia != alAbrir.experiencia || estado.objetivo != alAbrir.objetivo
+        )
+
     /** Foto nueva ya preparada, pendiente de subir al guardar. */
     private var fotoNueva: ByteArray? = null
     private var comprobacion: Job? = null

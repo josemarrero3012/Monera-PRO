@@ -23,7 +23,7 @@ private fun espanol(valor: Decimal, miles: Boolean): String {
 actual fun formatearEuros(importe: Double): String =
     if (importe.isFinite()) espanol(importe.decimal().redondear(2), miles = true) + " €" else "$importe €"
 
-actual fun formatearUnidades(cantidad: Double): String =
+internal actual fun formatearUnidadesExactas(cantidad: Double): String =
     if (cantidad.isFinite()) agruparUnidades(cantidad.decimal().redondear(18).textoPlano()) else cantidad.toString()
 
 actual fun formatearNumero(valor: Double, decimales: Int, miles: Boolean): String =

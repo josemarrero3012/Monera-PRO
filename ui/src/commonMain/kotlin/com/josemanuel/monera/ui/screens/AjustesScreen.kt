@@ -97,7 +97,7 @@ private fun ResumenIA(activada: Boolean, onCambio: (Boolean) -> Unit) {
                 Switch(checked = activada, onCheckedChange = onCambio, colors = coloresInterruptor())
             }
             Text(
-                if (activada) "Gemini (Google) recibe porcentajes, el reparto de tu cartera, tu estilo, racha, experiencia y objetivo. Nunca euros, ni los nombres o las tesis de tus amigos."
+                if (activada) "Gemini (Google) recibe porcentajes, el reparto de tu cartera, tu estilo, racha, experiencia y objetivo. Nunca euros, ni los nombres o los motivos de tus amigos."
                 else "Ahora se escribe en tu dispositivo: no sale ningún dato.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

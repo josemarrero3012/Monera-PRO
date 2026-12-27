@@ -77,6 +77,14 @@ class FirestoreRepositorio:
             borrados += 1
         return borrados
 
+    def borrar_avisos_antiguos(self, antes_de: str) -> int:
+        viejos = self.db.collection("avisosDiarios").where(filter=FieldFilter("fecha", "<", antes_de)).stream()
+        borrados = 0
+        for doc in viejos:
+            doc.reference.delete()
+            borrados += 1
+        return borrados
+
     def reservar_aviso(self, uid: str, fecha: str, maximo: int) -> bool:
         ref = self.db.document(f"avisosDiarios/{uid}")
 

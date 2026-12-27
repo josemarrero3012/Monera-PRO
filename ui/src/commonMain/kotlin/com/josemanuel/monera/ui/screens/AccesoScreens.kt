@@ -1,5 +1,19 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.LocalCampoNativo
+import com.josemanuel.monera.ui.components.DatosCampoNativo
+import com.josemanuel.monera.ui.components.Autorrelleno
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -77,7 +91,9 @@ fun IniciarSesionScreen(
     onIrARegistro: (() -> Unit)?,
     onCambioCampo: () -> Unit,
     onGoogle: () -> Unit,
-    onOlvidada: (email: String) -> Unit
+    onOlvidada: (email: String) -> Unit,
+    /** Algo que decir al llegar, como que la cuenta se ha eliminado. */
+    nota: String? = null
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var contrasena by rememberSaveable { mutableStateOf("") }
@@ -98,13 +114,15 @@ fun IniciarSesionScreen(
         textoCambio = "¿No tienes cuenta?",
         accionCambio = "Regístrate",
         onCambio = onIrARegistro,
-        onGoogle = onGoogle
+        onGoogle = onGoogle,
+        nota = nota
     ) {
         CampoAcceso(
             valor = email,
             onCambio = { email = it; onCambioCampo() },
             etiqueta = "Correo electrónico",
             tipoTeclado = KeyboardType.Email,
+            esPrimero = true,
             onSiguiente = { foco.moveFocus(FocusDirection.Down) }
         )
         CampoAcceso(
@@ -162,6 +180,7 @@ fun RegistroScreen(
             onCambio = { email = it; onCambioCampo() },
             etiqueta = "Correo electrónico",
             tipoTeclado = KeyboardType.Email,
+            esPrimero = true,
             onSiguiente = siguiente
         )
         CampoAcceso(
@@ -170,6 +189,7 @@ fun RegistroScreen(
             etiqueta = "Contraseña ($LONGITUD_CONTRASENA)",
             tipoTeclado = KeyboardType.Password,
             esContrasena = true,
+            esNueva = true,
             onSiguiente = siguiente
         )
         CampoAcceso(
@@ -178,6 +198,7 @@ fun RegistroScreen(
             etiqueta = "Repite la contraseña",
             tipoTeclado = KeyboardType.Password,
             esContrasena = true,
+            esNueva = true,
             esUltimo = true,
             onSiguiente = enviar
         )
@@ -338,24 +359,34 @@ internal fun CampoAcceso(
     onSiguiente: () -> Unit,
     esContrasena: Boolean = false,
     esUltimo: Boolean = false,
-    mayusculas: Boolean = false
+    mayusculas: Boolean = false,
+    /** Contraseña que se está eligiendo ahora: el gestor propone una en vez de rellenar la guardada. */
+    esNueva: Boolean = false,
+    esPrimero: Boolean = false
 ) {
     var visible by remember { mutableStateOf(false) }
+    val autorrelleno = when {
+        esContrasena -> if (esNueva) Autorrelleno.CONTRASENA_NUEVA else Autorrelleno.CONTRASENA_ACTUAL
+        tipoTeclado == KeyboardType.Email -> Autorrelleno.CORREO
+        else -> null
+    }
+    val nativo = LocalCampoNativo.current
+    if (nativo != null && autorrelleno != null) {
+        CampoConMarco(valor, etiqueta, visible, { visible = !visible }.takeIf { esContrasena }) { interaccion ->
+            nativo(
+                DatosCampoNativo(valor, onCambio, etiqueta, autorrelleno, esContrasena && !visible, esPrimero, onSiguiente, interaccion),
+                Modifier.fillMaxWidth().height(24.dp)
+            )
+        }
+        return
+    }
     OutlinedTextField(
         value = valor,
         onValueChange = onCambio,
         label = { Text(etiqueta) },
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
-        trailingIcon = if (esContrasena) { {
-            IconButton(onClick = { visible = !visible }) {
-                Icon(
-                    if (visible) IconosMonera.OjoTachado else IconosMonera.Ojo,
-                    contentDescription = if (visible) "Ocultar la contraseña" else "Mostrar la contraseña",
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        } } else null,
+        trailingIcon = if (esContrasena) { { OjoContrasena(visible) { visible = !visible } } } else null,
         visualTransformation = if (esContrasena && !visible) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
             keyboardType = tipoTeclado,
@@ -364,11 +395,73 @@ internal fun CampoAcceso(
             imeAction = if (esUltimo) ImeAction.Done else ImeAction.Next
         ),
         keyboardActions = KeyboardActions(onAny = { onSiguiente() }),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            focusedLabelColor = MaterialTheme.colorScheme.primary,
-            cursorColor = MaterialTheme.colorScheme.primary
-        ),
-        modifier = Modifier.fillMaxWidth()
+        colors = coloresCampoAcceso(),
+        modifier = Modifier.fillMaxWidth().semantics {
+            when (autorrelleno) {
+                Autorrelleno.CORREO -> contentType = ContentType.Username + ContentType.EmailAddress
+                Autorrelleno.CONTRASENA_ACTUAL -> contentType = ContentType.Password
+                Autorrelleno.CONTRASENA_NUEVA -> contentType = ContentType.NewPassword
+                null -> Unit
+            }
+        }
     )
 }
+
+@Composable
+private fun coloresCampoAcceso() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    focusedLabelColor = MaterialTheme.colorScheme.primary,
+    cursorColor = MaterialTheme.colorScheme.primary
+)
+
+@Composable
+private fun OjoContrasena(visible: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            if (visible) IconosMonera.OjoTachado else IconosMonera.Ojo,
+            contentDescription = if (visible) "Ocultar la contraseña" else "Mostrar la contraseña",
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+/** El mismo marco y la misma etiqueta que el campo de Compose, con el campo del navegador dentro. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CampoConMarco(
+    valor: String,
+    etiqueta: String,
+    visible: Boolean,
+    onVisible: (() -> Unit)?,
+    campo: @Composable (MutableInteractionSource) -> Unit
+) {
+    val interaccion = remember { MutableInteractionSource() }
+    val forma = RoundedCornerShape(16.dp)
+    val foco = remember { FocusRequester() }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .defaultMinSize(minHeight = OutlinedTextFieldDefaults.MinHeight)
+            // El campo del navegador ocupa solo la línea de texto: tocar el resto del marco también entra en él
+            .pointerInput(Unit) { detectTapGestures { foco.requestFocus() } }
+    ) {
+        OutlinedTextFieldDefaults.DecorationBox(
+            value = valor,
+            innerTextField = { Box(Modifier.focusRequester(foco)) { campo(interaccion) } },
+            enabled = true,
+            singleLine = true,
+            visualTransformation = VisualTransformation.None,
+            interactionSource = interaccion,
+            // La etiqueta ya la dice el campo
+            label = { Text(etiqueta, Modifier.clearAndSetSemantics {}) },
+            trailingIcon = onVisible?.let { { OjoContrasena(visible, it) } },
+            colors = coloresCampoAcceso(),
+            container = {
+                OutlinedTextFieldDefaults.Container(enabled = true, isError = false, interactionSource = interaccion, colors = coloresCampoAcceso(), shape = forma)
+            }
+        )
+    }
+}
+
+const val CUENTA_ELIMINADA = "Tu cuenta y tus datos se han eliminado"

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { variacion } from "../public/js/motor.js";
+import { desdeCero, variacion } from "../public/js/motor.js";
+import { leerNumero } from "../public/js/formato.js";
 import { DIA, operacion, operacionesDeEjemplo, serie } from "../public/js/datos.js";
 
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);
@@ -40,4 +41,19 @@ test("comprar ahora en la demo sube el saldo, no el resultado", () => {
     cerca(b.resultado, a.resultado);
     cerca(b.rentabilidad, a.rentabilidad);
   }
+});
+
+test("desde la primera operación, la primera compra es dinero puesto", () => {
+  const v = desdeCero([{ t: 0, valor: 100 }, { t: 30, valor: 330 }], [{ t: 0, importe: 100 }, { t: 10, importe: 200 }]);
+  cerca(v.inicial, 0);
+  cerca(v.aportacion, 300);
+  cerca(v.resultado, 30);
+  cerca(v.rentabilidad, 10);
+});
+
+test("los importes se leen a la española y a la inglesa", () => {
+  for (const [texto, n] of [["1.500,50", 1500.5], ["1,500.50", 1500.5], ["1.500", 1500], ["1.000.000", 1e6], ["100.5", 100.5], ["100,5", 100.5], ["70,000", 70], ["500", 500], ["0,01", 0.01], ["10.", 10]]) {
+    cerca(leerNumero(texto), n);
+  }
+  for (const texto of ["", " ", "abc", "-5", "1,2,3", "."]) assert.ok(Number.isNaN(leerNumero(texto)), texto);
 });

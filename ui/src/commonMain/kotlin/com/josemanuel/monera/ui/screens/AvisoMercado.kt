@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.claveHistorico
-import com.josemanuel.monera.data.PeriodoGrafica
 
 data class RecargaMercado(val revision: Int, val avisoVisible: Boolean, val reintentar: () -> Unit)
 val LocalRecarga = compositionLocalOf { RecargaMercado(0, false) {} }
@@ -37,10 +36,10 @@ fun AvisoMercado(texto: String, onReintentar: (() -> Unit)?) {
 }
 
 @Composable
-fun AvisoHistorico(ids: Collection<String>, periodo: PeriodoGrafica, historicos: Map<String, EstadoHistorico>) {
-    if (!periodo.necesitaHistorico) return
+fun AvisoHistorico(ids: Collection<String>, dias: Int?, historicos: Map<String, EstadoHistorico>) {
+    if (dias == null) return
     val recarga = LocalRecarga.current
-    val estados = ids.map { historicos[claveHistorico(it, periodo.dias)] }
+    val estados = ids.map { historicos[claveHistorico(it, dias)] }
     val fecha = estados.filterIsInstance<EstadoHistorico.Listo>().mapNotNull { it.copia }.minOrNull()
     if (fecha == null && EstadoHistorico.Error !in estados) return
     Row(verticalAlignment = Alignment.CenterVertically) {

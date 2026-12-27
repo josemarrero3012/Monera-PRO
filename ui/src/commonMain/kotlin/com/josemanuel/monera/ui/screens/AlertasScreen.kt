@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.EnlaceAccion
+import com.josemanuel.monera.data.alertas.yaSeCumple
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -87,6 +89,8 @@ fun AlertasScreen(
     onEliminar: (Alerta) -> Unit,
     /** Lo que pide cada sistema para avisar con la app cerrada (en Android, el permiso de notificaciones). */
     permisoAvisos: @Composable () -> Unit = {},
+    /** Dónde llegan los avisos, o que están apagados: se ve siempre, encima de la lista. */
+    estadoAvisos: @Composable () -> Unit = {},
     /** Alerta que se abre al entrar (la del aviso que se ha tocado); si ya no existe, se dice. */
     alertaInicial: String? = null,
     onAlertaInicialVista: () -> Unit = {}
@@ -116,18 +120,20 @@ fun AlertasScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = margen)
         ) {
-            if (alertas.isEmpty()) VacioConMoneda("Monera vigila por ti", nota = "Elige un precio y te avisa cuando llegue")
+            if (alertas.isEmpty()) VacioConMoneda("Sin alertas", nota = "Elige un precio y Monera te avisa cuando llegue")
             else TarjetaDestacada {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CifraRodante(vigilando.toString(), estilo = EstilosMonera.cifra.copy(fontSize = 64.sp, lineHeight = 66.sp))
                     Text(
-                        text = if (vigilando == 1) "precio\nvigilado" else "precios\nvigilados",
+                        text = if (vigilando == 1) "alerta\nactiva" else "alertas\nactivas",
                         style = EstilosMonera.tituloBloque,
                         modifier = Modifier.padding(start = 12.dp).weight(1f)
                     )
                     CampanaViva(Modifier.padding(end = 4.dp))
                 }
             }
+
+            if (alertas.isNotEmpty()) estadoAvisos()
 
             if (activas.isNotEmpty()) {
                 TituloBloque(texto = "Activas")
@@ -211,6 +217,15 @@ fun AlertasScreen(
     if (alertas.isNotEmpty()) permisoAvisos()
 }
 
+/** Una línea sobre dónde llegan los avisos, con lo que se puede hacer si están apagados. */
+@Composable
+fun NotaAvisos(texto: String, accion: String? = null, onAccion: () -> Unit = {}) {
+    Column(Modifier.padding(start = 3.dp, end = 3.dp, top = 12.dp)) {
+        Text(texto, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (accion != null) EnlaceAccion(accion, onAccion)
+    }
+}
+
 @Composable
 private fun FilaAlerta(
     alerta: Alerta,
@@ -256,6 +271,7 @@ private fun FilaAlerta(
 /** De 0 (a un 25 % o más) a 1 (ya está): cuánto le falta al valor de ahora. null si no vigila, no hay precio o va oculto. */
 internal fun cercania(a: Alerta, actual: Double?, ocultos: Boolean): Float? {
     if (!a.vigilando || actual == null || actual <= 0) return null
+    if (a.estado == EstadoAlerta.ACTIVA && a.yaSeCumple(actual) == true) return 1f
     if (ocultos && (a.tipo == TipoAlerta.CARTERA || a.tipo == TipoAlerta.STAKING)) return null
     val meta = (a.objetivo ?: a.umbral).doble()
     return (1.0 - kotlin.math.abs(meta - actual) / actual / 0.25).coerceIn(0.0, 1.0).toFloat()
@@ -350,7 +366,9 @@ fun detalleAlerta(a: Alerta, actual: Double?, ocultos: Boolean = false, ahora: L
     if (ocultos && (a.tipo == TipoAlerta.CARTERA || a.tipo == TipoAlerta.STAKING)) {
         return "Importes ocultos"
     }
+    val cumplida = a.yaSeCumple(actual) == true
     val ahoraTexto = actual?.let { if (a.tipo == TipoAlerta.CARTERA || a.tipo == TipoAlerta.STAKING) formatearEuros(it) else formatearPrecio(it) }
+    if (cumplida) return "Ya se cumple · ahora $ahoraTexto"
     return when (a.tipo) {
         TipoAlerta.PRECIO -> if (actual == null) "Esperando el precio…"
             else "Ahora $ahoraTexto · faltan ${formatearPorcentajeAlerta(faltaPorcentaje(a.umbral, actual))}"
@@ -368,7 +386,7 @@ private fun faltaPorcentaje(umbral: Decimal, actual: Double): Decimal =
     (UmbralesAlerta.distancia(umbral, actual.decimal()) ?: DECIMAL_CERO).redondearArriba(1)
 
 /** «hoy a las 18:42», «ayer a las 18:42» o «el 12 dic». */
-private fun cuandoFue(instante: Long, ahora: Long): String {
+internal fun cuandoFue(instante: Long, ahora: Long): String {
     val hora = formatearFechaPatron(instante, "HH:mm")
     return when (diaLocal(ahora) - diaLocal(instante)) {
         0L -> "hoy a las $hora"

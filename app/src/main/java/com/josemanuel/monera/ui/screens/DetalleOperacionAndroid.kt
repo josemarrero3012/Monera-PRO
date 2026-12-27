@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.OperacionEntity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,7 +14,8 @@ fun DetalleOperacionScreen(
     operacionId: String,
     viewModel: DetalleOperacionViewModel,
     onVolver: () -> Unit,
-    onEditar: (String) -> Unit
+    onEditar: (String) -> Unit,
+    onEliminada: (OperacionEntity) -> Unit = {}
 ) {
     LaunchedEffect(operacionId) { viewModel.cargarDetalle(operacionId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -21,7 +23,10 @@ fun DetalleOperacionScreen(
         operacion = (uiState as? DetalleUiState.Exito)?.operacion,
         onVolver = onVolver,
         onEditar = onEditar,
-        onEliminar = { viewModel.eliminar(it) },
+        onEliminar = {
+            viewModel.eliminar(it)
+            onEliminada(it)
+        },
         error = (uiState as? DetalleUiState.Error)?.mensaje
     )
 }

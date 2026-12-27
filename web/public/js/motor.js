@@ -4,6 +4,19 @@
  */
 
 /**
+ * Desde la primera operación: antes no había nada, así que la primera compra se cuenta como dinero puesto y el
+ * porcentaje va sobre todo lo puesto (desgloseDesdeCero, en :shared).
+ */
+export function desdeCero(serie, flujos) {
+  if (serie.length < 2) return null;
+  const final = serie[serie.length - 1].valor;
+  const aportacion = flujos.reduce((s, { importe }) => s + importe, 0);
+  const puesto = flujos.reduce((s, { importe }) => s + Math.max(0, importe), 0);
+  const resultado = final - aportacion;
+  return { inicial: 0, final, aportacion, resultado, rentabilidad: puesto > 0 ? (resultado / puesto) * 100 : null };
+}
+
+/**
  * @param {{t: number, valor: number}[]} serie valor de la cartera, en orden
  * @param {{t: number, importe: number}[]} flujos aportaciones (+) y retiradas (−)
  */

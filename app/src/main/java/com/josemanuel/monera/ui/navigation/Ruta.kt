@@ -21,9 +21,15 @@ sealed class Ruta(val path: String) {
     }
 
     /** Formulario de operación. Si recibe una cripto, aparece ya seleccionada. */
-    object FormularioNuevaOperacionScreen : Ruta("formulario?cripto={cripto}&editar={editar}") {
+    object FormularioNuevaOperacionScreen : Ruta("formulario?cripto={cripto}&editar={editar}&saldo={saldo}&venta={venta}") {
         fun crearRuta(cripto: String? = null) =
             if (cripto == null) "formulario" else "formulario?cripto=$cripto"
+
+        /** Para apuntar la compra que le falta a una venta, con la fecha de esa venta. */
+        fun rutaCompra(cripto: String, venta: Long?) = crearRuta(cripto) + venta?.let { "&venta=$it" }.orEmpty()
+
+        /** Para registrar lo que ya se tenía. */
+        fun rutaSaldo() = "formulario?saldo=true"
 
         /** El mismo formulario, relleno con una operación para editarla. */
         fun rutaEditar(id: String) = "formulario?editar=$id"

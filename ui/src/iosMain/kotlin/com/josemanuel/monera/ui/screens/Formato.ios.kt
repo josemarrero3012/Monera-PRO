@@ -45,7 +45,7 @@ actual fun formatearEuros(importe: Double): String =
  * Unidades con todos sus decimales (hasta 18), como DecimalFormat en Android. NSNumberFormatter pasa por Double
  * y se queda en 15 cifras significativas, así que se redondea con NSDecimalNumber y se agrupa a mano.
  */
-actual fun formatearUnidades(cantidad: Double): String {
+internal actual fun formatearUnidadesExactas(cantidad: Double): String {
     if (!cantidad.isFinite()) return cantidad.toString()
     val redondeo = NSDecimalNumberHandler(
         roundingMode = NSRoundingMode.NSRoundBankers,

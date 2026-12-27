@@ -76,7 +76,7 @@ fun AmigosEscritorio(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     todas.take(30).forEach { n -> TarjetaNovedad(n) { onAmigo(n.amigo.uid) } }
                 }
-                if (todas.isEmpty()) TextoVacio("Cuando tus amigos sigan una cripto nueva, escriban una tesis o cumplan una racha, lo verás aquí.")
+                if (todas.isEmpty()) TextoVacio("Cuando tus amigos sigan una cripto nueva, escriban por qué tienen una o cumplan una racha, lo verás aquí.")
             }
             if (maxWidth >= 820.dp) Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
                 Column(Modifier.weight(1f)) { lista() }

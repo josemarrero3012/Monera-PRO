@@ -10,7 +10,11 @@ data class CostePosicion(
     val gananciaRealizada: Double,
     val hayVentas: Boolean,
     val baseConocida: Boolean = true,
-    val ventasCompletas: Boolean = true
+    val ventasCompletas: Boolean = true,
+    /** Unidades vendidas de las que no consta ninguna compra anterior: falta apuntarla. No cuentan como ganancia. */
+    val unidadesSinCompra: Double = 0.0,
+    /** Fecha de la primera venta sin compra: solo una compra de ese día o anterior la cubre. */
+    val ventaSinCompra: Long? = null
 ) {
     val costeMedio: Double? get() = if (baseConocida && unidades > 0.0 && coste > 0) coste.decimal().entre(unidades.decimal()).doble() else null
 

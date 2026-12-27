@@ -81,7 +81,7 @@ fun textoNovedad(n: NovedadAmigo): String {
     val cripto = Criptomoneda.desdeNombreGuardado(n.novedad.cripto.orEmpty())
     return when (n.novedad.tipo) {
         Novedad.WATCHLIST -> "$quien ha empezado a seguir ${cripto?.nombre ?: n.novedad.cripto} (${cripto?.simbolo ?: ""})."
-        Novedad.TESIS -> "$quien ha escrito su tesis sobre ${cripto?.nombre ?: n.novedad.cripto}:"
+        Novedad.TESIS -> "$quien ha escrito por qué tiene ${cripto?.nombre ?: n.novedad.cripto}:"
         Novedad.RACHA -> "$quien lleva ${n.novedad.semanas} semanas seguidas con compras periódicas. ¡Racha DCA!"
         Novedad.ESTILO -> "$quien ha pasado a estilo ${EstiloInversor.desdeId(n.novedad.estilo)?.etiqueta ?: ""}."
         else -> quien
@@ -345,7 +345,7 @@ internal fun TarjetaNovedad(n: NovedadAmigo, onClick: () -> Unit) {
                     }
                 }
                 Text(
-                    haceCuanto(n.novedad.fecha) + if (n.novedad.tipo == Novedad.WATCHLIST) " · en su watchlist" else "",
+                    haceCuanto(n.novedad.fecha) + if (n.novedad.tipo == Novedad.WATCHLIST) " · la sigue" else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.escritorio
 
+import com.josemanuel.monera.data.earn.posicionConEarn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -86,16 +87,11 @@ fun DetalleCriptoEscritorio(
         if (periodo.necesitaHistorico) onCargarHistorico(cripto.idCoinGecko, periodo.dias)
     }
     val propias = remember(operaciones, cripto) { operaciones.filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == cripto } }
-    val coste = remember(propias) { calcularCoste(propias) }
-    val enEarn = remember(stakings, cripto) { stakings.filter { it.activo && it.criptomoneda == cripto }.sumaDecimal { it.cantidad } }
-    val disponibles = remember(propias, stakings, cripto) {
-        val ajustes = ajustesCartera(stakings).filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == cripto }
-        MotorFinanciero.unidadesNetas(propias + ajustes).coerceAtLeast(0.0)
-    }
+    val posicion = remember(operaciones, stakings, cripto) { posicionConEarn(cripto, operaciones, stakings) }
     val grafica = remember(moneda, periodo, historicos, actualizado) { graficaPrecio(moneda, periodo, historicos, actualizado) }
     val puntos = remember(grafica) { grafica.puntos.map { PuntoEvolucion(it.instante, it.valor) } }
     // Tu precio medio, solo si se ve sin aplastar la gráfica
-    val media = coste.costeMedio?.takeIf { coste.baseConocida && coste.unidades > 0 }?.takeIf { m ->
+    val media = posicion.costeMedio?.takeIf { m ->
         val alto = puntos.maxOfOrNull { it.valor } ?: return@takeIf false
         val bajo = puntos.minOf { it.valor }
         m in (bajo - (alto - bajo) * 1.2)..(alto + (alto - bajo) * 1.2)
@@ -140,7 +136,7 @@ fun DetalleCriptoEscritorio(
                     Leyenda(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), "Tu precio medio de compra, ${formatearPrecio(media)}", 1.5.dp)
                 }
                 Spacer(Modifier.weight(1f))
-                Opciones(PeriodoGrafica.etiquetas, periodo.ordinal, { periodo = PeriodoGrafica.entries[it] }, conCarril = false)
+                Opciones(PeriodoGrafica.DE_ACTIVO.map { it.etiqueta }, periodo.ordinal, { periodo = PeriodoGrafica.entries[it] }, conCarril = false)
             }
             Box(Modifier.fillMaxWidth().padding(bottom = 8.dp).height(280.dp), contentAlignment = Alignment.Center) {
                 when {
@@ -161,7 +157,7 @@ fun DetalleCriptoEscritorio(
                 }
             }
         }
-        Box(Modifier.padding(horizontal = MARGEN)) { AvisoHistorico(listOf(cripto.idCoinGecko), periodo, historicos) }
+        Box(Modifier.padding(horizontal = MARGEN)) { AvisoHistorico(listOf(cripto.idCoinGecko), periodo.dias.takeIf { periodo.necesitaHistorico }, historicos) }
 
         BoxWithConstraints(Modifier.fillMaxWidth().padding(start = MARGEN, end = MARGEN, top = 26.dp, bottom = 48.dp)) {
             val tuyo: @Composable () -> Unit = {
@@ -173,9 +169,9 @@ fun DetalleCriptoEscritorio(
             }
             val lateral: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(28.dp)) {
-                    if (propias.isNotEmpty() || enEarn > 0) Column {
+                    if (propias.isNotEmpty() || posicion.enEarn > 0) Column {
                         TituloSeccion("Tu posición")
-                        PanelPosicion(cripto, moneda, coste, disponibles, enEarn)
+                        PanelPosicion(cripto, moneda, posicion)
                     }
                     if (moneda != null) Column {
                         TituloSeccion("Mercado")

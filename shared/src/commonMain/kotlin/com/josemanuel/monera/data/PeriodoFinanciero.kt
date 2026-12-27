@@ -11,7 +11,9 @@ data class PeriodoFinanciero(
     val activos: List<ResultadoActivo>,
     val limitacion: String?,
     /** Dinero que entró (+) o salió (−) en el periodo, con su instante. */
-    val flujos: List<Pair<Long, Double>> = emptyList()
+    val flujos: List<Pair<Long, Double>> = emptyList(),
+    /** Subnets sin precios al principio del periodo, con el instante desde el que sí los hay. Antes se estiman por sus TAO. */
+    val estimados: List<Pair<Staking, Long>> = emptyList()
 )
 
 /** La cartera y el resumen semanal comparten la misma ventana, flujos y valoración por activo. */
@@ -19,11 +21,16 @@ fun evaluarPeriodo(
     operaciones: List<OperacionEntity>, stakings: List<Staking>, precios: PreciosEarn,
     monedas: List<MonedaMercado>, series: Map<String, SeriePrecios>,
     actualizado: Long, solicitado: Long, hasta: Long, muestras: Int, actualAlFinal: Boolean,
-    exigirCompleto: Boolean = false
+    exigirCompleto: Boolean = false,
+    /** El periodo empieza con la primera operación: antes no había nada (ver [desgloseDesdeCero]). */
+    desdeCero: Boolean = false,
+    /** Todo lo aportado desde siempre, aunque la gráfica no llegue tan atrás. */
+    total: Boolean = false
 ): PeriodoFinanciero {
     fun incompleto(motivo: String) = PeriodoFinanciero(emptyList(), null, emptyList(), motivo)
     var desde = solicitado
     var aviso: String? = null
+    val estimados = mutableListOf<Pair<Staking, Long>>()
     val movimientos = operaciones + ajustesCartera(stakings)
     val inicios = movimientos.filter { it.fecha <= hasta }.map { op ->
         val id = Criptomoneda.desdeNombreGuardado(op.nombreCriptomoneda)?.idCoinGecko
@@ -49,12 +56,21 @@ fun evaluarPeriodo(
             if (s.fechaRetiro != null && fin <= hasta && !s.devueltoACartera && s.cantidadRecibida != null &&
                 series[Criptomoneda.BITTENSOR.idCoinGecko]?.precioEn(fin) == null)
                 return incompleto("Falta el precio de TAO al retirar")
-            val datos = precios.serie(s)
-            val inicio = if (datos.size >= 2 && datos.all { it.isFinite() && it > 0 })
-                actualizado - SIETE_DIAS_MS else hasta
+            val semana = precios.serie(s).takeIf { it.size >= 2 && it.all { p -> p.isFinite() && p > 0 } }?.let { actualizado - SIETE_DIAS_MS }
+            // El histórico del token alpha, si se ha cargado, llega más atrás que su serie de 7 días
+            val inicio = minOf(series[s.idCoinGecko]?.inicio ?: hasta, semana ?: hasta)
             if (maxOf(s.fechaInicio, solicitado) < minOf(fin, inicio)) {
-                desde = maxOf(desde, minOf(fin, inicio))
-                aviso = "Histórico limitado de ${s.simbolo}"
+                val tao = series[Criptomoneda.BITTENSOR.idCoinGecko]?.inicio
+                if (exigirCompleto || s.taoPuestos == null || tao == null) {
+                    desde = maxOf(desde, minOf(fin, inicio))
+                    aviso = "Histórico limitado de ${s.simbolo}"
+                } else {
+                    if (tao > maxOf(s.fechaInicio, desde)) {
+                        desde = tao
+                        aviso = "Histórico parcial"
+                    }
+                    estimados += s to minOf(fin, inicio)
+                }
             }
         }
         if (actualAlFinal && fin > hasta && precios.precio(s) == null)
@@ -64,15 +80,21 @@ fun evaluarPeriodo(
         return incompleto(aviso ?: "Faltan precios del periodo")
 
     fun precio(id: String, t: Long) = series[id]?.precioEn(t)
+    // Si los precios no llegan hasta la primera operación, el tramo ya no empieza de cero
+    val empiezaVacio = total || (desdeCero && desde == solicitado)
+    val estimar = estimados.isNotEmpty()
     fun calcular(ops: List<OperacionEntity>, earn: List<Staking>, n: Int): Triple<List<PuntoEvolucion>, DesgloseVariacion?, List<Pair<Long, Double>>> {
+        val movidas = ops + ajustesCartera(earn)
         val puntos = evolucionPatrimonio(
-            ops + ajustesCartera(earn), monedas, ::precio, desde, hasta, n,
-            valorExtra = { t, ultimo -> valorEnStakingEnInstante(earn, precios, t, ultimo, actualizado, ::precio) },
+            movidas, monedas, ::precio, desde, hasta, n,
+            valorExtra = { t, ultimo -> valorEnStakingEnInstante(earn, precios, t, ultimo, actualizado, estimar, ::precio) },
             precioActualAlFinal = actualAlFinal
         )
-        val flujos = flujosDeCaja(ops, desde, hasta, ::precio) +
-            flujosStaking(earn, precios, desde, hasta, actualizado, ::precio)
-        return Triple(puntos, desgloseVariacion(puntos, flujos), flujos)
+        // Lo que se movió antes del periodo ya está en el saldo inicial, salvo que se cuente desde cero
+        val inicio = if (empiezaVacio) -1L else desde
+        val flujos = flujosDeCaja(movidas, inicio, hasta, saldosPorCoste = empiezaVacio, ::precio) +
+            flujosStaking(earn, precios, inicio, hasta, actualizado, estimar, ::precio)
+        return Triple(puntos, if (empiezaVacio) desgloseDesdeCero(puntos, flujos) else desgloseVariacion(puntos, flujos), flujos)
     }
     val (puntos, desglose, flujos) = calcular(operaciones, stakings, muestras)
     if (desglose == null) return incompleto("Faltan precios del periodo")
@@ -87,5 +109,5 @@ fun evaluarPeriodo(
         val nombre = (cripto?.nombre ?: "Earn") + if (earn.any { it.tipo == TipoStaking.SUBNET }) " + subnets" else ""
         ResultadoActivo(cripto, nombre, d.resultado, d.rentabilidad)
     }.sortedByDescending { kotlin.math.abs(it.resultado) }
-    return PeriodoFinanciero(puntos, desglose, activos, aviso, flujos)
+    return PeriodoFinanciero(puntos, desglose, activos, aviso, flujos, estimados)
 }

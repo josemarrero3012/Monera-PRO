@@ -64,7 +64,7 @@ fun EarnEscritorio(
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Text(if (parcial) "En staking, con precios por llegar" else "En staking tienes", style = EstilosMonera.nombre)
-                    Text(privado(formatearEuros(total)), style = EstilosMonera.cifra.copy(fontSize = 60.sp, lineHeight = 68.sp, letterSpacing = (-2.4).sp), maxLines = 1)
+                    Text(if (parcial && total <= 0) "—" else privado(formatearEuros(total)), style = EstilosMonera.cifra.copy(fontSize = 60.sp, lineHeight = 68.sp, letterSpacing = (-2.4).sp), maxLines = 1)
                     if (!parcial && total > 0 && valoracion.total > 0) {
                         Text("El ${formatearPorcentajeCorto(total / valoracion.total * 100)} de tu patrimonio", style = MaterialTheme.typography.bodyLarge, color = suave)
                     }
@@ -97,7 +97,7 @@ fun EarnEscritorio(
                 ) { onCripto(it.cripto) }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = sangria.padding(top = 26.dp)) {
-                Text("¿Tu staking no encaja?", style = MaterialTheme.typography.bodyMedium, color = suave)
+                Text("¿Falta tu staking?", style = MaterialTheme.typography.bodyMedium, color = suave)
                 EnlaceAccion("Pídeme que lo añada", onContacto)
             }
         }

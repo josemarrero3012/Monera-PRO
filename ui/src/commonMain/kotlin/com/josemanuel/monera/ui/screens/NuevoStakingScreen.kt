@@ -1,5 +1,17 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.BotonPrincipal
+import com.josemanuel.monera.ui.components.PieAcciones
+import com.josemanuel.monera.ui.components.VigilarCambios
+import com.josemanuel.monera.ui.components.UnaVez
+import com.josemanuel.monera.ui.components.AvisoSuave
+import com.josemanuel.monera.data.earn.unidadesQueFaltan
+import com.josemanuel.monera.data.revisar
+import com.josemanuel.monera.data.nuevoIdOperacion
+import com.josemanuel.monera.data.TipoEntrada
+import com.josemanuel.monera.data.Revision
+import com.josemanuel.monera.data.OperacionEntity
+import com.josemanuel.monera.data.EntradaOperacion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +46,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,7 +88,8 @@ fun NuevoStakingScreen(
     precios: PreciosEarn,
     unidadesEnCartera: (Criptomoneda) -> Double,
     onVigilarSubnet: (Int) -> Unit,
-    onGuardar: (Staking) -> Unit,
+    /** El staking y, si faltaban unidades en la cartera y se ha pedido, el saldo inicial que las apunta. */
+    onGuardar: (Staking, OperacionEntity?) -> Unit,
     onVolver: () -> Unit,
     onContacto: () -> Unit,
     onAviso: (Aviso) -> Unit
@@ -86,6 +100,8 @@ fun NuevoStakingScreen(
     var plataforma by rememberSaveable { mutableStateOf("") }
     var taoAportados by rememberSaveable { mutableStateOf("") }
     var sacarDeCartera by rememberSaveable { mutableStateOf(true) }
+    var apuntarFaltan by rememberSaveable { mutableStateOf(false) }
+    var precioFaltan by rememberSaveable { mutableStateOf("") }
     var fecha by rememberSaveable { mutableLongStateOf(ahoraMs()) }
     var netuid by rememberSaveable { mutableStateOf<Int?>(null) }
     var nombreSubnet by rememberSaveable { mutableStateOf<String?>(null) }
@@ -114,7 +130,15 @@ fun NuevoStakingScreen(
     val criptoCartera = if (esSubnet) Criptomoneda.BITTENSOR else cripto
     val enCartera = unidadesEnCartera(criptoCartera)
     val saleDeCartera = if (esSubnet) taoNumero ?: 0.0 else cantidadNumero ?: 0.0
+    // Lo que se pone en staking y no está apuntado en la cartera
+    val faltan = if (sacarDeCartera || enCartera <= 0) unidadesQueFaltan(saleDeCartera, enCartera) else 0.0
     val precioUnidad = precios.precio(borrador)
+    // Ids fijos y una sola pulsación: «Guardar» dos veces no crea dos stakings
+    val idStaking = rememberSaveable { nuevoIdOperacion() }
+    val idSaldo = rememberSaveable { nuevoIdOperacion() }
+    val alGuardar = remember { UnaVez() }
+    var guardado by remember { mutableStateOf(false) }
+    VigilarCambios(!guardado && (cantidad + plataforma + taoAportados + precioFaltan).isNotBlank())
     val formularioValido = cantidadNumero != null && cantidadNumero > 0 && (!esSubnet || netuid != null)
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -125,7 +149,7 @@ fun NuevoStakingScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 110.dp),
+                    .padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 SelectorTipoStaking(tipo = tipo, onCambio = { tipo = it })
@@ -152,6 +176,8 @@ fun NuevoStakingScreen(
                     sufijo = borrador.simbolo,
                     numerico = true
                 )
+
+                ElegirLectura(cantidad) { cantidad = it }
 
                 if (esSubnet && netuid != null) {
                     Surface(
@@ -188,6 +214,7 @@ fun NuevoStakingScreen(
                         sufijo = "TAO",
                         numerico = true
                     )
+                    ElegirLectura(taoAportados) { taoAportados = it }
                 } else {
                     CampoEtiquetado(
                         etiqueta = "Plataforma (opcional)",
@@ -204,6 +231,18 @@ fun NuevoStakingScreen(
                         marcada = sacarDeCartera,
                         onCambio = { sacarDeCartera = it }
                     )
+                }
+
+                if (faltan > 0 && apuntarFaltan) {
+                    CampoEtiquetado(
+                        etiqueta = "Precio medio de compra de lo que falta (opcional)",
+                        valor = precioFaltan,
+                        onValorChange = { precioFaltan = it },
+                        sufijo = "€",
+                        numerico = true,
+                        pista = "Si lo dejas vacío, se usa el precio de hoy"
+                    )
+                    ElegirLectura(precioFaltan) { precioFaltan = it }
                 }
 
                 CampoFecha(etiqueta = "Fecha de inicio", fecha = fecha, onFecha = { fecha = it })
@@ -225,28 +264,75 @@ fun NuevoStakingScreen(
                     )
                 }
             }
-        }
 
-        BotonInferior(
-            texto = "Guardar staking",
-            activo = formularioValido,
-            onClick = {
-                if (taoAportados.isNotBlank() && (taoNumero == null || taoNumero <= 0)) {
-                    onAviso(Aviso("Revisa los TAO que aportaste", esError = true))
-                    return@BotonInferior
-                }
-                val salida = if (sacarDeCartera && enCartera > 0) min(saleDeCartera, enCartera) else 0.0
-                onGuardar(
-                    borrador.copy(
-                        plataforma = if (esSubnet) null else plataforma.trim().ifEmpty { null },
-                        taoAportados = if (esSubnet) taoNumero else null,
-                        salidaCartera = salida
-                    )
+            PieAcciones(aviso = if (faltan > 0) { {
+                FaltanEnCartera(criptoCartera.simbolo, enCartera, faltan, apuntarFaltan) { apuntarFaltan = it }
+            } } else null) {
+                BotonPrincipal(
+                    texto = "Guardar staking",
+                    icono = null,
+                    activo = formularioValido,
+                    onClick = guardar@{
+                        if (taoAportados.isNotBlank() && (taoNumero == null || taoNumero <= 0)) {
+                            onAviso(Aviso("Revisa los TAO que aportaste", esError = true))
+                            return@guardar
+                        }
+                        // Lo que faltaba se apunta como saldo inicial y sale de la cartera con el resto
+                        val saldo = if (faltan > 0 && apuntarFaltan) {
+                            val ahora = ahoraMs()
+                            val entrada = EntradaOperacion(
+                                cripto = criptoCartera.name,
+                                tipo = TipoEntrada.SALDO_INICIAL,
+                                cantidad = faltan,
+                                precio = if (precioFaltan.isBlank()) null else leerNumero(precioFaltan) ?: -1.0,
+                                precioManual = true,
+                                fecha = null,
+                                precioMercado = precios.monedas.find { it.id == criptoCartera.idCoinGecko }?.precioActual,
+                                textos = listOf(precioFaltan)
+                            )
+                            when (val r = revisar(entrada, idSaldo, ahora, finDelDia(ahora))) {
+                                is Revision.Lista -> r.borrador.operacion
+                                is Revision.Errores -> {
+                                    onAviso(Aviso("Revisa el saldo inicial", r.errores.joinToString(" · "), esError = true))
+                                    return@guardar
+                                }
+                            }
+                        } else null
+                        val salida = when {
+                            saldo != null -> saleDeCartera
+                            sacarDeCartera && enCartera > 0 -> min(saleDeCartera, enCartera)
+                            else -> 0.0
+                        }
+                        alGuardar.hacer {
+                            guardado = true
+                            onGuardar(
+                                borrador.copy(
+                                    id = idStaking,
+                                    plataforma = if (esSubnet) null else plataforma.trim().ifEmpty { null },
+                                    taoAportados = if (esSubnet) taoNumero else null,
+                                    salidaCartera = salida
+                                ),
+                                saldo
+                            )
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
                 )
-            },
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
+            }
+        }
     }
+}
+
+/** Avisa de que se pone en staking más de lo apuntado, como en las ventas, y deja apuntar el resto. */
+@Composable
+private fun FaltanEnCartera(simbolo: String, tienes: Double, faltan: Double, apuntar: Boolean, onApuntar: (Boolean) -> Unit) {
+    val resto = "${formatearUnidades(faltan)} $simbolo"
+    AvisoSuave(
+        if (tienes > 0) "Solo tienes ${formatearUnidades(tienes)} $simbolo en tu cartera: $resto no tienen compra apuntada."
+        else "No tienes $simbolo en tu cartera: $resto no tienen compra apuntada.",
+        error = true
+    )
+    CasillaTexto(texto = "Apuntar $resto como saldo inicial", marcada = apuntar, onCambio = onApuntar)
 }
 
 /** Interruptor Normal / Subnet de Bittensor, con el mismo estilo que Comprar / Vender. */

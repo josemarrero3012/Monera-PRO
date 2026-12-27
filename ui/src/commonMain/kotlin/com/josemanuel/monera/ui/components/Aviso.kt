@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.material3.TextButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,15 +42,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-/** Mensaje breve que la app muestra arriba: título, una línea opcional de detalle y si es un error. */
+/** Mensaje breve que la app muestra arriba: título, una línea opcional de detalle, si es un error y qué se puede hacer. */
 data class Aviso(
     val titulo: String,
     val detalle: String? = null,
-    val esError: Boolean = false
+    val esError: Boolean = false,
+    /** Botón del aviso: «Deshacer», «Reintentar»… */
+    val accion: AccionAviso? = null
 )
+
+class AccionAviso(val texto: String, val hacer: () -> Unit)
 
 /** Lo que dura un aviso en pantalla. Quien tenga puesto más tiempo en los ajustes de accesibilidad lo ve más rato. */
 private const val DURACION_AVISO = 4_000L
+
+/** Con un botón, más: hay que leerlo, decidir y pulsarlo. */
+private const val DURACION_CON_ACCION = 9_000L
 
 /** Envoltorio para pasar un [Aviso] por el SnackbarHostState de Material (cola y cierre automático). */
 private class AvisoVisuals(val aviso: Aviso) : SnackbarVisuals {
@@ -83,7 +91,9 @@ fun AvisoHost(estado: SnackbarHostState, modifier: Modifier = Modifier) {
     val accesibilidad = LocalAccessibilityManager.current
     LaunchedEffect(actual) {
         if (actual == null) return@LaunchedEffect
-        delay(accesibilidad?.calculateRecommendedTimeoutMillis(DURACION_AVISO, containsText = true) ?: DURACION_AVISO)
+        val conAccion = actual.comoAviso().accion != null
+        val duracion = if (conAccion) DURACION_CON_ACCION else DURACION_AVISO
+        delay(accesibilidad?.calculateRecommendedTimeoutMillis(duracion, containsText = true, containsControls = conAccion) ?: duracion)
         actual.dismiss()
     }
 
@@ -132,7 +142,7 @@ private fun TarjetaAviso(aviso: Aviso, onClick: () -> Unit) {
                     )
                 }
             }
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).padding(vertical = 2.dp)) {
                 Text(
                     text = aviso.titulo,
                     style = MaterialTheme.typography.titleSmall,
@@ -149,6 +159,10 @@ private fun TarjetaAviso(aviso: Aviso, onClick: () -> Unit) {
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
+            aviso.accion?.let { accion ->
+                // Se cierra al pulsarlo, así que no se puede deshacer o reintentar dos veces
+                TextButton(onClick = { onClick(); accion.hacer() }) { Text(accion.texto, fontWeight = FontWeight.Bold) }
             }
         }
     }

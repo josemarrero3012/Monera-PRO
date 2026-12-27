@@ -1,5 +1,13 @@
 package com.josemanuel.monera.ui.screens
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import com.josemanuel.monera.ui.components.Aviso
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,7 +27,8 @@ fun PantallaPrincipal(
     onOperacionClick: (String) -> Unit,
     onNuevaOperacionClick: () -> Unit,
     onVolver: (() -> Unit)? = null,
-    criptoInicial: Criptomoneda? = null
+    criptoInicial: Criptomoneda? = null,
+    onAviso: (Aviso) -> Unit = {}
 ) {
     val operaciones by viewModel.listaOperaciones.collectAsStateWithLifecycle()
     val estados by viewModel.estados.collectAsStateWithLifecycle()
@@ -31,8 +40,27 @@ fun PantallaPrincipal(
         rechazados = rechazados,
         carga = carga,
         onReintentar = { viewModel.reintentar(it) },
-        onDescartar = viewModel::descartar
+        onDescartar = viewModel::descartar,
+        onExportar = exportarOperaciones(operaciones, onAviso)
     )
+}
+
+/** Pregunta dónde guardar el fichero (Descargas, Drive…) y lo escribe ahí. No hace falta ningún permiso. */
+@Composable
+private fun exportarOperaciones(operaciones: List<OperacionEntity>, onAviso: (Aviso) -> Unit): () -> Unit {
+    val contexto = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val guardar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { destino ->
+        if (destino != null) scope.launch {
+            val bien = withContext(Dispatchers.IO) {
+                runCatching {
+                    contexto.contentResolver.openOutputStream(destino, "wt")!!.use { it.write(operacionesEnCsv(operaciones).encodeToByteArray()) }
+                }.isSuccess
+            }
+            onAviso(if (bien) Aviso("Operaciones exportadas") else Aviso("No se ha podido guardar el fichero", esError = true))
+        }
+    }
+    return { guardar.launch(nombreFicheroOperaciones()) }
 }
 
 @Preview(showBackground = true)

@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.VigilarCambios
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,7 +74,6 @@ import com.josemanuel.monera.viewmodel.CrearPerfilUiState
 import com.josemanuel.monera.viewmodel.EstadoUsuario
 import com.josemanuel.monera.viewmodel.Experiencia
 import com.josemanuel.monera.viewmodel.FormularioPerfil
-import com.josemanuel.monera.viewmodel.Moneda
 import com.josemanuel.monera.viewmodel.Objetivo
 
 /**
@@ -87,10 +87,13 @@ fun CrearPerfilScreen(
     formulario: FormularioPerfil,
     onGuardado: () -> Unit,
     onSalir: (() -> Unit)?,
+    /** Al crear la cuenta el perfil es obligatorio: sin esto no habría forma de entrar con otra. */
+    onCerrarSesion: (() -> Unit)? = null,
     fotos: (@Composable () -> Unit)? = null
 ) {
     val viewModel = formulario
     val estado by formulario.uiState.collectAsState()
+    VigilarCambios(estado.esEdicion && formulario.hayCambios(estado))
 
     Column(
         modifier = Modifier
@@ -156,6 +159,12 @@ fun CrearPerfilScreen(
                 else viewModel.irAPaso(estado.paso + 1)
             }
         )
+        if (estado.paso == 1 && onCerrarSesion != null) TextButton(
+            onClick = onCerrarSesion,
+            modifier = Modifier.fillMaxWidth().height(48.dp)
+        ) {
+            Text("Cerrar sesión", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+        }
         if (ultimoPaso && !estado.esEdicion) {
             TextButton(
                 onClick = { viewModel.guardar(omitirPreferencias = true, onGuardado = onGuardado) },
@@ -401,38 +410,8 @@ private fun ColumnScope.PasoPreferencias(estado: CrearPerfilUiState, viewModel: 
     Titulo(
         etiqueta = "Opcional",
         titulo = "Cuéntanos un poco más",
-        subtitulo = "Para que tu resumen hable tu idioma"
+        subtitulo = "Monera lo tiene en cuenta en tu resumen semanal"
     )
-
-    Subtitulo("Moneda principal")
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(4.dp)
-    ) {
-        Moneda.entries.forEach { moneda ->
-            val elegida = estado.moneda == moneda
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (elegida) MaterialTheme.colorScheme.background else Color.Transparent)
-                    .semantics { selected = elegida }
-                    .clickable(role = Role.RadioButton) { viewModel.elegirMoneda(moneda) }
-            ) {
-                Text(
-                    text = moneda.etiqueta,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (elegida) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
 
     Subtitulo("Experiencia invirtiendo")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

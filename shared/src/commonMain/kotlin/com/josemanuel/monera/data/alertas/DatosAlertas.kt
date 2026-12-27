@@ -2,7 +2,6 @@ package com.josemanuel.monera.data.alertas
 
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.OperacionEntity
-import com.josemanuel.monera.data.calcularCoste
 import com.josemanuel.monera.data.EstadoValoracion
 import com.josemanuel.monera.data.Posicion
 import com.josemanuel.monera.data.posiciones
@@ -10,6 +9,7 @@ import com.josemanuel.monera.data.valorarCartera
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.TipoStaking
+import com.josemanuel.monera.data.earn.posicionConEarn
 import com.josemanuel.monera.data.Decimal
 import com.josemanuel.monera.data.DECIMAL_CERO
 import com.josemanuel.monera.data.decimal
@@ -25,6 +25,8 @@ class DatosAlertas(
     val precios: PreciosEarn
 ) {
     val stakings: List<Staking> = stakings.filter { it.activo }
+
+    private val todosLosStakings = stakings
 
     /** La misma valoración que Cartera y Earn (B3). */
     val valoracion = valorarCartera(operaciones, stakings, precios.monedas, precios)
@@ -53,8 +55,7 @@ class DatosAlertas(
     }
 
     /** Tu precio medio de compra de una cripto, si la tienes y se conoce. */
-    fun precioMedio(cripto: Criptomoneda): Double? =
-        calcularCoste(operaciones.filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == cripto }).costeMedio
+    fun precioMedio(cripto: Criptomoneda): Double? = posicionConEarn(cripto, operaciones, todosLosStakings).costeMedio
 
     fun staking(id: String?): Staking? = stakings.find { it.id == id }
 

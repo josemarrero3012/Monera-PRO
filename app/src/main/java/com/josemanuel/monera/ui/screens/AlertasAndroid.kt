@@ -1,5 +1,10 @@
 package com.josemanuel.monera.ui.screens
 
+import android.provider.Settings
+import android.net.Uri
+import android.content.Intent
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.core.app.NotificationManagerCompat
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -44,7 +49,7 @@ fun necesitaPermisoAvisos(context: Context): Boolean =
 
 /**
  * Antes del permiso de Android (13 o superior), una hoja explica para qué es. Sale una vez: si dices «Ahora no»,
- * no vuelve a salir sola.
+ * no vuelve a salir sola, y Mis alertas lo recuerda con [EstadoAvisosAndroid].
  */
 @Composable
 fun PermisoAvisos() {
@@ -91,3 +96,34 @@ fun PermisoAvisos() {
         }
     }
 }
+
+/** true si este móvil puede enseñar notificaciones de Monera; se vuelve a mirar al volver de los ajustes del sistema. */
+@Composable
+private fun avisosEncendidos(): Boolean {
+    val context = LocalContext.current
+    var encendidos by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    LifecycleResumeEffect(Unit) {
+        encendidos = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose { }
+    }
+    return encendidos
+}
+
+/** En Mis alertas: si los avisos están apagados se dice siempre, con el botón para encenderlos en los ajustes del móvil. */
+@Composable
+fun EstadoAvisosAndroid() {
+    val context = LocalContext.current
+    if (avisosEncendidos()) return
+    NotaAvisos("Los avisos están apagados en este móvil: solo los verás al abrir Monera.", "Activar avisos") {
+        val ajustes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        } else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        runCatching { context.startActivity(ajustes) }
+    }
+}
+
+/** Lo que se dice en Nueva alerta sobre dónde llega el aviso. */
+@Composable
+fun dondeLlegaElAviso(): String =
+    if (avisosEncendidos()) "Te llegará una notificación, también con Monera cerrada."
+    else "Los avisos están apagados en este móvil: solo lo verás al abrir Monera."

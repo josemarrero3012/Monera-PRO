@@ -2,6 +2,7 @@ package com.josemanuel.monera.ui.screens
 
 import kotlin.math.abs
 import com.josemanuel.monera.data.earn.TipoStaking
+import com.josemanuel.monera.data.conFechaDeCuenta
 import com.josemanuel.monera.data.evaluarPeriodo
 import com.josemanuel.monera.data.ResultadoActivo
 import com.josemanuel.monera.data.Criptomoneda
@@ -41,7 +42,9 @@ data class GraficaCartera(
     val porActivo: List<ResultadoActivo> = emptyList(),
     val limitacion: String? = null,
     /** Dinero que entró (+) o salió (−) en el periodo: la gráfica de escritorio pinta con él lo aportado. */
-    val flujos: List<Pair<Long, Double>> = emptyList()
+    val flujos: List<Pair<Long, Double>> = emptyList(),
+    /** Subnets valoradas por sus TAO hasta el instante indicado, porque antes no hay precios suyos. */
+    val estimados: List<Pair<Staking, Long>> = emptyList()
 )
 
 /**
@@ -80,31 +83,39 @@ fun calcularGraficaCartera(
     periodo: PeriodoGrafica,
     ahora: Long
 ): GraficaCartera {
-    val primera = primeraFecha(operaciones, stakings.map { it.fechaInicio })
+    val apuntadas = operaciones.map { it.conFechaDeCuenta() }
+    val primera = primeraFecha(apuntadas, stakings.map { it.fechaInicio })
         ?: return GraficaCartera(emptyList(), null, EstadoGrafica.SIN_DATOS, false)
 
     val ids = idsNecesarios(operaciones, stakings)
-    val series = seriesPrecios(ids, monedas, actualizado, historicos, periodo)
+    val conDatos = periodo.paraHistorico(primera, ahora)
+    val series = seriesPrecios(ids, monedas, actualizado, historicos, conDatos)
 
-    if (periodo.necesitaHistorico && ids.any {
-            val dato = historicos[claveHistorico(it, periodo.dias)]
+    if (conDatos.necesitaHistorico && ids.any {
+            val dato = historicos[claveHistorico(it, conDatos.dias)]
             dato == null || dato == EstadoHistorico.Cargando
         }) return GraficaCartera(emptyList(), null, EstadoGrafica.CARGANDO, false)
 
+    val inicio = inicioPeriodo(periodo, ahora, primera)
     val resultado = evaluarPeriodo(
-        operaciones, stakings, preciosEarn, monedas, series, actualizado, inicioPeriodo(periodo, ahora, primera), ahora,
-        muestras = when (periodo) {
+        apuntadas, stakings, preciosEarn, monedas, series, actualizado, inicio, ahora,
+        muestras = when (conDatos) {
             PeriodoGrafica.CINCO_ANOS -> 262
             PeriodoGrafica.ANO -> 150
             else -> 120
-        }, actualAlFinal = true
+        }, actualAlFinal = true, desdeCero = inicio == primera, total = periodo == PeriodoGrafica.TODO
     )
     return GraficaCartera(
         resultado.puntos, resultado.desglose,
         if (resultado.limitacion != null) EstadoGrafica.PARCIAL else EstadoGrafica.LISTA,
-        primera > periodo.inicio(ahora), resultado.activos, resultado.limitacion, resultado.flujos
+        primera > periodo.inicio(ahora), resultado.activos, resultado.limitacion, resultado.flujos, resultado.estimados
     )
 }
+
+/** Días del histórico que hay que pedir para [periodo] con estas operaciones; null si basta con los precios de 7 días. */
+fun diasDeHistorico(periodo: PeriodoGrafica, operaciones: List<OperacionEntity>, stakings: List<Staking>, ahora: Long): Int? =
+    periodo.paraHistorico(primeraFecha(operaciones.map { it.conFechaDeCuenta() }, stakings.map { it.fechaInicio }), ahora)
+        .takeIf { it.necesitaHistorico }?.dias
 
 /* ───────────────────────── Semana (Resumen semanal) ───────────────────────── */
 
@@ -146,7 +157,8 @@ fun calcularSemanaCartera(
      */
     preciosFijos: Map<String, Double> = emptyMap()
 ): SemanaCartera {
-    val primera = primeraFecha(operaciones, stakings.map { it.fechaInicio })
+    val apuntadas = operaciones.map { it.conFechaDeCuenta() }
+    val primera = primeraFecha(apuntadas, stakings.map { it.fechaInicio })
         ?: return SemanaCartera(null, EstadoGrafica.SIN_DATOS, emptyList())
     val periodo = periodoQueCubre(desde, actualizado)
     val ids = idsNecesarios(operaciones, stakings)
@@ -175,8 +187,8 @@ fun calcularSemanaCartera(
     val inicio = maxOf(desde, primera)
     if (hasta <= inicio) return SemanaCartera(null, EstadoGrafica.SIN_DATOS, emptyList())
     val resultado = evaluarPeriodo(
-        operaciones, stakings, preciosEarn, monedas, series, actualizado, inicio, hasta, 60,
-        actualAlFinal = hasta >= actualizado, exigirCompleto = true
+        apuntadas, stakings, preciosEarn, monedas, series, actualizado, inicio, hasta, 60,
+        actualAlFinal = hasta >= actualizado, exigirCompleto = true, desdeCero = inicio == primera
     )
     // Solo se guardan precios de históricos con hora y de una semana que empieza en [desde]
     val nuevos = if (inicio != desde) emptyMap()

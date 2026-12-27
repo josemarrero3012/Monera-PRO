@@ -29,7 +29,7 @@ fun valorarPosiciones(
     operaciones
         .groupBy(claveDe)
         .mapNotNull { (clave, ops) ->
-            val unidades = MotorFinanciero.unidadesNetas(ops)
+            val unidades = MotorFinanciero.unidadesQueQuedan(ops)
             if (unidades <= 0.0) return@mapNotNull null
             val mercado = precioMercado(clave)
             val precio = mercado

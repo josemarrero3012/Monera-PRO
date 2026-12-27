@@ -163,12 +163,12 @@ fun PerfilScreen(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Mosaico("Operaciones", numeroOperaciones.toString(), IconosMonera.Historial, onOperacionesClick, Modifier.weight(1f).entrada(1))
+                Mosaico(if (numeroOperaciones == 1) "Operación" else "Operaciones", numeroOperaciones.toString(), IconosMonera.Historial, onOperacionesClick, Modifier.weight(1f).entrada(1))
                 Mosaico("En Earn", stakingsActivos.toString(), IconosMonera.Brote, onEarnClick, Modifier.weight(1f).entrada(2))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Mosaico(
-                    "Amigos", numeroAmigos.toString(), IconosMonera.Usuarios, onAmigosClick, Modifier.weight(1f).entrada(3),
+                    if (numeroAmigos == 1) "Amigo" else "Amigos", numeroAmigos.toString(), IconosMonera.Usuarios, onAmigosClick, Modifier.weight(1f).entrada(3),
                     extra = if (solicitudesPendientes > 0) { { Insignia(solicitudesPendientes) } } else null
                 )
                 Mosaico("Siguiendo", siguiendo.toString(), IconosMonera.Estrella, onSiguiendoClick, Modifier.weight(1f).entrada(4))

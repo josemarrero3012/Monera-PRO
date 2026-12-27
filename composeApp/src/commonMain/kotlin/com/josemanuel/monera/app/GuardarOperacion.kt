@@ -64,6 +64,7 @@ internal data class DocumentoOperacion(
  */
 suspend fun guardarOperacion(uid: String, operacion: OperacionEntity, actuales: List<OperacionEntity>): ResultadoGuardado {
     val anterior = actuales.find { it.id == operacion.id }
+    if (OperacionCodec.yaGuardada(operacion, anterior)) return ResultadoGuardado.SUBIDO
     val nueva = OperacionCodec.siguiente(operacion, anterior, ahoraMs())
     val documento = Firebase.firestore.collection("usuarios").document(uid).collection("operaciones").document(nueva.id)
     return try {
