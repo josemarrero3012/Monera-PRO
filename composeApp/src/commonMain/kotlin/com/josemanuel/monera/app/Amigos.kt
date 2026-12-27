@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -69,14 +68,16 @@ class AmigosIphone(private val uid: String, private val scope: CoroutineScope) {
     val config: StateFlow<ConfigAmigos> = _config
 
     init {
-        db.collection(CONFIG).document(uid).snapshots
+        confirmada(
+            abrir = { db.collection(CONFIG).document(uid).snapshots(it).deLaSesion(uid) },
             // Sin conexión la caché puede decir que no existe: solo se cree al servidor
-            .filter { it.exists || !it.metadata.isFromCache }
+            sirve = { it.exists || !it.metadata.isFromCache },
+            leer = { it.aConfig() }
+        )
             .onEach {
-                _config.value = it.aConfig()
+                _config.value = it
                 _configCargada.value = true
             }
-            .catch { }
             .launchIn(scope)
     }
 

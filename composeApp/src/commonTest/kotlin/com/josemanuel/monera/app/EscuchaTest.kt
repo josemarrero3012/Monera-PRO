@@ -27,4 +27,31 @@ class EscuchaTest {
         }
         assertEquals(listOf(3), escucha.mientras { true }.toList())
     }
+
+    private data class Foto(val datos: List<String>, val deCache: Boolean)
+
+    /** Como Firestore con caché en disco: sin los metadatos no avisa de que el servidor confirma lo mismo. */
+    private fun almacen(vararg fotos: Foto) = { conMetadatos: Boolean ->
+        flow {
+            var anterior: Foto? = null
+            fotos.forEach {
+                if (conMetadatos || it.datos != anterior?.datos) emit(it)
+                anterior = it
+            }
+        }
+    }
+
+    private fun leer(vararg fotos: Foto) =
+        confirmada(almacen(*fotos), sirve = { !it.deCache || it.datos.isNotEmpty() }, leer = { it.datos })
+
+    @Test
+    fun una_cache_vacia_termina_de_cargar_cuando_el_servidor_la_confirma() = runTest {
+        assertEquals(listOf(emptyList()), leer(Foto(emptyList(), true), Foto(emptyList(), false)).toList())
+        assertEquals(emptyList(), leer(Foto(emptyList(), true)).toList())
+    }
+
+    @Test
+    fun los_mismos_datos_no_se_repiten() = runTest {
+        assertEquals(listOf(listOf("btc")), leer(Foto(listOf("btc"), true), Foto(listOf("btc"), false)).toList())
+    }
 }

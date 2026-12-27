@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -41,12 +40,17 @@ private fun usuario(uid: String) = Firebase.firestore.collection("usuarios").doc
 @OptIn(ExperimentalCoroutinesApi::class)
 fun perfilDe(uid: String): Flow<PerfilIphone> {
     // Sin ficha en la caché aún no se sabe si hay perfil: se espera al servidor (como Android)
-    val publico = usuario(uid).snapshots.deLaSesion(uid).filter { it.exists || !it.metadata.isFromCache }
+    val publico = confirmada(
+        abrir = { usuario(uid).snapshots(it).deLaSesion(uid) },
+        sirve = { it.exists || !it.metadata.isFromCache },
+        leer = { it }
+    )
     val privado = usuario(uid).collection("privado").document("perfil").snapshots
         .map<DocumentSnapshot, DocumentSnapshot?> { it }
         .onStart { emit(null) }
         .catch { emit(null) }
     val perfil = combine(publico, privado) { p, priv -> p.aPerfilCompleto(priv?.takeIf { it.exists }) }
+        .distinctUntilChanged()
     val foto: Flow<ImageBitmap?> = perfil.map { it?.avatar == Perfil.AVATAR_FOTO }
         .distinctUntilChanged()
         .flatMapLatest { usaFoto ->

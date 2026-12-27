@@ -5,6 +5,9 @@ import dev.gitlive.firebase.auth.auth
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 
 /**
@@ -19,3 +22,11 @@ internal fun <T> Flow<T>.mientras(primeraEspera: Long = 2_000, sigue: () -> Bool
         if (sigue()) delay(primeraEspera shl intento.toInt().coerceAtMost(5))
         sigue()
     }.catch { }
+
+/**
+ * Una lectura que no se fía de una caché vacía y espera a que el servidor la confirme. Hay que abrirla con los cambios
+ * de metadatos: si el servidor confirma que no hay nada, los datos no cambian y Firestore no vuelve a avisar sin ellos.
+ * Los avisos de más que eso trae, con los mismos datos, no pasan.
+ */
+internal fun <S, T> confirmada(abrir: (conMetadatos: Boolean) -> Flow<S>, sirve: (S) -> Boolean, leer: (S) -> T): Flow<T> =
+    abrir(true).filter(sirve).map(leer).distinctUntilChanged()

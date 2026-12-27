@@ -850,7 +850,7 @@ fun SelectorCripto(
                     style = EstilosMonera.nombre
                 )
                 Text(
-                    text = precioMercado?.let { "Precio actual: ${formatearPrecio(it)}" } ?: "Precio actual no disponible",
+                    text = precioMercado?.let { "Precio actual: ${formatearPrecio(it).replace(' ', '\u00A0')}" } ?: "Precio actual no disponible",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -9,6 +9,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.MetadataChanges
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -54,7 +55,8 @@ class StakingRepository(
         _cargados.value = false
         if (nuevo == null) return
 
-        escucha = coleccion(nuevo).addSnapshotListener { snap, error ->
+        // Con los metadatos: si el servidor confirma una caché vacía, sin ellos no hay otro aviso
+        escucha = coleccion(nuevo).addSnapshotListener(MetadataChanges.INCLUDE) { snap, error ->
             if (error != null || snap == null) {
                 Log.w(TAG, "No se pudieron leer los stakings", error)
                 return@addSnapshotListener
