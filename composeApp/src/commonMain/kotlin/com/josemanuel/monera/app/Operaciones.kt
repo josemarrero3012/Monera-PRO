@@ -6,17 +6,17 @@ import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.firestore
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 import com.josemanuel.monera.data.EstadoCarga
 import com.josemanuel.monera.data.estadoCarga
 
 /** Operaciones de la cuenta en usuarios/{uid}/operaciones, leídas con el mismo códec que Android (B4). */
 fun operacionesDe(uid: String): Flow<List<OperacionEntity>> =
-    Firebase.firestore.collection("usuarios").document(uid).collection("operaciones").snapshots
+    confirmada(
+        abrir = { Firebase.firestore.collection("usuarios").document(uid).collection("operaciones").snapshots(it).deLaSesion(uid) },
         // Una caché vacía no demuestra que no tengas operaciones: se espera al servidor, como en Android
-        .filter { estadoCarga(it.metadata.isFromCache, it.documents.isEmpty()) == EstadoCarga.LISTA }
-        .map { snap -> snap.documents.mapNotNull { it.aOperacion() } }
+        sirve = { estadoCarga(it.metadata.isFromCache, it.documents.isEmpty()) == EstadoCarga.LISTA },
+        leer = { snap -> snap.documents.mapNotNull { it.aOperacion() } }
+    )
 
 private fun DocumentSnapshot.aOperacion(): OperacionEntity? {
     fun numero(campo: String): Any? = if (!contains(campo)) null

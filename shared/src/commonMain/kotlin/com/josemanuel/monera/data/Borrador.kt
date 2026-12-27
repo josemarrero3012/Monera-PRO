@@ -38,7 +38,7 @@ data class BorradorOperacion(
 )
 
 enum class AvisoRevision(val texto: String) {
-    PRECIO_DE_HOY("El precio es el de hoy, no el del día de la operación. Si lo sabes, escribe el que pagaste."),
+    PRECIO_DE_HOY("El precio es el de hoy, no el del día de la operación. Si lo sabes, escribe el precio de esa compra o venta."),
     VENTA_SIN_ORIGEN("En esa fecha no tenías registradas tantas unidades. Puedes guardarla igualmente si te falta alguna compra por apuntar."),
     LECTURA_AMBIGUA("Uno de los números se puede leer de dos maneras (1.234 como mil doscientos treinta y cuatro o como 1,234). Comprueba las cifras antes de guardar."),
     PRECIO_LEJANO("El precio que has escrito se aleja mucho del precio de mercado de ahora. Comprueba que no sobra ni falta un cero o una coma."),

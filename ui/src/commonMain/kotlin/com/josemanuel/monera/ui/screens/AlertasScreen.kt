@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.Criptomoneda
@@ -127,7 +129,9 @@ fun AlertasScreen(
                     Text(
                         text = if (vigilando == 1) "alerta\nactiva" else "alertas\nactivas",
                         style = EstilosMonera.tituloBloque,
+                        // El salto de línea es solo del dibujo: VoiceOver leía «alertaactiva»
                         modifier = Modifier.padding(start = 12.dp).weight(1f)
+                            .semantics { contentDescription = if (vigilando == 1) "alerta activa" else "alertas activas" }
                     )
                     CampanaViva(Modifier.padding(end = 4.dp))
                 }
@@ -262,6 +266,7 @@ private fun FilaAlerta(
             Switch(
                 checked = alerta.estado == EstadoAlerta.ACTIVA,
                 onCheckedChange = interruptor,
+                modifier = Modifier.semantics { contentDescription = "Vigilar: ${tituloAlerta(alerta)}" },
                 colors = coloresInterruptor()
             )
         }

@@ -11,6 +11,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.MetadataChanges
 import com.josemanuel.monera.viewmodel.RepositorioPerfil
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -75,7 +76,8 @@ class PerfilRepository(
         _estado.value = EstadoPerfil.Cargando
         if (uid == null) return
 
-        escuchaPerfil = db.collection(USUARIOS).document(uid).addSnapshotListener { doc, error ->
+        // Con los metadatos: si el servidor confirma una caché vacía, sin ellos no hay otro aviso
+        escuchaPerfil = db.collection(USUARIOS).document(uid).addSnapshotListener(MetadataChanges.INCLUDE) { doc, error ->
             if (error != null || doc == null) return@addSnapshotListener
             if (!doc.exists() && doc.metadata.isFromCache) {
                 // Sin conexión la caché puede decir que no existe: solo se cree al servidor
@@ -84,7 +86,7 @@ class PerfilRepository(
             docPublico = doc
             combinar(uid)
         }
-        escuchaPrivado = privado(uid).addSnapshotListener { doc, error ->
+        escuchaPrivado = privado(uid).addSnapshotListener(MetadataChanges.INCLUDE) { doc, error ->
             if (error != null || doc == null) return@addSnapshotListener
             docPrivado = doc.takeIf { it.exists() }
             // Hasta que el servidor confirme que no existe, no se decide si hay que migrar

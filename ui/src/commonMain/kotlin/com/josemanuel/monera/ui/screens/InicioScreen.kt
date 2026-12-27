@@ -281,7 +281,8 @@ private fun CampanaAlertas(activas: Int, onClick: () -> Unit) {
         BadgedBox(badge = {
             if (activas > 0) {
                 Badge(containerColor = paleta.boton, contentColor = paleta.sobreBoton) {
-                    Text(activas.toString())
+                    // Del tamaño del globo: si creciera con la letra del sistema, dejaría de ser redondo
+                    Text(activas.toString(), fontSize = with(LocalDensity.current) { 11.dp.toSp() }, lineHeight = with(LocalDensity.current) { 14.dp.toSp() })
                 }
             }
         }) {

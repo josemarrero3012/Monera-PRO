@@ -33,13 +33,16 @@ function pintarCambio() {
 function pintarPosicion() {
   const m = MONEDAS[moneda];
   const p = posicion(operaciones, moneda);
-  $(".posicion").innerHTML = fila("Unidades", `${unidades(p.unidades)} ${m.simbolo}`)
-    + (p.enEarn ? fila("En Earn", `${unidades(p.enEarn)} ${m.simbolo}`) : "")
-    + fila("Valor actual", euros(p.valor))
+  const perdida = p.latente < 0;
+  // Las mismas filas que la app en el móvil: valor, unidades, lo puesto, lo ganado y, debajo, el coste medio
+  $(".posicion").innerHTML = `<div class="vale-ahora"><dt class="solo-lector">Valor actual</dt><dd>${euros(p.valor)}<small>${unidades(p.unidades)} ${m.simbolo}</small></dd></div>`
+    + fila("Pusiste", euros(p.coste))
+    + fila(`${perdida ? "Pierdes" : "Ganas"} · ${porcentaje(p.porcentaje)}`, euros(Math.abs(p.latente)), signo(p.latente))
     + fila("Coste medio", euros(p.medio))
-    + fila("Ganancia latente", `${eurosConSigno(p.latente)} (${porcentaje(p.porcentaje)})`, signo(p.latente));
-  $(".si-vendes span").textContent = p.latente < 0 ? "perderías" : "ganarías";
-  rodar($(".si-vendes strong"), Math.abs(p.latente), euros);
+    + (p.enEarn ? fila("En Earn", `${unidades(p.enEarn)} ${m.simbolo}`) : "");
+  rodar($(".ganancia"), p.latente, eurosConSigno);
+  $(".aportado").textContent = euros(p.coste);
+  $(".medio").textContent = euros(p.medio);
 }
 
 function pintarCurva() {

@@ -26,6 +26,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.ui.components.BarraSuperior
 import com.josemanuel.monera.ui.components.IconoTema
@@ -94,7 +96,10 @@ private fun ResumenIA(activada: Boolean, onCambio: (Boolean) -> Unit) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Resumen semanal con IA", style = EstilosMonera.nombre, modifier = Modifier.weight(1f))
-                Switch(checked = activada, onCheckedChange = onCambio, colors = coloresInterruptor())
+                Switch(
+                    checked = activada, onCheckedChange = onCambio, colors = coloresInterruptor(),
+                    modifier = Modifier.semantics { contentDescription = "Resumen semanal con IA" }
+                )
             }
             Text(
                 if (activada) "Gemini (Google) recibe porcentajes, el reparto de tu cartera, tu estilo, racha, experiencia y objetivo. Nunca euros, ni los nombres o los motivos de tus amigos."

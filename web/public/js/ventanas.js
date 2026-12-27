@@ -14,7 +14,7 @@ const FUNCIONES = [
   ["Privacidad", "Qué se comparte y quién lo decide", "privacidad", "datos ocultar ia seguridad contraseña clave cuenta"],
   ["En el ordenador", "La misma cuenta que en el móvil", "ordenador", "web navegador pantalla escritorio portatil pc mac"],
   ["Mercado", "Precios de mercado actualizados", "mercado-demo", "precio seguir cotizacion"],
-  ["Detalle de una criptomoneda", "Precio, coste medio y resultado si vendes hoy", "cripto", "grafica mercado posicion detalle"],
+  ["Detalle de una criptomoneda", "Precio, coste medio y ganancia", "cripto", "grafica mercado posicion detalle"],
   ["Earn", "Tus posiciones en staking", "earn", "staking bloqueado subnet bittensor intereses"],
   ["Operaciones", "Tu historial de compras y ventas", "historial", "historial compras ventas editar vender impuestos hacienda declaracion renta exportar csv"],
   ["Temas", "Personaliza la apariencia, en claro u oscuro", "temas", "color oscuro claro diseño"],

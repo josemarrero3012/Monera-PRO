@@ -1,0 +1,11 @@
+/* La página de privacidad: solo texto, con la letra y los colores del resto. */
+.legal { max-width: 44rem; margin-inline: auto; padding: 1.25rem var(--margen) 4rem; background: var(--papel); color: var(--tinta); }
+.legal header { position: static; }
+.legal header a { display: inline-flex; align-items: center; gap: .6rem; min-height: 2.75rem; color: inherit; font-weight: 600; font-size: 1.25rem; text-decoration: none; }
+.legal h1 { margin: 2.5rem 0 1rem; font-size: clamp(2.75rem, 9vw, 4.5rem); }
+.legal h2 { margin: 2.25rem 0 .6rem; font-size: 1.75rem; line-height: 1.1; }
+.legal p, .legal li { font-size: 1.0625rem; line-height: 1.55; max-width: none; }
+.legal ul { margin: 0; padding-left: 1.2rem; list-style: disc; }
+.legal li + li { margin-top: .5rem; }
+.legal main a { color: inherit; text-underline-offset: .2em; }
+.legal .fecha { margin-top: 2.5rem; color: var(--tinta-2); }

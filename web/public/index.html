@@ -98,7 +98,7 @@
 <div id="portada">
 <section class="entrada" id="inicio" data-suelo="papel">
   <h1>Lo que aportas y lo que ganas</h1>
-  <p>Consulta cuánto has invertido y cuánto has ganado</p>
+  <p>Consulta cuánto has invertido en criptomonedas y cuánto has ganado</p>
   <div class="acciones">
     <a class="boton" href="app/#registro">Comienza ya</a>
     <a class="boton suave" href="#cartera">Pruébala sin cuenta</a>
@@ -193,7 +193,7 @@
       <span class="abrir">Qué ven tus amigos <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
     </a>
     <a href="#ordenador" class="postal p-ordenador">
-      <strong>Disponible en&nbsp;móvil y&nbsp;ordenador</strong>
+      <strong>En el navegador. <small>Android y&nbsp;iPhone, próximamente</small></strong>
       <span class="mini-escena" aria-hidden="true"><img class="mini-ventana" src="img/app/ordenador-1200.webp" width="1200" height="750" alt="" loading="lazy" decoding="async"><img class="mini-movil" src="img/app/movil.webp" width="780" height="1588" alt="" loading="lazy" decoding="async"></span>
       <span class="abrir">Ver la versión de ordenador <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
     </a>
@@ -223,6 +223,7 @@
       <li><button type="button">Revisa y guarda la operación</button></li>
     </ol>
     <p class="nota">Si ya tienes criptomonedas, añade tu saldo inicial y empieza a partir de ahí.</p>
+    <p class="nota">Sin conexión también puedes registrar: se sube al recuperar la red.</p>
     <button class="boton suave" id="ahora-tu" type="button">Pruébalo</button>
   </div>
   <div class="movil corto" id="movil-apuntar" role="group" aria-label="Nueva operación, de ejemplo">
@@ -261,7 +262,7 @@
     <div class="contenido">
       <div class="lema">
         <h2>Tu año, moneda a&nbsp;moneda</h2>
-        <p>Las monedas naranjas son tus ganancias.</p>
+        <p>Un año de ejemplo: las monedas naranjas son las ganancias.</p>
       </div>
       <div class="meses" role="group" aria-label="Meses"></div>
       <div class="marcador">
@@ -300,6 +301,7 @@
         </div>
         <input id="dia" type="range" min="1" max="30" value="22" aria-label="Día de la aportación">
         <p class="eje"><span>Día 1</span><output id="dia-texto" for="dia"></output><span>Día 30</span></p>
+        <p class="comisiones">Las comisiones se incluyen en el cálculo.</p>
       </div>
       <div class="cuentas">
         <div class="cuenta mala"><p>Lo que ha crecido el saldo</p><strong id="saldo-pct"></strong></div>
@@ -423,7 +425,7 @@
       <div class="mercado"><label for="mercado">Sube o baja el mercado</label><output id="mercado-texto" for="mercado"></output></div>
       <input id="mercado" type="range" min="-15" max="15" step="1" value="0" autocomplete="off">
     </div>
-    <p class="nota">En Android recibes el aviso con la app cerrada. En iPhone y en la web, al abrirla.</p>
+    <p class="nota">También puedes vigilar el valor de tu staking. En Android recibes el aviso con la app cerrada. En iPhone y en la web, al abrirla.</p>
   </div>
   <div class="movil corto" id="movil-avisos" role="group" aria-label="Alertas de ejemplo">
     <ul class="buzon" role="status"></ul>
@@ -475,8 +477,10 @@
     </div>
   </div>
   <div class="b-texto">
-    <fieldset><legend><h2>Si vendieras hoy tu</h2></legend><div class="nombres"></div></fieldset>
-    <p class="si-vendes"><span></span><strong></strong></p>
+    <h2 class="solo-lector">Detalle de una criptomoneda</h2>
+    <fieldset><legend class="solo-lector">Criptomoneda</legend><div class="nombres"></div></fieldset>
+    <dl class="cuentas-cripto"><div><dt>Ganancia</dt><dd class="ganancia"></dd></div><div><dt>Aportado</dt><dd class="aportado"></dd></div><div><dt>Coste medio</dt><dd class="medio"></dd></div></dl>
+    <p class="nota">La gráfica compara el precio con tu coste medio.</p>
   </div>
 </section>
 
@@ -484,7 +488,7 @@
   <div class="b-texto">
     <h2>Resumen semanal de tu cartera</h2>
     <p class="cuento"></p>
-    <div class="elegir-semana"><p id="t-barras">Tus últimas doce semanas</p><div class="barras" role="group" aria-labelledby="t-barras"></div></div>
+    <div class="elegir-semana"><p id="t-barras">Consulta también las semanas anteriores</p><div class="barras" role="group" aria-labelledby="t-barras"></div></div>
   </div>
   <div class="movil corto" role="group" aria-label="Resumen semanal de ejemplo">
     <div class="pantalla">
@@ -498,7 +502,7 @@
           <b class="variacion"></b>
           <div class="escalones"></div>
         </div>
-        <div class="tu-semana"><p class="contada"></p><small>Resumen automático</small></div>
+        <div class="tu-semana"><p class="contada"></p><small>Escrito en tu dispositivo</small></div>
         <h3>Quién ha movido tu semana</h3>
         <ul class="t-panel por-activo"></ul>
         <h3>Operaciones de la semana</h3>
@@ -550,6 +554,7 @@
     <ul class="se-ve">
       <li data-en="visible composicion">Composición de la cartera</li><li data-en="visible">Rentabilidad en porcentaje</li><li data-en="visible">Motivo de cada inversión</li><li data-en="">Importes</li>
     </ul>
+    <p class="nota">«¿Y si…?»: compara tu cartera con la que tendrías si la hubieras repartido como un amigo.</p>
     <p id="nivel-texto" class="solo-lector" aria-live="polite"></p>
   </div>
 </section>
@@ -561,10 +566,10 @@
       <h3>Oculta los importes</h3><p>Un toque basta para consultar tu cartera en público con discreción.</p></li>
     <li><div class="prueba filtro"><div class="camino" aria-hidden="true"><b class="entra">1.564 €</b><i></i><b class="sale">42 %</b><span>IA</span></div>
       <button class="interruptor" type="button" role="switch" aria-checked="false" aria-label="Encender la IA"></button></div>
-      <h3>La IA no recibe tus importes</h3><p>Redacta tu resumen solo con porcentajes. Está desactivada por defecto y no se usa en la web.</p></li>
+      <h3>La IA no recibe tus importes</h3><p>Es opcional y solo está en Android. Recibe porcentajes, el reparto de tu cartera y tu perfil inversor, nunca importes.</p></li>
     <li><div class="prueba caja"><p class="contenido-caja" role="status"><svg class="icono" aria-hidden="true"><use href="#i-candado"/></svg><b>••••</b></p>
       <div role="group" aria-label="Quién intenta abrirla"><button type="button" class="avatar" data-quien="otro" aria-label="Lucía"><img src="img/personajes/buho.webp" alt="" width="256" height="256"></button><button type="button" class="avatar" data-quien="otro" aria-label="Pablo"><img src="img/personajes/perro.webp" alt="" width="256" height="256"></button><button type="button" class="avatar" data-quien="yo">Tú</button></div></div>
-      <h3>Solo tú accedes a tus operaciones</h3><p>Están vinculadas a tu cuenta y nadie más puede consultarlas.</p></li>
+      <h3>Tus operaciones son privadas</h3><p>Ningún otro usuario puede verlas.</p></li>
   </ul>
 </section>
 
@@ -632,7 +637,7 @@
   <canvas aria-hidden="true"></canvas>
   <div class="b-texto">
     <h2>Empieza a seguir tu cartera</h2>
-    <p>Crea tu cuenta gratis y registra tu primera operación. Sin instalar nada.</p>
+    <p>Crea tu cuenta gratis y registra tu primera operación. Sin instalar nada. Regístrate con tu correo o con Google.</p>
     <div class="acciones">
       <a class="boton" href="app/#registro">Comienza ya</a>
       <button class="boton suave" id="lanzar" type="button">Lanzar la moneda</button>
@@ -649,7 +654,7 @@
   <div class="ancho">
     <p>Diseñada y programada por <a href="https://github.com/josemarrero3012">José Manuel López Marrero</a>.</p>
     <p>Monera no compra, vende ni guarda criptomonedas, y nada de lo que muestra es un consejo de inversión. Los logos son de sus proyectos. Esta página no usa cookies ni analítica.</p>
-    <p class="enlaces"><button type="button" data-abre="descargar">Android y iPhone</button><a href="https://github.com/josemarrero3012/Monera-PRO">Código en GitHub</a></p>
+    <p class="enlaces"><button type="button" data-abre="descargar">Android y iPhone</button><a href="https://github.com/josemarrero3012/Monera-PRO">Código en GitHub</a><a href="privacidad/">Privacidad</a><span class="contacto">Contacto, dentro de la app</span></p>
   </div>
 </footer>
 

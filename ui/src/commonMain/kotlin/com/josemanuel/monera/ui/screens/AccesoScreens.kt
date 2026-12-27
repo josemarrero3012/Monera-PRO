@@ -1,28 +1,18 @@
 package com.josemanuel.monera.ui.screens
 
-import com.josemanuel.monera.ui.components.LocalCampoNativo
-import com.josemanuel.monera.ui.components.DatosCampoNativo
-import com.josemanuel.monera.ui.components.Autorrelleno
-import androidx.compose.ui.semantics.contentType
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.autofill.ContentType
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,24 +44,40 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.LONGITUD_CONTRASENA
+import com.josemanuel.monera.ui.components.Autorrelleno
+import com.josemanuel.monera.ui.components.DatosCampoNativo
 import com.josemanuel.monera.ui.components.IconosMonera
+import com.josemanuel.monera.ui.components.LocalCampoNativo
 import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.components.MonedaCargando
 import com.josemanuel.monera.ui.components.PilaMonedas
@@ -172,7 +179,8 @@ fun RegistroScreen(
         textoCambio = "¿Ya tienes cuenta?",
         accionCambio = "Inicia sesión",
         onCambio = onIrAInicioSesion,
-        onGoogle = onGoogle
+        onGoogle = onGoogle,
+        pie = { AvisoPrivacidad() }
     ) {
         val siguiente = { foco.moveFocus(FocusDirection.Down); Unit }
         CampoAcceso(
@@ -205,6 +213,25 @@ fun RegistroScreen(
     }
 }
 
+/** Lo que se acepta al crear la cuenta, con o sin Google, y dónde se explica. */
+@Composable
+private fun AvisoPrivacidad() {
+    val enlace = SpanStyle(color = MaterialTheme.colorScheme.onSurface, textDecoration = TextDecoration.Underline)
+    Text(
+        text = buildAnnotatedString {
+            append("Al crear la cuenta aceptas que Monera guarde estos datos. Consulta la ")
+            withLink(LinkAnnotation.Url(URL_PRIVACIDAD, TextLinkStyles(enlace))) { append("política de privacidad") }
+            append(".")
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+    )
+}
+
+private const val URL_PRIVACIDAD = "https://tumonera.web.app/privacidad/"
+
 /** Estructura común de las pantallas de acceso: bloque de color con la pila de monedas, campos, error, botón y enlace. */
 @Composable
 internal fun PlantillaAcceso(
@@ -220,6 +247,7 @@ internal fun PlantillaAcceso(
     /** Una buena noticia («Correo enviado»), en el sitio del error. */
     nota: String? = null,
     botonActivo: Boolean = true,
+    pie: (@Composable () -> Unit)? = null,
     campos: @Composable ColumnScope.() -> Unit
 ) {
     Column(
@@ -315,6 +343,7 @@ internal fun PlantillaAcceso(
             }
             BotonGoogle(onGoogle, activo = !estado.cargando)
         }
+        pie?.invoke()
 
         if (onCambio != null) Row(modifier = Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(

@@ -333,11 +333,11 @@ private fun BloquePosicion(
             if (latente != null) {
                 BarraPuestoGanado(coste.coste, latente, Modifier.padding(top = 14.dp, bottom = 12.dp), alto = 22.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DatoConPunto("Pusiste", privado(formatearEuros(coste.coste)), paleta.puesto, Modifier.weight(1f))
+                    DatoConPunto("Pusiste", privado(formatearValor(coste.coste)), paleta.puesto, Modifier.weight(1f))
                     val pct = MotorFinanciero.porcentaje(latente, coste.coste)
                     DatoConPunto(
                         (if (latente < 0) "Pierdes" else "Ganas") + pct?.let { " · ${porcentajeConSigno(it, 1)}" }.orEmpty(),
-                        if (ocultos) "$OCULTO €" else formatearEuros(kotlin.math.abs(latente)),
+                        if (ocultos) "$OCULTO €" else formatearValor(kotlin.math.abs(latente)),
                         if (latente < 0) null else paleta.ganado,
                         Modifier.weight(1f)
                     )

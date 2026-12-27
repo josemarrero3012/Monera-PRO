@@ -23,7 +23,7 @@ import kotlinx.serialization.Serializable
 private fun alertas(uid: String) = Firebase.firestore.collection("usuarios").document(uid).collection("alertas")
 
 /** Alertas de la cuenta en usuarios/{uid}/alertas, leídas con Alerta.desdeMapa como en Android. */
-fun alertasDe(uid: String): Flow<List<Alerta>> = alertas(uid).snapshots
+fun alertasDe(uid: String): Flow<List<Alerta>> = alertas(uid).snapshots.deLaSesion(uid)
     .map { snap -> snap.documents.mapNotNull { it.aAlerta() }.sortedByDescending { it.creada } }
 
 private fun DocumentSnapshot.aAlerta(): Alerta? {

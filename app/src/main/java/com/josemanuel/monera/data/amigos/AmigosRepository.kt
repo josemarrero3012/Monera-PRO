@@ -8,6 +8,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SetOptions
 import com.josemanuel.monera.data.Perfil
 import com.josemanuel.monera.data.esperar
@@ -74,7 +75,8 @@ class AmigosRepository(
         _enviadas.value = emptySet()
         if (nuevo == null) return
 
-        escuchas += db.collection(CONFIG).document(nuevo).addSnapshotListener { doc, error ->
+        // Con los metadatos: si el servidor confirma una caché vacía, sin ellos no hay otro aviso
+        escuchas += db.collection(CONFIG).document(nuevo).addSnapshotListener(MetadataChanges.INCLUDE) { doc, error ->
             if (error != null || doc == null) return@addSnapshotListener
             // Sin conexión la caché puede decir que no existe: solo se cree al servidor
             if (!doc.exists() && doc.metadata.isFromCache) return@addSnapshotListener

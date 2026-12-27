@@ -10,7 +10,7 @@ export function posicion(operaciones, id) {
   const unidades = suma(propias, "unidades");
   const coste = suma(propias, "importe");
   const valor = unidades * precio(id, 0);
-  return { unidades, enEarn: suma(propias.filter((op) => op.earn), "unidades"), valor, medio: coste / unidades, latente: valor - coste, porcentaje: (valor / coste - 1) * 100 };
+  return { unidades, coste, enEarn: suma(propias.filter((op) => op.earn), "unidades"), valor, medio: coste / unidades, latente: valor - coste, porcentaje: (valor / coste - 1) * 100 };
 }
 
 /** El lunes a las 00:00 (hora local) de la semana en la que cae `t`. */
