@@ -26,7 +26,7 @@ quiera puede tomar el mando en cualquier momento.
 Debajo de la portada va `#que-es`: «Toda tu cartera cripto, en un solo lugar», donde las criptomonedas sueltas se reúnen en la moneda de Monera.
 Después, `#contado`: cuatro partes seguidas (registrar, valor y ganancias, rentabilidad y alertas) que se leen al bajar, cada una con un
 enlace opcional a su demostración. Sigue el vídeo (`#cine`), que da paso a lo demás: `#explorar`, `#confianza` (Monera no toca tus
-criptomonedas) y `#cierre`. Todo lo que lleva `data-casa` solo sale en la portada. «Cómo funciona» (`#que-es`) baja a `#contado`.
+criptomonedas), `#sobre-mi` (quién la hace; foto en `img/jose-manuel-*.webp`) y `#cierre`. Todo lo que lleva `data-casa` solo sale en la portada. «Cómo funciona» (`#que-es`) baja a `#contado`.
 
 Después vienen trece capítulos, en este orden. La barra de abajo (arriba en el móvil) enseña por dónde se va. En el móvil
 también se pasa de uno a otro con el dedo.

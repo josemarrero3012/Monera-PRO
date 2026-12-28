@@ -88,7 +88,7 @@ lienzo.addEventListener("webglcontextlost", () => frase.classList.add("sin-pilas
 /* ── Lo que se cuenta al bajar ── */
 const partes = [...seccion.querySelectorAll(".parte")];
 // El suelo de la página es el de la parte que cruza el centro de la pantalla
-const suelos = [...["#portada", "#frase"].map((s) => document.querySelector(s)), ...partes, ...["#cine", "#explorar", "#confianza", "#cierre"].map((s) => document.querySelector(s))];
+const suelos = [...["#portada", "#frase"].map((s) => document.querySelector(s)), ...partes, ...["#cine", "#explorar", "#confianza", "#sobre-mi", "#cierre"].map((s) => document.querySelector(s))];
 function colocar() {
   if (seccion.hidden || raiz.dataset.vista !== "inicio") return;
   const medio = innerHeight / 2;

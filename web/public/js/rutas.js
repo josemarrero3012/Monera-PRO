@@ -34,6 +34,7 @@ export function resolver(hash) {
   const alias = { dentro: "cartera", perfil: "amigos", "movil-avisos": "avisos" };
   if (Object.hasOwn(alias, id)) return { vista: alias[id] };
   if (id === "que-es") return { vista: "inicio", parte: "contado" }; // «Cómo funciona»; no hay ningún id="que-es" para que el navegador no baje por su cuenta
+  if (id === "sobre-mi") return { vista: "inicio", parte: id };
   if (Object.hasOwn(rutas, id)) return { vista: id };
   if (id.startsWith("cripto-") && CATALOGO.some(c => id === "cripto-" + c.logo)) return { vista: "monedas", foco: id };
   const [accion, moneda, extra] = id.split("/");

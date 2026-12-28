@@ -18,7 +18,8 @@ const FUNCIONES = [
   ["Earn", "Tus posiciones en staking", "earn", "staking bloqueado subnet bittensor intereses"],
   ["Operaciones", "Tu historial de compras y ventas", "historial", "historial compras ventas editar vender impuestos hacienda declaracion renta exportar csv"],
   ["Temas", "Personaliza la apariencia, en claro u oscuro", "temas", "color oscuro claro diseño"],
-  ["El proyecto", "Android, iPhone y web con un solo código", "proyecto", "kotlin compose firebase codigo github"]
+  ["El proyecto", "Android, iPhone y web con un solo código", "proyecto", "kotlin compose firebase codigo github"],
+  ["Sobre mí", "Quién ha hecho Monera", "sobre-mi", "autor creador desarrollador jose manuel estudiante"]
 ].map(([titulo, detalle, id, mas]) => ({ titulo, detalle, id, texto: `${titulo} ${detalle} ${mas}` }));
 const CRIPTOS = CATALOGO.map((c) => ({ titulo: c.nombre, detalle: c.simbolo, id: `cripto-${c.logo}`, logo: c.logo, texto: `${c.nombre} ${c.simbolo}` }));
 

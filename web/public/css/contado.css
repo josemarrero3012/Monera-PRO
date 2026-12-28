@@ -123,6 +123,16 @@
 .m-quien > span { display: flex; justify-content: space-between; padding-block: .75rem; }
 .m-quien > span + span { border-top: 1px solid #17130e1f; }
 
+/* ── Sobre mí ── */
+#sobre-mi { scroll-margin-top: calc(-1 * var(--cabecera)); display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 36rem); justify-content: center; align-items: center; gap: clamp(3rem, 7vw, 8rem); width: min(100% - 2 * var(--margen), 82rem); min-height: 100svh; margin-inline: auto; padding-block: calc(var(--cabecera) + 1rem) clamp(3rem, 7svh, 6rem); }
+#sobre-mi figure { position: relative; justify-self: end; width: min(100%, 58svh); margin: 0; }
+#sobre-mi img { display: block; width: 100%; height: auto; border-radius: 2.6rem; }
+#sobre-mi figcaption { position: absolute; right: -1.6rem; bottom: 1.8rem; padding: 1rem 1.4rem; border-radius: 1.4rem; background: var(--a-brillo); color: #17130e; font: 400 1.05rem/1.35 var(--texto); }
+#sobre-mi figcaption b { display: block; font-size: 1.2rem; font-weight: 600; }
+#sobre-mi h2 { font-size: clamp(3.4rem, min(7vw, 14svh), 8.4rem); line-height: .9; letter-spacing: -.028em; }
+#sobre-mi p { margin-top: 1.6rem; font: 400 clamp(1.2rem, 1.45vw, 1.45rem)/1.5 var(--texto); text-wrap: pretty; }
+#sobre-mi p + p { margin-top: 1rem; }
+
 /* ── El cierre ── Las mismas monedas de la portada, alrededor de la llamada */
 #cierre { position: relative; display: grid; place-items: center; min-height: 100svh; overflow-x: clip; text-align: center; }
 #cierre canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -181,6 +191,9 @@
   #confianza ul { grid-template-columns: minmax(0, 1fr); gap: 2.75rem; max-width: 30rem; margin-inline: auto; }
   #confianza h2, #cierre h2 { font-size: clamp(2.9rem, 13.2vw, 5.4rem); }
   #confianza { min-height: 0; padding-block: 5rem; }
+  #sobre-mi { grid-template-columns: minmax(0, 34rem); gap: 2.5rem; min-height: 0; padding-block: 5rem; }
+  #sobre-mi figure { justify-self: start; width: min(88%, 24rem); }
+  #sobre-mi h2 { font-size: clamp(2.9rem, 13.2vw, 5.4rem); }
   #cierre { min-height: 88svh; }
   #cierre > div { padding-inline: .75rem; }
 }
