@@ -3,6 +3,7 @@
 .tablado { position: relative; min-height: 100svh; overflow-x: clip; display: grid; place-items: center; }
 .tablado h2 { padding-top: calc(var(--cabecera) * .6); text-align: center; font: 800 min(12.4vw, 27.5svh)/.9 var(--cartel); font-stretch: 75%; letter-spacing: -.03em; white-space: nowrap; }
 .tablado h2 > span { display: block; }
+.con-moneda { height: .9em; } /* que la moneda no separe la última línea */
 .moneda-frase { position: relative; display: inline-block; width: 1em; height: .84em; margin-inline: .05em; vertical-align: -.13em; border-radius: 50%; }
 /* El hueco, hasta que llega la moneda */
 .moneda-frase::before { content: ""; position: absolute; left: 50%; top: 50%; width: .84em; height: .84em; translate: -50% -50%; border-radius: 50%; background: color-mix(in oklab, var(--piso), #17130e 13%); box-shadow: inset 0 .05em .07em #17130e47, 0 .012em 0 #ffffff80; transition: scale .4s var(--salir); }
@@ -54,20 +55,20 @@
 .t-total i { font: 550 3.4cqw/1 var(--texto); padding: 2cqw 2.3cqw; border-radius: 4cqw; }
 .t-total i.puesto { background: #17130e; color: #fff; }
 
-/* ── La suma ── */
+/* ── La suma ── `.ecuacion`: `.suma` ya es el total de Earn ── */
 .parte.entera { grid-template-columns: minmax(0, 1fr); align-content: center; gap: clamp(1.25rem, 4svh, 4rem); padding-block: clamp(2rem, 5svh, 6rem); }
 .entera .p-texto > p { max-width: 34em; }
 .entera h3 { max-width: 15em; margin-inline: auto; font-size: clamp(2.9rem, min(5vw, 8svh), 6.2rem); }
 .entera .p-texto { padding-top: calc(var(--cabecera) * .6); text-align: center; }
 .entera .p-texto > p { margin-inline: auto; }
-.suma { display: grid; grid-template-columns: minmax(0, 1.75fr) auto 1fr auto 1fr; gap: 1.5rem; align-items: end; text-align: center; width: min(100%, 74rem); margin-inline: auto; }
-.suma dl > div { display: flex; flex-direction: column; align-items: center; }
+.ecuacion { display: grid; grid-template-columns: minmax(0, 1.75fr) auto 1fr auto 1fr; gap: 1.5rem; align-items: end; text-align: center; width: min(100%, 74rem); margin-inline: auto; }
+.ecuacion dl > div { display: flex; flex-direction: column; align-items: center; }
 .l-total { aspect-ratio: auto; border-radius: 0; text-align: left; }
 .t-total .cifron { font-size: 18cqw; }
-.suma [data-pila] { order: -1; width: min(64%, 17svh); aspect-ratio: 1 / 1.48; margin-bottom: 1.2rem; }
-.suma .pieza { bottom: calc((var(--altura) - 1) * 9.2%); }
-.suma dt { font: 450 clamp(1.05rem, 1.35vw, 1.4rem)/1.3 var(--titulo); }
-.suma dd, .signo { font: 800 clamp(2.2rem, 3.5vw, 3.7rem)/1.05 var(--cartel); font-stretch: 75%; letter-spacing: -.025em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ecuacion [data-pila] { order: -1; width: min(64%, 17svh); aspect-ratio: 1 / 1.48; margin-bottom: 1.2rem; }
+.ecuacion .pieza { bottom: calc((var(--altura) - 1) * 9.2%); }
+.ecuacion dt { font: 450 clamp(1.05rem, 1.35vw, 1.4rem)/1.3 var(--titulo); }
+.ecuacion dd, .signo { font: 800 clamp(2.2rem, 3.5vw, 3.7rem)/1.05 var(--cartel); font-stretch: 75%; letter-spacing: -.025em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .signo { font: 500 clamp(2.2rem, 4vw, 4.2rem)/1.2 var(--titulo); }
 
 /* ── El mes de ejemplo ── */
@@ -163,8 +164,8 @@
   .l-rentabilidad .veredicto .trozo { --tras: 1s; } .l-rentabilidad .veredicto .bueno { --tras: 1.4s; }
   .tachado::after { transition: scale .45s 1.5s var(--salir); }
   .lamina:not(.a-la-vista) .tachado::after { scale: 0 1; }
-  .suma:not(.a-la-vista) .pieza { animation: none; opacity: 0; }
-  .suma dl:last-child .pieza { animation-delay: .8s; }
+  .ecuacion:not(.a-la-vista) .pieza { animation: none; opacity: 0; }
+  .ecuacion dl:last-child .pieza { animation-delay: .8s; }
 }
 
 @media (max-width: 940px) {
@@ -182,11 +183,11 @@
   .l-alertas { margin-top: 1rem; }
   .trozo small { font-size: 3.1cqw; }
   .trozo { font-size: 3.7cqw; }
-  .suma { grid-template-columns: 1fr auto 1fr; gap: 2rem .75rem; }
-  .suma > .l-total { grid-column: 1 / -1; width: 100%; margin-bottom: 0; }
-  .suma > .l-total + .signo { display: none; }
-  .suma [data-pila] { width: min(56%, 9rem); }
-  .suma dd { font-size: clamp(1.9rem, 9.2vw, 3rem); }
+  .ecuacion { grid-template-columns: 1fr auto 1fr; gap: 2rem .75rem; }
+  .ecuacion > .l-total { grid-column: 1 / -1; width: 100%; margin-bottom: 0; }
+  .ecuacion > .l-total + .signo { display: none; }
+  .ecuacion [data-pila] { width: min(56%, 9rem); }
+  .ecuacion dd { font-size: clamp(1.9rem, 9.2vw, 3rem); }
   .probar { margin-top: .9rem; }
   #confianza ul { grid-template-columns: minmax(0, 1fr); gap: 2.75rem; max-width: 30rem; margin-inline: auto; }
   #confianza h2, #cierre h2 { font-size: clamp(2.9rem, 13.2vw, 5.4rem); }

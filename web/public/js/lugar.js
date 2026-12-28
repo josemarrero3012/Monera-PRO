@@ -108,7 +108,7 @@ const vigia = new IntersectionObserver((avisos) => avisos.forEach(({ target, isI
   target.classList.add("a-la-vista");
   vigia.unobserve(target);
 }), { rootMargin: "0px 0px -28%" });
-document.querySelectorAll("#contado .lamina, #contado .suma").forEach((e) => vigia.observe(e));
+document.querySelectorAll("#contado .lamina, #contado .ecuacion").forEach((e) => vigia.observe(e));
 
 const grafica = $("#evolucion-contado");
 const ahora = Date.now();

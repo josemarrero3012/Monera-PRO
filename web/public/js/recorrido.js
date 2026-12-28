@@ -129,6 +129,11 @@ function colocar(anterior, atras, desliza) {
   const destino = parte && document.getElementById(parte);
   if (destino && !(atras && history.state?.y !== undefined)) destino.scrollIntoView({ behavior: cambio || quieto.matches ? "instant" : "smooth" });
   else window.scrollTo({ top: atras ? history.state?.y || 0 : 0, behavior: "instant" });
+  // Al abrir la página en una parte, la letra y las imágenes que llegan después pueden moverla de sitio
+  if (destino && !anterior) {
+    const y = scrollY;
+    document.fonts.ready.then(() => { if (Math.abs(scrollY - y) < 2) destino.scrollIntoView({ behavior: "instant" }); });
+  }
   if (desliza) {
     const x = atras ? "-6%" : "6%";
     seccion.animate([{ transform: "translateX(" + x + ")", opacity: 0 }, { transform: "none", opacity: 1 }],
