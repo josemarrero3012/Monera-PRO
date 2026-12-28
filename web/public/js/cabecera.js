@@ -5,12 +5,16 @@ const boton = cabecera.querySelector(".abrir-menu");
 const menu = cabecera.querySelector("nav");
 const barra = document.querySelector('meta[name="theme-color"]');
 
+// El titular y el teléfono de la portada no reciben el puntero, así que elementsFromPoint no los ve
+const sinPuntero = [...document.querySelectorAll(".entrada h1 > span, .p-telefono")];
+
 function tapar() {
   const portada = raiz.dataset.vista === "inicio";
   for (const pieza of [cabecera.querySelector(".marca"), cabecera.querySelector(".bajar")]) {
     const r = pieza.getBoundingClientRect();
-    pieza.classList.toggle("tapa", portada && [r.top, r.bottom].some(y => [r.left, r.left + r.width / 2, r.right - 1].some(x =>
-      document.elementsFromPoint(x, y).some(e => !cabecera.contains(e) && e.closest(".viaje, .movil, .lamina, figure, h1, h2, h3, p, li, a, button, footer")))));
+    const encima = sinPuntero.some(e => { const q = e.getBoundingClientRect(); return q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top; });
+    pieza.classList.toggle("tapa", portada && (encima || [r.top, r.bottom].some(y => [r.left, r.left + r.width / 2, r.right - 1].some(x =>
+      document.elementsFromPoint(x, y).some(e => !cabecera.contains(e) && e.closest(".viaje, .movil, .lamina, figure, h1, h2, h3, p, li, a, button, footer"))))));
   }
 }
 

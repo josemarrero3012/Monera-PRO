@@ -4,7 +4,7 @@
 .tablado h2 { padding-top: calc(var(--cabecera) * .6); text-align: center; font: 800 min(12.4vw, 27.5svh)/.9 var(--cartel); font-stretch: 75%; letter-spacing: -.03em; white-space: nowrap; }
 .tablado h2 > span { display: block; }
 .con-moneda { height: .9em; } /* que la moneda no separe la última línea */
-.moneda-frase { position: relative; display: inline-block; width: 1em; height: .84em; margin-inline: .05em; vertical-align: -.13em; border-radius: 50%; }
+.moneda-frase { position: relative; display: inline-block; width: 1em; height: .84em; margin: -.1em .05em; vertical-align: -.13em; border-radius: 50%; }
 /* El hueco, hasta que llega la moneda */
 .moneda-frase::before { content: ""; position: absolute; left: 50%; top: 50%; width: .84em; height: .84em; translate: -50% -50%; border-radius: 50%; background: color-mix(in oklab, var(--piso), #17130e 13%); box-shadow: inset 0 .05em .07em #17130e47, 0 .012em 0 #ffffff80; transition: scale .4s var(--salir); }
 .puesta::before, .sin-pilas .moneda-frase::before { scale: 0; }
