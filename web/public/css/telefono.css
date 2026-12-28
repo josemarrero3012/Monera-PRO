@@ -1,0 +1,50 @@
+/*
+ * El teléfono de todas las demostraciones: aro de metal, botones, cristal negro, barra de estado y la raya de abajo.
+ * En el móvil no hay marco: la demostración ocupa la pantalla del propio teléfono.
+ */
+/* Las pantallas de la app llevan su letra, no la de la web */
+:is(.movil, .cara-3d, .movil-chico, .globo) { --titulo: Outfit, "Avenir Next", system-ui, sans-serif; --texto: Roboto, system-ui, sans-serif; font-family: var(--texto); }
+
+:root {
+  --metal: linear-gradient(100deg, #56514b, #b9b2a8 3%, #77716a 8%, #4a4540 26%, #8e8880 50%, #4a4540 74%, #77716a 92%, #cfc8be 97%, #5b554e);
+  --boton-metal: linear-gradient(90deg, #3d3934, #a39c92 45%, #57524b);
+}
+.estado-movil { position: absolute; z-index: 9; inset: 0 0 auto; height: 2.9rem; display: flex; align-items: center; justify-content: space-between; padding: .3rem 1.45rem 0 1.9rem; color: var(--t-tinta, #17130e); pointer-events: none; }
+.movil .estado-movil b, .estado-movil b { font: 600 .94rem/1 var(--titulo); letter-spacing: -.01em; }
+.estado-movil svg { width: 4.35rem; fill: currentColor; }
+/* La cámara, con su reflejo */
+.estado-movil i { position: absolute; left: 50%; top: .62rem; width: 6.1rem; height: 1.78rem; translate: -50% 0; border-radius: 2rem; background: radial-gradient(circle at calc(100% - .9rem) 50%, #2c3a5c 0 .12rem, #101625 .13rem .3rem, #0000 .32rem), #050505; }
+
+@media (min-width: 941px) {
+  .telefono {
+    --z: 1; zoom: var(--z);
+    position: relative; justify-self: center; align-self: center; width: calc(var(--alto) * .505); height: var(--alto);
+    --alto: clamp(38rem, var(--zona) / var(--z), 50rem);
+    padding: .24rem; border-radius: 3.9rem; background: var(--metal);
+    box-shadow: inset 0 0 .1rem .06rem #ffffff52, inset 0 0 0 .13rem #2b2824, 0 0 0 1px #17130e40,
+      .3rem .9rem 1.2rem -.5rem #17130e4d, 1.2rem 3.2rem 3.4rem -1.6rem #17130e80, 2.5rem 5rem 6rem -3rem #17130e59;
+  }
+  /* Botones: volumen a la izquierda y encendido a la derecha */
+  .telefono::before, .telefono::after { content: ""; position: absolute; z-index: -1; width: .34rem; background: var(--boton-metal); }
+  .telefono::before { left: -.2rem; top: 8.2rem; height: 9.6rem; border-radius: .2rem 0 0 .2rem; -webkit-mask: linear-gradient(#000 0 1.9rem, #0000 0 3.1rem, #000 0 6.1rem, #0000 0 6.7rem, #000 0); mask: linear-gradient(#000 0 1.9rem, #0000 0 3.1rem, #000 0 6.1rem, #0000 0 6.7rem, #000 0); }
+  .telefono::after { right: -.2rem; top: 12rem; height: 5.6rem; border-radius: 0 .2rem .2rem 0; }
+  #viajes .telefono > .movil.corto { width: 100%; height: 100%; padding-top: 2.7rem; border: .56rem solid #060606; border-radius: 3.66rem; box-shadow: none; }
+  /* El cristal: un reflejo que cruza una esquina y el filo, que recoge la luz */
+  .telefono > .movil::after { content: ""; position: absolute; z-index: 10; inset: 0; border-radius: 3.1rem; pointer-events: none; box-shadow: inset 0 0 0 1px #ffffff26; background: linear-gradient(118deg, #ffffff2e, #ffffff0f 17%, #fff0 17.2%); }
+  .telefono > .movil::before { content: ""; position: absolute; z-index: 10; left: 50%; bottom: .42rem; width: 7.6rem; height: .27rem; translate: -50% 0; border-radius: 1rem; background: var(--t-tinta); pointer-events: none; }
+  .telefono .barra-app { margin-bottom: 1.15rem; }
+  .telefono .pie-movil { padding-bottom: 1.35rem; }
+  .telefono .copia { inset: 2.7rem 0 0; }
+  .telefono > .movil.con-hoja { background: color-mix(in srgb, var(--t-fondo) 62%, #000); }
+  .telefono .hoja { padding-bottom: 1.9rem; }
+}
+@media (min-width: 941px) and (max-height: 960px) { .telefono { --z: .92; } }
+@media (min-width: 941px) and (max-height: 860px) { .telefono { --z: .86; } }
+@media (min-width: 941px) and (max-height: 760px) { .telefono { --z: .8; } }
+@media (max-width: 940px) { .telefono { display: contents; } .telefono .estado-movil { display: none; } }
+
+/* El teléfono pequeño que sale junto al ordenador */
+.movil-chico .estado-movil { height: 1.6rem; padding: .25rem .9rem 0 1.1rem; }
+.movil-chico .estado-movil b { font-size: .6rem; }
+.movil-chico .estado-movil svg { width: 2.5rem; }
+.movil-chico .estado-movil i { display: none; }

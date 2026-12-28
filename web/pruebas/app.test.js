@@ -1,9 +1,10 @@
 // La web repite los temas y el catálogo de la app: estas pruebas avisan si dejan de coincidir.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 import { CATALOGO } from "../public/js/catalogo.js";
+import { resolver } from "../public/js/rutas.js";
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), "utf8");
 const publico = (ruta) => new URL(`../public/${ruta}`, import.meta.url);
@@ -50,5 +51,16 @@ test("los ficheros y las secciones que enlaza la portada existen", () => {
   const app = [...html.matchAll(/href="(app\/[^"]*)"/g)].map(([, ruta]) => ruta);
   assert.deepEqual([...new Set(app)].sort(), ["app/", "app/#entrar", "app/#registro"]);
   for (const [, ruta] of html.matchAll(/(?:src|href)="((?!https?:|#|app\/)[^"]+)"/g)) assert.ok(existsSync(publico(ruta)), ruta);
-  for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`), id);
+  for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${resolver("#" + id).parte ?? id}"`), id);
+});
+
+test("lo que el código busca por su clase en toda la página está una sola vez", () => {
+  const html = leer("../public/index.html");
+  const clases = [...html.matchAll(/class="([^"]+)"/g)].flatMap(([, lista]) => lista.split(/\s+/));
+  for (const fichero of readdirSync(publico("js"))) {
+    for (const [, clase] of leer(`../public/js/${fichero}`).matchAll(/document\.querySelector\("\.([\w-]+)"\)/g)) {
+      const veces = clases.filter((c) => c === clase).length;
+      assert.ok(veces <= 1, `${fichero}: .${clase} está ${veces} veces`);
+    }
+  }
 });

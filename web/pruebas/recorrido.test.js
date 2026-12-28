@@ -12,13 +12,15 @@ const ui = "../../ui/src/commonMain/";
 
 test("cada enlace de navegación abre una vista y cada paso tiene salida", () => {
   for (const [, hash] of pagina.matchAll(/<a [^>]*href="(#[^"]+)"/g)) {
-    if (hash !== "#contenido" && hash !== "#inicio") assert.notEqual(resolver(hash).vista, "inicio", hash);
+    if (!["#contenido", "#inicio"].includes(hash) && !resolver(hash).parte) assert.notEqual(resolver(hash).vista, "inicio", hash);
   }
   for (const [id, [, siguiente]] of Object.entries(rutas)) {
     assert.equal(resolver("#" + id).vista, id);
     assert.ok(pagina.includes('id="' + id + '"'), id);
     assert.ok(Object.hasOwn(rutas, siguiente), id);
   }
+  assert.deepEqual(resolver("#que-es"), { vista: "inicio", parte: "contado" });
+  assert.deepEqual(resolver("#sobre-mi"), { vista: "inicio", parte: "sobre-mi" });
   assert.equal(resolver("#dentro").vista, "cartera");
   assert.equal(resolver("#perfil").vista, "amigos");
   assert.equal(resolver("#movil-avisos").vista, "avisos");
@@ -63,7 +65,7 @@ test("las piezas de la cartera usan las dos caras de la app y distinguen benefic
 });
 
 test("la portada conserva sus accesos y el vídeo queda en una plantilla hasta entrar", () => {
-  assert.ok(pagina.includes("<h1>Lo que aportas y lo que ganas</h1>"));
+  assert.ok(pagina.includes("<h1><span>Lo que aportas</span> <span>y lo que ganas</span></h1>"));
   assert.match(pagina, /href="app\/#registro">Comienza ya/);
   assert.match(pagina, /href="app\/#entrar">Inicia sesión/);
   assert.match(pagina, /href="#cartera">Pruébala sin cuenta/);

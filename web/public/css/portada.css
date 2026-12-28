@@ -1,0 +1,48 @@
+/*
+ * La portada: el teléfono en el centro, las criptomonedas alrededor (js/criptos.js) y el titular partido a los dos lados.
+ * js/portada.js pone --mx y --my, de -1 a 1: hacia dónde está el ratón.
+ */
+.entrada { position: relative; }
+#portada { padding-bottom: 6rem; }
+#cine { padding-top: clamp(4rem, 14svh, 9rem); }
+.mesa { perspective: 90rem; pointer-events: none; }
+.mesa canvas { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% + 5rem); } /* sobra por abajo para que no se corten las sombras */
+.disco { position: absolute; left: 50%; border-radius: 50%; background: var(--campo); translate: calc(-50% + var(--mx, 0) * .8rem) calc(-50% + var(--my, 0) * .6rem); }
+.p-telefono { position: absolute; left: calc(50% - var(--ancho) / 2); }
+
+/* ── El teléfono ── Las capas de detrás, que pone js/portada.js, le dan el grueso */
+.telefono-3d { position: relative; display: block; width: var(--ancho); aspect-ratio: 400 / 842; transform-style: preserve-3d; transform: rotateX(calc(7deg - var(--my, 0) * 9deg)) rotateY(calc(-15deg + var(--mx, 0) * 17deg)) rotateZ(3deg); --r: calc(var(--ancho) * .152); }
+.telefono-3d > i { position: absolute; inset: 0; border-radius: var(--r); background: #6d6861; transform: translateZ(calc(var(--capa) * -.105rem)); }
+.telefono-3d > i:first-of-type, .telefono-3d > i:last-of-type { background: #c9c3b9; }
+.telefono-3d > i:last-of-type { box-shadow: -3rem 4rem 4rem -1rem #17130e59; }
+.telefono-3d > .tecla { inset: 25% -.16rem auto auto; width: 1rem; height: 12%; border-radius: .2rem; background: #8f8980; }
+.cara-3d { position: absolute; inset: 0; padding: calc(var(--ancho) * .1 + .1rem) calc(var(--ancho) * .028) 0; overflow: clip; border-radius: var(--r); background: #fcfaf8; border: calc(var(--ancho) * .026) solid #060606; outline: .1rem solid #a7a097; outline-offset: -.08rem; padding-inline: 0; }
+.cara-3d > img { width: 100%; height: auto; }
+.cara-3d::after { content: ""; position: absolute; inset: 0; background: linear-gradient(112deg, #ffffff70, #ffffff1c 26%, #fff0 26.4%); }
+.cara-3d .estado-movil { zoom: var(--zoom-cara); color: #17130e; padding-inline: 2.7rem 1.7rem; }
+
+@media (min-width: 941px) {
+  .entrada.entrada { display: block; width: auto; height: min(100svh, 72rem); min-height: 38rem; padding: 0; }
+  .mesa { position: absolute; inset: 0; --alto: min(82svh, 58rem, 46vw); --ancho: calc(var(--alto) * .475); --zoom-cara: .72; }
+  .disco { top: 51%; width: min(98svh, 76rem, 68vw); aspect-ratio: 1; }
+  .p-telefono { top: calc((100% - var(--alto) + var(--cabecera)) / 2); }
+  .entrada-frase { position: relative; display: grid; grid-template: 1fr auto / 1fr 1fr; width: min(100% - 2 * var(--lado), 128rem); height: 100%; margin-inline: auto; padding: calc(var(--cabecera) + 1rem) 1rem clamp(2rem, 6svh, 4.5rem); text-align: left; pointer-events: none; }
+  .entrada-frase > * { pointer-events: auto; }
+  .entrada.entrada h1 { grid-column: 1 / -1; align-self: center; display: flex; justify-content: space-between; padding-bottom: 3svh; font-size: clamp(5rem, min(9.2vw, 23svh), 12.4rem); line-height: .86; pointer-events: none; }
+  .entrada h1 > span { width: 3.5em; }
+  .entrada h1 > span:last-child { text-align: right; }
+  .entrada.entrada p { max-width: 17em; margin: 0; align-self: end; }
+  .entrada.entrada .acciones { justify-content: end; align-self: end; margin: 0; }
+}
+@media (max-width: 940px) {
+  .entrada.entrada { display: flex; flex-direction: column-reverse; padding-bottom: 1.5rem; }
+  .entrada-frase { display: flex; flex-direction: column; align-items: center; }
+  .entrada h1 > span { display: block; }
+  .mesa { position: relative; overflow-x: clip; width: 100vw; height: 35rem; margin-top: 1.5rem; --alto: 31rem; --ancho: calc(var(--alto) * .475); --zoom-cara: .52; }
+  .disco { top: 52%; width: 27rem; aspect-ratio: 1; }
+  .p-telefono { top: 1.5rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .telefono-3d { animation: flotar 8s ease-in-out infinite alternate; }
+  @keyframes flotar { from { translate: 0 -.35rem; } to { translate: 0 .35rem; } }
+}

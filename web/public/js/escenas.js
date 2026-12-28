@@ -86,7 +86,8 @@ export function narrar(seccion, { al, momentos, antes, acabar }) {
 export async function tocar(dedo, objetivo, espera) {
   const caja = dedo.offsetParent.getBoundingClientRect();
   const r = objetivo.getBoundingClientRect();
-  dedo.style.translate = `${r.left - caja.left + r.width / 2}px ${r.top - caja.top + r.height / 2}px`;
+  const zoom = dedo.currentCSSZoom ?? 1; // el teléfono se ve reducido y el dedo va dentro
+  dedo.style.translate = `${(r.left - caja.left + r.width / 2) / zoom}px ${(r.top - caja.top + r.height / 2) / zoom}px`;
   dedo.classList.add("a-la-vista");
   await espera(620);
   dedo.classList.add("aprieta");

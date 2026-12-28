@@ -3,7 +3,7 @@ import { CATALOGO } from "./catalogo.js";
 
 // Título, qué es, dónde está y otras palabras con las que alguien lo buscaría
 const FUNCIONES = [
-  ["Qué es Monera", "Toda tu cartera cripto, en un solo lugar", "que-es", "como funciona empezar para que sirve cartera exchange"],
+  ["Cómo funciona", "Registrar, valor y ganancias, rentabilidad y alertas", "que-es", "que es monera empezar para que sirve cartera exchange"],
   ["Registrar una operación", "Con el precio de mercado ya incluido", "apuntar", "nueva operacion comprar apuntar compra bitcoin importe anotar añadir vender venta"],
   ["Cartera", "El valor de tu cartera y tus ganancias", "cartera", "patrimonio saldo total activos valor"],
   ["Tu año", "Tus aportaciones y tus ganancias, mes a mes", "anio", "monedas meses separar pilas"],
@@ -18,7 +18,8 @@ const FUNCIONES = [
   ["Earn", "Tus posiciones en staking", "earn", "staking bloqueado subnet bittensor intereses"],
   ["Operaciones", "Tu historial de compras y ventas", "historial", "historial compras ventas editar vender impuestos hacienda declaracion renta exportar csv"],
   ["Temas", "Personaliza la apariencia, en claro u oscuro", "temas", "color oscuro claro diseño"],
-  ["El proyecto", "Android, iPhone y web con un solo código", "proyecto", "kotlin compose firebase codigo github"]
+  ["El proyecto", "Android, iPhone y web con un solo código", "proyecto", "kotlin compose firebase codigo github"],
+  ["Sobre mí", "Quién ha hecho Monera", "sobre-mi", "autor creador desarrollador jose manuel estudiante"]
 ].map(([titulo, detalle, id, mas]) => ({ titulo, detalle, id, texto: `${titulo} ${detalle} ${mas}` }));
 const CRIPTOS = CATALOGO.map((c) => ({ titulo: c.nombre, detalle: c.simbolo, id: `cripto-${c.logo}`, logo: c.logo, texto: `${c.nombre} ${c.simbolo}` }));
 

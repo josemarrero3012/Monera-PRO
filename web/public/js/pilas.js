@@ -10,7 +10,6 @@ export { GROSOR };
 const MAX_MONEDAS = 400;
 const DISTANCIA = 60;
 const LUZ = [-0.62, 0.95, 0.5].map((v, _, l) => v / Math.hypot(...l));
-const GUINO = 0.5; // segundos que tarda en cerrar el ojo y volver a abrirlo
 const PASO_MAXIMO = 1 / 30; // si el navegador se atasca, la animación sigue donde iba en vez de saltar
 
 const lineal = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
@@ -45,11 +44,11 @@ async function compilados(gl, programas) {
 
 /**
  * @param {HTMLCanvasElement} lienzo
- * @param {{ojo?: boolean}} como si el punto de la M es un ojo, que puede guiñar
+ * @param {{deFrente?: boolean}} como si se mira casi desde arriba, con la cara entera a la vista
  * @returns {null | object} null si el navegador no puede dibujarlo. `lista` se cumple con `true` cuando ya puede
  *   animar sin tirones, o con `false` si al final no puede.
  */
-export function crearPilas(lienzo, { ojo = false } = {}) {
+export function crearPilas(lienzo, { deFrente = false } = {}) {
   const gl = lienzo.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true });
   if (!gl) return null;
 
@@ -94,7 +93,6 @@ export function crearPilas(lienzo, { ojo = false } = {}) {
   let tinta = null;      // colores a la vista
   let tintaDestino = null;
   let cambioTinta = -9;
-  let guinoDesde = -9;
   let preparada = false;
   let visible = true;
   let pedido = 0;
@@ -214,8 +212,7 @@ export function crearPilas(lienzo, { ojo = false } = {}) {
     gl.uniform3fv(monedaGl.de("uColores"), colores.flat());
     gl.uniform3fv(monedaGl.de("uAmbiente"), tintaDestino[3]);
     gl.uniform1f(monedaGl.de("uNoche"), tintaDestino[4]);
-    const u = Math.min(1, Math.max(0, (t - guinoDesde) / GUINO));
-    gl.uniform1f(monedaGl.de("uOjo"), ojo ? 1 - 0.8 * suave(Math.min(1, u / 0.3)) * (1 - suave(Math.max(0, (u - 0.55) / 0.45))) : 0);
+    gl.uniform1f(monedaGl.de("uDeFrente"), deFrente ? 1 : 0);
     gl.bindVertexArray(vaoMoneda);
     gl.bindBuffer(gl.ARRAY_BUFFER, bufferCopias);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, copias.subarray(0, Math.max(1, vistas.length) * DATOS_POR_MONEDA));
@@ -231,7 +228,7 @@ export function crearPilas(lienzo, { ojo = false } = {}) {
     // Si la mayoría de los cuadros llegan tarde, se dibuja con menos píxeles hasta que todo se pose
     lentos = Math.max(0, lentos + (paso > 0.024 ? 1 : -0.5));
     if (lentos > 5 && calidad > 0.5) { calidad -= 0.25; lentos = 0; }
-    const seMueve = mover(reloj) || reloj - guinoDesde < GUINO;
+    const seMueve = mover(reloj);
     const tinte = reloj - cambioTinta < 0.5;
     medir(seMueve || tinte ? calidad : 1);
     dibujar(reloj);
@@ -364,8 +361,6 @@ export function crearPilas(lienzo, { ojo = false } = {}) {
       animar();
       return this.reposo();
     },
-    /** Cierra el ojo un momento. Solo con `ojo`. */
-    guinar() { guinoDesde = reloj; animar(); },
     /** Colores en hexadecimal: puesto, ganado, sombra y fondo. */
     colores({ puesto, ganado, sombra, fuerzaSombra, fondo, noche }) {
       const siguiente = [lineal(puesto), lineal(ganado), [...lineal(sombra).map((v) => v ** (1 / 2.2)), fuerzaSombra], lineal(fondo), noche ? 1 : 0];

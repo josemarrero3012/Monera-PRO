@@ -4,13 +4,14 @@ import { quieto } from "./movimiento.js";
 import { coloresDePilas } from "./tonos.js";
 import "./ventanas.js";
 import "./secciones.js";
+import "./portada.js";
 import { alPasar } from "./gestos.js";
 
 const $ = s => document.querySelector(s);
 const raiz = document.documentElement;
-const portada = $("#portada");
+const deCasa = document.querySelectorAll("[data-casa]");
 const viajes = $("#viajes");
-const lugar = $("#que-es");
+const lugar = $("#frase");
 const explorar = $("#explorar");
 const titulo = document.title;
 const secciones = [...viajes.querySelectorAll(":scope > section")];
@@ -94,10 +95,10 @@ async function mostrar(atras = false) {
 
 /** Pone en la página la vista a la que se ha ido. `desliza` dice si entra desde el lado. */
 function colocar(anterior, atras, desliza) {
-  const { vista, foco } = actual;
+  const { vista, foco, parte } = actual;
   const [nombre, proxima, menu] = rutas[vista];
   const casa = vista === "inicio";
-  const fuera = casa || vista === "explorar" || vista === "que-es";
+  const fuera = casa || vista === "explorar";
   const seccion = document.getElementById(vista === "cartera" ? "dentro" : vista);
   const cambio = anterior?.vista !== vista;
   const movil = seccion.querySelector(".movil");
@@ -105,8 +106,7 @@ function colocar(anterior, atras, desliza) {
   raiz.dataset.vista = vista;
   raiz.classList.toggle("en-visita", !fuera);
   if (cambio && !atras && movil) movil.querySelector(".deslizable").scrollTop = 0;
-  portada.hidden = !casa;
-  lugar.hidden = !casa && vista !== "que-es";
+  deCasa.forEach((parte) => { parte.hidden = !casa; });
   explorar.hidden = !fuera;
   viajes.hidden = fuera;
   $("footer").hidden = !fuera && vista !== "caras";
@@ -126,13 +126,21 @@ function colocar(anterior, atras, desliza) {
   $("#siguiente span").textContent = proxima === "inicio" ? "Volver al inicio" : rutas[proxima][0];
   if (casa) inicio();
   else $(".viaje video")?.pause();
-  window.scrollTo({ top: atras ? history.state?.y || 0 : 0, behavior: "instant" });
+  const destino = parte && document.getElementById(parte);
+  if (destino && !(atras && history.state?.y !== undefined)) destino.scrollIntoView({ behavior: cambio || quieto.matches ? "instant" : "smooth" });
+  else window.scrollTo({ top: atras ? history.state?.y || 0 : 0, behavior: "instant" });
+  // Al abrir la página en una parte, la letra y las imágenes que llegan después pueden moverla de sitio
+  if (destino && !anterior) {
+    const y = scrollY;
+    document.fonts.ready.then(() => { if (Math.abs(scrollY - y) < 2) destino.scrollIntoView({ behavior: "instant" }); });
+  }
   if (desliza) {
     const x = atras ? "-6%" : "6%";
     seccion.animate([{ transform: "translateX(" + x + ")", opacity: 0 }, { transform: "none", opacity: 1 }],
       { duration: 410, easing: "cubic-bezier(.22,1,.36,1)" });
   }
-  if (cambio && (!casa || anterior)) enfocar(casa && scrollY > innerHeight / 2 ? $("#t-explorar") : seccion.querySelector("h1,h2,h3"));
+  if (destino && !atras) enfocar(destino.querySelector("h2"));
+  else if (cambio && (!casa || anterior)) enfocar(casa && scrollY > innerHeight / 2 ? $("#t-explorar") : seccion.querySelector("h1,h2,h3"));
   if (foco) {
     const ficha = document.getElementById(foco);
     $(".busca-catalogo input").value = "";
@@ -146,7 +154,7 @@ function colocar(anterior, atras, desliza) {
 async function preparar(turno, anterior, atras) {
   const { vista, hoja, moneda } = actual;
   document.dispatchEvent(new CustomEvent("monera:vista", { detail: actual }));
-  if (["inicio", "que-es", "explorar"].includes(vista)) return;
+  if (["inicio", "explorar"].includes(vista)) return;
   const movil = document.getElementById(vista === "cartera" ? "dentro" : vista).querySelector(".movil");
   if (movil || ["anio", "earn"].includes(vista)) {
     const demo = await import("./demo.js");
@@ -168,7 +176,8 @@ document.addEventListener("click", e => {
   e.preventDefault();
   if (a.hash === "#contenido") return enfocar($("#contenido"));
   if (a.hash === location.hash || (a.hash === "#inicio" && actual.vista === "inicio")) {
-    window.scrollTo({ top: 0, behavior: "instant" });
+    if (actual.parte && a.hash === location.hash) document.getElementById(actual.parte).scrollIntoView({ behavior: quieto.matches ? "instant" : "smooth" });
+    else window.scrollTo({ top: 0, behavior: "instant" });
     return;
   }
   const r = a.getBoundingClientRect();
@@ -191,12 +200,20 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && actual.vista !== "inicio") { e.preventDefault(); volver(); }
 });
 
-// La sección de la moneda y su 3D se cargan poco antes de llegar a ella.
+// La sección de la moneda y su 3D se cargan poco antes de llegar a ella, y también si se entra más abajo.
 new IntersectionObserver((avisos, vigia) => {
   if (!avisos.at(-1).isIntersecting) return;
   vigia.disconnect();
   import("./lugar.js");
-}, { rootMargin: "25% 0px" }).observe(lugar);
+}, { rootMargin: "99999px 0px 25%" }).observe(lugar);
+
+// Las monedas del cierre, también al acercarse
+const cierre = $("#cierre");
+new IntersectionObserver((avisos, vigia) => {
+  if (!avisos.at(-1).isIntersecting) return;
+  vigia.disconnect();
+  import("./criptos.js").then((m) => m.crearReunion(cierre.querySelector("canvas"), cierre.querySelector(".boton"))).catch(() => {});
+}, { rootMargin: "50% 0px" }).observe(cierre);
 
 // El carrusel usa el desplazamiento nativo, también con VoiceOver y trackpad.
 const [prev, next] = document.querySelectorAll(".pasar button");

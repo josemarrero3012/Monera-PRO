@@ -23,8 +23,10 @@ La compra se limita a cinco criptomonedas de ejemplo. No ejecuta operaciones rea
 Quien no conoce Monera tiene que entenderla sin tocar nada. Cada capítulo se cuenta solo al llegar, con movimiento, y quien
 quiera puede tomar el mando en cualquier momento.
 
-Debajo de la portada está `#que-es`: «Toda tu cartera cripto, en un solo lugar», con la moneda metida en la frase, y tres
-tarjetas con lo principal (registrar operaciones, consultar la cartera y crear alertas) que llevan a su capítulo.
+Debajo de la portada va `#que-es`: «Toda tu cartera cripto, en un solo lugar», donde las criptomonedas sueltas se reúnen en la moneda de Monera.
+Después, `#contado`: cuatro partes seguidas (registrar, valor y ganancias, rentabilidad y alertas) que se leen al bajar, cada una con un
+enlace opcional a su demostración. Sigue el vídeo (`#cine`), que da paso a lo demás: `#explorar`, `#confianza` (Monera no toca tus
+criptomonedas), `#sobre-mi` (quién la hace; foto en `img/jose-manuel-*.webp`) y `#cierre`. Todo lo que lleva `data-casa` solo sale en la portada. «Cómo funciona» (`#que-es`) baja a `#contado`.
 
 Después vienen trece capítulos, en este orden. La barra de abajo (arriba en el móvil) enseña por dónde se va. En el móvil
 también se pasa de uno a otro con el dedo.
@@ -45,7 +47,7 @@ también se pasa de uno a otro con el dedo.
 | `#caras` | Se empieza con una compra | La moneda se lanza |
 | `#proyecto` | Un código para Android, iPhone y web | Cambia una línea y llega a los tres |
 
-`#explorar` es el índice: ocho tarjetas, cada una con su función en pequeño. Desde las pantallas de la app se abren además
+`#explorar` cierra la página: seis tarjetas con lo que no se ha contado antes, cada una con su función en pequeño. Desde las pantallas de la app se abren además
 `#mercado-demo`, `#cripto/bitcoin`, `#historial`, `#earn` y `#perfil-demo`. `#compra/ethereum` abre el formulario con esa
 moneda y `#alerta/ethereum`, la hoja de una alerta.
 
@@ -69,9 +71,15 @@ Monera es una app para gestionar criptomonedas, no un juego. Los textos dicen qu
 - `escenas.js` narra: `narrar(seccion, { al, momentos })` recorre los momentos de una sección y marca su frase en `.pasos`.
   Se corta al tocar la pantalla, cada frase vuelve a su momento al pulsarla y con «reducir movimiento» se ve el final.
   La usan `apuntar.js`, `porcentaje.js`, `visita.js` (la Cartera), `ordenador.js` y, sin frases, amigos y temas en `secciones.js`.
-- `lugar.js` lleva `#que-es`: la moneda cae en el hueco de la frase, guiña el punto de la M (`crearPilas(lienzo, { ojo: true })`) y da
-  la vuelta al pulsarla. Las tres tarjetas las mueve el desplazamiento con `--sube`, `--abre` y `--fuera`: en ordenador se abren
-  en abanico y en el móvil se reparten de una en una. Sus estilos y los de `#ordenador` están en `css/lugar.css`.
+- `portada.js` mueve la portada con el ratón y `criptos.js` dibuja las criptomonedas en 3D (WebGL2) en dos lienzos, uno detrás del
+  teléfono y otro delante. Su sitio está en `GRANDE` y `CHICO`, en altos de teléfono, y los símbolos en `img/criptos.webp`, que
+  hace `herramientas/criptos.cjs`. Solo se dibujan mientras se ven; con «reducir movimiento» quedan quietas y sin WebGL, no salen.
+- `lugar.js` lleva `#que-es` y `#contado`: las criptomonedas entran una a una en el hueco de la frase (`crearReunion`, en
+  `criptos.js`) y sale la de Monera (`crearPilas(lienzo, { deFrente: true })`). Al pulsarla se repite y cambia de cara.
+  Después van cuatro partes seguidas (`.parte`), sin nada que abrir: registrar, valor y
+  ganancias, rentabilidad y alertas. Cada una lleva su suelo en `data-suelo` y un gráfico (`.lamina` con trozos ampliados
+  de la app, o `.suma`) que se monta una vez al llegar. Los estilos están en `css/contado.css`; los de `#ordenador`, en `css/lugar.css`.
+- `#explorar`, al final, solo lleva accesos a lo que las cuatro partes no han contado. En su propia vista, «Más funciones», enseña además los accesos `.solo-indice` a las principales.
 - `iconos.js` tiene el dibujo de cada tema, el mismo que `ui/components/IconosTema.kt` en la app. Si cambia uno, cambia el otro.
 - `ordenador.js` mueve la cámara sobre `img/app/ordenador-*.webp`, capturas de la app de verdad que hace
   `video/pantallas.cjs ordenador`. El globo de la gráfica se calcula con las mismas operaciones de ejemplo, así que dice lo
@@ -111,7 +119,7 @@ en `video/v1/`: ficheros finales, pantallas y código. Para volver a ella basta 
 
 ### Comprobación manual
 
-- Entrar por la portada sin tocar nada: la moneda cae en la frase, guiña y da la vuelta al pulsarla; al bajar, las tarjetas suben y se abren.
+- Entrar por la portada sin tocar nada: las criptomonedas se reúnen en la frase y se repite al pulsar la moneda; al bajar, cada parte monta su gráfico y tiñe el suelo.
 - Abrir directamente cada sección por su dirección. Usar Atrás, Adelante y Escape, también dentro de las hojas.
 - Dejar que cada escena se cuente entera, interrumpirla a la mitad y volver a verla desde sus frases.
 - Recorrer el menú, el buscador y los controles con teclado. Revisar el foco y los anuncios con lector de pantalla.

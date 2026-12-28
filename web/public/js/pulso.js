@@ -36,17 +36,17 @@ const suave = (t) => t * t * (3 - 2 * t);
 function separarLetras() {
   const frase = titular.textContent;
   titular.setAttribute("aria-label", frase);
-  const dentro = document.createElement("span");
-  dentro.setAttribute("aria-hidden", "true");
-  frase.split(" ").forEach((palabra, i) => {
-    if (i) dentro.append(" ");
-    const caja = document.createElement("span");
-    caja.className = "palabra";
-    for (const l of palabra) { const letra = document.createElement("i"); letra.textContent = l; caja.append(letra); }
-    dentro.append(caja);
-  });
-  titular.replaceChildren(dentro);
-  return [...dentro.querySelectorAll("i")];
+  for (const mitad of titular.children) {
+    mitad.setAttribute("aria-hidden", "true");
+    const palabras = mitad.textContent.split(" ").map((palabra) => {
+      const caja = document.createElement("span");
+      caja.className = "palabra";
+      for (const l of palabra) { const letra = document.createElement("i"); letra.textContent = l; caja.append(letra); }
+      return caja;
+    });
+    mitad.replaceChildren(...palabras.flatMap((caja, i) => (i ? [" ", caja] : [caja])));
+  }
+  return [...titular.querySelectorAll("i")];
 }
 
 const letras = separarLetras();

@@ -19,7 +19,8 @@ function mirar(elementos, margen = 8) {
     : b < ventana.top ? b - ventana.top - margen : 0;
   if (sube) hoja.scrollBy({ top: sube, behavior: "smooth" });
   [b, d] = [b - sube, d - sube];
-  Object.assign(foco.style, { translate: `${a - caja.left - margen}px ${b - caja.top - margen}px`, width: `${c - a + 2 * margen}px`, height: `${d - b + 2 * margen}px` });
+  const px = (n) => `${n / (foco.currentCSSZoom ?? 1)}px`; // el teléfono se ve reducido y el recuadro va dentro
+  Object.assign(foco.style, { translate: `${px(a - caja.left - margen)} ${px(b - caja.top - margen)}`, width: px(c - a + 2 * margen), height: px(d - b + 2 * margen) });
   foco.classList.add("a-la-vista");
 }
 
