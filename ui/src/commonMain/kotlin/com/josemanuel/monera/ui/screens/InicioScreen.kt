@@ -1,5 +1,10 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.josemanuel.monera.ui.components.letraGrande
+import androidx.compose.ui.unit.Dp
+import com.josemanuel.monera.ui.escritorio.lineaAportado
+import androidx.compose.foundation.lazy.items
 import com.josemanuel.monera.data.earn.posicionConEarn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.platform.LocalDensity
@@ -8,7 +13,6 @@ import androidx.compose.foundation.layout.FlowRow
 import com.josemanuel.monera.ui.components.TextoAjustado
 import com.josemanuel.monera.data.earn.criptosSinCompra
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -23,15 +27,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -61,23 +60,17 @@ import com.josemanuel.monera.data.EstadoCarga
 import com.josemanuel.monera.data.EstadoValoracion
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.PeriodoGrafica
-import com.josemanuel.monera.data.Posicion
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.Staking
-import com.josemanuel.monera.data.posiciones
-import com.josemanuel.monera.data.ultimasHoras
 import com.josemanuel.monera.data.valorarCartera
 import com.josemanuel.monera.ui.components.BarraPuestoGanado
 import com.josemanuel.monera.ui.components.BotonIcono
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
 import com.josemanuel.monera.ui.components.CifraRodante
-import com.josemanuel.monera.ui.components.Divisor
 import com.josemanuel.monera.ui.components.EnlaceAccion
 import com.josemanuel.monera.ui.components.FilaActivo
-import com.josemanuel.monera.ui.components.FilaPar
 import com.josemanuel.monera.ui.components.GraficaEvolucion
-import com.josemanuel.monera.ui.components.HojaInferior
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.IndicadorActualizado
 import com.josemanuel.monera.ui.components.LocalCambiarImportesOcultos
@@ -86,17 +79,12 @@ import com.josemanuel.monera.ui.components.LogoActivo
 import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.components.MonedaCargando
 import com.josemanuel.monera.ui.components.OCULTO
-import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.components.PilaMonedas
 import com.josemanuel.monera.ui.components.PuntoGrafica
 import com.josemanuel.monera.ui.components.SelectorPeriodo
 import com.josemanuel.monera.ui.components.TarjetaDestacada
 import com.josemanuel.monera.ui.components.TituloBloque
 import com.josemanuel.monera.ui.components.VacioConMoneda
-import com.josemanuel.monera.ui.components.colorCambio
-import com.josemanuel.monera.ui.components.colorPanelHoja
-import com.josemanuel.monera.ui.components.entrada
-import com.josemanuel.monera.ui.components.eurosConSigno
 import com.josemanuel.monera.ui.components.hundir
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.components.pantallaEstrecha
@@ -124,7 +112,6 @@ fun InicioScreen(
     preciosEarn: PreciosEarn = PreciosEarn(),
     onEarnClick: () -> Unit = {},
     onHistorialClick: () -> Unit = {},
-    onResumenClick: () -> Unit = {},
     historicos: Map<String, EstadoHistorico> = emptyMap(),
     onCargarHistoricos: suspend (ids: Set<String>, dias: Int) -> Unit = { _, _ -> },
     verPeso: Boolean = false,
@@ -148,14 +135,12 @@ fun InicioScreen(
     // Lo que está en staking sale de la cartera (si el usuario lo marcó) y se suma aparte, como Earn
     // Una sola valoración (B3): lo mismo que ven Earn y Alertas. Un precio que falta deja la valoración parcial, no a cero
     val valoracion = remember(operaciones, stakings, monedas, preciosEarn) { valorarCartera(operaciones, stakings, monedas, preciosEarn) }
-    val posiciones = valoracion.posiciones
     val activosEarn = valoracion.earn.size
     val valorEarn = valoracion.valorEarn
     val parcial = valoracion.estado == EstadoValoracion.PARCIAL
     val patrimonio = valoracion.total
 
-    var periodo by rememberSaveable { mutableStateOf(PeriodoGrafica.SEMANA) }
-    var verDesglose by rememberSaveable { mutableStateOf(false) }
+    var periodo by rememberSaveable { mutableStateOf(PeriodoGrafica.TODO) }
 
     // 1 mes y 1 año necesitan el histórico de cada cripto: se pide al elegir el periodo (queda en caché)
     val ids = remember(operaciones, stakings) { idsNecesarios(operaciones, stakings) }
@@ -166,16 +151,20 @@ fun InicioScreen(
     val grafica = remember(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo, exito?.aviso) {
         when (estadoMercado) {
             is MercadoUiState.Exito -> calcularGraficaCartera(operaciones, stakings, preciosEarn, monedas, actualizado, historicos, periodo,
-                ahora = if (estadoMercado.aviso == null) ahoraMs() else actualizado)
+                ahora = if (estadoMercado.aviso == null) ahoraMs() else actualizado).conCuentaDeSiempre(periodo, operaciones, stakings, preciosEarn, actualizado)
             is MercadoUiState.Cargando -> GraficaCartera(emptyList(), null, EstadoGrafica.CARGANDO, false)
             is MercadoUiState.Error -> GraficaCartera(emptyList(), null, EstadoGrafica.SIN_DATOS, false)
         }
     }
 
+    val filas = remember(valoracion, grafica, operaciones, stakings, preciosEarn, actualizado) {
+        filasDeCuenta(valoracion, grafica, periodo, operaciones, stakings, preciosEarn, actualizado, historicos)
+    }
+
     val margen = margenPantalla()
     Column(modifier = Modifier.fillMaxSize()) {
         CabeceraPantalla(titulo = "Cartera", onVolver = null, grande = true) {
-            BotonIcono(IconosMonera.Historial, "Mis operaciones", onHistorialClick)
+            BotonIcono(IconosMonera.Historial, "Operaciones", onHistorialClick)
             if (onAlertasClick != null) CampanaAlertas(alertasActivas, onAlertasClick)
         }
 
@@ -194,14 +183,14 @@ fun InicioScreen(
                     estadoMercado = estadoMercado,
                     grafica = grafica,
                     periodo = periodo,
-                    onPeriodo = { periodo = it },
-                    onDesglose = { verDesglose = true }
+                    onPeriodo = { periodo = it }
                 )
-                AvisoHistorico(ids, dias, historicos)
+                if (grafica.estado != EstadoGrafica.LISTA) AvisoHistorico(ids, dias, historicos)
                 AvisoComprasSinApuntar(operaciones, stakings, onAnadirCompra, Modifier.padding(top = 10.dp))
             }
 
-            item {
+            // Quien no usa el staking no necesita verlo aquí: se añade desde Perfil
+            if (activosEarn > 0) item {
                 TarjetaEarn(
                     activos = activosEarn,
                     valor = valorEarn.takeIf { exito != null && valoracion.earnCompleto },
@@ -216,64 +205,56 @@ fun InicioScreen(
                 }
             }
 
-            if (posiciones.isEmpty()) {
+            if (filas.isEmpty()) {
                 val espera = textoCarga(cargaOperaciones, "tu cartera")
                 item {
-                    if (espera != null || valoracion.soloEarn) Text(
-                        text = espera ?: "Todo lo que tienes está en Earn.",
+                    if (espera != null) Text(
+                        text = espera,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 3.dp, vertical = 20.dp)
                     )
-                    else VacioConMoneda("Tu primera moneda", nota = "Añade lo que ya tienes o registra una compra", ganada = true) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BotonPrincipal("Ya tengo criptos", onSaldoInicialClick, icono = null, modifier = Modifier.fillMaxWidth())
-                            BotonPrincipal("Registrar una compra", onNuevaOperacionClick, icono = null, secundario = true, modifier = Modifier.fillMaxWidth())
-                        }
-                    }
+                    else CarteraVacia(onSaldoInicialClick, onNuevaOperacionClick)
                 }
             } else {
+                val total = periodo == PeriodoGrafica.TODO
+                val (actuales, vendidas) = filas.partition { !it.vendida }
+                val fila: @Composable (FilaCuenta) -> Unit = { f ->
+                    FilaDeCartera(f, exito != null, estadoMercado is MercadoUiState.Cargando, verPeso, ocultos) { f.cripto?.let(onCriptoClick) }
+                }
                 item {
                     TituloBloque(
-                        texto = "Mis activos",
+                        texto = "Tus criptomonedas",
                         arriba = 14.dp,
-                        accion = { EnlaceAccion(if (verPeso) "Peso en cartera" else "Cambio 24 h", onCambiarVerPeso, icono = IconosMonera.Alternar) }
+                        accion = {
+                            EnlaceAccion(
+                                if (verPeso) "Peso en la cartera" else if (total) "Lo que has ganado" else "Lo que ganaste",
+                                onCambiarVerPeso, icono = IconosMonera.Alternar
+                            )
+                        }
                     )
                 }
-                itemsIndexed(posiciones, key = { _, it -> it.nombreGuardado }) { i, posicion ->
-                    val moneda = monedas.find { it.id == posicion.cripto?.idCoinGecko }
-                    Box(Modifier.entrada(i + 3)) {
-                        FilaPosicion(
-                            posicion = posicion,
-                            cambio24h = moneda?.porcentajeCambio24h,
-                            serie24h = moneda?.evolucion7d?.ultimasHoras(24),
-                            peso = if (exito != null && patrimonio > 0) posicion.valor / patrimonio * 100 else null,
-                            cargando = estadoMercado is MercadoUiState.Cargando,
-                            verPeso = verPeso,
-                            ocultos = ocultos,
-                            onClick = { posicion.cripto?.let(onCriptoClick) }
-                        )
-                    }
+                items(actuales, key = { it.clave }) { fila(it) }
+                if (vendidas.isNotEmpty() && !verPeso) {
+                    item(key = "vendidas") { TituloBloque("Ya no tienes") }
+                    items(vendidas, key = { it.clave }) { fila(it) }
                 }
             }
         }
     }
-
-    if (verDesglose) {
-        HojaDesglose(
-            grafica = grafica,
-            periodo = periodo,
-            patrimonio = patrimonio,
-            onResumen = {
-                verDesglose = false
-                onResumenClick()
-            },
-            onCerrar = { verDesglose = false }
-        )
-    }
 }
 
-/** Campana de «Mis alertas» junto al avatar, con el número de alertas activas. */
+/** Sin operaciones no hay nada que enseñar, solo una pregunta: la misma en el móvil y en el ordenador. */
+@Composable
+fun CarteraVacia(onSaldoInicial: () -> Unit, onCompra: () -> Unit, modifier: Modifier = Modifier) =
+    VacioConMoneda("¿Ya tienes criptomonedas?", modifier, nota = "Con la primera operación verás cuánto has puesto, cuánto has ganado y de dónde sale cada cifra.", ganada = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.widthIn(max = 340.dp)) {
+            BotonPrincipal("Sí, añadir lo que tengo", onSaldoInicial, icono = null, modifier = Modifier.fillMaxWidth())
+            BotonPrincipal("No, registrar una compra", onCompra, icono = null, secundario = true, modifier = Modifier.fillMaxWidth())
+        }
+    }
+
+/** Campana de «Alertas», con el número de alertas activas. */
 @Composable
 private fun CampanaAlertas(activas: Int, onClick: () -> Unit) {
     val descripcion = if (activas > 0) "Alertas, $activas ${if (activas == 1) "activa" else "activas"}" else "Alertas"
@@ -282,7 +263,13 @@ private fun CampanaAlertas(activas: Int, onClick: () -> Unit) {
             if (activas > 0) {
                 Badge(containerColor = paleta.boton, contentColor = paleta.sobreBoton) {
                     // Del tamaño del globo: si creciera con la letra del sistema, dejaría de ser redondo
-                    Text(activas.toString(), fontSize = with(LocalDensity.current) { 11.dp.toSp() }, lineHeight = with(LocalDensity.current) { 14.dp.toSp() })
+                    Text(
+                        activas.toString(),
+                        fontSize = with(LocalDensity.current) { 11.dp.toSp() },
+                        lineHeight = with(LocalDensity.current) { 14.dp.toSp() },
+                        // El número ya está en la descripción del botón
+                        modifier = Modifier.clearAndSetSemantics {}
+                    )
                 }
             }
         }) {
@@ -299,8 +286,7 @@ private fun TarjetaPatrimonio(
     estadoMercado: MercadoUiState,
     grafica: GraficaCartera,
     periodo: PeriodoGrafica,
-    onPeriodo: (PeriodoGrafica) -> Unit,
-    onDesglose: () -> Unit
+    onPeriodo: (PeriodoGrafica) -> Unit
 ) {
     val ocultos = LocalImportesOcultos.current
     val cambiarOcultos = LocalCambiarImportesOcultos.current
@@ -313,16 +299,16 @@ private fun TarjetaPatrimonio(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 // Sin weight: el hueco de en medio se lleva todo el sobrante y la hora llega al borde
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(Medidas.radioPieza))
                     .clickable(onClickLabel = if (ocultos) "Mostrar importes" else "Ocultar importes", onClick = cambiarOcultos)
                     // VoiceOver y TalkBack dicen además si los importes están ocultos ahora
-                    .semantics {
-                        contentDescription = "Patrimonio total, ${if (ocultos) "mostrar" else "ocultar"} importes"
+                    .clearAndSetSemantics {
+                        contentDescription = "Tienes, ${if (ocultos) "mostrar" else "ocultar"} importes"
                         stateDescription = if (ocultos) "Importes ocultos" else "Importes visibles"
                     }
                     .heightIn(min = 32.dp)
             ) {
-                Text(if (parcial) "Valor estimado" else "Patrimonio total", style = EstilosMonera.antetitulo)
+                Text(if (parcial) "Tienes, aproximadamente" else "Tienes", style = EstilosMonera.antetitulo)
                 Icon(if (ocultos) IconosMonera.OjoTachado else IconosMonera.Ojo, contentDescription = null, modifier = Modifier.size(17.dp))
             }
             Spacer(Modifier.weight(1f))
@@ -338,7 +324,7 @@ private fun TarjetaPatrimonio(
 
         when {
             estadoMercado is MercadoUiState.Exito && !parcial && desglose != null ->
-                DeDondeSale(desglose, ocultos, onDesglose)
+                DeDondeSale(desglose, periodo == PeriodoGrafica.TODO, ocultos)
             // Mientras carga, el periodo solo cambia la gráfica: nada que decir aquí
             estadoMercado is MercadoUiState.Cargando || grafica.estado == EstadoGrafica.CARGANDO -> Unit
             patrimonio <= 0 && grafica.estado == EstadoGrafica.SIN_DATOS -> Unit
@@ -368,11 +354,17 @@ private fun TarjetaPatrimonio(
         ) {
             if (hayGrafica) GraficaEvolucion(
                 puntos = grafica.puntos.map { PuntoGrafica(it.instante, it.valor) },
+                base = remember(grafica) { lineaAportado(grafica.puntos, desglose?.inicial ?: grafica.puntos.first().valor, grafica.flujos) },
                 color = paleta.tinta,
                 consultable = !ocultos,
                 etiqueta = { p -> "${formatearInstante(p.instante, periodo)} · ${formatearEuros(p.valor)}" }
             ) else MonedaCargando()
-        } else Spacer(Modifier.height(14.dp))
+        } else if (patrimonio > 0 && recarga.avisoVisible) Text(
+            textoSinGrafica(error = false),
+            style = EstilosMonera.sub,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 14.dp)
+        ) else Spacer(Modifier.height(14.dp))
 
         // Si el periodo pedido es más largo que los datos que hay, se dice desde cuándo es la gráfica
         val aviso = when {
@@ -398,10 +390,10 @@ private fun TarjetaPatrimonio(
 
 /**
  * De dónde sale el patrimonio en el periodo: lo que había, lo que se puso y lo que se ganó, y a la derecha
- * las mismas tres cosas en monedas a escala. Al pulsarlo se abre el desglose.
+ * las mismas tres cosas en monedas a escala.
  */
 @Composable
-private fun DeDondeSale(desglose: DesgloseVariacion, ocultos: Boolean, onDesglose: () -> Unit) {
+fun DeDondeSale(desglose: DesgloseVariacion, total: Boolean, ocultos: Boolean, anchoPila: Dp = if (pantallaEstrecha()) 78.dp else 96.dp) {
     val aportacion = desglose.aportacion
     val resultado = desglose.resultado
     fun importe(v: Double) = if (ocultos) "$OCULTO €" else formatearEuros(kotlin.math.abs(v))
@@ -409,34 +401,17 @@ private fun DeDondeSale(desglose: DesgloseVariacion, ocultos: Boolean, onDesglos
         verticalAlignment = Alignment.Bottom,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClickLabel = "Ver el desglose", onClick = onDesglose)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1f).padding(bottom = 4.dp)) {
-            desglose.rentabilidad?.let { r ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier
-                        .padding(bottom = 5.dp)
-                        .clip(CircleShape)
-                        .background(paleta.tinta)
-                        .padding(horizontal = 11.dp, vertical = 5.dp)
-                ) {
-                    val claro = if (paleta.oscura) MaterialTheme.colorScheme.background else Color.White
-                    Icon(if (resultado < 0) IconosMonera.Baja else IconosMonera.Sube, contentDescription = null, tint = claro, modifier = Modifier.size(15.dp))
-                    Text(porcentajeConSigno(r), color = claro, style = EstilosMonera.valorPar.copy(fontSize = 14.sp, lineHeight = 18.sp))
-                }
-            }
             // Si el periodo empieza con tu primera operación, antes no había nada que enseñar
             if (desglose.inicial >= 0.005) Origen("Tenías", importe(desglose.inicial), paleta.puesto)
-            if (kotlin.math.abs(aportacion) >= 0.005) Origen(if (aportacion > 0) "Pusiste" else "Sacaste", importe(aportacion), paleta.puesto)
-            Origen(if (resultado < 0) "Perdiste" else "Ganaste", importe(resultado), if (resultado < 0) null else paleta.ganado)
+            if (kotlin.math.abs(aportacion) >= 0.005) Origen(verboPuesto(aportacion, total), importe(aportacion), paleta.puesto)
+            Origen(verboGanado(resultado, total), importe(resultado), if (resultado < 0) null else paleta.ganado, desglose.rentabilidad?.let { porcentajeConSigno(it) })
         }
         PilaMonedas(
             puesto = desglose.inicial + aportacion,
             ganado = resultado,
-            ancho = if (pantallaEstrecha()) 78.dp else 96.dp,
+            ancho = anchoPila,
             monedas = 7
         )
     }
@@ -448,17 +423,12 @@ private fun DeDondeSale(desglose: DesgloseVariacion, ocultos: Boolean, onDesglos
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Origen(verbo: String, importe: String, color: Color?) {
-    val anchoVerbo = with(LocalDensity.current) { 58.sp.toDp() }
+private fun Origen(verbo: String, importe: String, color: Color?, porcentaje: String? = null) {
+    val anchoVerbo = with(LocalDensity.current) { 78.sp.toDp() }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.semantics(mergeDescendants = true) {}) {
-        val borde = paleta.tinta
         val alto = with(LocalDensity.current) { EstilosMonera.valorPar.lineHeight.toDp() }
         Box(Modifier.height(alto), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier.size(10.dp).clip(CircleShape)
-                    .then(if (color != null) Modifier.background(color) else Modifier)
-                    .border(1.2.dp, borde, CircleShape)
-            )
+            Punto(color)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -466,6 +436,7 @@ private fun Origen(verbo: String, importe: String, color: Color?) {
                 maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = anchoVerbo)
             )
             TextoAjustado(importe, EstilosMonera.valorPar)
+            if (porcentaje != null) Text(porcentaje, style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
 }
@@ -504,51 +475,7 @@ private fun textoSinVariacion(estado: EstadoGrafica): String = when (estado) {
     else -> "Sin variación en este periodo"
 }
 
-/** Hoja con el desglose de la variación: saldo inicial, aportación neta, resultado y saldo actual. */
-@Composable
-private fun HojaDesglose(
-    grafica: GraficaCartera,
-    periodo: PeriodoGrafica,
-    patrimonio: Double,
-    onResumen: () -> Unit,
-    onCerrar: () -> Unit
-) {
-    val d = grafica.desglose ?: return
-    val ocultos = LocalImportesOcultos.current
-    fun conSigno(v: Double) = if (ocultos) "$OCULTO €" else eurosConSigno(v)
-    HojaInferior(titulo = if (grafica.estado == EstadoGrafica.PARCIAL) "Desde ${formatearInstante(d.desde, periodo)}" else if (periodo == PeriodoGrafica.TODO) "Desde tu primera operación" else "Cambio en ${periodo.etiqueta}", onCerrar = onCerrar) {
-        BarraPuestoGanado(d.inicial + d.aportacion, d.resultado, Modifier.padding(top = 4.dp, bottom = 14.dp), alto = 22.dp)
-        Panel(color = colorPanelHoja()) {
-            if (d.inicial >= 0.005) {
-                FilaPar("Tenías el ${formatearDiaMes(d.desde)}", privado(formatearEuros(d.inicial)))
-                Divisor()
-            }
-            FilaPar("Aportación neta", conSigno(d.aportacion))
-            Divisor()
-            FilaPar(
-                "Resultado" + (d.rentabilidad?.let { " (${porcentajeConSigno(it)})" } ?: ""),
-                conSigno(d.resultado),
-                colorValor = colorCambio(d.resultado)
-            )
-            Divisor()
-            FilaPar("Saldo actual", privado(formatearEuros(patrimonio)))
-        }
-        if (grafica.porActivo.isNotEmpty()) {
-            TituloBloque("Por activo", arriba = 12.dp)
-            Panel(color = colorPanelHoja()) {
-                grafica.porActivo.forEachIndexed { i, activo ->
-                    if (i > 0) Divisor()
-                    val porcentaje = activo.rentabilidad?.let { " · ${porcentajeConSigno(it)}" }.orEmpty()
-                    FilaPar(activo.nombre, conSigno(activo.resultado) + porcentaje, colorValor = colorCambio(activo.resultado))
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-        }
-        BotonPrincipal("Ver tu semana", onResumen, icono = Icons.AutoMirrored.Filled.ArrowForward, modifier = Modifier.fillMaxWidth())
-    }
-}
-
-/** Acceso a Earn: lo que hay en staking y qué parte es del patrimonio, donde ya está contado. */
+/** Acceso al staking: lo que hay en staking y qué parte es del patrimonio, donde ya está contado. */
 @Composable
 private fun TarjetaEarn(activos: Int, valor: Double?, parte: Double?, onClick: () -> Unit) {
     val toque = remember { MutableInteractionSource() }
@@ -565,53 +492,46 @@ private fun TarjetaEarn(activos: Int, valor: Double?, parte: Double?, onClick: (
                 .clickable(toque, null, onClick = onClick)
                 .padding(horizontal = 18.dp, vertical = 14.dp)
         ) {
+            val grande = letraGrande()
+            val cifra: @Composable () -> Unit = {
+                TextoAjustado(valor?.let { privado(formatearEuros(it)) } ?: "—", EstilosMonera.cifraMedia.copy(fontSize = 26.sp), Modifier.widthIn(max = if (grande) 260.dp else 190.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
-                Text("Earn", style = EstilosMonera.tituloBloque)
+                Text("Staking", style = EstilosMonera.tituloBloque)
+                if (grande) cifra()
                 Text(
                     text = when {
-                        activos == 0 -> "Añade tu staking"
                         parte != null -> "${formatearNumero(parte * 100, 0, miles = false)} % de tu cartera"
-                        else -> "Tu staking"
+                        else -> if (activos == 1) "1 activo" else "$activos activos"
                     },
                     style = EstilosMonera.sub,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (activos > 0) {
-                TextoAjustado(valor?.let { privado(formatearEuros(it)) } ?: "—", EstilosMonera.cifraMedia.copy(fontSize = 23.sp), Modifier.widthIn(max = 190.dp))
-            }
+            if (!grande) cifra()
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
         }
     }
 }
 
+private val FilaCuenta.puestoParaBarra: Double get() = ((tenias ?: 0.0) + (pusiste ?: 0.0)).coerceAtLeast(0.0)
+
+/** Una criptomoneda: lo que tienes, lo que vale y lo que te ha dado en el periodo, o su peso en la cartera. */
 @Composable
-private fun FilaPosicion(
-    posicion: Posicion,
-    cambio24h: Double?,
-    serie24h: List<Double>?,
-    peso: Double?,
-    cargando: Boolean,
-    verPeso: Boolean,
-    ocultos: Boolean,
-    onClick: () -> Unit
-) {
-    val cripto = posicion.cripto
-    val simbolo = cripto?.simbolo.orEmpty()
+private fun FilaDeCartera(f: FilaCuenta, conPrecios: Boolean, cargando: Boolean, verPeso: Boolean, ocultos: Boolean, onClick: () -> Unit) {
     FilaActivo(
-        logo = { LogoActivo(cripto, 36.dp) },
-        titulo = cripto?.nombre ?: posicion.nombreGuardado,
-        subtitulo = if (ocultos) "$OCULTO $simbolo" else "${formatearCantidad(posicion.unidades)} $simbolo",
-        valor = if (cargando) "—" else if (posicion.precio <= 0) "Sin precio" else privado(formatearValor(posicion.valor)),
-        detalle = when {
-            verPeso -> peso?.let { formatearNumero(it, 1, miles = false) + " %" }
-            else -> cambio24h?.let { porcentajeConSigno(it) }
+        logo = { LogoActivo(f.cripto, 36.dp) },
+        titulo = f.nombre,
+        subtitulo = if (f.vendida) "Vendida" else if (ocultos) "$OCULTO ${f.cripto?.simbolo.orEmpty()}" else f.cantidad,
+        valor = if (cargando) "—" else if (f.precio <= 0) "Sin precio" else privado(formatearValor(f.tienes)),
+        detalle = if (verPeso && conPrecios) formatearNumero(f.peso, 1, miles = false) + " %" else null,
+        debajo = if (verPeso || !conPrecios) null else { { Resultado(f.ganaste, estilo = EstilosMonera.sub.copy(fontFeatureSettings = "tnum")) } },
+        parte = if (verPeso && conPrecios) (f.peso / 100).toFloat() else null,
+        barra = if (f.ganaste == null) null else { m ->
+            // Todas igual de largas: dicen qué parte es tuya y qué parte es ganada. Cuánto hay lo dicen el importe y el orden
+            BarraPuestoGanado(f.puestoParaBarra, f.ganaste, m, alto = 10.dp)
         },
-        colorDetalle = if (!verPeso && cambio24h != null) colorCambio(cambio24h) else MaterialTheme.colorScheme.onSurfaceVariant,
-        minigrafica = if (!verPeso) serie24h else null,
-        parte = if (verPeso) peso?.let { (it / 100).toFloat() } else null,
-        colorGrafica = colorCambio(cambio24h ?: 0.0),
-        onClick = if (cripto != null) onClick else null
+        onClick = if (f.cripto != null) onClick else null
     )
 }
 

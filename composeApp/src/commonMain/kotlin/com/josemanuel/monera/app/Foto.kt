@@ -7,7 +7,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.screens.BotonFoto
@@ -41,7 +40,7 @@ internal fun BotonesFotoApp(preparando: () -> Unit, lista: (ByteArray?, ImageBit
             val camara = origen == OrigenFoto.CAMARA
             BotonFoto(
                 texto = if (camara) "Hacer foto" else "Elegir foto",
-                icono = rememberVectorPainter(if (camara) IconosMonera.Camara else IconosMonera.Imagen),
+                icono = if (camara) IconosMonera.Camara else IconosMonera.Imagen,
                 modifier = Modifier.weight(1f)
             ) {
                 alcance.launch {

@@ -1,8 +1,13 @@
 package com.josemanuel.monera.ui.components
 
-import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -59,7 +64,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -69,7 +73,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,7 +88,6 @@ import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.LocalTemaMonera
 import com.josemanuel.monera.ui.theme.SobreBloque
 import com.josemanuel.monera.ui.theme.coloresMonera
-import com.josemanuel.monera.ui.theme.fondoDestacado
 import com.josemanuel.monera.ui.theme.paleta
 import kotlin.math.abs
 
@@ -95,8 +97,10 @@ import kotlin.math.abs
 object Medidas {
     /** Margen lateral de las pantallas (13 dp en móviles estrechos, ver [margenPantalla]). */
     val margen = 20.dp
-    val radioDestacada = 30.dp
-    val radioPanel = 24.dp
+    /** Los tres únicos radios: bloques de color, paneles y diálogos, y lo que va dentro (campos, filas, iconos). */
+    val radioBloque = 28.dp
+    val radioPanel = 20.dp
+    val radioPieza = 12.dp
     val alturaBoton = 54.dp
     val avatarCabecera = 42.dp
 }
@@ -171,14 +175,12 @@ enum class Marco { MOVIL, PAGINA, DIALOGO }
 
 val LocalMarco = staticCompositionLocalOf { Marco.MOVIL }
 
-/** Alto y forma de los botones principales: una píldora para el pulgar o, en ordenador, uno más bajo. */
+/** Alto de los botones: para el pulgar en el móvil y a la medida del ratón en ordenador. La forma es siempre la misma. */
 @Composable
 @ReadOnlyComposable
 fun alturaBoton(): Dp = if (LocalMarco.current == Marco.MOVIL) Medidas.alturaBoton else 44.dp
 
-@Composable
-@ReadOnlyComposable
-fun formaBoton(): Shape = if (LocalMarco.current == Marco.MOVIL) CircleShape else RoundedCornerShape(12.dp)
+fun formaBoton(): Shape = CircleShape
 
 /* ───────────────────────── Cabecera ───────────────────────── */
 
@@ -212,14 +214,13 @@ fun CabeceraPantalla(
             }
         }
         inicio?.invoke()
-        Text(
-            text = titulo,
-            style = if (grande) EstilosMonera.tituloGrande else EstilosMonera.titulo,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        TextoAjustado(
+            texto = titulo,
+            estilo = if (grande) EstilosMonera.tituloGrande else EstilosMonera.titulo,
             modifier = Modifier
                 .weight(1f)
                 .padding(start = if (grande) 3.dp else 0.dp)
+                .semantics { heading() }
         )
         acciones()
         if (onVolver != null && enDialogo) {
@@ -246,8 +247,7 @@ fun BotonIcono(icono: ImageVector, descripcion: String, onClick: () -> Unit, tin
 /* ───────────────────────── Tarjetas y paneles ───────────────────────── */
 
 /**
- * Bloque de color de una pantalla: liso y con la tinta encima, como en la web. Con [invertido] usa el tono de Earn.
- * En ordenador sigue el degradado Aurora.
+ * Bloque de color de una pantalla: liso y con la tinta encima, como en la web. Con [invertido] usa el segundo tono del tema.
  */
 @Composable
 fun TarjetaDestacada(
@@ -256,21 +256,11 @@ fun TarjetaDestacada(
     relleno: PaddingValues = PaddingValues(horizontal = if (pantallaEstrecha()) 14.dp else 19.dp, vertical = 17.dp),
     contenido: @Composable ColumnScope.() -> Unit
 ) {
-    if (LocalMarco.current != Marco.MOVIL) {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .fondoDestacado(RoundedCornerShape(Medidas.radioDestacada), invertido)
-                .padding(relleno),
-            content = contenido
-        )
-        return
-    }
     SobreBloque {
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(Medidas.radioDestacada))
+                .clip(RoundedCornerShape(Medidas.radioBloque))
                 .background(if (invertido) paleta.suelo else paleta.campo)
                 .padding(relleno),
             content = contenido
@@ -302,6 +292,7 @@ fun Divisor(modifier: Modifier = Modifier) {
 }
 
 /** Fila etiqueta-valor de un panel. Con [onClick] se puede pulsar; [inicio] va antes de la etiqueta (un punto, un logo…). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FilaPar(
     etiqueta: String,
@@ -322,6 +313,14 @@ fun FilaPar(
             .padding(vertical = 10.dp)
     ) {
         inicio?.invoke()
+        if (letraGrande()) {
+            // El importe se queda entero: si no cabe al lado, baja
+            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(text = etiqueta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextoAjustado(valor, EstilosMonera.valorPar, color = colorValor)
+            }
+            return@Row
+        }
         Text(
             text = etiqueta,
             style = MaterialTheme.typography.bodyMedium,
@@ -353,7 +352,7 @@ fun FilaOpcion(
             .padding(vertical = 12.dp)
     ) {
         Icon(icono, contentDescription = null, tint = tinteIcono, modifier = Modifier.size(19.dp))
-        Text(text = texto, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), modifier = Modifier.weight(1f))
+        Text(text = texto, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp), modifier = Modifier.weight(1f))
         extra?.invoke()
         if (nota != null) {
             Text(text = nota, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
@@ -368,6 +367,7 @@ fun FilaOpcion(
 }
 
 /** Título de sección con una acción opcional a la derecha («Historial ›»). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TituloBloque(
     texto: String,
@@ -382,8 +382,14 @@ fun TituloBloque(
             .heightIn(min = 44.dp)
             .padding(start = 3.dp, end = 3.dp, top = arriba, bottom = 6.dp)
     ) {
-        Text(text = texto, style = EstilosMonera.tituloBloque, modifier = Modifier.weight(1f))
-        accion?.invoke()
+        // Con la letra grande, la acción baja debajo en vez de partir el título
+        if (letraGrande()) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(text = texto, style = EstilosMonera.tituloBloque, modifier = Modifier.semantics { heading() })
+            accion?.invoke()
+        } else {
+            Text(text = texto, style = EstilosMonera.tituloBloque, modifier = Modifier.weight(1f).semantics { heading() })
+            accion?.invoke()
+        }
     }
 }
 
@@ -399,7 +405,7 @@ fun EnlaceAccion(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(Medidas.radioPieza))
             .clickable(onClick = onClick)
             .heightIn(min = 32.dp)
             .padding(horizontal = 4.dp)
@@ -416,49 +422,10 @@ fun MosaicoIcono(icono: ImageVector, modifier: Modifier = Modifier, fondo: Color
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(40.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(Medidas.radioPieza))
             .background(fondo)
     ) {
         Icon(icono, contentDescription = null, tint = tinte, modifier = Modifier.size(21.dp))
-    }
-}
-
-/* ───────────────────────── Selectores ───────────────────────── */
-
-/** Selector de periodos de una gráfica (24 h · 7 días · 1 mes · 1 año) dentro de una tarjeta destacada. */
-@Composable
-fun SelectorPeriodo(opciones: List<String>, seleccion: Int, onSeleccion: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val posicion = posicionPildora(seleccion)
-    val tinta = MaterialTheme.colorScheme.onSurface
-    val sobre = if (paleta.oscura) MaterialTheme.colorScheme.background else Color.White
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .drawBehind {
-                val ancho = size.width / opciones.size
-                drawRoundRect(tinta, Offset(ancho * posicion(), 0f), Size(ancho, size.height), CornerRadius(size.height / 2))
-            }
-    ) {
-        opciones.forEachIndexed { i, texto ->
-            val sel = i == seleccion
-            val color by animateColorAsState(if (sel) sobre else tinta)
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(36.dp)
-                    .clip(CircleShape)
-                    .semantics { selected = sel; role = Role.Tab }
-                    .clickable { onSeleccion(i) }
-            ) {
-                TextoAjustado(
-                    texto,
-                    LocalTextStyle.current.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
-                    Modifier.padding(horizontal = 2.dp),
-                    color
-                )
-            }
-        }
     }
 }
 
@@ -490,7 +457,7 @@ fun IndicadorActualizado(texto: String, modifier: Modifier = Modifier, activo: B
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = modifier) {
         val color = if (activo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(color))
-        Text(text = texto, color = color, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(text = texto, color = color, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -500,6 +467,7 @@ fun IndicadorActualizado(texto: String, modifier: Modifier = Modifier, activo: B
  * Fila compacta de un activo: logo, nombre y subtítulo a la izquierda; minigráfica opcional;
  * valor y detalle (variación o peso) a la derecha; y un elemento final opcional (estrella, flecha).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FilaActivo(
     logo: @Composable () -> Unit,
@@ -516,7 +484,11 @@ fun FilaActivo(
     final: (@Composable () -> Unit)? = null,
     rellenoLateral: Dp = 3.dp,
     /** Parte del total (de 0 a 1): dibuja una barra a escala en el sitio de la minigráfica. */
-    parte: Float? = null
+    parte: Float? = null,
+    /** Lo que se pone en ese mismo sitio en lugar de la minigráfica: la barra de lo puesto y lo ganado. */
+    barra: (@Composable (Modifier) -> Unit)? = null,
+    /** Sustituye a [detalle] cuando no es solo texto. */
+    debajo: (@Composable () -> Unit)? = null
 ) {
     val estrecha = pantallaEstrecha()
     // Con la letra grande o un importe enorme, el sitio de la minigráfica es para el nombre y las cifras
@@ -528,14 +500,20 @@ fun FilaActivo(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(Medidas.radioPieza))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = rellenoLateral, vertical = 6.dp)
     ) {
         logo()
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = titulo, style = EstilosMonera.nombre.copy(fontSize = if (estrecha) 15.sp else 16.sp), maxLines = if (grande) 2 else 1, overflow = TextOverflow.Ellipsis)
-            Text(text = subtitulo, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = titulo, style = EstilosMonera.nombre.copy(fontSize = 16.sp), maxLines = if (grande) 2 else 1, overflow = TextOverflow.Ellipsis)
+            // Con la letra grande todo va en una columna: el nombre y las cifras no caben en la misma línea
+            if (grande) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                TextoAjustado(valor, EstilosMonera.valor.copy(fontSize = 16.sp))
+                if (debajo != null) debajo()
+                else if (detalle != null) Text(text = detalle, style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"), color = colorDetalle, maxLines = 1)
+            }
+            Text(text = subtitulo, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (grande) 2 else 1, overflow = TextOverflow.Ellipsis)
         }
         if (parte != null && adorno) {
             val crecida = parteAnimada(parte)
@@ -548,7 +526,8 @@ fun FilaActivo(
                     drawRoundRect(color, size = Size((size.width * crecida()).coerceAtLeast(size.height), size.height), cornerRadius = r)
                 }
             )
-        } else if (minigrafica != null && minigrafica.size >= 2 && adorno) {
+        } else if (barra != null && adorno) barra(Modifier.width(if (estrecha) 38.dp else 72.dp))
+        else if (minigrafica != null && minigrafica.size >= 2 && adorno) {
             GraficaLinea(
                 valores = minigrafica,
                 color = colorGrafica,
@@ -558,9 +537,10 @@ fun FilaActivo(
                     .height(28.dp)
             )
         }
-        Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = anchoValor, max = maxOf(anchoValor, if (estrecha) 128.dp else 156.dp))) {
-            TextoAjustado(valor, EstilosMonera.valor.copy(fontSize = if (estrecha) 15.sp else 17.sp))
-            if (detalle != null) {
+        if (!grande) Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = anchoValor, max = maxOf(anchoValor, if (estrecha) 128.dp else 156.dp))) {
+            TextoAjustado(valor, EstilosMonera.valor.copy(fontSize = 16.sp))
+            if (debajo != null) debajo()
+            else if (detalle != null) {
                 Text(text = detalle, style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"), color = colorDetalle, maxLines = 1)
             }
         }
@@ -581,8 +561,8 @@ fun LogoActivo(cripto: FichaCripto?, tamano: Dp = 36.dp) {
 /* ───────────────────────── Botones ───────────────────────── */
 
 /**
- * Botón principal en forma de píldora (54 dp) de tinta, como en la web: texto a la izquierda e icono a la derecha.
- * El secundario es blanco con borde. En ordenador conserva el color profundo del tema.
+ * El botón de la app, en móvil y en ordenador: una píldora de tinta con el texto y el icono juntos en el centro.
+ * El secundario es blanco con borde; el [peligroso], para lo que borra algo.
  */
 @Composable
 fun BotonPrincipal(
@@ -591,10 +571,11 @@ fun BotonPrincipal(
     modifier: Modifier = Modifier,
     icono: ImageVector? = Icons.Default.Add,
     secundario: Boolean = false,
-    activo: Boolean = true
+    activo: Boolean = true,
+    peligroso: Boolean = false,
+    /** 40 dp, para la cabecera de una página o el interior de una tarjeta. */
+    compacto: Boolean = false
 ) {
-    // En ordenador, a la medida del ratón: más bajo y con el texto y el icono juntos en el centro
-    val movil = LocalMarco.current == Marco.MOVIL
     val interaccion = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
@@ -602,34 +583,37 @@ fun BotonPrincipal(
         shape = formaBoton(),
         interactionSource = interaccion,
         color = when {
-            secundario -> colorPanel()
+            secundario || peligroso -> colorPanel()
             else -> colorBoton()
         },
         contentColor = when {
-            secundario -> if (movil) paleta.tinta else MaterialTheme.colorScheme.primary
+            peligroso -> MaterialTheme.colorScheme.error
+            secundario -> paleta.tinta
             else -> sobreColorBoton()
         },
-        border = if (secundario) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+        border = if (secundario || peligroso) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
         modifier = modifier
             .hundir(interaccion)
-            .height(alturaBoton())
+            .heightIn(min = if (compacto) 40.dp else alturaBoton())
+            .pointerHoverIcon(PointerIcon.Hand)
             .alpha(if (activo) 1f else 0.45f)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (icono != null && movil) Arrangement.SpaceBetween else Arrangement.Center,
-            modifier = Modifier.padding(horizontal = if (pantallaEstrecha()) 13.dp else 19.dp)
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = if (compacto || pantallaEstrecha()) 14.dp else 19.dp, vertical = 6.dp)
         ) {
             Text(
                 text = texto,
                 style = EstilosMonera.boton,
-                maxLines = 1,
+                maxLines = if (letraGrande()) 2 else 1,
+                textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis,
                 modifier = if (icono != null) Modifier.weight(1f, fill = false) else Modifier
             )
             if (icono != null) {
                 Spacer(modifier = Modifier.width(8.dp))
-                Icon(icono, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(icono, contentDescription = null, modifier = Modifier.size(if (compacto) 18.dp else 20.dp))
             }
         }
     }
@@ -655,7 +639,8 @@ fun BotonRedondo(icono: ImageVector, descripcion: String, onClick: () -> Unit, m
 
 /** Dato con su color: el punto dice a qué parte de la barra o de la pila se refiere (hueco: lo que falta). */
 @Composable
-fun DatoConPunto(etiqueta: String, valor: String, color: Color?, modifier: Modifier = Modifier) {
+@OptIn(ExperimentalLayoutApi::class)
+fun DatoConPunto(etiqueta: String, valor: String, color: Color?, modifier: Modifier = Modifier, nota: String? = null) {
     Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(
@@ -665,7 +650,10 @@ fun DatoConPunto(etiqueta: String, valor: String, color: Color?, modifier: Modif
             )
             Text(etiqueta, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
-        Text(valor, style = EstilosMonera.valor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(valor, style = EstilosMonera.valor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (nota != null) Text(nota, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
     }
 }
 
@@ -756,7 +744,7 @@ fun HojaInferior(
                 .navigationBarsPadding()
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
-                Text(text = titulo, style = EstilosMonera.tituloBloque, modifier = Modifier.weight(1f))
+                Text(text = titulo, style = EstilosMonera.tituloBloque, modifier = Modifier.weight(1f).semantics { heading() })
                 IconButton(onClick = onCerrar, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Default.Close, contentDescription = "Cerrar")
                 }
@@ -767,7 +755,7 @@ fun HojaInferior(
     // En ordenador no hay hojas que suban desde abajo: es una ventana centrada
     if (LocalMarco.current != Marco.MOVIL) {
         Dialog(onDismissRequest = onCerrar) {
-            Surface(shape = RoundedCornerShape(20.dp), color = colorPanel(), modifier = Modifier.widthIn(max = 480.dp)) {
+            Surface(shape = RoundedCornerShape(Medidas.radioPanel), color = colorPanel(), modifier = Modifier.widthIn(max = 480.dp).semantics { paneTitle = titulo }) {
                 Box(Modifier.padding(top = 14.dp)) { interior() }
             }
         }
@@ -777,7 +765,8 @@ fun HojaInferior(
     ModalBottomSheet(
         onDismissRequest = onCerrar,
         sheetState = estado,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        modifier = Modifier.semantics { paneTitle = titulo },
+        shape = RoundedCornerShape(topStart = Medidas.radioBloque, topEnd = Medidas.radioBloque),
         containerColor = colorPanel(),
         dragHandle = {
             Box(
@@ -807,7 +796,7 @@ fun AvisoSuave(texto: String, modifier: Modifier = Modifier, error: Boolean = fa
         fontSize = 13.sp,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Medidas.radioPieza))
             .background(fondo)
             .padding(13.dp)
     )

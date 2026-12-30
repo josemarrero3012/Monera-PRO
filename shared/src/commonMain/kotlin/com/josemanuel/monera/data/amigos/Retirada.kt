@@ -6,6 +6,7 @@ package com.josemanuel.monera.data.amigos
  */
 object Retirada {
 
+    // Estilo y racha ya no se publican, pero siguen en lo que subieron versiones anteriores: hay que poder retirarlos
     private val CAMPOS_VISIBLE = setOf(
         "composicion", "estilo", "mesesMedios", "rachaSemanas", "semanas", "diaHabitual", "inicioRacha", "tesis"
     )
@@ -56,9 +57,6 @@ fun conNovedadesDelCambio(antes: ConfigAmigos, despues: ConfigAmigos, ahora: Lon
     } + nuevas, ahora))
 }
 
-/** Novedades de los últimos 30 días (15 como mucho), sin perder el último estilo, que sirve para detectar cambios. */
-fun recortarNovedades(novedades: List<Novedad>, ahora: Long): List<Novedad> {
-    val ultimoEstilo = novedades.lastOrNull { it.tipo == Novedad.ESTILO }
-    val recientes = novedades.filter { it.fecha >= ahora - 30L * 24 * 60 * 60 * 1000 }.takeLast(15)
-    return if (ultimoEstilo != null && ultimoEstilo !in recientes) listOf(ultimoEstilo) + recientes else recientes
-}
+/** Novedades de los últimos 30 días (15 como mucho). */
+fun recortarNovedades(novedades: List<Novedad>, ahora: Long): List<Novedad> =
+    novedades.filter { it.fecha >= ahora - 30L * 24 * 60 * 60 * 1000 }.takeLast(15)

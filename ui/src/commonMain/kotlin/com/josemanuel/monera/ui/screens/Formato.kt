@@ -98,3 +98,16 @@ internal fun agruparUnidades(plano: String): String {
     val numero = if (decimales.isEmpty()) miles else "$miles,$decimales"
     return if (negativo && numero.any { it in '1'..'9' }) "-$numero" else numero
 }
+
+/** Letras con tilde, diéresis o virgulilla y su letra base (lo que hacía Normalizer NFD en Android). */
+private val SIN_TILDE: Map<Char, Char> = buildMap {
+    "áàäâãå".forEach { put(it, 'a') }
+    "éèëê".forEach { put(it, 'e') }
+    "íìïî".forEach { put(it, 'i') }
+    "óòöôõ".forEach { put(it, 'o') }
+    "úùüû".forEach { put(it, 'u') }
+    put('ñ', 'n'); put('ç', 'c'); put('ý', 'y'); put('ÿ', 'y')
+}
+
+/** En minúsculas y sin tildes, para comparar lo que se escribe al buscar. */
+fun String.sinTildes(): String = lowercase().map { SIN_TILDE[it] ?: it }.joinToString("")

@@ -1,5 +1,20 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.earn.Staking
+import com.josemanuel.monera.data.hayStakingDeFuera
+import com.josemanuel.monera.data.loPuesto
+import com.josemanuel.monera.data.LoPuesto
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
+import com.josemanuel.monera.ui.components.letraGrande
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import com.josemanuel.monera.ui.components.formatearDia
+import com.josemanuel.monera.ui.components.FilaPar
+import com.josemanuel.monera.ui.components.EnlaceAccion
+import com.josemanuel.monera.ui.components.CampoBuscar
+import com.josemanuel.monera.ui.components.Medidas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +62,6 @@ import com.josemanuel.monera.data.CambioOperacion
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.EstadoCarga
 import com.josemanuel.monera.data.EstadoSync
-import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.ORDEN_CRONOLOGICO
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.color
@@ -73,13 +87,14 @@ import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.theme.coloresMonera
 import kotlin.math.roundToInt
 
 enum class FiltroOperaciones(val etiqueta: String) {
     TODAS("Todas"),
     COMPRAS("Compras"),
-    VENTAS("Ventas")
+    VENTAS("Ventas"),
+    /** Lo que ya se tenía al empezar: solo se ofrece si hay alguno. */
+    SALDOS("Saldos")
 }
 
 /**
@@ -98,17 +113,23 @@ fun ListaOperaciones(
     carga: EstadoCarga = EstadoCarga.LISTA,
     onReintentar: (CambioOperacion) -> Unit = {},
     onDescartar: (CambioOperacion) -> Unit = {},
-    onExportar: () -> Unit = {}
+    onExportar: () -> Unit = {},
+    stakings: List<Staking> = emptyList(),
+    /** Lo que valía una cripto en un momento, para lo que ya se tenía sin precio. */
+    precioEn: (idCoinGecko: String, instante: Long) -> Double? = { _, _ -> null }
 ) {
     var filtro by rememberSaveable { mutableStateOf(FiltroOperaciones.TODAS) }
     var cripto by rememberSaveable { mutableStateOf(criptoInicial) }
+    var busqueda by rememberSaveable { mutableStateOf("") }
     var eligiendoCripto by rememberSaveable { mutableStateOf(false) }
     val margen = margenPantalla()
+    // Con el teclado abierto, el sitio es para los resultados
+    val escribiendo = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     Column(modifier = Modifier.fillMaxSize()) {
-        CabeceraPantalla(titulo = "Mis operaciones", onVolver = onVolver) {
+        CabeceraPantalla(titulo = "Operaciones", onVolver = onVolver) {
             if (operaciones.isNotEmpty()) {
-                BotonIcono(IconosMonera.Descargar, "Exportar a CSV", onExportar)
+                EnlaceAccion("Exportar", onExportar, icono = IconosMonera.Descargar)
                 BotonIcono(IconosMonera.Filtros, "Filtrar por criptomoneda", { eligiendoCripto = true })
             }
         }
@@ -136,11 +157,12 @@ fun ListaOperaciones(
             }
         } else {
 
-        val deCripto = if (cripto == null) operaciones else operaciones.filter { buscarCripto(it.nombreCriptomoneda) == cripto }
+        val deCripto = operaciones.filter { (cripto == null || buscarCripto(it.nombreCriptomoneda) == cripto) && it.contiene(busqueda) }
         val filtradas = when (filtro) {
             FiltroOperaciones.TODAS -> deCripto
             FiltroOperaciones.COMPRAS -> deCripto.filter { !it.esVenta && !it.esSaldoInicial }
             FiltroOperaciones.VENTAS -> deCripto.filter { it.esVenta }
+            FiltroOperaciones.SALDOS -> deCripto.filter { it.esSaldoInicial }
         }
         val porMes = filtradas
             .sortedWith(ORDEN_CRONOLOGICO.reversed())
@@ -150,16 +172,24 @@ fun ListaOperaciones(
             contentPadding = PaddingValues(start = margen, end = margen, bottom = 12.dp),
             modifier = Modifier.weight(1f)
         ) {
-            item(key = "resumen") { TarjetaResumen(operaciones = deCripto) }
+            if (!escribiendo) item(key = "resumen") { 
+                TarjetaResumen(
+                    operaciones = deCripto,
+                    puesto = loPuesto(operaciones, stakings, precioEn) { op -> (cripto == null || buscarCripto(op.nombreCriptomoneda) == cripto) && op.contiene(busqueda) },
+                    stakingDeFuera = cripto == null && busqueda.isBlank() && hayStakingDeFuera(stakings)
+                )
+            }
 
             item(key = "filtros") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 14.dp)) {
+                    CampoBuscar(busqueda, { busqueda = it }, "Criptomoneda o nota", Modifier.fillMaxWidth())
                     SelectorSegmentado(
-                        opciones = FiltroOperaciones.entries.map { opcion ->
+                        opciones = FiltroOperaciones.entries.filter { it != FiltroOperaciones.SALDOS || filtro == it || operaciones.any { op -> op.esSaldoInicial } }.map { opcion ->
                             val n = when (opcion) {
                                 FiltroOperaciones.TODAS -> null
                                 FiltroOperaciones.COMPRAS -> deCripto.count { !it.esVenta && !it.esSaldoInicial }
                                 FiltroOperaciones.VENTAS -> deCripto.count { it.esVenta }
+                                FiltroOperaciones.SALDOS -> deCripto.count { it.esSaldoInicial }
                             }
                             if (n == null) opcion.etiqueta else "${opcion.etiqueta} · $n"
                         },
@@ -173,7 +203,7 @@ fun ListaOperaciones(
             if (filtradas.isEmpty()) {
                 item(key = "vacio") {
                     Text(
-                        text = "No hay operaciones con este filtro.",
+                        text = if (busqueda.isBlank()) "No hay operaciones con este filtro." else "No hay operaciones con «${busqueda.trim()}».",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
                     )
@@ -195,7 +225,7 @@ fun ListaOperaciones(
             }
         }
 
-        PieAcciones {
+        if (!escribiendo) PieAcciones {
             BotonPrincipal(texto = "Nueva operación", onClick = onNuevaOperacionClick, modifier = Modifier.weight(1f))
         }
         }
@@ -265,7 +295,7 @@ private fun OpcionCripto(texto: String, elegida: Boolean, logo: Criptomoneda?, o
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(Medidas.radioPieza))
             .background(if (elegida) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 10.dp)
@@ -276,23 +306,26 @@ private fun OpcionCripto(texto: String, elegida: Boolean, logo: Criptomoneda?, o
     }
 }
 
-/**
- * Neto invertido (lo que has puesto menos lo que has sacado, con comisiones) y el total de compras y ventas.
- * Los saldos iniciales no son dinero nuevo: se cuentan aparte.
- */
+/** La operación nombra [texto]: por la criptomoneda, su símbolo o la nota. */
+fun OperacionEntity.contiene(texto: String): Boolean {
+    val consulta = texto.trim().sinTildes()
+    if (consulta.isEmpty()) return true
+    val cripto = buscarCripto(nombreCriptomoneda)
+    return listOfNotNull(nombreCriptomoneda, cripto?.nombre, cripto?.simbolo, nota).any { consulta in it.sinTildes() }
+}
+
+/** Lo que mueve una operación, con su comisión: lo que pagaste, lo que recibiste o lo que te costó lo que ya tenías. */
+fun OperacionEntity.importeTotal(): Double = if (esSaldoInicial) importeEuros else importeNeto
+
+/** Lo que has puesto, igual que en Cartera, y de dónde sale: compras, lo que ya tenías y ventas. */
 @Composable
-fun TarjetaResumen(operaciones: List<OperacionEntity>) {
+fun TarjetaResumen(operaciones: List<OperacionEntity>, puesto: LoPuesto = loPuesto(operaciones), stakingDeFuera: Boolean = false) {
     val compras = operaciones.filter { !it.esVenta && !it.esSaldoInicial }
-    val balance = MotorFinanciero.balance(operaciones)
-    val saldos = operaciones.filter { it.esSaldoInicial }
-    val totalCompras = balance.aportado
-    val totalVentas = balance.recuperado
-    val netoInvertido = balance.inversionNeta
 
     TarjetaDestacada {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Neto invertido",
+                text = verboPuesto(puesto.total, total = true),
                 style = EstilosMonera.antetitulo,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f)
@@ -303,25 +336,14 @@ fun TarjetaResumen(operaciones: List<OperacionEntity>) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        CifraRodante(privado(formatearEuros(netoInvertido)), Modifier.padding(top = 2.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-            Text("Compras · ${privado(formatearEuros(totalCompras))}", style = EstilosMonera.sub, modifier = Modifier.weight(1f))
-            Text("Ventas · ${privado(formatearEuros(totalVentas))}", style = EstilosMonera.sub, modifier = Modifier.weight(1f))
+        CifraRodante(privado(formatearEuros(kotlin.math.abs(puesto.total))), Modifier.padding(top = 2.dp, bottom = 4.dp))
+        partesDeLoPuesto(puesto).forEach { (nombre, importe) -> FilaPar(nombre, privado(importe), altoMinimo = 30.dp) }
+        notasDeLoPuesto(puesto, stakingDeFuera).forEach {
+            Text(it, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         }
-        if (saldos.isNotEmpty()) {
-            Text(
-                text = if (saldos.size == 1) "+ 1 saldo inicial, aparte"
-                else "+ ${saldos.size} saldos iniciales, aparte",
-                style = EstilosMonera.sub,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 10.dp)
-            )
-        }
-        if (totalCompras > 0) {
+        if (puesto.compras > 0) {
             var abierta by rememberSaveable { mutableStateOf(false) }
             SeccionDesplegable("Reparto de compras", abierta, { abierta = it }) {
-                Text("Comisiones incluidas · ${privado(formatearEuros(balance.comisiones))}", style = EstilosMonera.sub)
-                Spacer(Modifier.height(8.dp))
                 BarraReparto(operaciones = compras)
             }
         }
@@ -385,6 +407,20 @@ fun BarraReparto(operaciones: List<OperacionEntity>) {
     }
 }
 
+/** Las cuentas de «Has puesto», en el orden en que se suman y se restan. Lo que no hay no se nombra. */
+fun partesDeLoPuesto(p: LoPuesto): List<Pair<String, String>> = buildList {
+    if (p.compras > 0) add("Compras" to formatearEuros(p.compras))
+    if (p.saldosIniciales > 0) add("Lo que ya tenías" to formatearEuros(p.saldosIniciales))
+    if (p.ventas > 0) add("Ventas" to "−" + formatearEuros(p.ventas))
+}
+
+/** Lo que no está en esa cuenta, y por qué. */
+fun notasDeLoPuesto(p: LoPuesto, stakingDeFuera: Boolean): List<String> = buildList {
+    if (p.ventasSinCompra) add("Has vendido más de lo que tienes apuntado. Lo que no tiene compra no cuenta.")
+    if (p.sinPrecio > 0) add("Sin contar lo que ya tenías y apuntaste sin precio.")
+    if (stakingDeFuera) add("Sin contar el staking que añadiste aparte, que sí suma en Cartera.")
+}
+
 private const val OTRAS = "\u0000otras"
 
 /**
@@ -408,7 +444,7 @@ private fun coloresReparto(nombres: List<String>): Map<String, Color> {
 fun DatoResumen(titulo: String, valor: String, colorValor: Color, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Medidas.radioPieza))
             .background(colorPanel())
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
@@ -422,15 +458,15 @@ fun CabeceraMes(mes: String) {
     Text(
         text = mes.replaceFirstChar { it.uppercase() },
         style = EstilosMonera.tituloBloque.copy(fontSize = 16.sp),
-        modifier = Modifier.padding(start = 3.dp, top = 18.dp, bottom = 8.dp)
+        modifier = Modifier.padding(start = 3.dp, top = 18.dp, bottom = 8.dp).semantics { heading() }
     )
 }
 
 @Composable
 fun EstadoVacio(onNuevaOperacionClick: () -> Unit) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        VacioConMoneda("Aquí empieza tu historia", ganada = true) {
-            BotonPrincipal(texto = "Apuntar una compra", onClick = onNuevaOperacionClick)
+        VacioConMoneda("Aún no hay operaciones", ganada = true) {
+            BotonPrincipal(texto = "Registrar una compra", onClick = onNuevaOperacionClick)
         }
     }
 }
@@ -442,16 +478,34 @@ fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}, estad
     val nombre = criptomoneda?.nombre ?: operacion.nombreCriptomoneda
     val simbolo = criptomoneda?.simbolo ?: ""
 
-    val signoEuros = if (operacion.esVenta) "+" else "−"
-    val signoUnidades = if (operacion.esVenta) "−" else "+"
-    val colorImporte = if (operacion.esVenta) coloresMonera.venta else coloresMonera.compra
-    val unidadesTexto = privado("$signoUnidades${formatearCantidad(operacion.totalUnidades)} $simbolo", "")
+    val unidadesTexto = privado("${formatearCantidad(operacion.totalUnidades)} $simbolo", "")
     val tipo = when {
         operacion.esSaldoInicial -> "Saldo inicial"
         operacion.esVenta -> "Venta"
         else -> "Compra"
     }
-    val fecha = if (operacion.sinFecha()) "Sin fecha" else formatearFechaCorta(operacion.fecha)
+    val fecha = if (operacion.sinFecha()) "Sin fecha" else formatearDia(operacion.fecha)
+
+    val grande = letraGrande()
+    val cifras: @Composable () -> Unit = {
+        Text(
+            text = if (operacion.esSaldoInicial && operacion.importeEuros <= 0) "—" else privado(formatearEuros(operacion.importeTotal())),
+            style = EstilosMonera.valorPar,
+            maxLines = 1
+        )
+        Text(
+            text = unidadesTexto,
+            style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+        if (operacion.comisionEuros > 0) Text(
+            text = "${if (operacion.esVenta) "menos" else "con"} ${privado(formatearEuros(operacion.comisionEuros))} de comisión",
+            style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+    }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -468,43 +522,23 @@ fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}, estad
                 text = listOfNotNull(tipo, fecha, operacion.nota).joinToString(" · "),
                 style = EstilosMonera.sub,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = if (grande) 3 else 1,
                 overflow = TextOverflow.Ellipsis
             )
+            // Con la letra grande, las cifras van debajo: al lado no dejaban sitio al nombre
+            if (grande) cifras()
             EtiquetaEstadoSync(estado)
         }
-        Column(horizontalAlignment = Alignment.End) {
-            // El saldo inicial no mueve dinero: se muestran las unidades y su precio medio
-            Text(
-                text = if (operacion.esSaldoInicial) unidadesTexto else privado(signoEuros + formatearEuros(operacion.importeNeto)),
-                style = EstilosMonera.valor.copy(fontSize = 16.sp),
-                color = if (operacion.esSaldoInicial) MaterialTheme.colorScheme.onSurface else colorImporte,
-                maxLines = 1
-            )
-            Text(
-                text = if (operacion.esSaldoInicial) textoPrecioSaldo(operacion) else unidadesTexto,
-                style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
-        }
+        if (!grande) Column(horizontalAlignment = Alignment.End) { cifras() }
     }
 }
 
 @Composable
 fun EtiquetaTipo(esVenta: Boolean, esSaldoInicial: Boolean = false) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = when {
-            esSaldoInicial -> MaterialTheme.colorScheme.primaryContainer
-            esVenta -> coloresMonera.fondoVenta
-            else -> coloresMonera.fondoCompra
-        },
-        contentColor = when {
-            esSaldoInicial -> MaterialTheme.colorScheme.onPrimaryContainer
-            esVenta -> coloresMonera.venta
-            else -> coloresMonera.compra
-        }
+        shape = RoundedCornerShape(Medidas.radioPieza),
+        color = colorCarril(),
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Text(
             text = when {
@@ -526,7 +560,5 @@ fun textoPrecioSaldo(operacion: OperacionEntity): String = when {
     // Corto para que quepa en la fila; el detalle de la operación explica que es el precio del día en que se registró
     else -> "a ${formatearPrecio(operacion.precioUnidad)}"
 }
-
-fun formatearFechaCorta(fecha: Long): String = formatearFechaPatron(fecha, "dd MMM")
 
 fun formatearMes(fecha: Long): String = formatearFechaPatron(fecha, "MMMM yyyy")

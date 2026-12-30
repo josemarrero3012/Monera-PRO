@@ -1,5 +1,7 @@
 package com.josemanuel.monera
 
+import com.josemanuel.monera.data.idsSinPrecio
+import com.josemanuel.monera.data.preciosDeEntonces
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.josemanuel.monera.ui.screens.CUENTA_ELIMINADA
 import androidx.activity.compose.BackHandler
@@ -561,7 +563,6 @@ fun MoneraApp(
                         preciosEarn = preciosEarn,
                         onEarnClick = { navController.navigate(Ruta.EarnScreen.path) },
                         onHistorialClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
-                        onResumenClick = { navController.irASeccion(SeccionMovil.SEMANA) },
                         historicos = historicos,
                         onCargarHistoricos = mercadoViewModel::cargarHistoricos,
                         verPeso = verPeso,
@@ -702,6 +703,7 @@ fun MoneraApp(
                             }
                         } } else null,
                         stakings = stakings,
+                        preciosEarn = preciosEarn,
                         preciosGuardados = avisoMercado != null,
                         actualizado = actualizadoMercado,
                         historicos = historicos,
@@ -761,7 +763,6 @@ fun MoneraApp(
                         onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
                         onAjustesClick = { navController.navigate(Ruta.AjustesScreen.path) },
                         onCerrarSesion = cerrarSesion,
-                        estilo = estadisticas.estilo,
                         solicitudesPendientes = solicitudesRecibidas.size,
                         privacidadNueva = configCargada && !configAmigos.privacidadVista,
                         onAmigosClick = { navController.navigate(Ruta.AmigosScreen.crearRuta()) },
@@ -986,6 +987,10 @@ fun MoneraApp(
                     val criptoFiltro = backStackEntry.arguments?.getString("cripto")?.let { Criptomoneda.desdeNombreGuardado(it) }
                     PantallaPrincipal(
                         onAviso = mostrarAviso,
+                        stakings = stakings,
+                        precioEn = remember(listaOperaciones, monedas, actualizadoMercado, historicos) {
+                            preciosDeEntonces(idsSinPrecio(listaOperaciones), monedas, actualizadoMercado, historicos)
+                        },
                         viewModel = viewModel,
                         onOperacionClick = { id ->
                             navController.navigate(Ruta.DetalleScreen.crearRuta(id))

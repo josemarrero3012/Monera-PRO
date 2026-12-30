@@ -21,7 +21,10 @@ data class BalanceOperaciones(
     val comisiones: Double,
     val saldosIniciales: Double,
     val baseConocida: Boolean
-)
+) {
+    /** «Has puesto»: compras con su comisión, más lo que ya tenías al empezar, menos lo recibido al vender. */
+    val puesto: Double get() = MotorFinanciero.suma(inversionNeta, saldosIniciales)
+}
 
 object MotorFinanciero {
     fun producto(a: Double, b: Double) = (a.decimal() * b.decimal()).doble()

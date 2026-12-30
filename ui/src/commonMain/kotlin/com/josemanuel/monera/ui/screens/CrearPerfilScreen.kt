@@ -1,7 +1,9 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.josemanuel.monera.ui.components.CampoMonera
+import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.VigilarCambios
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,16 +31,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -66,9 +60,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.ui.components.Medidas
-import com.josemanuel.monera.ui.components.colorBoton
 import com.josemanuel.monera.ui.components.margenPantalla
-import com.josemanuel.monera.ui.components.sobreColorBoton
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.viewmodel.CrearPerfilUiState
 import com.josemanuel.monera.viewmodel.EstadoUsuario
@@ -228,7 +220,7 @@ private fun Titulo(titulo: String, subtitulo: String, etiqueta: String? = null) 
     Spacer(modifier = Modifier.height(20.dp))
     if (etiqueta != null) {
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(Medidas.radioPieza),
             color = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         ) {
@@ -287,16 +279,16 @@ private fun ColumnScope.PasoNombre(estado: CrearPerfilUiState, viewModel: Formul
                 else "@${estado.usuario} ya está cogido. Prueba con uno de estos:"
             EstadoUsuario.SinConexion -> MaterialTheme.colorScheme.error to "No se ha podido comprobar. Revisa tu conexión"
         }
-        OutlinedTextField(
-            value = estado.usuario,
-            onValueChange = viewModel::cambiarUsuario,
-            label = { Text("Nombre de usuario") },
-            prefix = { Text("@") },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            isError = colorEstado == MaterialTheme.colorScheme.error,
-            supportingText = { Text(mensaje, color = colorEstado ?: MaterialTheme.colorScheme.onSurfaceVariant) },
-            trailingIcon = {
+        CampoMonera(
+            valor = estado.usuario,
+            onCambio = viewModel::cambiarUsuario,
+            etiqueta = "Nombre de usuario",
+            prefijo = "@",
+            pista = mensaje,
+            colorPista = colorEstado ?: Color.Unspecified,
+            borde = colorEstado,
+            error = colorEstado == MaterialTheme.colorScheme.error,
+            final = {
                 when (estado.estadoUsuario) {
                     EstadoUsuario.Comprobando -> CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                     EstadoUsuario.Disponible -> Icon(Icons.Default.Check, contentDescription = null, tint = colorDisponible())
@@ -305,25 +297,14 @@ private fun ColumnScope.PasoNombre(estado: CrearPerfilUiState, viewModel: Formul
                     else -> Unit
                 }
             },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Ascii,
-                autoCorrectEnabled = false,
-                imeAction = ImeAction.Done
-            ),
-            keyboardActions = KeyboardActions(onDone = { foco.clearFocus() }),
-            colors = coloresCampo(borde = colorEstado),
-            modifier = Modifier.fillMaxWidth()
+            teclado = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+            acciones = KeyboardActions(onDone = { foco.clearFocus() })
         )
         val sugerencias = (estado.estadoUsuario as? EstadoUsuario.Cogido)?.sugerencias.orEmpty()
         if (sugerencias.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 sugerencias.forEach { sugerencia ->
-                    OutlinedButton(
-                        onClick = { viewModel.cambiarUsuario(sugerencia) },
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
-                    ) { Text("@$sugerencia") }
+                    BotonPrincipal("@$sugerencia", { viewModel.cambiarUsuario(sugerencia) }, icono = null, secundario = true, compacto = true)
                 }
             }
         }
@@ -341,29 +322,17 @@ private fun CampoPerfil(
     mayusculas: Boolean,
     onSiguiente: () -> Unit
 ) {
-    OutlinedTextField(
-        value = valor,
-        onValueChange = onCambio,
-        label = { Text(etiqueta) },
-        singleLine = true,
-        shape = RoundedCornerShape(16.dp),
-        keyboardOptions = KeyboardOptions(
+    CampoMonera(
+        valor = valor,
+        onCambio = onCambio,
+        etiqueta = etiqueta,
+        teclado = KeyboardOptions(
             capitalization = if (mayusculas) KeyboardCapitalization.Words else KeyboardCapitalization.None,
             imeAction = ImeAction.Next
         ),
-        keyboardActions = KeyboardActions(onNext = { onSiguiente() }),
-        colors = coloresCampo(borde = null),
-        modifier = Modifier.fillMaxWidth()
+        acciones = KeyboardActions(onNext = { onSiguiente() })
     )
 }
-
-@Composable
-private fun coloresCampo(borde: Color?) = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = borde ?: MaterialTheme.colorScheme.primary,
-    unfocusedBorderColor = borde ?: MaterialTheme.colorScheme.outline,
-    focusedLabelColor = borde ?: MaterialTheme.colorScheme.primary,
-    cursorColor = MaterialTheme.colorScheme.primary
-)
 
 // ---------- Paso 2: avatar ----------
 
@@ -387,20 +356,8 @@ private fun ColumnScope.PasoAvatar(estado: CrearPerfilUiState, viewModel: Formul
 
 /** Botón para hacer o elegir una foto de perfil (los usa cada app en el hueco «fotos»). */
 @Composable
-fun BotonFoto(texto: String, icono: Painter, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        modifier = modifier.height(44.dp)
-    ) {
-        Icon(icono, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(texto, maxLines = 1)
-    }
-}
+fun BotonFoto(texto: String, icono: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    BotonPrincipal(texto, onClick, modifier, icono = icono, secundario = true, compacto = true)
 
 // ---------- Paso 3: preferencias (opcional) ----------
 
@@ -423,12 +380,12 @@ private fun ColumnScope.PasoPreferencias(estado: CrearPerfilUiState, viewModel: 
                 modifier = Modifier
                     .weight(1f)
                     .height(88.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(Medidas.radioPieza))
                     .background(if (elegido) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                     .border(
                         if (elegido) 2.dp else 1.dp,
                         if (elegido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                        RoundedCornerShape(16.dp)
+                        RoundedCornerShape(Medidas.radioPieza)
                     )
                     .semantics { selected = elegido }
                     .clickable(role = Role.RadioButton) { viewModel.elegirExperiencia(nivel) }
@@ -448,9 +405,9 @@ private fun ColumnScope.PasoPreferencias(estado: CrearPerfilUiState, viewModel: 
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .height(40.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(Medidas.radioPanel))
                     .background(fondo)
-                    .border(1.dp, if (elegido) fondo else MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
+                    .border(1.dp, if (elegido) fondo else MaterialTheme.colorScheme.outline, RoundedCornerShape(Medidas.radioPanel))
                     .semantics { selected = elegido }
                     .clickable(role = Role.RadioButton) { viewModel.elegirObjetivo(objetivo) }
                     .padding(horizontal = 16.dp)
@@ -489,33 +446,8 @@ private fun Barras(nivel: Int, color: Color, apagado: Color) {
     }
 }
 
-// ---------- Botón negro común ----------
+// ---------- Botón de paso ----------
 
 @Composable
-private fun BotonPaso(texto: String, cargando: Boolean, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        enabled = !cargando,
-        // Mismo botón principal que el resto de la app (BotonPrincipal)
-        shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = colorBoton(),
-            contentColor = sobreColorBoton(),
-            disabledContainerColor = colorBoton(),
-            disabledContentColor = sobreColorBoton()
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(Medidas.alturaBoton)
-    ) {
-        if (cargando) {
-            CircularProgressIndicator(
-                color = sobreColorBoton(),
-                strokeWidth = 2.dp,
-                modifier = Modifier.size(22.dp)
-            )
-        } else {
-            Text(text = texto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        }
-    }
-}
+private fun BotonPaso(texto: String, cargando: Boolean, onClick: () -> Unit) =
+    BotonPrincipal(if (cargando) "Un momento…" else texto, onClick, Modifier.fillMaxWidth(), icono = null, activo = !cargando)

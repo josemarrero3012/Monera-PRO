@@ -1,5 +1,9 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.letraGrande
+import com.josemanuel.monera.ui.components.MonedaCargando
+import com.josemanuel.monera.ui.components.DialogoMonera
+import com.josemanuel.monera.ui.components.formatearDia
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,25 +13,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,8 +34,6 @@ import com.josemanuel.monera.data.sinFecha
 import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.IconosMonera
-import com.josemanuel.monera.ui.components.alturaBoton
-import com.josemanuel.monera.ui.components.formaBoton
 import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import androidx.compose.ui.text.style.TextAlign
@@ -73,7 +63,7 @@ fun DetalleOperacion(
 
             operacion == null -> {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    MonedaCargando()
                 }
             }
 
@@ -100,46 +90,29 @@ fun DetalleOperacion(
                         modifier = Modifier.weight(1f)
                     )
 
-                    FilledTonalButton(
+                    BotonPrincipal(
+                        texto = "Eliminar",
                         onClick = { mostrarDialogo = true },
-                        shape = formaBoton(),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(alturaBoton())
-                    ) {
-                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Eliminar")
-                    }
+                        icono = Icons.Default.Delete,
+                        peligroso = true,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 if (mostrarDialogo) {
-                    AlertDialog(
-                        onDismissRequest = { mostrarDialogo = false },
-                        title = { Text("¿Eliminar operación?") },
-                        text = {
-                            Text(
-                                "Se borrará ${if (op.esSaldoInicial) "el saldo inicial" else if (op.esVenta) "la venta" else "la compra"} de " +
-                                    "${formatearUnidades(op.totalUnidades)} ${buscarCripto(op.nombreCriptomoneda)?.simbolo ?: ""}" +
-                                    "${if (op.sinFecha()) "" else " del ${formatearFecha(op.fecha)}"}."
-                            )
+                    DialogoMonera(
+                        titulo = "¿Eliminar operación?",
+                        texto = "Se borrará ${if (op.esSaldoInicial) "el saldo inicial" else if (op.esVenta) "la venta" else "la compra"} de " +
+                            "${formatearUnidades(op.totalUnidades)} ${buscarCripto(op.nombreCriptomoneda)?.simbolo ?: ""}" +
+                            "${if (op.sinFecha()) "" else " del ${formatearDia(op.fecha)}"}.",
+                        confirmar = "Eliminar",
+                        onConfirmar = {
+                            mostrarDialogo = false
+                            onEliminar(op)
+                            onVolver()
                         },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                mostrarDialogo = false
-                                onEliminar(op)
-                                onVolver()
-                            }) {
-                                Text("Eliminar", color = MaterialTheme.colorScheme.error)
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { mostrarDialogo = false }) { Text("Cancelar") }
-                        }
+                        onCerrar = { mostrarDialogo = false },
+                        peligroso = true
                     )
                 }
             }
@@ -152,7 +125,6 @@ fun CabeceraDetalle(operacion: OperacionEntity) {
     val cripto = buscarCripto(operacion.nombreCriptomoneda)
     val nombre = cripto?.nombre ?: operacion.nombreCriptomoneda
     val simbolo = cripto?.simbolo ?: ""
-    val signoUnidades = if (operacion.esVenta) "−" else "+"
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -178,15 +150,20 @@ fun CabeceraDetalle(operacion: OperacionEntity) {
             text = if (operacion.esSaldoInicial) {
                 privado("${formatearUnidades(operacion.totalUnidades)} $simbolo", " $simbolo")
             } else {
-                privado(formatearEuros(operacion.importeEuros))
+                privado(formatearEuros(operacion.importeNeto))
             },
-            style = EstilosMonera.cifra
+            style = EstilosMonera.cifra,
+            textAlign = TextAlign.Center
+        )
+        if (operacion.comisionEuros > 0) Text(
+            "${if (operacion.esVenta) "Descontada" else "Incluye"} una comisión de ${privado(formatearEuros(operacion.comisionEuros)).replace(' ', '\u00A0')}",
+            style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
         )
         Text(
             text = if (operacion.esSaldoInicial) {
-                "Coste: ${privado(formatearEuros(operacion.importeEuros))}"
+                "Te costó ${privado(formatearEuros(operacion.importeEuros))}"
             } else {
-                privado("$signoUnidades${formatearUnidades(operacion.totalUnidades)} $simbolo", " $simbolo")
+                privado("${formatearUnidades(operacion.totalUnidades)} $simbolo", " $simbolo")
             },
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -212,14 +189,7 @@ fun TarjetaDetalle(operacion: OperacionEntity) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             FilaDato("Unidades", privado("${formatearUnidades(operacion.totalUnidades)} $simbolo", " $simbolo"))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            FilaDato("Fecha", if (operacion.sinFecha()) "Sin fecha" else formatearFecha(operacion.fecha))
-            // Comisión y nota, si se indicaron (las operaciones antiguas no las tienen)
-            if (operacion.comisionEuros > 0) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FilaDato("Comisión", privado(formatearEuros(operacion.comisionEuros)))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FilaDato(if (operacion.esVenta) "Recibido" else "Total pagado", privado(formatearEuros(operacion.importeNeto)))
-            }
+            FilaDato("Fecha", if (operacion.sinFecha()) "Sin fecha" else formatearDia(operacion.fecha))
             operacion.nota?.let {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 FilaDato("Nota", it)
@@ -230,6 +200,14 @@ fun TarjetaDetalle(operacion: OperacionEntity) {
 
 @Composable
 fun FilaDato(etiqueta: String, valor: String) {
+    // Con la letra grande, el dato va debajo de su nombre para no partir los importes
+    if (letraGrande()) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+            Text(text = etiqueta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text = valor, style = EstilosMonera.valorPar)
+        }
+        return
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()

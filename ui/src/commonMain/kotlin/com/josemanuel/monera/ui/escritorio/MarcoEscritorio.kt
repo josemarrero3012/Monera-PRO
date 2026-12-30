@@ -1,5 +1,20 @@
 package com.josemanuel.monera.ui.escritorio
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import com.josemanuel.monera.ui.components.BotonPrincipal
+import com.josemanuel.monera.ui.components.Medidas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,7 +71,6 @@ import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.recursos.Res
 import com.josemanuel.monera.ui.recursos.logo_monera
 import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.theme.coloresMonera
 import org.jetbrains.compose.resources.painterResource
 
 /** Los sitios fijos de la app en ordenador, en el orden del menú. */
@@ -64,7 +78,7 @@ enum class Seccion(val titulo: String) {
     CARTERA("Cartera"),
     MERCADO("Mercado"),
     OPERACIONES("Operaciones"),
-    EARN("Earn"),
+    EARN("Staking"),
     RESUMEN("Resumen semanal"),
     ALERTAS("Alertas"),
     AMIGOS("Amigos");
@@ -97,7 +111,7 @@ fun MenuLateral(
 ) {
     Column(modifier.fillMaxHeight().width(ANCHO_MENU).padding(horizontal = 12.dp, vertical = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, bottom = 22.dp)) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(Medidas.radioPieza)).background(Color.White), contentAlignment = Alignment.Center) {
                 Image(painterResource(Res.drawable.logo_monera), contentDescription = null, modifier = Modifier.requiredSize(52.dp))
             }
             Text("Monera", style = EstilosMonera.titulo, modifier = Modifier.padding(start = 10.dp))
@@ -143,7 +157,7 @@ private fun FilaMenu(elegida: Boolean, etiqueta: String, onClick: () -> Unit, co
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 1.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(Medidas.radioPieza))
             .background(
                 when {
                     elegida -> MaterialTheme.colorScheme.primaryContainer
@@ -154,36 +168,24 @@ private fun FilaMenu(elegida: Boolean, etiqueta: String, onClick: () -> Unit, co
             .hoverable(interaccion)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(onClick = onClick)
-            .semantics { selected = elegida; role = Role.Tab; contentDescription = etiqueta }
+            .clearAndSetSemantics { selected = elegida; role = Role.Tab; contentDescription = etiqueta }
             .height(40.dp)
             .padding(horizontal = 11.dp),
         content = contenido
     )
 }
 
-/** Botón de escritorio: a la medida de su texto y de 40 dp, no una barra para el pulgar. */
+/** El botón de la app a la medida de una cabecera de página. */
 @Composable
-fun BotonCompacto(texto: String, icono: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = coloresMonera.botonNaranja,
-        contentColor = coloresMonera.sobreBotonNaranja,
-        modifier = modifier.pointerHoverIcon(PointerIcon.Hand)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(40.dp).padding(horizontal = 14.dp)) {
-            if (icono != null) Icon(icono, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(texto, style = EstilosMonera.boton, maxLines = 1, modifier = Modifier.padding(start = if (icono != null) 9.dp else 0.dp))
-        }
-    }
-}
+fun BotonCompacto(texto: String, icono: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    BotonPrincipal(texto, onClick, modifier, icono = icono, compacto = true)
 
 /** Acceso a buscar cualquier cripto, arriba a la derecha de la Cartera. */
 @Composable
 fun BuscadorEscritorio(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(Medidas.radioPieza),
         color = colorPanel().copy(alpha = 0.72f),
         modifier = modifier.width(260.dp).pointerHoverIcon(PointerIcon.Text)
     ) {
@@ -194,9 +196,13 @@ fun BuscadorEscritorio(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Panel centrado sobre la pantalla en la que estabas; [onFuera] a null si pulsar fuera no debe cerrarlo. */
+/**
+ * Panel centrado sobre la pantalla en la que estabas. Escape lo cierra ([onEscape]) y el tabulador no sale de él.
+ * [onFuera] va a null si pulsar fuera no debe cerrarlo.
+ */
 @Composable
-fun DialogoEscritorio(ancho: Dp, alto: Dp, onFuera: (() -> Unit)?, contenido: @Composable () -> Unit) {
+fun DialogoEscritorio(ancho: Dp, alto: Dp, onFuera: (() -> Unit)?, onEscape: () -> Unit, contenido: @Composable () -> Unit) {
+    val foco = remember { FocusRequester() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -204,30 +210,32 @@ fun DialogoEscritorio(ancho: Dp, alto: Dp, onFuera: (() -> Unit)?, contenido: @C
             .background(Color.Black.copy(alpha = 0.38f))
             // Lo de debajo no recibe pulsaciones mientras el diálogo está abierto
             .pointerInput(onFuera) { detectTapGestures { onFuera?.invoke() } }
+            .onKeyEvent {
+                if (it.key == Key.Escape && it.type == KeyEventType.KeyDown) { onEscape(); true } else false
+            }
             .padding(24.dp)
     ) {
+        LaunchedEffect(Unit) { foco.requestFocus() }
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(Medidas.radioPanel),
             color = MaterialTheme.colorScheme.background,
-            modifier = Modifier.widthIn(max = ancho).heightIn(max = alto).fillMaxSize().pointerInput(Unit) { detectTapGestures { } }
+            modifier = Modifier
+                .widthIn(max = ancho).heightIn(max = alto).fillMaxSize()
+                .semantics { paneTitle = "Ventana" }
+                .pointerInput(Unit) { detectTapGestures { } }
+                .focusRequester(foco)
+                .focusProperties {
+                    // Del último elemento se vuelve al primero, no a la página de debajo
+                    onExit = {
+                        if (requestedFocusDirection == FocusDirection.Next || requestedFocusDirection == FocusDirection.Previous) foco.requestFocus()
+                    }
+                }
+                .focusable()
         ) { contenido() }
     }
 }
 
-/** Acción secundaria de una página: icono y texto sobre un fondo claro. */
+/** Acción secundaria de una página: el botón blanco. */
 @Composable
-internal fun BotonSuave(texto: String, icono: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, iconoAlFinal: Boolean = false) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = colorPanel(),
-        contentColor = MaterialTheme.colorScheme.primary,
-        modifier = modifier.pointerHoverIcon(PointerIcon.Hand)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(40.dp).padding(horizontal = 14.dp)) {
-            if (icono != null && !iconoAlFinal) Icon(icono, contentDescription = null, modifier = Modifier.size(17.dp))
-            Text(texto, style = EstilosMonera.boton, maxLines = 1)
-            if (icono != null && iconoAlFinal) Icon(icono, contentDescription = null, modifier = Modifier.size(17.dp))
-        }
-    }
-}
+internal fun BotonSuave(texto: String, icono: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    BotonPrincipal(texto, onClick, modifier, icono = icono, secundario = true, compacto = true)

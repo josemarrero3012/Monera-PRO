@@ -1,5 +1,11 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import com.josemanuel.monera.ui.components.alturaBoton
+import com.josemanuel.monera.ui.components.coloresCampo
+import com.josemanuel.monera.ui.components.CampoMonera
+import com.josemanuel.monera.ui.components.BotonPrincipal
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,7 +38,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -79,7 +84,6 @@ import com.josemanuel.monera.ui.components.DatosCampoNativo
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.LocalCampoNativo
 import com.josemanuel.monera.ui.components.Medidas
-import com.josemanuel.monera.ui.components.MonedaCargando
 import com.josemanuel.monera.ui.components.PilaMonedas
 import com.josemanuel.monera.ui.components.pantallaEstrecha
 import com.josemanuel.monera.ui.recursos.Res
@@ -262,7 +266,7 @@ internal fun PlantillaAcceso(
                 verticalAlignment = Alignment.Bottom,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(Medidas.radioDestacada))
+                    .clip(RoundedCornerShape(Medidas.radioBloque))
                     .background(paleta.campo)
                     .padding(start = 22.dp, end = 20.dp, top = 20.dp, bottom = 22.dp)
             ) {
@@ -308,28 +312,13 @@ internal fun PlantillaAcceso(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-        Button(
+        BotonPrincipal(
+            texto = if (estado.cargando) "Un momento…" else textoBoton,
             onClick = onBoton,
-            enabled = !estado.cargando && botonActivo,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = paleta.boton,
-                contentColor = paleta.sobreBoton
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-        ) {
-            if (estado.cargando) {
-                MonedaCargando(tamano = 30.dp)
-            } else {
-                Text(
-                    text = textoBoton,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
+            icono = null,
+            activo = !estado.cargando && botonActivo,
+            modifier = Modifier.fillMaxWidth()
+        )
 
         if (onGoogle != null) {
             Row(
@@ -345,7 +334,7 @@ internal fun PlantillaAcceso(
         }
         pie?.invoke()
 
-        if (onCambio != null) Row(modifier = Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onCambio != null) FlowRow(modifier = Modifier.padding(top = 12.dp), itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Text(
                 text = textoCambio,
                 style = MaterialTheme.typography.bodyMedium,
@@ -371,7 +360,7 @@ internal fun BotonGoogle(onClick: () -> Unit, activo: Boolean, texto: String = "
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF1F1F1F)),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth().height(56.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = alturaBoton())
     ) {
         Image(painterResource(Res.drawable.logo_google), contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
@@ -409,22 +398,19 @@ internal fun CampoAcceso(
         }
         return
     }
-    OutlinedTextField(
-        value = valor,
-        onValueChange = onCambio,
-        label = { Text(etiqueta) },
-        singleLine = true,
-        shape = RoundedCornerShape(16.dp),
-        trailingIcon = if (esContrasena) { { OjoContrasena(visible) { visible = !visible } } } else null,
-        visualTransformation = if (esContrasena && !visible) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(
+    CampoMonera(
+        valor = valor,
+        onCambio = onCambio,
+        etiqueta = etiqueta,
+        final = if (esContrasena) { { OjoContrasena(visible) { visible = !visible } } } else null,
+        transformacion = if (esContrasena && !visible) PasswordVisualTransformation() else VisualTransformation.None,
+        teclado = KeyboardOptions(
             keyboardType = tipoTeclado,
             capitalization = if (mayusculas) KeyboardCapitalization.Words else KeyboardCapitalization.None,
             autoCorrectEnabled = false,
             imeAction = if (esUltimo) ImeAction.Done else ImeAction.Next
         ),
-        keyboardActions = KeyboardActions(onAny = { onSiguiente() }),
-        colors = coloresCampoAcceso(),
+        acciones = KeyboardActions(onAny = { onSiguiente() }),
         modifier = Modifier.fillMaxWidth().semantics {
             when (autorrelleno) {
                 Autorrelleno.CORREO -> contentType = ContentType.Username + ContentType.EmailAddress
@@ -435,13 +421,6 @@ internal fun CampoAcceso(
         }
     )
 }
-
-@Composable
-private fun coloresCampoAcceso() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = MaterialTheme.colorScheme.primary,
-    focusedLabelColor = MaterialTheme.colorScheme.primary,
-    cursorColor = MaterialTheme.colorScheme.primary
-)
 
 @Composable
 private fun OjoContrasena(visible: Boolean, onClick: () -> Unit) {
@@ -465,7 +444,7 @@ private fun CampoConMarco(
     campo: @Composable (MutableInteractionSource) -> Unit
 ) {
     val interaccion = remember { MutableInteractionSource() }
-    val forma = RoundedCornerShape(16.dp)
+    val forma = RoundedCornerShape(Medidas.radioPieza)
     val foco = remember { FocusRequester() }
     Box(
         Modifier
@@ -485,9 +464,9 @@ private fun CampoConMarco(
             // La etiqueta ya la dice el campo
             label = { Text(etiqueta, Modifier.clearAndSetSemantics {}) },
             trailingIcon = onVisible?.let { { OjoContrasena(visible, it) } },
-            colors = coloresCampoAcceso(),
+            colors = coloresCampo(),
             container = {
-                OutlinedTextFieldDefaults.Container(enabled = true, isError = false, interactionSource = interaccion, colors = coloresCampoAcceso(), shape = forma)
+                OutlinedTextFieldDefaults.Container(enabled = true, isError = false, interactionSource = interaccion, colors = coloresCampo(), shape = forma)
             }
         )
     }

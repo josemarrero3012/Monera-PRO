@@ -164,7 +164,7 @@ fun primeraFecha(operaciones: List<OperacionEntity>, fechasExtra: List<Long> = e
  * - Compra: lo pagado, comisión incluida.
  * - Venta: lo recibido, ya sin la comisión (en negativo).
  * - Saldo inicial: lo que valían esas unidades ese día ([precioEn]); si no se sabe, su precio medio.
- *   Con [saldosPorCoste], lo que costaron, si se sabe.
+ *   Con [saldosPorCoste], el importe con el que se apuntaron: el mismo que enseña Operaciones.
  * Los movimientos internos (lo que pasa a Earn) tienen importe 0 y no son flujos.
  *
  * Quien vende más de lo que tiene apuntado no gana ese dinero: le falta una compra. Las unidades sin origen no
@@ -175,8 +175,21 @@ fun flujosDeCaja(
     desde: Long,
     hasta: Long,
     saldosPorCoste: Boolean = false,
+    /** Se llama por cada movimiento que no se puede contar porque falta su precio. */
+    alFaltar: () -> Unit = {},
     precioEn: (idCoinGecko: String, instante: Long) -> Double? = { _, _ -> null }
-): List<Pair<Long, Double>> = operaciones.groupBy(::claveCartera).values.flatMap { ops ->
+): List<Pair<Long, Double>> =
+    flujosPorOperacion(operaciones, desde, hasta, saldosPorCoste, alFaltar, precioEn).map { (op, importe) -> op.fecha to importe }.sortedBy { it.first }
+
+/** Lo mismo que [flujosDeCaja], con la operación de la que sale cada importe. */
+internal fun flujosPorOperacion(
+    operaciones: List<OperacionEntity>,
+    desde: Long,
+    hasta: Long,
+    saldosPorCoste: Boolean,
+    alFaltar: () -> Unit,
+    precioEn: (idCoinGecko: String, instante: Long) -> Double?
+): List<Pair<OperacionEntity, Double>> = operaciones.groupBy(::claveCartera).values.flatMap { ops ->
     val cripto = Criptomoneda.desdeNombreGuardado(ops.first().nombreCriptomoneda)
     fun precio(op: OperacionEntity) = cripto?.let { precioEn(it.idCoinGecko, op.fecha) }
     var saldo = DECIMAL_CERO
@@ -192,19 +205,25 @@ fun flujosDeCaja(
             interno -> {
                 val fuera = reales - movidas
                 if (fuera.signo() == 0) return@mapNotNull null
-                return@mapNotNull precio(op)?.let { op.fecha to (fuera * it.decimal()).doble() }
+                val suyo = precio(op)
+                if (suyo == null) alFaltar()
+                return@mapNotNull suyo?.let { op to (fuera * it.decimal()).doble() }
             }
             op.esSaldoInicial -> {
-                val conocido = saldosPorCoste && op.precioMedioConocido && op.importeEuros > 0
-                MotorFinanciero.producto(op.totalUnidades, precio(op).takeUnless { conocido } ?: op.precioUnidad)
+                if (saldosPorCoste && op.importeEuros > 0) op.importeEuros
+                else {
+                    val suyo = precio(op) ?: op.precioUnidad.takeIf { it > 0 }
+                    if (suyo == null) alFaltar()
+                    MotorFinanciero.producto(op.totalUnidades, suyo ?: 0.0)
+                }
             }
             op.esVenta -> -op.importeNeto
             else -> op.importeNeto
         }
         if (reales.signo() == 0) null
-        else op.fecha to if (reales.compareTo(movidas) == 0) importe else (importe.decimal() * reales).entre(movidas).doble()
+        else op to if (reales.compareTo(movidas) == 0) importe else (importe.decimal() * reales).entre(movidas).doble()
     }
-}.sortedBy { it.first }
+}
 
 /**
  * Un saldo inicial sin fecha ni precio cuenta desde el día en que se apuntó, que es lo que dice la app al guardarlo:

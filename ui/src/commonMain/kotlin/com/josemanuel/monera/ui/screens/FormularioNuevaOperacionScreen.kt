@@ -1,5 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.formatearDia
+import com.josemanuel.monera.ui.components.CampoEtiquetado
+import com.josemanuel.monera.ui.components.CampoBuscar
 import com.josemanuel.monera.ui.components.VigilarCambios
 import com.josemanuel.monera.ui.components.UnaVez
 import com.josemanuel.monera.ui.components.AccionAviso
@@ -7,7 +10,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.josemanuel.monera.data.MotorFinanciero
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -38,7 +40,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.DatePickerDialog
@@ -64,13 +65,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.Criptomoneda
@@ -141,7 +138,7 @@ fun FormularioNuevaOperacion(
     operacionEditar: OperacionEntity? = null,
     /** Operaciones guardadas y movimientos de staking, para avisar de lo que quedará disponible. */
     operaciones: List<OperacionEntity> = emptyList(),
-    /** Lo que el servidor no acepta se queda en Mis operaciones para revisarlo (Android); si no, se reintenta desde el aviso. */
+    /** Lo que el servidor no acepta se queda en Operaciones para revisarlo (Android); si no, se reintenta desde el aviso. */
     rechazadasEnOperaciones: Boolean = false,
     /** Para quien llega diciendo que ya tiene criptos. */
     empezarPorSaldo: Boolean = false,
@@ -305,7 +302,7 @@ fun FormularioNuevaOperacion(
                     ResultadoGuardado.SUBIDO -> Aviso(titulo, detalle)
                     ResultadoGuardado.EN_EL_MOVIL -> Aviso("Guardado sin conexión", "Se subirá cuando vuelva la red · $detalle")
                     ResultadoGuardado.RECHAZADO -> if (rechazadasEnOperaciones) {
-                        Aviso("No se ha podido guardar", "Lo tienes en Mis operaciones para reintentarlo", esError = true)
+                        Aviso("No se ha podido guardar", "Lo tienes en Operaciones para reintentarlo", esError = true)
                     } else {
                         Aviso("No se ha podido guardar", detalle, esError = true, accion = AccionAviso("Reintentar") { enviar(op, titulo, detalle) })
                     }
@@ -323,7 +320,7 @@ fun FormularioNuevaOperacion(
             op.esSaldoInicial -> (if (editando != null) "Cambios guardados" else "Saldo inicial guardado") to
                 "${formatearUnidades(op.totalUnidades)} $simbolo"
             else -> (if (editando != null) "Cambios guardados" else "Operación guardada") to
-                "${if (op.esVenta) "Venta" else "Compra"} de ${formatearUnidades(op.totalUnidades)} $simbolo · ${formatearEuros(op.importeEuros)}"
+                "${if (op.esVenta) "Venta" else "Compra"} de ${formatearUnidades(op.totalUnidades)} $simbolo · ${formatearEuros(op.importeTotal())}"
         }
         guardado = true
         enviar(op, titulo, detalle)
@@ -364,8 +361,8 @@ fun FormularioNuevaOperacion(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = when (tipo) {
-                            TipoOperacion.COMPRA -> "¿Cuánto inviertes?"
-                            TipoOperacion.VENTA -> "¿Cuánto vendes?"
+                            TipoOperacion.COMPRA -> "¿Cuánto pagaste?"
+                            TipoOperacion.VENTA -> "¿Cuánto vendiste?"
                             TipoOperacion.SALDO_INICIAL -> "¿Cuántos ${criptoSeleccionada.simbolo} tienes ya?"
                         },
                         style = EstilosMonera.sub.copy(fontSize = 13.sp),
@@ -392,7 +389,7 @@ fun FormularioNuevaOperacion(
                         ) {
                             Text(
                                 if (enUnidades) criptoSeleccionada.simbolo else "€",
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -420,7 +417,7 @@ fun FormularioNuevaOperacion(
                             else -> "≈ ${formatearEuros(cantidadSaldoNumero * precioMercado)} al precio de hoy"
                         }
                         enUnidades -> "≈ ${formatearEuros(importeNumero ?: 0.0)}"
-                        else -> "${if (esVenta) "Vendes" else "Recibes"} ${formatearUnidades(unidadesOperacion ?: 0.0)} ${criptoSeleccionada.simbolo}"
+                        else -> "${if (esVenta) "Vendiste" else "Recibiste"} ${formatearUnidades(unidadesOperacion ?: 0.0)} ${criptoSeleccionada.simbolo}"
                     },
                     textAlign = TextAlign.Center,
                     style = EstilosMonera.sub.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"),
@@ -503,7 +500,7 @@ fun FormularioNuevaOperacion(
                         }
                     }
                     Text(
-                        text = fecha?.let { formatearFecha(it) } ?: if (esSaldo) "Sin fecha" else "Hoy",
+                        text = fecha?.let { formatearDia(it) } ?: if (esSaldo) "Sin fecha" else "Hoy",
                         style = EstilosMonera.valorPar
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -512,31 +509,20 @@ fun FormularioNuevaOperacion(
                 if (!esSaldo) {
                     Divisor()
                     SeccionDesplegable(
-                        titulo = if (comisionNumero != null && comisionNumero > 0 || nota.isNotBlank()) "Comisión y nota · añadidas" else "Comisión y nota",
+                        titulo = when {
+                            (comisionNumero ?: 0.0) <= 0 -> if (nota.isBlank()) "Comisión y nota" else "Nota añadida"
+                            nota.isBlank() -> "Comisión añadida"
+                            else -> "Comisión y nota añadidas"
+                        },
                         abierta = extrasAbiertos,
                         onCambio = { extrasAbiertos = it }
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 46.dp)) {
-                            Text("Comisión", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                            CampoPequeno(valor = comision, onValorChange = { comision = it }, vacio = "0,00", nombre = "Comisión en euros")
-                        }
+                        CampoEtiquetado("Comisión", comision, { comision = it }, sufijo = "€", numerico = true)
                         ElegirLectura(comision) { comision = it }
-                        Divisor()
-                        BasicTextField(
-                            value = nota,
-                            onValueChange = { nota = it.take(MAXIMO_NOTA) },
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                            decorationBox = { campo ->
-                                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
-                                    if (nota.isEmpty()) {
-                                        Text("Nota (por ejemplo, el exchange)", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    campo()
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Nota" }
+                        CampoEtiquetado(
+                            "Nota", nota, { nota = it.take(MAXIMO_NOTA) },
+                            marcador = "Por ejemplo, dónde la hiciste",
+                            modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)
                         )
                         if (nota.length >= MAXIMO_NOTA / 2) Text(
                             "${nota.length} de $MAXIMO_NOTA caracteres",
@@ -564,7 +550,7 @@ fun FormularioNuevaOperacion(
             }
 
             if (ventaPorCubrir != null && !noLaCubre) AvisoSuave(
-                "Pon la fecha y el precio de cuando compraste. Para cubrir la venta tiene que ser del ${formatearFecha(ventaPorCubrir)} o anterior."
+                "Pon la fecha y el precio de cuando compraste. Para cubrir la venta tiene que ser del ${formatearDia(ventaPorCubrir)} o anterior."
             )
 
             if (esSaldo) {
@@ -586,7 +572,7 @@ fun FormularioNuevaOperacion(
         val aviso = when {
             vendeDeMas && unidadesActuales <= 0 -> "No tienes ${criptoSeleccionada.simbolo} apuntados. ¿Te falta alguna compra?"
             vendeDeMas -> "Solo tienes ${formatearUnidades(unidadesActuales)} ${criptoSeleccionada.simbolo} apuntados. ¿Te falta alguna compra?"
-            noLaCubre && ventaPorCubrir != null -> "Esta compra es posterior a la venta del ${formatearFecha(ventaPorCubrir)}, así que no la cubre."
+            noLaCubre && ventaPorCubrir != null -> "Esta compra es posterior a la venta del ${formatearDia(ventaPorCubrir)}, así que no la cubre."
             else -> null
         }
         PieAcciones(aviso = aviso?.let { { AvisoSuave(it, error = true) } }) {
@@ -631,10 +617,10 @@ fun FormularioNuevaOperacion(
                     }
                     Divisor()
                     // Lo que sale de tu bolsillo en una compra, o lo que recibes en una venta
-                    FilaPar(if (op.esVenta) "Recibes" else "Total", formatearEuros(op.importeNeto))
+                    FilaPar(if (op.esVenta) "Recibiste" else "Total", formatearEuros(op.importeNeto))
                 }
                 Divisor()
-                FilaPar("Fecha", if (op.sinFecha()) "Sin fecha" else formatearFecha(op.fecha))
+                FilaPar("Fecha", if (op.sinFecha()) "Sin fecha" else formatearDia(op.fecha))
                 op.nota?.let {
                     Divisor()
                     FilaPar("Nota", it)
@@ -766,7 +752,7 @@ fun ElegirLectura(texto: String, onElegir: (String) -> Unit) {
 @Composable
 fun EtiquetaOpcional() {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(Medidas.radioPieza),
         color = colorCarril(),
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
     ) {
@@ -814,7 +800,7 @@ private fun CampoImporte(valor: String, onValorChange: (String) -> Unit, sufijo:
         Text(
             text = if (sufijo == null) " €" else " $sufijo",
             style = if (sufijo == null) estilo.copy(color = if (valor.isEmpty()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface)
-            else estilo.copy(fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else estilo.copy(fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         )
     }
 }
@@ -865,7 +851,7 @@ fun SelectorCripto(
         ModalBottomSheet(
             onDismissRequest = { hojaAbierta = false },
             sheetState = estadoHoja,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = RoundedCornerShape(topStart = Medidas.radioBloque, topEnd = Medidas.radioBloque),
             containerColor = MaterialTheme.colorScheme.surface
         ) {
             HojaSeleccionCripto(
@@ -906,45 +892,7 @@ fun HojaSeleccionCripto(
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)
         )
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .padding(horizontal = 14.dp)
-        ) {
-            Icon(
-                Icons.Default.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-            Box(
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 10.dp)
-            ) {
-                if (busqueda.isEmpty()) {
-                    Text(
-                        text = "Buscar por nombre o símbolo",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                BasicTextField(
-                    value = busqueda,
-                    onValueChange = { busqueda = it },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
+        CampoBuscar(busqueda, { busqueda = it }, "Buscar por nombre o símbolo", Modifier.padding(horizontal = 20.dp).fillMaxWidth())
 
         if (filtradas.isEmpty()) {
             Text(
@@ -976,7 +924,7 @@ private fun FilaCriptoHoja(cripto: Criptomoneda, elegida: Boolean, onClick: () -
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(Medidas.radioPieza))
             .background(if (elegida) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp)

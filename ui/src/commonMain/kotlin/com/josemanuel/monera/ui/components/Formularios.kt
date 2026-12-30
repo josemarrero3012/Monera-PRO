@@ -1,8 +1,5 @@
 package com.josemanuel.monera.ui.components
 
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -87,11 +84,13 @@ fun VigilarCambios(hayCambios: Boolean) {
 @Composable
 fun PreguntaCambiosSinGuardar(cambios: CambiosSinGuardar) {
     if (!cambios.preguntando) return
-    AlertDialog(
-        onDismissRequest = cambios::seguirEditando,
-        title = { Text("¿Salir sin guardar?") },
-        text = { Text("Perderás lo que has escrito.") },
-        confirmButton = { TextButton(onClick = cambios::descartar) { Text("Salir sin guardar") } },
-        dismissButton = { TextButton(onClick = cambios::seguirEditando) { Text("Seguir editando") } }
+    DialogoMonera(
+        titulo = "¿Salir sin guardar?",
+        texto = "Perderás lo que has escrito.",
+        confirmar = "Salir sin guardar",
+        onConfirmar = cambios::descartar,
+        onCerrar = cambios::seguirEditando,
+        cancelar = "Seguir editando",
+        peligroso = true
     )
 }

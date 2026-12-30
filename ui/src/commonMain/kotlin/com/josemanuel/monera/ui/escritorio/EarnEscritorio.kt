@@ -1,5 +1,9 @@
 package com.josemanuel.monera.ui.escritorio
 
+import com.josemanuel.monera.ui.screens.textoSinStaking
+import com.josemanuel.monera.ui.components.Opciones
+import androidx.compose.foundation.background
+import com.josemanuel.monera.ui.theme.paleta
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.Criptomoneda
@@ -39,7 +42,6 @@ import com.josemanuel.monera.ui.screens.formatearCantidad
 import com.josemanuel.monera.ui.screens.formatearEuros
 import com.josemanuel.monera.ui.screens.formatearPorcentajeCorto
 import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.theme.fondoDestacado
 
 /** Earn en ordenador: cuánto tienes en staking y qué parte es de tu patrimonio, y debajo las posiciones en tablas. */
 @Composable
@@ -60,13 +62,13 @@ fun EarnEscritorio(
     var pestana by rememberSaveable { mutableIntStateOf(0) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Column(Modifier.fillMaxWidth().fondoDestacado(RectangleShape, invertido = true).padding(start = MARGEN, end = MARGEN, top = 24.dp, bottom = 28.dp)) {
+        Column(Modifier.fillMaxWidth().background(paleta.suelo).padding(start = MARGEN, end = MARGEN, top = 24.dp, bottom = 28.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (parcial) "En staking, con precios por llegar" else "En staking tienes", style = EstilosMonera.nombre)
-                    Text(if (parcial && total <= 0) "—" else privado(formatearEuros(total)), style = EstilosMonera.cifra.copy(fontSize = 60.sp, lineHeight = 68.sp, letterSpacing = (-2.4).sp), maxLines = 1)
+                    Text(if (parcial) "En staking · faltan precios" else "En staking", style = EstilosMonera.nombre)
+                    Text(if (parcial && total <= 0) "—" else privado(formatearEuros(total)), style = EstilosMonera.cifra.copy(fontSize = 50.sp, lineHeight = 68.sp, letterSpacing = (-2.4).sp), maxLines = 1)
                     if (!parcial && total > 0 && valoracion.total > 0) {
-                        Text("El ${formatearPorcentajeCorto(total / valoracion.total * 100)} de tu patrimonio", style = MaterialTheme.typography.bodyLarge, color = suave)
+                        Text("El ${formatearPorcentajeCorto(total / valoracion.total * 100)} de todo lo que tienes", style = MaterialTheme.typography.bodyLarge, color = suave)
                     }
                 }
                 BotonCompacto("Nuevo staking", null, onNuevo)
@@ -75,20 +77,19 @@ fun EarnEscritorio(
         }
         Column(Modifier.padding(start = MARGEN - SANGRIA_FILA, end = MARGEN - SANGRIA_FILA, top = 26.dp, bottom = 48.dp)) {
             val sangria = Modifier.padding(horizontal = SANGRIA_FILA)
-            Opciones(listOf("Activas, ${activos.size}", "Retiradas, ${retirados.size}"), pestana, { pestana = it }, sangria.padding(bottom = 14.dp))
+            Opciones(listOf("Activos · ${activos.size}", "Retirados · ${retirados.size}"), pestana, { pestana = it }, sangria.padding(bottom = 14.dp))
             val lista = if (pestana == 0) activos else retirados
             if (lista.isEmpty()) TextoVacio(
-                if (pestana == 0) "Apunta lo que tienes en staking (SOL, HBAR, TAO en una subnet…) y se sumará a tu cartera."
-                else "Aún no has retirado ningún staking.",
+                textoSinStaking(pestana == 0),
                 sangria.padding(vertical = 8.dp)
             ) else TablaStaking(lista, precios, activas = pestana == 0, onStaking)
 
             val grupos = agruparPorCripto(activos, precios, valoracion.posiciones)
             if (pestana == 0 && grupos.isNotEmpty()) {
-                TituloSeccion("Disponible y en staking, por cripto", sangria.padding(top = 34.dp))
+                TituloSeccion("Disponible y en staking", sangria.padding(top = 34.dp))
                 Tabla(
                     listOf<Columna<GrupoEarn>>(
-                        Columna("Cripto", valor = { it.cripto.nombre }) { CeldaActivo(it.cripto, it.cripto.nombre, it.cripto.simbolo) },
+                        Columna("Criptomoneda", valor = { it.cripto.nombre }) { CeldaActivo(it.cripto, it.cripto.nombre, it.cripto.simbolo) },
                         Columna("Disponible", 150.dp, valor = { it.disponible }) { Cifra(privado(formatearEuros(it.disponible))) },
                         Columna("En staking", 150.dp, valor = { it.enStaking }) { Cifra(privado(formatearEuros(it.enStaking))) },
                         Columna("Total", 150.dp, valor = { it.total }) { Cifra(privado(formatearEuros(it.total))) }
@@ -98,7 +99,7 @@ fun EarnEscritorio(
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = sangria.padding(top = 26.dp)) {
                 Text("¿Falta tu staking?", style = MaterialTheme.typography.bodyMedium, color = suave)
-                EnlaceAccion("Pídeme que lo añada", onContacto)
+                EnlaceAccion("Pídelo", onContacto)
             }
         }
     }

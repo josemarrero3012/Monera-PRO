@@ -248,11 +248,6 @@ class AmigosRepository(
         val yo = uid ?: return
         if (!_configCargada.value) return
         val config = _config.value
-        val ahora = System.currentTimeMillis()
-
-        // Hitos de la racha (cada 4 semanas) y cambios de estilo pasan a Novedades
-        val nuevas = novedadesAlPublicar(config, calculadas, ahora)
-        if (nuevas.isNotEmpty()) cambiarConfig { it.copy(novedades = recortarNovedades(it.novedades + nuevas, ahora)) }
 
         val datos = construirPublicacion(_config.value, calculadas)
         if (datos == ultimaPublicacion) return
@@ -300,12 +295,7 @@ class AmigosRepository(
                 val cripto = it["cripto"] as? String ?: return@mapNotNull null
                 PorcentajeCripto(cripto, (it["porcentaje"] as? Number)?.toInt() ?: 0)
             },
-            estilo = EstiloInversor.desdeId(getString("estilo")),
             mesesMedios = getLong("mesesMedios")?.toInt(),
-            rachaSemanas = getLong("rachaSemanas")?.toInt() ?: 0,
-            semanas = (get("semanas") as? List<Boolean>).orEmpty(),
-            diaHabitual = getLong("diaHabitual")?.toInt(),
-            inicioRacha = getLong("inicioRacha"),
             rendimiento = getDouble("rendimiento"),
             tesis = (get("tesis") as? Map<String, String>).orEmpty(),
             watchlist = get("watchlist") as? List<String>,
@@ -314,14 +304,12 @@ class AmigosRepository(
     }
 
     private fun Map<String, Any?>.aNovedad(): Novedad? {
-        val tipo = this["tipo"] as? String ?: return null
+        val tipo = (this["tipo"] as? String)?.takeIf { it in Novedad.TIPOS } ?: return null
         return Novedad(
         tipo = tipo,
         fecha = (this["fecha"] as? Number)?.toLong() ?: 0L,
         cripto = this["cripto"] as? String,
-        texto = this["texto"] as? String,
-        semanas = (this["semanas"] as? Number)?.toInt(),
-        estilo = this["estilo"] as? String
+        texto = this["texto"] as? String
         )
     }
 

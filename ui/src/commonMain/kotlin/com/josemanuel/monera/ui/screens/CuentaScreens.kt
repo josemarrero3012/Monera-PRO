@@ -1,7 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.AlertDialog
+import com.josemanuel.monera.ui.components.DialogoMonera
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -305,7 +304,7 @@ fun CuentaScreen(
 
             TituloBloque("Eliminar la cuenta", arriba = 6.dp)
             Text(
-                "Borra tu perfil y todo lo que has guardado en Monera. Si quieres conservar tus operaciones, expórtalas antes desde Mis operaciones.",
+                "Borra tu perfil y todo lo que has guardado en Monera. Si quieres conservar tus operaciones, expórtalas antes desde Operaciones.",
                 style = MaterialTheme.typography.bodyMedium, color = suave
             )
             BotonPrincipal(
@@ -342,26 +341,21 @@ private fun EliminarCuenta(datos: DatosAcceso, cuenta: AccionesCuenta, onElimina
             }
         }
     }
-    AlertDialog(
-        onDismissRequest = { if (!ocupado) onCerrar() },
-        title = { Text("¿Eliminar tu cuenta?") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Se borrarán tus operaciones, staking, alertas, amigos, mensajes, foto y perfil. No se puede recuperar.")
-                if (datos.conContrasena) CampoAcceso(
-                    valor = contrasena, onCambio = { contrasena = it; error = null }, etiqueta = "Tu contraseña",
-                    tipoTeclado = KeyboardType.Password, esContrasena = true, esUltimo = true, onSiguiente = confirmar
-                ) else Text("Confírmalo con la cuenta de Google con la que entras.")
-                TextoMensaje(error)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = confirmar, enabled = !ocupado, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                Text(if (ocupado) "Eliminando…" else "Eliminar para siempre")
-            }
-        },
-        dismissButton = { TextButton(onClick = onCerrar, enabled = !ocupado) { Text("Cancelar") } }
-    )
+    DialogoMonera(
+        titulo = "¿Eliminar tu cuenta?",
+        texto = "Se borrarán tus operaciones, staking, alertas, amigos, mensajes, foto y perfil. No se puede recuperar.",
+        confirmar = if (ocupado) "Eliminando…" else "Eliminar para siempre",
+        onConfirmar = confirmar,
+        onCerrar = onCerrar,
+        peligroso = true,
+        ocupado = ocupado
+    ) {
+        if (datos.conContrasena) CampoAcceso(
+            valor = contrasena, onCambio = { contrasena = it; error = null }, etiqueta = "Tu contraseña",
+            tipoTeclado = KeyboardType.Password, esContrasena = true, esUltimo = true, onSiguiente = confirmar
+        ) else Text("Confírmalo con la cuenta de Google con la que entras.")
+        TextoMensaje(error)
+    }
 }
 
 private data class Mensaje(val texto: String, val esError: Boolean)

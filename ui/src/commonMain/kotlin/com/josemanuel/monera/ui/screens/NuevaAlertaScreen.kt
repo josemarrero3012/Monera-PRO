@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -386,7 +385,7 @@ private fun calcularBorrador(
         TipoAlerta.CARTERA -> {
             val ayuda = if (datos.carteraParcial) "Valor estimado ${formatearEuros(datos.valorCartera)} · faltan precios de " +
                 datos.valoracion.faltantes.joinToString(", ")
-            else "Ahora vale ${formatearEuros(datos.valorCartera)} · incluye Earn"
+            else "Ahora vale ${formatearEuros(datos.valorCartera)} · incluye lo que tienes en staking"
             if (datos.posicionesCartera.isEmpty()) return Borrador(null, ayuda, "", "Tu cartera está vacía: añade alguna operación primero.")
             // Si el servidor no puede valorar algo, no podría vigilar la cartera entera: mejor no crearla que avisar en falso
             if (!datos.servidorPuedeValorarla) return Borrador(null, ayuda, "",
@@ -400,7 +399,7 @@ private fun calcularBorrador(
                     objetivo = objetivo, posiciones = datos.posicionesCartera
                 ),
                 ayuda,
-                "Te avisaremos cuando tu cartera, con Earn incluido, $verbo ${formatearUmbral(objetivo)}."
+                "Te avisaremos cuando tu cartera, con el staking incluido, $verbo ${formatearUmbral(objetivo)}."
             )
         }
         TipoAlerta.STAKING -> {

@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.josemanuel.monera.ui.components.EnlaceAccion
 import com.josemanuel.monera.data.alertas.yaSeCumple
 import androidx.compose.foundation.background
@@ -115,7 +116,7 @@ fun AlertasScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        CabeceraPantalla(titulo = "Mis alertas", onVolver = onVolver)
+        CabeceraPantalla(titulo = "Alertas", onVolver = onVolver)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -125,13 +126,13 @@ fun AlertasScreen(
             if (alertas.isEmpty()) VacioConMoneda("Sin alertas", nota = "Elige un precio y Monera te avisa cuando llegue")
             else TarjetaDestacada {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CifraRodante(vigilando.toString(), estilo = EstilosMonera.cifra.copy(fontSize = 64.sp, lineHeight = 66.sp))
+                    CifraRodante(vigilando.toString(), estilo = EstilosMonera.cifra.copy(fontSize = 50.sp, lineHeight = 66.sp))
                     Text(
                         text = if (vigilando == 1) "alerta\nactiva" else "alertas\nactivas",
                         style = EstilosMonera.tituloBloque,
                         // El salto de línea es solo del dibujo: VoiceOver leía «alertaactiva»
                         modifier = Modifier.padding(start = 12.dp).weight(1f)
-                            .semantics { contentDescription = if (vigilando == 1) "alerta activa" else "alertas activas" }
+                            .clearAndSetSemantics { contentDescription = if (vigilando == 1) "alerta activa" else "alertas activas" }
                     )
                     CampanaViva(Modifier.padding(end = 4.dp))
                 }
@@ -318,7 +319,7 @@ internal fun LetraLogo(texto: String, tamano: Dp) {
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primaryContainer)
     ) {
-        Text(texto, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
+        Text(texto, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
     }
 }
 

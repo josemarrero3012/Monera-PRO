@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.escritorio
 
+import com.josemanuel.monera.ui.theme.paleta
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,7 +35,6 @@ import com.josemanuel.monera.ui.screens.LogoAlerta
 import com.josemanuel.monera.ui.screens.detalleAlerta
 import com.josemanuel.monera.ui.screens.tituloAlerta
 import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.theme.coloresMonera
 
 /** Las alertas en ordenador: se activan, se pausan y se borran desde su propia fila. */
 @Composable
@@ -88,7 +88,7 @@ private fun TablaAlertas(titulo: String, alertas: List<Alerta>, datos: DatosAler
                 Switch(
                     checked = a.vigilando,
                     onCheckedChange = { onActivar(a.id, it) },
-                    colors = SwitchDefaults.colors(checkedTrackColor = coloresMonera.botonNaranja, checkedThumbColor = coloresMonera.sobreBotonNaranja),
+                    colors = SwitchDefaults.colors(checkedTrackColor = paleta.boton, checkedThumbColor = paleta.sobreBoton),
                     modifier = Modifier.semantics { contentDescription = "Vigilar: ${tituloAlerta(a)}" }
                 )
             },

@@ -3,7 +3,7 @@ package com.josemanuel.monera.data.amigos
 /**
  * Lo único que sale del móvil hacia la IA cuando el usuario la activa (A3 del plan maestro).
  *
- * Se envían porcentajes, composición, estilo, racha, experiencia y objetivo. No salen importes en euros (solo si
+ * Se envían porcentajes, composición, experiencia y objetivo. No salen importes en euros (solo si
  * añadió o retiró dinero, sin cantidad), ni nombres ni identificadores de amigos (pasan a «Amigo 1», «Amigo 2»…),
  * ni el texto de sus tesis. Al volver, los alias se sustituyen otra vez por los nombres en el móvil.
  */
@@ -40,7 +40,6 @@ object DatosParaIA {
         return r.copy(
             cambioEuros = original.cambioEuros,
             tuSemana = texto(r.tuSemana),
-            pregunta = texto(r.pregunta),
             amigos = r.amigos.map { l -> LineaAmigo(l.uid?.let { p.alias[it]?.first ?: it.takeIf { u -> u == VARIOS } }, texto(l.texto)) }
         )
     }

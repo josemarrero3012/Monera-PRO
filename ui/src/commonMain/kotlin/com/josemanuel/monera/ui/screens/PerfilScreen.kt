@@ -1,5 +1,10 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import com.josemanuel.monera.ui.components.TextoAjustado
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,17 +21,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,18 +39,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.Perfil
-import com.josemanuel.monera.data.amigos.EstiloInversor
-import com.josemanuel.monera.data.sumaDecimal
 import com.josemanuel.monera.ui.components.Avatar
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
@@ -58,28 +55,20 @@ import com.josemanuel.monera.ui.components.DibujoAvatar
 import com.josemanuel.monera.ui.components.Divisor
 import com.josemanuel.monera.ui.components.Etiqueta
 import com.josemanuel.monera.ui.components.FilaOpcion
-import com.josemanuel.monera.ui.components.FilaPar
 import com.josemanuel.monera.ui.components.FondoAvatar
 import com.josemanuel.monera.ui.components.HojaInferior
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.Mosaico
 import com.josemanuel.monera.ui.components.Panel
-import com.josemanuel.monera.ui.components.SeccionDesplegable
 import com.josemanuel.monera.ui.components.TarjetaDestacada
-import com.josemanuel.monera.ui.components.colorCarril
-import com.josemanuel.monera.ui.components.colorPanel
-import com.josemanuel.monera.ui.components.entrada
 import com.josemanuel.monera.ui.components.hundir
 import com.josemanuel.monera.ui.components.margenPantalla
-import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.paleta
-import com.josemanuel.monera.viewmodel.Experiencia
-import kotlin.math.roundToInt
 
 /**
  * Perfil: quién eres (el avatar abre su personalización), cuatro cifras que llevan a su pantalla
- * (operaciones, Earn, amigos y seguidas) y una sola lista con los ajustes y la cuenta.
+ * (operaciones, staking, amigos y seguidas) y una sola lista con los ajustes y la cuenta.
  */
 @Composable
 fun PerfilScreen(
@@ -93,7 +82,6 @@ fun PerfilScreen(
     onOperacionesClick: () -> Unit = {},
     onAjustesClick: () -> Unit = {},
     onCerrarSesion: () -> Unit = {},
-    estilo: EstiloInversor? = null,
     solicitudesPendientes: Int = 0,
     privacidadNueva: Boolean = false,
     onAmigosClick: () -> Unit = {},
@@ -119,11 +107,6 @@ fun PerfilScreen(
 ) {
     val numeroOperaciones = operaciones.size
 
-    val compras = operaciones.filter { !it.esVenta && !it.esSaldoInicial }
-    val balance = MotorFinanciero.balance(operaciones)
-    val totalInvertido = balance.aportado
-    val totalRecuperado = balance.recuperado
-    var verEstadisticas by rememberSaveable { mutableStateOf(false) }
     var editandoAvatar by rememberSaveable { mutableStateOf(false) }
     val margen = margenPantalla()
 
@@ -136,8 +119,6 @@ fun PerfilScreen(
                 .padding(start = margen, end = margen, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            val experiencia = Experiencia.desdeId(perfil?.experiencia)
-
             TarjetaDestacada {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     val toque = remember { MutableInteractionSource() }
@@ -151,37 +132,27 @@ fun PerfilScreen(
                             .hundir(toque, 0.92f)
                             .clip(CircleShape)
                             .clickable(toque, null, enabled = editable, onClickLabel = "Personalizar el avatar") { editandoAvatar = true }
+                            .clearAndSetSemantics { contentDescription = "Tu avatar"; if (editable) role = Role.Button }
                     )
                     Column(Modifier.weight(1f)) {
                         Text(text = perfil?.nombreCompleto.orEmpty(), style = EstilosMonera.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (perfil != null) Text(text = "@${perfil.usuario}", style = EstilosMonera.nombre, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        listOfNotNull(experiencia?.let { "${it.etiqueta} en cripto" }, estilo?.etiqueta).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
-                            Text(it, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
-                        }
+                        if (perfil != null) TextoAjustado("@${perfil.usuario}", EstilosMonera.nombre, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Mosaico(if (numeroOperaciones == 1) "Operación" else "Operaciones", numeroOperaciones.toString(), IconosMonera.Historial, onOperacionesClick, Modifier.weight(1f).entrada(1))
-                Mosaico("En Earn", stakingsActivos.toString(), IconosMonera.Brote, onEarnClick, Modifier.weight(1f).entrada(2))
+                Mosaico(if (numeroOperaciones == 1) "Operación" else "Operaciones", numeroOperaciones.toString(), IconosMonera.Historial, onOperacionesClick, Modifier.weight(1f))
+                Mosaico("En staking", stakingsActivos.toString(), IconosMonera.Brote, onEarnClick, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Mosaico(
-                    if (numeroAmigos == 1) "Amigo" else "Amigos", numeroAmigos.toString(), IconosMonera.Usuarios, onAmigosClick, Modifier.weight(1f).entrada(3),
+                    if (numeroAmigos == 1) "Amigo" else "Amigos", numeroAmigos.toString(), IconosMonera.Usuarios, onAmigosClick, Modifier.weight(1f),
+                    descripcion = if (solicitudesPendientes > 0) "$numeroAmigos ${if (numeroAmigos == 1) "amigo" else "amigos"}, " +
+                        if (solicitudesPendientes == 1) "1 solicitud" else "$solicitudesPendientes solicitudes" else null,
                     extra = if (solicitudesPendientes > 0) { { Insignia(solicitudesPendientes) } } else null
                 )
-                Mosaico("Siguiendo", siguiendo.toString(), IconosMonera.Estrella, onSiguiendoClick, Modifier.weight(1f).entrada(4))
-            }
-
-            if (numeroOperaciones > 0) Panel {
-                SeccionDesplegable("Tus números", verEstadisticas, { verEstadisticas = it }) {
-                    FilaPar("Neto invertido", privado(formatearEuros(balance.inversionNeta)))
-                    FilaPar("Aportado", privado(formatearEuros(totalInvertido)))
-                    FilaPar("Recuperado con ventas", privado(formatearEuros(totalRecuperado)))
-                    FilaPar("Comisiones", privado(formatearEuros(balance.comisiones)))
-                    if (totalInvertido > 0) MisCriptomonedas(compras, totalInvertido)
-                }
+                Mosaico("Siguiendo", siguiendo.toString(), IconosMonera.Estrella, onSiguiendoClick, Modifier.weight(1f))
             }
 
             Panel {
@@ -329,10 +300,11 @@ private fun Insignia(numero: Int) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(22.dp)
+            .defaultMinSize(22.dp, 22.dp)
             .clip(CircleShape)
             .background(paleta.boton)
-            .semantics { contentDescription = if (numero == 1) "1 solicitud" else "$numero solicitudes" }
+            .clearAndSetSemantics {}
+            .padding(horizontal = 6.dp)
     ) {
         Text(
             text = numero.toString(),
@@ -343,58 +315,3 @@ private fun Insignia(numero: Int) {
     }
 }
 
-@Composable
-fun MisCriptomonedas(operaciones: List<OperacionEntity>, totalInvertido: Double) {
-    val porCripto = operaciones
-        .filter { !it.esVenta && !it.esSaldoInicial }
-        .groupBy { it.nombreCriptomoneda.uppercase() }
-        .mapValues { (_, compras) -> compras.sumaDecimal { it.importeNeto } }
-        .toList()
-        .sortedByDescending { it.second }
-
-    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(21.dp), color = colorPanel()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(text = "Tus compras", style = EstilosMonera.nombre)
-
-            porCripto.forEach { (nombre, importe) ->
-                val cripto = buscarCripto(nombre)
-                val fraccion = (importe / totalInvertido).toFloat()
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (cripto != null) LogoCripto(cripto = cripto, tamano = 36.dp)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row {
-                            Text(
-                                text = cripto?.nombre ?: nombre,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                text = "${privado(formatearEuros(importe))} · ${(fraccion * 100).roundToInt()} %",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        LinearProgressIndicator(
-                            progress = { fraccion },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp),
-                            color = paleta.puesto,
-                            trackColor = colorCarril(),
-                            strokeCap = StrokeCap.Round,
-                            gapSize = 0.dp,
-                            drawStopIndicator = {}
-                        )
-                    }
-                }
-            }
-        }
-    }
-}

@@ -35,7 +35,7 @@ class ResumenIATest {
                 semana, etiqueta, datos.cambioPorcentaje, datos.cambioEuros,
                 "Buena semana. ${amigo?.nombre ?: ""} sigue con su racha.",
                 listOfNotNull(amigo?.let { LineaAmigo(it.uid, "${it.nombre} lleva varias semanas comprando.") }),
-                "¿Pregunta?", porIA = true
+                porIA = true
             )
         }
     }
@@ -46,8 +46,6 @@ class ResumenIATest {
         cambioEuros = 30.0,
         operaciones = listOf("compra de Bitcoin"),
         composicion = emptyList(),
-        estilo = null,
-        rachaSemanas = 3,
         hechosAmigos = listOf(
             HechoAmigo("uid-laura", "Laura", "lleva 4 semanas seguidas con compras periódicas"),
             HechoAmigo("uid-pablo", "Pablo", "ha escrito por qué tiene Ethereum: «CENTINELA-TESIS»"),

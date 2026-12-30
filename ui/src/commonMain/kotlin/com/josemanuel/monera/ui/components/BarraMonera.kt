@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -21,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -134,7 +134,7 @@ fun BarraMonera(
                         .hundir(toque, 0.92f)
                         .fillMaxSize()
                         .selectable(elegida, toque, null, role = Role.Tab) { onSeccion(seccion) }
-                        .then(if (pendiente) Modifier.semantics { contentDescription = "${seccion.etiqueta}, tienes algo pendiente" } else Modifier)
+                        .then(if (pendiente) Modifier.clearAndSetSemantics { contentDescription = "${seccion.etiqueta}, tienes algo pendiente" } else Modifier)
                 ) {
                     Box {
                         Icon(seccion.icono, contentDescription = null, tint = tinta, modifier = Modifier.size(22.dp))

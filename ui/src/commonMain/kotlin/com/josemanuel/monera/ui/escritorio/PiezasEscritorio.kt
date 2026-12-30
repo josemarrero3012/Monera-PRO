@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.escritorio
 
+import androidx.compose.ui.semantics.heading
+import com.josemanuel.monera.ui.components.Medidas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,17 +24,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,16 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,8 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.ui.components.Divisor
 import com.josemanuel.monera.ui.components.LogoActivo
-import com.josemanuel.monera.ui.components.colorCarril
-import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.theme.EstilosMonera
 
 /** Margen lateral de las páginas de escritorio. */
@@ -70,7 +59,7 @@ internal val MARGEN = 36.dp
 /** Lo que el fondo de una fila sobresale de su texto a cada lado: así el texto queda en el margen de la página. */
 internal val SANGRIA_FILA = 12.dp
 
-internal val estiloCifraTabla: TextStyle get() = EstilosMonera.valor.copy(fontSize = 15.sp)
+internal val estiloCifraTabla: TextStyle get() = EstilosMonera.valor.copy(fontSize = 16.sp)
 
 /* ───────────────────────── Página ───────────────────────── */
 
@@ -99,7 +88,7 @@ internal fun TituloPagina(titulo: String, onVolver: (() -> Unit)? = null, accion
         modifier = Modifier.fillMaxWidth().padding(start = MARGEN, end = MARGEN, top = 24.dp, bottom = 18.dp).heightIn(min = 40.dp)
     ) {
         if (onVolver != null) BotonVolver(onVolver)
-        Text(titulo, style = EstilosMonera.tituloGrande, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(titulo, style = EstilosMonera.tituloGrande, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
         acciones()
     }
 }
@@ -113,8 +102,8 @@ internal fun BotonVolver(onVolver: () -> Unit) {
 
 @Composable
 internal fun TituloSeccion(texto: String, modifier: Modifier = Modifier, accion: (@Composable () -> Unit)? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(bottom = 6.dp).height(32.dp)) {
-        Text(texto, style = EstilosMonera.tituloBloque.copy(fontSize = 17.sp), modifier = Modifier.weight(1f), maxLines = 1)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(bottom = 6.dp).heightIn(min = 32.dp)) {
+        Text(texto, style = EstilosMonera.tituloBloque.copy(fontSize = 16.sp), modifier = Modifier.weight(1f).semantics { heading() }, maxLines = 1)
         accion?.invoke()
     }
 }
@@ -122,14 +111,14 @@ internal fun TituloSeccion(texto: String, modifier: Modifier = Modifier, accion:
 /** Línea etiqueta y cifra, sin tarjeta, para las columnas laterales. */
 @Composable
 internal fun LineaCuenta(etiqueta: String, valor: String, color: Color = Color.Unspecified, fuerte: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(32.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp)) {
         Text(
             etiqueta,
             style = MaterialTheme.typography.bodyMedium,
             color = if (fuerte) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
-        Text(valor, style = EstilosMonera.valor.copy(fontSize = if (fuerte) 17.sp else 15.sp), color = color, maxLines = 1)
+        Text(valor, style = EstilosMonera.valor.copy(fontSize = 16.sp), color = color, maxLines = 1)
     }
 }
 
@@ -140,7 +129,7 @@ internal fun CifraResumen(nombre: String, valor: String, modifier: Modifier = Mo
         Text(nombre, style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Text(
             valor,
-            style = if (grande) EstilosMonera.cifra else EstilosMonera.valor.copy(fontSize = 22.sp, lineHeight = 30.sp),
+            style = if (grande) EstilosMonera.cifra else EstilosMonera.valor.copy(fontSize = 20.sp, lineHeight = 30.sp),
             color = color, maxLines = 1
         )
     }
@@ -150,71 +139,6 @@ internal fun CifraResumen(nombre: String, valor: String, modifier: Modifier = Mo
 @Composable
 internal fun TextoVacio(texto: String, modifier: Modifier = Modifier) {
     Text(texto, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
-}
-
-/* ───────────────────────── Controles ───────────────────────── */
-
-/** Opciones en línea a la medida de su texto. */
-@Composable
-internal fun Opciones(opciones: List<String>, elegida: Int, onElegir: (Int) -> Unit, modifier: Modifier = Modifier, conCarril: Boolean = true) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = modifier.then(if (conCarril) Modifier.clip(RoundedCornerShape(12.dp)).background(colorCarril()).padding(4.dp) else Modifier)
-    ) {
-        opciones.forEachIndexed { i, texto ->
-            val sel = i == elegida
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(if (sel) colorPanel() else Color.Transparent)
-                    .pointerHoverIcon(PointerIcon.Hand)
-                    .clickable { onElegir(i) }
-                    .semantics { selected = sel; role = Role.Tab }
-                    .height(32.dp)
-                    .padding(horizontal = 12.dp)
-            ) {
-                Text(
-                    texto, style = EstilosMonera.antetitulo, maxLines = 1,
-                    color = if (sel || !conCarril) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-/** Campo de búsqueda de 40 dp; con [enfocar] se puede escribir nada más abrir la página. */
-@Composable
-internal fun CampoBuscar(texto: String, onTexto: (String) -> Unit, marcador: String, modifier: Modifier = Modifier, enfocar: Boolean = false) {
-    val foco = remember { FocusRequester() }
-    if (enfocar) LaunchedEffect(Unit) { foco.requestFocus() }
-    val suave = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-        modifier = modifier.clip(RoundedCornerShape(12.dp)).background(colorPanel()).height(40.dp).padding(start = 13.dp, end = 4.dp)
-    ) {
-        Icon(Icons.Default.Search, contentDescription = null, tint = suave, modifier = Modifier.size(18.dp))
-        BasicTextField(
-            value = texto,
-            onValueChange = onTexto,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            decorationBox = { campo ->
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (texto.isEmpty()) Text(marcador, style = MaterialTheme.typography.bodyMedium, color = suave, maxLines = 1)
-                    campo()
-                }
-            },
-            modifier = Modifier.weight(1f).focusRequester(foco).semantics { contentDescription = marcador }
-        )
-        if (texto.isNotEmpty()) {
-            IconButton(onClick = { onTexto("") }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Default.Close, contentDescription = "Borrar búsqueda", modifier = Modifier.size(16.dp))
-            }
-        }
-    }
 }
 
 /* ───────────────────────── Tablas ───────────────────────── */
@@ -269,10 +193,11 @@ internal fun <T : Any> LazyListScope.tabla(
     filas: List<T>,
     orden: OrdenTabla,
     id: (T) -> Any,
+    conCabecera: Boolean = true,
     onFila: ((T) -> Unit)? = null
 ) {
     val visibles = columnas.filter { ancho >= it.desde }
-    item(key = "$clave-cabecera") { CabeceraTabla(visibles, orden, Modifier.padding(horizontal = MARGEN)) }
+    if (conCabecera) item(key = "$clave-cabecera") { CabeceraTabla(visibles, orden, Modifier.padding(horizontal = MARGEN)) }
     items(orden.aplicar(filas, columnas), key = { "$clave-${id(it)}" }) { f ->
         Column(Modifier.padding(horizontal = MARGEN - SANGRIA_FILA)) { FilaTabla(f, visibles, onFila) }
     }
@@ -310,7 +235,7 @@ private fun <T> CabeceraTabla(columnas: List<Columna<T>>, orden: OrdenTabla, mod
                     color = if (elegida) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     modifier = (if (c.valor == null) Modifier else Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(Medidas.radioPieza))
                         .pointerHoverIcon(PointerIcon.Hand)
                         .clickable(onClickLabel = "Ordenar por ${c.titulo}") { orden.pulsar(c.titulo) }).padding(vertical = 6.dp)
                 )
@@ -329,7 +254,7 @@ private fun <T> FilaTabla(fila: T, columnas: List<Columna<T>>, onFila: ((T) -> U
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(Medidas.radioPieza))
                 .background(if (encima && onFila != null) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f) else Color.Transparent)
                 .hoverable(interaccion)
                 .then(if (onFila != null) Modifier.pointerHoverIcon(PointerIcon.Hand).clickable { onFila(fila) } else Modifier)

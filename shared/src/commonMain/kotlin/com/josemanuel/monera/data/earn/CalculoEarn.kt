@@ -1,16 +1,16 @@
 package com.josemanuel.monera.data.earn
 
-import com.josemanuel.monera.data.MotorFinanciero
-import com.josemanuel.monera.data.sumaDecimal
-import com.josemanuel.monera.data.decimal
-import com.josemanuel.monera.data.entre
-import com.josemanuel.monera.data.doble
-import com.josemanuel.monera.data.minus
-import com.josemanuel.monera.data.times
 import com.josemanuel.monera.data.Criptomoneda
+import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.SIETE_DIAS_MS
+import com.josemanuel.monera.data.decimal
+import com.josemanuel.monera.data.doble
+import com.josemanuel.monera.data.entre
+import com.josemanuel.monera.data.minus
 import com.josemanuel.monera.data.remote.MonedaMercado
+import com.josemanuel.monera.data.sumaDecimal
+import com.josemanuel.monera.data.times
 
 /** Precios que hacen falta para valorar los stakings: los de la cartera, los de las subnets y los leídos de la red. */
 data class PreciosEarn(
@@ -141,6 +141,8 @@ fun flujosStaking(
     hasta: Long,
     actualizado: Long,
     estimar: Boolean = false,
+    /** Se llama por cada entrada o salida que no se puede contar porque falta su precio. */
+    alFaltar: () -> Unit = {},
     precioEn: (idCoinGecko: String, instante: Long) -> Double?
 ): List<Pair<Long, Double>> = stakings.flatMap { s ->
     buildList {
@@ -152,8 +154,9 @@ fun flujosStaking(
                 else -> (s.cantidad.decimal() * (principal.decimal() - s.salidaCartera.decimal()))
                     .entre(principal.decimal()).doble()
             }
-            if (externo > 0) precioStakingEn(s, precios, s.fechaInicio, actualizado, estimar, precioEn)?.let {
-                add(s.fechaInicio to MotorFinanciero.producto(externo, it))
+            if (externo > 0) {
+                val precio = precioStakingEn(s, precios, s.fechaInicio, actualizado, estimar, precioEn)
+                if (precio == null) alFaltar() else add(s.fechaInicio to MotorFinanciero.producto(externo, precio))
             }
         }
         val retiro = s.fechaRetiro
@@ -161,9 +164,11 @@ fun flujosStaking(
             val recibido = s.cantidadRecibida
             val moneda = s.criptoCartera
             if (recibido != null && moneda != null) {
-                precioEn(moneda.idCoinGecko, retiro)?.let { add(retiro to -MotorFinanciero.producto(recibido, it)) }
+                val precio = precioEn(moneda.idCoinGecko, retiro)
+                if (precio == null) alFaltar() else add(retiro to -MotorFinanciero.producto(recibido, precio))
             } else {
-                precioStakingEn(s, precios, retiro, actualizado, estimar, precioEn)?.let { add(retiro to -MotorFinanciero.producto(s.cantidad, it)) }
+                val precio = precioStakingEn(s, precios, retiro, actualizado, estimar, precioEn)
+                if (precio == null) alFaltar() else add(retiro to -MotorFinanciero.producto(s.cantidad, precio))
             }
         }
     }

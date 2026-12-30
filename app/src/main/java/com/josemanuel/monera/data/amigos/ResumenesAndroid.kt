@@ -38,8 +38,7 @@ class RedactorGemini : RedactorResumen {
         val texto = modelo.generateContent(prompt(d)).text ?: return null
         val json = JSONObject(texto.trim().removePrefix("```json").removeSuffix("```").trim())
         val tuSemana = json.optString("tuSemana").trim()
-        val pregunta = json.optString("pregunta").trim()
-        if (tuSemana.isBlank() || pregunta.isBlank()) return null
+        if (tuSemana.isBlank()) return null
         val validos = d.hechosAmigos.map { it.uid }.toSet()
         val lista = json.optJSONArray("amigos")
         val amigos = (0 until (lista?.length() ?: 0)).mapNotNull { i ->
@@ -47,7 +46,7 @@ class RedactorGemini : RedactorResumen {
             val t = o.optString("texto").trim()
             if (t.isBlank()) null else LineaAmigo(o.optString("uid").takeIf { it in validos }, t)
         }.take(4)
-        return ResumenSemanal(semana, etiqueta, d.cambioPorcentaje, d.cambioEuros, tuSemana, amigos, pregunta, porIA = true)
+        return ResumenSemanal(semana, etiqueta, d.cambioPorcentaje, d.cambioEuros, tuSemana, amigos, porIA = true)
     }
 
     private fun prompt(d: DatosSemana): String = buildString {
@@ -66,8 +65,6 @@ class RedactorGemini : RedactorResumen {
         }
         appendLine("- Operaciones de esta semana: ${d.operaciones.ifEmpty { listOf("ninguna") }.joinToString("; ")}")
         appendLine("- Composición: ${d.composicion.joinToString(", ") { "${it.criptomoneda?.nombre ?: it.cripto} ${it.porcentaje} %" }.ifEmpty { "sin criptos" }}")
-        d.estilo?.let { appendLine("- Estilo inversor: ${it.etiqueta}") }
-        appendLine("- Racha de semanas seguidas comprando: ${d.rachaSemanas}")
         d.experiencia?.let { appendLine("- Experiencia en cripto: $it") }
         d.objetivo?.let { appendLine("- Objetivo: $it") }
         appendLine()
@@ -76,7 +73,7 @@ class RedactorGemini : RedactorResumen {
         d.hechosAmigos.forEach { appendLine("- ${it.uid}: ${it.nombre} — ${it.hecho}") }
         appendLine()
         appendLine("Responde SOLO con un JSON con esta forma:")
-        appendLine("{\"tuSemana\": \"2 o 3 frases sobre su semana\", \"amigos\": [{\"uid\": \"uid del amigo\", \"texto\": \"una frase\"}], \"pregunta\": \"una pregunta para que reflexione sobre su cartera o sus hábitos\"}")
+        appendLine("{\"tuSemana\": \"2 o 3 frases sobre su semana\", \"amigos\": [{\"uid\": \"uid del amigo\", \"texto\": \"una frase\"}]}")
         appendLine("En \"amigos\" pon como mucho 3 frases, solo sobre los hechos de arriba; si no hay hechos, una lista vacía.")
     }
 

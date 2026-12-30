@@ -1,5 +1,8 @@
 package com.josemanuel.monera.app
 
+import com.josemanuel.monera.data.idsSinPrecio
+import com.josemanuel.monera.data.preciosDeEntonces
+import kotlinx.coroutines.delay
 import com.josemanuel.monera.ui.components.LocalCampoNativo
 import com.josemanuel.monera.ui.screens.nombreFicheroOperaciones
 import com.josemanuel.monera.ui.screens.operacionesEnCsv
@@ -134,6 +137,7 @@ import com.josemanuel.monera.ui.screens.datosSemana
 import com.josemanuel.monera.ui.screens.formatearUnidades
 import com.josemanuel.monera.ui.screens.inicioSemana
 import com.josemanuel.monera.ui.screens.tituloAlerta
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.josemanuel.monera.ui.theme.MoneraTheme
 import com.josemanuel.monera.ui.theme.TemaMonera
 import com.josemanuel.monera.viewmodel.CuentaUiState
@@ -461,12 +465,16 @@ private fun PantallaPrincipal(
         val guardarFoto: (ByteArray) -> Unit = { jpeg ->
             guardarDelPerfil("No se ha podido guardar la foto") { cambiarFoto(uid, jpeg) }
         }
-        // En ordenador, la cartera ya dice qué pasa y deja reintentar. El Mercado enseña su propio error
+        // El mismo aviso en el móvil y en el ordenador. El Mercado enseña su propio error
+        // Al abrir, lo normal es que los precios nuevos lleguen enseguida: solo se avisa si tardan
+        val actualizando = (datos.estado as? MercadoUiState.Exito)?.aviso == ACTUALIZANDO
+        var tardan by remember(uid) { mutableStateOf(false) }
+        LaunchedEffect(actualizando) { if (actualizando) delay(1_200); tardan = actualizando }
         val avisoPrecios = when (val estado = datos.estado) {
             is MercadoUiState.Error -> estado.mensaje.takeUnless { pila.last() == Pantalla.Buscar || pila.last() == Pantalla.Siguiendo }
-            is MercadoUiState.Exito -> estado.aviso?.let { "$it · Precios del ${fechaMercado(estado.actualizado)}" }
+            is MercadoUiState.Exito -> estado.aviso?.takeIf { !actualizando || tardan }?.let { "$it · Precios del ${fechaMercado(estado.actualizado)}" }
             else -> null
-        }.takeUnless { escritorio || sinPerfil }
+        }.takeUnless { sinPerfil }
         CompositionLocalProvider(
             LocalRecarga provides datos.recarga.copy(avisoVisible = avisoPrecios != null),
             LocalCambiosSinGuardar provides cambios
@@ -592,6 +600,7 @@ private fun PantallaPrincipal(
                         moneda = datos.monedas.find { it.id == pantalla.cripto.idCoinGecko },
                         operaciones = datos.operaciones.orEmpty(),
                         stakings = datos.stakings,
+                        preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn },
                         actualizado = datos.actualizado,
                         historicos = datos.historicos,
                         onCargarHistorico = { id, dias -> datos.cargarHistoricos(listOf(id), dias) },
@@ -612,6 +621,7 @@ private fun PantallaPrincipal(
                             onHistorial = { abrir(Pantalla.Historial(pantalla.cripto)) },
                             onAvisar = { abrir(Pantalla.NuevaAlerta(cripto = pantalla.cripto)) },
                             stakings = datos.stakings,
+                            preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn },
                             preciosGuardados = (datos.estado as? MercadoUiState.Exito)?.aviso != null,
                             actualizado = datos.actualizado,
                             historicos = datos.historicos,
@@ -775,6 +785,8 @@ private fun PantallaPrincipal(
                     }
                     is Pantalla.Historial -> if (escritorio) OperacionesEscritorio(
                         operaciones = datos.operaciones.orEmpty(),
+                        stakings = datos.stakings,
+                        precioEn = preciosDeEntonces(idsSinPrecio(datos.operaciones.orEmpty()), datos.monedas, datos.actualizado, datos.historicos),
                         carga = if (datos.operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA,
                         criptoInicial = pantalla.cripto,
                         onOperacion = { abrir(Pantalla.DetalleOperacion(it)) },
@@ -783,6 +795,8 @@ private fun PantallaPrincipal(
                     ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         ListaOperaciones(
                             operaciones = datos.operaciones.orEmpty(),
+                            stakings = datos.stakings,
+                        precioEn = preciosDeEntonces(idsSinPrecio(datos.operaciones.orEmpty()), datos.monedas, datos.actualizado, datos.historicos),
                             onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) },
                             onNuevaOperacionClick = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
                             onVolver = volver,
@@ -819,8 +833,6 @@ private fun PantallaPrincipal(
                         perfil = perfil?.perfil,
                         avatar = perfil?.avatar ?: Avatar.Iniciales,
                         iniciales = perfil?.iniciales.orEmpty(),
-                        estilo = estadisticas.estilo,
-                        operaciones = datos.operaciones.orEmpty(),
                         tema = tema,
                         onTema = onCambiarTema,
                         modoOscuro = modoOscuro,
@@ -844,7 +856,6 @@ private fun PantallaPrincipal(
                             onOperacionesClick = { abrir(Pantalla.Historial(null)) },
                             onAjustesClick = { abrir(Pantalla.Ajustes) },
                             onCerrarSesion = cerrarSesion,
-                            estilo = estadisticas.estilo,
                             solicitudesPendientes = recibidas.size,
                             privacidadNueva = configCargada && !configAmigos.privacidadVista,
                             onAmigosClick = { abrir(Pantalla.Amigos()) },
@@ -1007,7 +1018,8 @@ private fun PantallaPrincipal(
                 val indiceFondo = pila.indexOfLast { !it.esDialogo }
                 val fondo = pila[indiceFondo]
                 val dialogo = pila.last().takeIf { it.esDialogo }
-                Row(Modifier.fillMaxSize()) {
+                // Con una ventana abierta, el lector de pantalla solo lee la ventana
+                Row(Modifier.fillMaxSize().then(if (dialogo != null) Modifier.clearAndSetSemantics { } else Modifier)) {
                     MenuLateral(
                         // El detalle de una cripto pertenece al sitio desde el que se abrió
                         actual = pila.take(indiceFondo + 1).lastOrNull { it.seccion != null || it in PANTALLAS_PERFIL }?.seccion,
@@ -1021,13 +1033,14 @@ private fun PantallaPrincipal(
                         onPerfil = { irA(Pantalla.Perfil) }
                     )
                     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopStart) {
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        if (avisoPrecios != null) AvisoMercado(avisoPrecios, datos.recarga.reintentar.takeUnless { actualizando })
                         // Las que no tienen versión de escritorio son textos y opciones: se leen mejor en una columna
                         Box(
                             when {
-                                fondo.enColumna -> Modifier.padding(start = 16.dp).widthIn(max = ANCHO_CONTENIDO)
-                                fondo is Pantalla.AmigoPerfil -> Modifier.padding(horizontal = 16.dp)
-                                else -> Modifier
+                                fondo.enColumna -> Modifier.weight(1f).padding(start = 16.dp).widthIn(max = ANCHO_CONTENIDO)
+                                fondo is Pantalla.AmigoPerfil -> Modifier.weight(1f).padding(horizontal = 16.dp)
+                                else -> Modifier.weight(1f)
                             }
                         ) {
                             CompositionLocalProvider(LocalMarco provides Marco.PAGINA) {
@@ -1038,7 +1051,7 @@ private fun PantallaPrincipal(
                 }
                 if (dialogo != null) {
                     // Pulsar fuera cierra una ficha, pero no un formulario: se perdería lo escrito
-                    DialogoEscritorio(ANCHO_DIALOGO, if (dialogo.esFormulario) ALTO_DIALOGO else ALTO_FICHA, onFuera = if (dialogo.esFormulario) null else volver) {
+                    DialogoEscritorio(ANCHO_DIALOGO, if (dialogo.esFormulario) ALTO_DIALOGO else ALTO_FICHA, onFuera = if (dialogo.esFormulario) null else volver, onEscape = volver) {
                         CompositionLocalProvider(LocalMarco provides Marco.DIALOGO) {
                             estadosPantallas.SaveableStateProvider(claveActual) { verPantalla(dialogo) }
                         }
@@ -1052,7 +1065,7 @@ private fun PantallaPrincipal(
                     if (avisoPrecios != null) Box(
                         Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     ) {
-                        AvisoMercado(avisoPrecios, datos.recarga.reintentar)
+                        AvisoMercado(avisoPrecios, datos.recarga.reintentar.takeUnless { actualizando })
                     }
                     AnimatedContent(
                         targetState = Destino(claveActual, if (sinPerfil) null else pila.last(), pila.size, seccionActual),
@@ -1177,7 +1190,6 @@ private fun PantallaCartera(
         onSaldoInicialClick = onSaldoInicial,
         onEarnClick = onEarn,
         onHistorialClick = onHistorial,
-        onResumenClick = onResumen,
         alertasActivas = alertasActivas,
         onAlertasClick = onAlertas,
         onCriptoClick = onCripto,

@@ -72,16 +72,6 @@ fun avanceEntrada(clave: Any? = Unit, duracion: Int = 900, espera: Int = 0): () 
     return { avance.value }
 }
 
-/** Entrada escalonada de las piezas de una pantalla: suben un poco y aparecen, una tras otra según su [orden]. */
-fun Modifier.entrada(orden: Int = 0): Modifier = composed {
-    val avance = avanceEntrada(duracion = 520, espera = orden.coerceAtMost(9) * 45)
-    graphicsLayer {
-        val p = avance()
-        alpha = p
-        translationY = (1f - p) * 22.dp.toPx()
-    }
-}
-
 /** Lo que se pulsa se hunde un poco bajo el dedo. */
 fun Modifier.hundir(interaccion: InteractionSource, hasta: Float = 0.96f): Modifier = composed {
     val pulsado by interaccion.collectIsPressedAsState()

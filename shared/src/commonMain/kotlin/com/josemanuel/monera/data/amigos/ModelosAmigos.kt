@@ -3,7 +3,7 @@ package com.josemanuel.monera.data.amigos
 import com.josemanuel.monera.data.Criptomoneda
 
 enum class NivelPrivacidad(val id: String, val titulo: String, val descripcion: String) {
-    VISIBLE("visible", "Perfil visible", "Composición, estilo inversor, racha, motivos y criptos que sigues."),
+    VISIBLE("visible", "Perfil visible", "Composición, motivos y criptos que sigues."),
     COMPOSICION("composicion", "Solo composición", "Solo el donut con el % de cada cripto."),
     PRIVADO("privado", "Privado", "Seguís siendo amigos, pero no ven nada.");
 
@@ -12,29 +12,19 @@ enum class NivelPrivacidad(val id: String, val titulo: String, val descripcion: 
     }
 }
 
-enum class EstiloInversor(val id: String, val etiqueta: String) {
-    HOLDER("holder", "Holder"),
-    ACTIVO("activo", "Activo");
-
-    companion object {
-        fun desdeId(id: String?): EstiloInversor? = entries.find { it.id == id }
-    }
-}
-
 /** Algo que un amigo ha hecho y que aparece en Novedades (nunca importes). */
 data class Novedad(
     val tipo: String,
     val fecha: Long,
     val cripto: String? = null,
-    val texto: String? = null,
-    val semanas: Int? = null,
-    val estilo: String? = null
+    val texto: String? = null
 ) {
     companion object {
         const val WATCHLIST = "watchlist"
         const val TESIS = "tesis"
-        const val RACHA = "racha"
-        const val ESTILO = "estilo"
+
+        /** Los tipos que se enseñan. Versiones anteriores publicaban además rachas y estilos: se ignoran. */
+        val TIPOS = setOf(WATCHLIST, TESIS)
     }
 }
 
@@ -60,12 +50,7 @@ data class PorcentajeCripto(val cripto: String, val porcentaje: Int) {
 /** Estadísticas calculadas en el móvil a partir de tus operaciones. Todo en porcentajes. */
 data class EstadisticasCalculadas(
     val composicion: List<PorcentajeCripto>,
-    val estilo: EstiloInversor?,
     val mesesMedios: Int?,
-    val rachaSemanas: Int,
-    val semanas: List<Boolean>,
-    val diaHabitual: Int?,
-    val inicioRacha: Long?,
     val rendimiento: Double?
 )
 
@@ -73,12 +58,7 @@ data class EstadisticasCalculadas(
 data class EstadisticasAmigo(
     val nivel: NivelPrivacidad,
     val composicion: List<PorcentajeCripto> = emptyList(),
-    val estilo: EstiloInversor? = null,
     val mesesMedios: Int? = null,
-    val rachaSemanas: Int = 0,
-    val semanas: List<Boolean> = emptyList(),
-    val diaHabitual: Int? = null,
-    val inicioRacha: Long? = null,
     val rendimiento: Double? = null,
     val tesis: Map<String, String> = emptyMap(),
     val watchlist: List<String>? = null,

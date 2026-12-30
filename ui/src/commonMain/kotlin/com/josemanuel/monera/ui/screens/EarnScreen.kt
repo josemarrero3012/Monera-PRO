@@ -1,12 +1,12 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -94,7 +94,7 @@ fun EarnScreen(
     val margen = margenPantalla()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        CabeceraPantalla(titulo = "Earn", onVolver = onVolver)
+        CabeceraPantalla(titulo = "Staking", onVolver = onVolver)
 
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -121,7 +121,7 @@ fun EarnScreen(
             val lista = if (pestana == 0) activos else retirados
             item(key = "lista_$pestana") {
                 if (lista.isEmpty()) {
-                    VacioConMoneda("Nada en staking")
+                    VacioConMoneda(textoSinStaking(pestana == 0))
                 } else {
                     Panel(Modifier.padding(top = if (retirados.isEmpty()) 14.dp else 0.dp)) {
                         lista.forEachIndexed { i, staking ->
@@ -152,7 +152,7 @@ fun EarnScreen(
             if (pestana == 0 && grupos.isNotEmpty()) {
                 item(key = "por_cripto") {
                     Column {
-                        TituloBloque("Repartido")
+                        TituloBloque("Disponible y en staking")
                         Panel {
                             grupos.forEachIndexed { i, grupo ->
                                 if (i > 0) Divisor()
@@ -176,6 +176,10 @@ fun EarnScreen(
     }
 }
 
+/** Lo que se lee cuando no hay ningún staking que enseñar, en el móvil y en el ordenador. */
+internal fun textoSinStaking(activos: Boolean): String =
+    if (activos) "Registra lo que tienes en staking y se sumará a tu cartera." else "No has retirado ningún staking."
+
 internal fun formatearPorcentajeCorto(valor: Double): String =
     formatearNumero(valor, if (valor < 10) 1 else 0) + " %"
 
@@ -184,10 +188,10 @@ internal fun RepartoPatrimonio(earn: Double, patrimonio: Double) {
     if (patrimonio <= 0) return
     val proporcion = (earn / patrimonio).toFloat().coerceIn(0f, 1f)
     Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(colorCarril())) {
-        Box(Modifier.fillMaxWidth(proporcion).fillMaxHeight().background(MaterialTheme.colorScheme.secondary))
+        Box(Modifier.fillMaxWidth(proporcion).fillMaxHeight().background(paleta.puesto))
     }
-    Row(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("Earn", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.secondary)
+    FlowRow(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("En staking · ${formatearPorcentajeCorto(proporcion * 100.0)}", style = EstilosMonera.sub)
         Text("Disponible · ${privado(formatearEuros(patrimonio - earn))}", style = EstilosMonera.sub)
     }
 }
@@ -208,9 +212,9 @@ private fun RepartoEnBloques(earn: Double, patrimonio: Double) {
             if (libre > 0) drawRoundRect(papel, size = Size(libre, size.height), cornerRadius = r)
             drawRoundRect(p.tinta, Offset(size.width - anchoEarn, 0f), Size(anchoEarn, size.height), r)
         }
-        Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Cartera · ${privado(formatearEuros(patrimonio - earn))}", style = EstilosMonera.sub)
-            Text("Earn · ${formatearPorcentajeCorto(earn / patrimonio * 100)}", style = EstilosMonera.sub.copy(fontWeight = FontWeight.SemiBold))
+        FlowRow(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Disponible · ${privado(formatearEuros(patrimonio - earn))}", style = EstilosMonera.sub)
+            Text("En staking · ${formatearPorcentajeCorto(earn / patrimonio * 100)}", style = EstilosMonera.sub.copy(fontWeight = FontWeight.SemiBold))
         }
     }
 }
