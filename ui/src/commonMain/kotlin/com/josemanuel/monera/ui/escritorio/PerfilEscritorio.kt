@@ -67,6 +67,8 @@ fun PerfilEscritorio(
     correoSinConfirmar: Boolean,
     onPrivacidad: () -> Unit,
     onContacto: () -> Unit,
+    stakings: Int,
+    onStaking: () -> Unit,
     onCerrarSesion: () -> Unit
 ) {
     var editandoAvatar by remember { mutableStateOf(false) }
@@ -83,6 +85,8 @@ fun PerfilEscritorio(
                     }
                 }
                 val mano = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                FilaOpcion(IconosMonera.Brote, "En staking", onStaking, mano, nota = stakings.takeIf { it > 0 }?.toString())
+                Divisor()
                 FilaOpcion(IconosMonera.Lapiz, "Editar perfil", onEditarPerfil, mano)
                 Divisor()
                 if (perfil != null) {

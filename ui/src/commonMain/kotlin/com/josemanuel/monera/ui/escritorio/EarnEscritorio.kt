@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.escritorio
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Box
 import com.josemanuel.monera.ui.screens.textoSinStaking
 import com.josemanuel.monera.ui.components.Opciones
 import androidx.compose.foundation.background
@@ -43,7 +45,10 @@ import com.josemanuel.monera.ui.screens.formatearEuros
 import com.josemanuel.monera.ui.screens.formatearPorcentajeCorto
 import com.josemanuel.monera.ui.theme.EstilosMonera
 
-/** Earn en ordenador: cuánto tienes en staking y qué parte es de tu patrimonio, y debajo las posiciones en tablas. */
+/**
+ * El staking en ordenador, al que se llega desde el perfil o desde una criptomoneda: cuánto tienes en staking y qué
+ * parte es de tu patrimonio, y debajo las posiciones en tablas.
+ */
 @Composable
 fun EarnEscritorio(
     stakings: List<Staking>,
@@ -52,7 +57,8 @@ fun EarnEscritorio(
     onStaking: (Staking) -> Unit,
     onNuevo: () -> Unit,
     onContacto: () -> Unit,
-    onCripto: (Criptomoneda) -> Unit
+    onCripto: (Criptomoneda) -> Unit,
+    onVolver: () -> Unit
 ) {
     val activos = stakings.filter { it.activo }
     val retirados = stakings.filter { !it.activo }
@@ -64,6 +70,7 @@ fun EarnEscritorio(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(Modifier.fillMaxWidth().background(paleta.suelo).padding(start = MARGEN, end = MARGEN, top = 24.dp, bottom = 28.dp)) {
             Row(verticalAlignment = Alignment.Top) {
+                Box(Modifier.offset(x = (-10).dp, y = (-8).dp)) { BotonVolver(onVolver) }
                 Column(Modifier.weight(1f)) {
                     Text(if (parcial) "En staking · faltan precios" else "En staking", style = EstilosMonera.nombre)
                     Text(if (parcial && total <= 0) "—" else privado(formatearEuros(total)), style = EstilosMonera.cifra.copy(fontSize = 50.sp, lineHeight = 68.sp, letterSpacing = (-2.4).sp), maxLines = 1)
@@ -94,8 +101,8 @@ fun EarnEscritorio(
                         Columna("En staking", 150.dp, valor = { it.enStaking }) { Cifra(privado(formatearEuros(it.enStaking))) },
                         Columna("Total", 150.dp, valor = { it.total }) { Cifra(privado(formatearEuros(it.total))) }
                     ),
-                    grupos, recordarOrden("Total")
-                ) { onCripto(it.cripto) }
+                    grupos, recordarOrden("Total"), onFila = { onCripto(it.cripto) }
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = sangria.padding(top = 26.dp)) {
                 Text("¿Falta tu staking?", style = MaterialTheme.typography.bodyMedium, color = suave)

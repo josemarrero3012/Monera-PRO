@@ -675,7 +675,8 @@ private fun PantallaPrincipal(
                         onStaking = { abrir(Pantalla.DetalleStaking(it.id)) },
                         onNuevo = { abrir(Pantalla.NuevoStaking) },
                         onContacto = { abrir(Pantalla.Contacto(staking = true)) },
-                        onCripto = { abrir(Pantalla.Detalle(it)) }
+                        onCripto = { abrir(Pantalla.Detalle(it)) },
+                        onVolver = volver
                     ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
                         val operaciones = datos.operaciones.orEmpty()
@@ -854,6 +855,8 @@ private fun PantallaPrincipal(
                         correoSinConfirmar = acceso?.verificado == false,
                         onPrivacidad = { abrir(Pantalla.Privacidad) },
                         onContacto = { abrir(Pantalla.Contacto()) },
+                        stakings = datos.stakings.count { it.activo },
+                        onStaking = { abrir(Pantalla.Earn) },
                         onCerrarSesion = cerrarSesion
                     ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         PerfilScreen(

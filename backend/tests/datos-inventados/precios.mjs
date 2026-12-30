@@ -50,6 +50,8 @@ export function servir(puerto) {
       const sub = SUBNETS.some(x => x[0] === c[1]); if (!M[c[1]] && !sub) return da({ error: "not found" }, 404); const fn = sub ? t => alpha(c[1], t) : t => precio(c[1], t);
       if (c[2] === "market_chart") { const d = +u.searchParams.get("days"); return da({ prices: serie(fn, d, d <= 7 ? d * 24 + 1 : d <= 30 ? 721 : d + 1) }); }
       const [d, m, a] = u.searchParams.get("date").split("-").map(Number); return da({ market_data: { current_price: { eur: fn(Date.UTC(a, m - 1, d, 0)) } } }); }
+    const h = decodeURIComponent(p).match(/prices\/historical\/(\d+)\/(.+)/);
+    if (h) { const t = +h[1] * 1000, coins = {}; for (const x of h[2].split(",")) { const id = x.replace("coingecko:", ""); if (M[id]) coins[x] = { price: precio(id, t), symbol: M[id][0], timestamp: +h[1], confidence: .99 }; else if (SUBNETS.some(y => y[0] === id)) coins[x] = { price: alpha(id, t), timestamp: +h[1] }; } return da({ coins }); }
     const l = p.match(/chart\/coingecko(?::|%3A)([^/?]+)/i);
     if (l) { const n = +u.searchParams.get("span"), per = { "7d": 7, "1d": 1, "3h": 1 / 8, "1h": 1 / 24 }[u.searchParams.get("period")] ?? 1; if (!M[l[1]]) return da({ coins: {} }); return da({ coins: { ["coingecko:" + l[1]]: { prices: serie(t => precio(l[1], t), per * (n - 1), n).map(([t, v]) => ({ timestamp: Math.floor(t / 1000), price: v })) } } }); }
     if (/\/v1\//.test(p) && !/chat/.test(p)) { const ini = Date.parse(p.match(/(\d{4}-\d\d-\d\d)/)?.[1] ?? "2026-12-01"); const rates = {}; for (let t = ini; t < AHORA(); t += D) rates[new Date(t).toISOString().slice(0, 10)] = { EUR: 1 }; return da({ base: "USD", rates }); }
