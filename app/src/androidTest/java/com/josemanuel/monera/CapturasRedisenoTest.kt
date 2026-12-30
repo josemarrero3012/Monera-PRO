@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
@@ -22,9 +23,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.Perfil
-import com.josemanuel.monera.data.amigos.LineaAmigo
-import com.josemanuel.monera.data.amigos.ResumenSemanal
-import com.josemanuel.monera.data.amigos.semanaDe
+import com.josemanuel.monera.data.PeriodoGrafica
+import com.josemanuel.monera.data.Tramo
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.TipoStaking
@@ -33,10 +33,10 @@ import com.josemanuel.monera.ui.components.DibujoAvatar
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
 import com.josemanuel.monera.ui.screens.EarnScreen
+import com.josemanuel.monera.ui.screens.EstadoTramo
 import com.josemanuel.monera.ui.screens.InicioScreen
 import com.josemanuel.monera.ui.screens.ListaOperaciones
 import com.josemanuel.monera.ui.screens.PerfilScreen
-import com.josemanuel.monera.ui.screens.ResumenScreen
 import com.josemanuel.monera.ui.theme.MoneraTheme
 import com.josemanuel.monera.ui.theme.TemaMonera
 import com.josemanuel.monera.viewmodel.MercadoUiState
@@ -116,13 +116,15 @@ class CapturasRedisenoTest {
     }
 
     @Composable
-    private fun Cartera() = InicioScreen(
+    private fun Cartera(estado: EstadoTramo = remember { EstadoTramo() }) = InicioScreen(
         operaciones = operaciones, estadoMercado = mercado,
-        onNuevaOperacionClick = {}, onSaldoInicialClick = {}, onCriptoClick = {},
+        onNuevaOperacionClick = {}, onSaldoInicialClick = {}, onCriptoClick = {}, estado = estado,
         stakings = stakings, preciosEarn = PreciosEarn(monedas)
     )
 
     @Test fun cartera() = capturar("1_cartera") { Cartera() }
+    @Test fun carteraSieteDias() = capturar("1_cartera_7_dias") { Cartera(remember { EstadoTramo().apply { ver(PeriodoGrafica.SEMANA) } }) }
+    @Test fun carteraTramo() = capturar("1_cartera_tramo", oscuro = true) { Cartera(remember { EstadoTramo().apply { ver(Tramo(ahora - 5 * dia, ahora - dia)) } }) }
     @Test fun carteraLavanda() = capturar("1_cartera_lavanda", tema = TemaMonera.LAVANDA) { Cartera() }
     @Test fun carteraOscuro() = capturar("1_cartera_oscuro", oscuro = true) { Cartera() }
     @Test fun carteraPequeno() = capturar("1_cartera_pequeno", ancho = 340, alto = 640) { Cartera() }
@@ -134,7 +136,7 @@ class CapturasRedisenoTest {
             MoneraTheme {
                 Column {
                     AvisoMercado(error.mensaje) { reintentos++ }
-                    InicioScreen(operaciones, error, {}, {}, {})
+                    InicioScreen(operaciones, error, {}, {}, {}, remember { EstadoTramo() })
                 }
             }
         }
@@ -145,10 +147,10 @@ class CapturasRedisenoTest {
     }
 
     @Test fun carteraVacia() = capturar("1_cartera_vacia") {
-        InicioScreen(emptyList(), mercado, {}, {}, {})
+        InicioScreen(emptyList(), mercado, {}, {}, {}, remember { EstadoTramo() })
     }
     @Test fun carteraCargando() = capturar("1_cartera_cargando") {
-        InicioScreen(operaciones, MercadoUiState.Cargando, {}, {}, {})
+        InicioScreen(operaciones, MercadoUiState.Cargando, {}, {}, {}, remember { EstadoTramo() })
     }
 
     @Test fun detalle() = capturar("2_detalle_bitcoin") {
@@ -184,32 +186,13 @@ class CapturasRedisenoTest {
         )
     }
 
-    @Test fun operaciones() = capturar("5_operaciones") { ListaOperaciones(operaciones, {}, {}, onVolver = {}) }
-    @Test fun operacionesVacio() = capturar("5_operaciones_vacio") { ListaOperaciones(emptyList(), {}, {}, onVolver = {}) }
+    @Test fun operaciones() = capturar("5_operaciones") { ListaOperaciones(operaciones, {}, {}) }
+    @Test fun operacionesVacio() = capturar("5_operaciones_vacio") { ListaOperaciones(emptyList(), {}, {}) }
 
     @Test fun earn() = capturar("6_earn") {
         EarnScreen(
             stakings, PreciosEarn(monedas), {}, {}, {}, {},
             valoracion = com.josemanuel.monera.data.valorarCartera(operaciones, stakings, monedas, PreciosEarn(monedas))
-        )
-    }
-
-    @Test fun resumen() = capturar("7_resumen") {
-        val semana = semanaDe(ahora)
-        ResumenScreen(
-            guardados = listOf(
-                ResumenSemanal(
-                    semana, "8 – 14 dic", null, null,
-                    "Ejemplo de texto: has comprado Solana y tu cartera ha seguido al mercado.",
-                    listOf(LineaAmigo(null, "Ejemplo: un amigo empezó a seguir Ethereum.")),
-                    porIA = true
-                )
-            ),
-            amigos = emptyList(),
-            generar = { error("sin red en la prueba") },
-            onVerNovedades = {}, onVolver = {},
-            operaciones = operaciones, stakings = stakings, preciosEarn = PreciosEarn(monedas), monedas = monedas,
-            actualizado = ahora, onHistorial = {}
         )
     }
 

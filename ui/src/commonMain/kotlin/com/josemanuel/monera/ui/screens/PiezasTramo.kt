@@ -129,7 +129,7 @@ private fun Renglon(parte: ParteCuenta) {
     val importe = importeOculto(parte.importe)
     val suave = MaterialTheme.colorScheme.onSurfaceVariant
     val nota: @Composable () -> Unit = {
-        if (parte.nota != null) Text(parte.nota, style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"), color = suave, maxLines = 1)
+        if (parte.nota != null) Text(parte.nota, style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"), color = suave, maxLines = if (letraGrande()) 2 else 1)
     }
     val leido = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = listOfNotNull(parte.leer, importe, parte.nota).joinToString(", ") }
     if (letraGrande()) Column(leido) {

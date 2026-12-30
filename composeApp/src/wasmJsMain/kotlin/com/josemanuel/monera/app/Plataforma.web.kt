@@ -20,6 +20,9 @@ private fun moverHistorial(pasos: Int) { js("history.go(pasos)") }
 private fun escucharHistorial(alMover: () -> Unit): JsAny = js("{ const f = () => alMover(); addEventListener('popstate', f); return f; }")
 private fun dejarDeEscuchar(escucha: JsAny) { js("removeEventListener('popstate', escucha)") }
 
+@Composable
+actual fun AparienciaDelSistema(oscuro: Boolean?) = Unit
+
 /**
  * Cada pantalla abierta es una entrada del historial del navegador, numerada. Al ir atrás se cierran las que sobran;
  * si se cierra una desde la app, se retrocede también en el historial. «Adelante» no reabre pantallas: se deshace.

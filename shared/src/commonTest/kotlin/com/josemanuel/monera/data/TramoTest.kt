@@ -93,6 +93,39 @@ class TramoTest {
     }
 
     @Test
+    fun nunca_se_pierde_mas_de_lo_que_habia_y_se_compro() {
+        val azar = Random(11)
+        val c = calculo(muchas)
+        repeat(80) {
+            val (a, b) = listOf(azar.nextInt(1, 1100), azar.nextInt(0, 1100)).sortedDescending()
+            if (a - b < 1) return@repeat
+            val k = c.cuenta(Tramo(hace(a), if (b == 0) null else hace(b) - 1))
+            for (r in k.porActivo.mapNotNull { it.rentabilidad } + listOfNotNull(k.desglose?.rentabilidad)) assertTrue(r >= -100.0, "$r % de $a a $b")
+        }
+    }
+
+    @Test
+    fun la_cuenta_de_una_cripto_se_sabe_sin_historicos_solo_desde_el_principio() {
+        val c = calculo(muchas, h = emptyMap())
+        val todo = Tramo(assertNotNull(c.primera))
+        val siempre = assertNotNull(c.cuentaDe(Criptomoneda.BITCOIN, todo))
+        assertEquals(assertNotNull(calculo(muchas).cuentaDe(Criptomoneda.BITCOIN, todo)).resultado, siempre.resultado, .01)
+        assertEquals(centimos(siempre.resultado), c.lineas(todo, Criptomoneda.BITCOIN).sumOf { centimos(it.ganado) })
+        // Para lo demás solo hay la semana del listado, y la cuenta dice desde cuándo es
+        assertTrue(assertNotNull(c.cuentaDe(Criptomoneda.BITCOIN, Tramo(hace(300)))).desde >= hace(8))
+    }
+
+    @Test
+    fun un_tramo_no_empieza_antes_de_que_haya_precios() {
+        assertEquals(hace(300), calculo(listOf(op(0, 300, 100.0))).principio)
+        // De hace siete años: los precios empiezan hace cinco
+        val vieja = calculo(listOf(op(0, 300, 100.0).copy(fecha = hace(2_555))))
+        assertEquals(PeriodoGrafica.TODO.inicio(hoy) + 14 * DIA_MS, vieja.principio)
+        // Un saldo sin fecha tampoco cuenta desde 1970
+        assertTrue(calculo(listOf(op(0, 300, 100.0).copy(fecha = 0L))).principio > hace(2_000))
+    }
+
+    @Test
     fun dos_tramos_seguidos_suman_lo_mismo_que_uno_solo() {
         val c = calculo(muchas, stakings)
         fun ganado(t: Tramo) = assertNotNull(c.cuenta(t).desglose).resultado
@@ -145,6 +178,20 @@ class TramoTest {
         assertEquals(TipoLinea.ANTES, lineas.first().tipo)
         assertTrue(lineas.drop(1).all { it.fecha in tramo.desde..assertNotNull(tramo.hasta) })
         assertEquals(muchas.count { it.nombreCriptomoneda == "BITCOIN" && it.fecha in tramo.desde..tramo.hasta!! }, lineas.size - 1)
+    }
+
+    @Test
+    fun de_lo_que_ya_tenias_queda_lo_mismo_que_de_cada_compra() {
+        // Cinco compras antes del tramo y, dentro, otra y una venta de la cuarta parte de todo
+        val compras = (0 until 5).map { op(0, 400 - it * 10, 100.0, id = "c$it") } + op(0, 200, 100.0, id = "dentro")
+        val todas = compras.sumOf { it.totalUnidades }
+        val venta = op(0, 50, 100.0, venta = true, id = "v").let { it.copy(totalUnidades = todas / 4, importeEuros = todas / 4 * it.precioUnidad) }
+        val lineas = calculo(compras + venta).lineas(Tramo(hace(300)), Criptomoneda.BITCOIN)
+        assertEquals(listOf(TipoLinea.ANTES, TipoLinea.COMPRA, TipoLinea.VENTA), lineas.map { it.tipo })
+        assertEquals(.75, lineas[0].queda, 1e-9)
+        assertEquals(.75, lineas[1].queda, 1e-9)
+        val antes = compras.take(5).sumOf { it.totalUnidades } * precio("bitcoin", hace(300) - 1)
+        assertEquals(antes * .75, lineas[0].base, antes * .01)
     }
 
     @Test

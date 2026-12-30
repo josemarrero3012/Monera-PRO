@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.escritorio
 
+import com.josemanuel.monera.ui.components.BotonIcono
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.clickable
 import com.josemanuel.monera.ui.screens.EstadoTramo
@@ -146,63 +147,84 @@ fun DetalleCriptoEscritorio(
     val vista = if (mia) recordarVistaCripto(cripto, operaciones, stakings, preciosEarn, estadoMercado, historicos, onCargarHistoricos, preciosDia, onCargarPreciosDia, tramo) else null
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        val precio: @Composable () -> Unit = { Column(Modifier.fillMaxWidth().background(paleta.campo)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth().padding(start = MARGEN - 12.dp, end = MARGEN, top = 24.dp)
-            ) {
-                BotonVolver(onVolver)
-                LogoActivo(cripto, 36.dp)
-                Text(cripto.nombre, style = EstilosMonera.titulo)
-                Text(cripto.simbolo, style = EstilosMonera.titulo, color = suave, modifier = Modifier.weight(1f))
-                if (onSeguir != null) BotonSuave(if (siguiendo) "Siguiendo" else "Seguir", if (siguiendo) Icons.Filled.Star else IconosMonera.Estrella, onSeguir)
-                BotonSuave("Avisarme", IconosMonera.Campana, onAvisar)
-            }
-            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth().padding(horizontal = MARGEN).padding(top = 10.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        moneda?.let { formatearPrecio(it.precioActual) } ?: "—",
-                        style = EstilosMonera.cifra.copy(fontSize = 50.sp, lineHeight = 68.sp, letterSpacing = (-2.4).sp), maxLines = 1
-                    )
-                    val pct = grafica.cambioPorcentaje
-                    if (moneda == null) Text("Precio no disponible en este momento", style = MaterialTheme.typography.bodyLarge, color = suave)
-                    else if (pct != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val estilo = EstilosMonera.valor.copy(fontSize = 20.sp)
-                        Text(eurosConSigno(moneda.precioActual - moneda.precioActual / (1 + pct / 100)), style = estilo, color = colorCambio(pct))
-                        Text(porcentajeConSigno(pct), style = estilo, color = colorCambio(pct))
-                        Text("en ${enPalabras(periodo)}", style = MaterialTheme.typography.bodyLarge, color = suave)
+        val precio: @Composable () -> Unit = {
+            BoxWithConstraints(Modifier.fillMaxWidth().background(paleta.campo)) {
+                // En una ventana estrecha los botones se quedan en su icono y la leyenda pasa a su propia línea
+                val estrecho = maxWidth < 620.dp
+                Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = MARGEN - 12.dp, end = MARGEN, top = 24.dp)
+                    ) {
+                        BotonVolver(onVolver)
+                        LogoActivo(cripto, 36.dp)
+                        Text(cripto.nombre, style = EstilosMonera.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text(cripto.simbolo, style = EstilosMonera.titulo, color = suave, maxLines = 1, softWrap = false)
+                        Spacer(Modifier.weight(if (estrecho) 0.01f else 1f))
+                        val seguir = if (siguiendo) "Siguiendo" else "Seguir"
+                        val estrella = if (siguiendo) Icons.Filled.Star else IconosMonera.Estrella
+                        if (estrecho) {
+                            if (onSeguir != null) BotonIcono(estrella, seguir, onSeguir)
+                            BotonIcono(IconosMonera.Campana, "Avisarme", onAvisar)
+                        } else {
+                            if (onSeguir != null) BotonSuave(seguir, estrella, onSeguir)
+                            BotonSuave("Avisarme", IconosMonera.Campana, onAvisar)
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth().padding(horizontal = MARGEN).padding(top = 10.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                moneda?.let { formatearPrecio(it.precioActual) } ?: "—",
+                                style = EstilosMonera.cifra.copy(fontSize = 50.sp, lineHeight = 68.sp, letterSpacing = (-2.4).sp), maxLines = 1
+                            )
+                            val pct = grafica.cambioPorcentaje
+                            if (moneda == null) Text("Precio no disponible en este momento", style = MaterialTheme.typography.bodyLarge, color = suave)
+                            else if (pct != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                val estilo = EstilosMonera.valor.copy(fontSize = 20.sp)
+                                Text(eurosConSigno(moneda.precioActual - moneda.precioActual / (1 + pct / 100)), style = estilo, color = colorCambio(pct))
+                                Text(porcentajeConSigno(pct), style = estilo, color = colorCambio(pct))
+                                Text("en ${enPalabras(periodo)}", style = MaterialTheme.typography.bodyLarge, color = suave)
+                            }
+                        }
+                    }
+                    val leyenda: @Composable () -> Unit = {
+                        // Con una sola línea no hay nada que distinguir
+                        if (media != null) Row {
+                            LeyendaLinea("Precio", 3.dp)
+                            Spacer(Modifier.width(20.dp))
+                            LeyendaLinea("Tu precio medio de compra, ${privado(formatearPrecio(media))}", 1.5.dp)
+                        }
+                    }
+                    if (estrecho) Box(Modifier.padding(start = MARGEN, top = 10.dp)) { leyenda() }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = if (estrecho) MARGEN - 14.dp else MARGEN, end = if (estrecho) 0.dp else MARGEN).padding(top = 14.dp, bottom = 6.dp)) {
+                        if (!estrecho) {
+                            leyenda()
+                            Spacer(Modifier.weight(1f))
+                        }
+                        Opciones(PeriodoGrafica.DE_ACTIVO.map { it.etiqueta }, periodo.ordinal, { periodo = PeriodoGrafica.entries[it] }, conCarril = false)
+                    }
+                    Box(Modifier.fillMaxWidth().padding(bottom = 8.dp).height(280.dp), contentAlignment = Alignment.Center) {
+                        when {
+                            grafica.cargando -> MonedaCargando()
+                            puntos.size >= 2 -> GraficaEscritorio(
+                                puntos, periodo, paleta.tinta, MARGEN, Modifier.fillMaxSize(),
+                                referencia = media,
+                                etiquetaEje = { v, rango -> formatearNumero(v, when { rango >= 8 -> 0; rango >= 0.08 -> 2; rango >= 0.0008 -> 4; else -> 8 }) + " €" },
+                                datos = { i ->
+                                    val precio = puntos[i].valor
+                                    listOfNotNull(
+                                        "Precio" to formatearPrecio(precio),
+                                        media?.let { "Frente a tu media" to porcentajeConSigno((precio / it - 1) * 100) }
+                                    )
+                                }
+                            )
+                            else -> Text(textoSinGrafica(grafica.error), style = MaterialTheme.typography.bodyLarge, color = suave)
+                        }
                     }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = MARGEN).padding(top = 14.dp, bottom = 6.dp)) {
-                LeyendaLinea("Precio", 3.dp)
-                if (media != null) {
-                    Spacer(Modifier.width(20.dp))
-                    LeyendaLinea("Tu precio medio de compra, ${privado(formatearPrecio(media))}", 1.5.dp)
-                }
-                Spacer(Modifier.weight(1f))
-                Opciones(PeriodoGrafica.DE_ACTIVO.map { it.etiqueta }, periodo.ordinal, { periodo = PeriodoGrafica.entries[it] }, conCarril = false)
-            }
-            Box(Modifier.fillMaxWidth().padding(bottom = 8.dp).height(280.dp), contentAlignment = Alignment.Center) {
-                when {
-                    grafica.cargando -> MonedaCargando()
-                    puntos.size >= 2 -> GraficaEscritorio(
-                        puntos, periodo, paleta.tinta, MARGEN, Modifier.fillMaxSize(),
-                        referencia = media,
-                        etiquetaEje = { v, rango -> formatearNumero(v, when { rango >= 8 -> 0; rango >= 0.08 -> 2; rango >= 0.0008 -> 4; else -> 8 }) + " €" },
-                        datos = { i ->
-                            val precio = puntos[i].valor
-                            listOfNotNull(
-                                "Precio" to formatearPrecio(precio),
-                                media?.let { "Frente a tu media" to porcentajeConSigno((precio / it - 1) * 100) }
-                            )
-                        }
-                    )
-                    else -> Text(textoSinGrafica(grafica.error), style = MaterialTheme.typography.bodyLarge, color = suave)
-                }
-            }
-        } }
+        }
         if (vista == null) precio() else BoxWithConstraints(Modifier.fillMaxWidth()) {
             DosBloques(if (maxWidth < 1080.dp) ANCHO_CUENTA_ESTRECHA else ANCHO_CUENTA, precio) { TuCuenta(vista, posicion, moneda) }
         }
@@ -245,8 +267,8 @@ fun DetalleCriptoEscritorio(
                 Column(Modifier.weight(1f)) { tuyo() }
                 Box(Modifier.width(320.dp)) { lateral() }
             } else Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
-                lateral()
                 Column { tuyo() }
+                lateral()
             }
         }
     }

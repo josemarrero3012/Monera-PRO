@@ -119,7 +119,10 @@ fun GraficaEscritorio(
                     drawText(texto, topLeft = Offset(derecha + 14.dp.toPx(), ym - texto.size.height / 2f))
                 }
             }
+            // Solo las fechas que caben sin tocarse
+            val ancho = medidor.measure(formatearFechaPatron(inicio, patronEje(periodo, duracion)), estiloEje).size.width + 16.dp.toPx()
             val cortes = when (periodo) { PeriodoGrafica.SEMANA -> 7; PeriodoGrafica.CINCO_ANOS -> 5; else -> 6 }
+                .let { if ((derecha - izquierda) / it >= ancho * 1.25f) it else 3 }
             for (i in 0..cortes) {
                 val t = inicio + (duracion * i / cortes).toLong()
                 val texto = medidor.measure(formatearFechaPatron(t, patronEje(periodo, duracion)), estiloEje)

@@ -109,8 +109,9 @@ fun lineasDelTramo(
         for (l in lotes) {
             coste += l.unidades * parte * l.coste
             l.unidades *= 1 - parte
-            if (vendidas) l.fila.queda *= 1 - parte
         }
+        // Una vez por fila: lo que ya se tenía puede venir de muchas compras
+        if (vendidas) lotes.map { it.fila }.distinct().forEach { it.queda *= 1 - parte }
         return coste
     }
     fun entrar(fila: Fila, cantidad: Double, coste: Double) {

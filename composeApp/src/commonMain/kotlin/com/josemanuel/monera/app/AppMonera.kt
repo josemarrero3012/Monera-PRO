@@ -157,6 +157,7 @@ fun AppMonera() {
     // Como Android: el modo oscuro se elige en el perfil; mientras no se toque, se sigue al iPhone
     var modoOscuroElegido by remember { mutableStateOf(modoOscuroGuardado()) }
     val modoOscuro = modoOscuroElegido ?: isSystemInDarkTheme()
+    AparienciaDelSistema(modoOscuroElegido)
     // El ojo de Cartera: oculta los importes en toda la app y se recuerda al volver a abrirla, como en Android
     var importesOcultos by remember { mutableStateOf(importesOcultosGuardados()) }
     MoneraTheme(darkTheme = modoOscuro, tema = tema) {

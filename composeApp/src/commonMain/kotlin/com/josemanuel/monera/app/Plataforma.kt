@@ -14,6 +14,13 @@ import com.josemanuel.monera.viewmodel.ResultadoGuardado
 expect fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Boolean)
 
 /**
+ * Pone el teclado y la barra de estado del teléfono en claro o en oscuro, como la app; null, como diga el sistema.
+ * En la web no hace falta: el navegador no dibuja nada dentro de la página.
+ */
+@Composable
+expect fun AparienciaDelSistema(oscuro: Boolean?)
+
+/**
  * Si se ha llegado desde un enlace que pide crear cuenta (`#registro` en la web). Solo cuenta la primera vez: al cerrar
  * sesión después se vuelve a «Iniciar sesión». Con `#entrar`, o sin nada, se empieza por iniciar sesión.
  */

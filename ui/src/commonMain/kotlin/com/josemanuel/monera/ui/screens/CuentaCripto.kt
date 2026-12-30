@@ -130,7 +130,8 @@ fun recordarVistaCripto(
     fun palabras(t: Tramo, desde: Long, total: Boolean, d: DesgloseVariacion?) = palabrasDe(
         t.copy(desde = desde), d ?: DesgloseVariacion(0.0, 0.0, 0.0, t.desde, t.fin(ahora), 0.0), desdeCero = primera == null || t.desde <= primera, ahora, total
     )
-    val nombre = if (!hayTramo) null else estado.periodo?.takeIf { estado.elegido == null }?.etiqueta ?: palabras(delTramo, delTramo.desde, false, null).tramo
+    // Con la letra grande las dos fechas no caben en el botón, y ya se leen en la cuenta
+    val nombre = if (!hayTramo) null else if (letraGrande()) "Este tramo" else estado.periodo?.takeIf { estado.elegido == null }?.etiqueta ?: palabras(delTramo, delTramo.desde, false, null).tramo
     return VistaCripto(
         cripto, tramo, cuenta,
         if (entera) palabras(tramo, primera ?: ahora, true, cuenta) else palabras(tramo, tramo.desde, false, cuenta),
