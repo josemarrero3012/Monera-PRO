@@ -197,6 +197,8 @@ class TramoCarteraTest {
         assertNull(textoDeLinea(LineaTramo(TipoLinea.VENTA, venta.fecha, 1.0, 50.0, queda = 0.0, operacion = venta), Criptomoneda.BITCOIN, 0.0, false).queda)
         val saldo = compra.copy(id = "3", fecha = 0L, esSaldoInicial = true)
         assertEquals("Sin fecha", textoDeLinea(LineaTramo(TipoLinea.SALDO_INICIAL, 0L, 1.0, 50.0, operacion = saldo), Criptomoneda.BITCOIN, 0.0, false).cuando)
+        // El tramo empieza el 7: lo que ya tenías también, aunque se valore al acabar el 6
+        assertEquals("7 abr 2025", textoDeLinea(LineaTramo(TipoLinea.ANTES, el(2025, 4, 7) - 1, 1.0, 50.0), Criptomoneda.BITCOIN, 50.0, false).cuando)
     }
 
     @Test

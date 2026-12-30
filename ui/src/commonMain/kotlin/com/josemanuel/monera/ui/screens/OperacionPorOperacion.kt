@@ -3,6 +3,7 @@ package com.josemanuel.monera.ui.screens
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.LineaTramo
 import com.josemanuel.monera.data.TipoLinea
+import com.josemanuel.monera.data.instanteDePrecio
 import com.josemanuel.monera.data.earn.TipoStaking
 import com.josemanuel.monera.data.sinFecha
 import com.josemanuel.monera.ui.components.OCULTO
@@ -28,7 +29,9 @@ fun textoDeLinea(l: LineaTramo, cripto: Criptomoneda, inicial: Double, ocultos: 
     val op = l.operacion
     val s = l.staking
     val queda = if (l.queda < 0.995 && op?.esVenta != true) "queda el ${(l.queda * 100).roundToInt()} %" else null
-    val cuando = if (op?.sinFecha() == true) "Sin fecha" else formatearFechaPatron(l.fecha, "d MMM yyyy")
+    // Lo que ya tenías se cuenta justo antes de que empiece el tramo, pero su día es el del tramo
+    val fecha = if (l.tipo == TipoLinea.ANTES) instanteDePrecio(l.fecha) else l.fecha
+    val cuando = if (op?.sinFecha() == true) "Sin fecha" else formatearFechaPatron(fecha, "d MMM yyyy")
     return when (l.tipo) {
         TipoLinea.ANTES -> TextoLinea("Lo que ya tenías", euros(inicial).takeIf { inicial >= 0.005 }, cuando, null, null, queda, null)
         TipoLinea.STAKING, TipoLinea.RECOMPENSA -> {
