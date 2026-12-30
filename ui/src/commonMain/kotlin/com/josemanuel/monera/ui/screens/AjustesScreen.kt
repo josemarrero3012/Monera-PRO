@@ -67,7 +67,7 @@ fun AjustesScreen(
                     .clickable(onClick = onTemaClick)
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(paleta.campo)) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(Medidas.radioPieza)).background(paleta.campo)) {
                     IconoTema(tema, Modifier.size(35.dp))
                 }
                 Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
@@ -102,7 +102,7 @@ private fun ResumenIA(activada: Boolean, onCambio: (Boolean) -> Unit) {
                 )
             }
             Text(
-                if (activada) "Gemini (Google) recibe porcentajes, el reparto de tu cartera, tu estilo, racha, experiencia y objetivo. Nunca euros, ni los nombres o los motivos de tus amigos."
+                if (activada) "Gemini (Google) recibe porcentajes, el reparto de tu cartera, tu experiencia y objetivo. Nunca euros, ni los nombres o los motivos de tus amigos."
                 else "Ahora se escribe en tu dispositivo: no sale ningún dato.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

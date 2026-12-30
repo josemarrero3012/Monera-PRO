@@ -148,7 +148,7 @@ private fun MovilDeMuestra(tema: TemaMonera, modifier: Modifier) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.campo).padding(top = 11.dp)) {
                 Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(horizontal = 12.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text("Patrimonio total", fontSize = 9.sp, lineHeight = 12.sp, color = suave)
+                        Text("Tienes", fontSize = 9.sp, lineHeight = 12.sp, color = suave)
                         Text("2.639 €", style = EstilosMonera.cifra.copy(fontSize = 29.sp, lineHeight = 33.sp), color = p.tinta)
                         MiniOrigen("Pusiste", "2.110 €", p.puesto)
                         MiniOrigen("Ganaste", "529 €", p.ganado)
@@ -161,7 +161,7 @@ private fun MovilDeMuestra(tema: TemaMonera, modifier: Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.suelo).padding(horizontal = 12.dp, vertical = 9.dp)
             ) {
-                Text("Earn", style = EstilosMonera.tituloBloque.copy(fontSize = 14.sp, lineHeight = 17.sp), color = p.tinta, modifier = Modifier.weight(1f))
+                Text("Staking", style = EstilosMonera.tituloBloque.copy(fontSize = 14.sp, lineHeight = 17.sp), color = p.tinta, modifier = Modifier.weight(1f))
                 Text("973 €", style = EstilosMonera.tituloBloque.copy(fontSize = 14.sp, lineHeight = 17.sp), color = p.tinta)
             }
             MiniFila(Criptomoneda.BITCOIN, "1.208 €")

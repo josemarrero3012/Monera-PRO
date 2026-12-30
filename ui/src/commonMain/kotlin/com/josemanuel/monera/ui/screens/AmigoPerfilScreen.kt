@@ -1,5 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.letraGrande
+import com.josemanuel.monera.ui.components.DialogoMonera
+import com.josemanuel.monera.ui.components.Medidas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -58,10 +60,8 @@ import com.josemanuel.monera.ui.components.colorBoton
 import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.components.colorVisible
 import com.josemanuel.monera.ui.components.formatearPorcentaje
-import com.josemanuel.monera.ui.components.nombreDia
 import com.josemanuel.monera.ui.components.nombreMes
 import com.josemanuel.monera.ui.components.sobreColorBoton
-import com.josemanuel.monera.ui.theme.coloresMonera
 
 @Composable
 fun AmigoPerfilScreen(
@@ -112,8 +112,7 @@ fun AmigoPerfilScreen(
                     if (dosColumnas) Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             TarjetaComposicion(e)
-                            EstiloYRendimiento(e)
-                            if (e.rachaSemanas > 0 || e.semanas.any { it }) TarjetaRacha(e)
+                            MesesYRendimiento(e)
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                             if (e.composicion.isNotEmpty()) BotonYSi(amigo.nombreCorto, onYSi)
@@ -131,8 +130,7 @@ fun AmigoPerfilScreen(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
                             )
                         } else {
-                            EstiloYRendimiento(e)
-                            if (e.rachaSemanas > 0 || e.semanas.any { it }) TarjetaRacha(e)
+                            MesesYRendimiento(e)
                             Tesis(e)
                             Watchlist(e)
                         }
@@ -148,12 +146,13 @@ fun AmigoPerfilScreen(
     }
 
     if (confirmar && amigo != null) {
-        AlertDialog(
-            onDismissRequest = { confirmar = false },
-            title = { Text("¿Dejar de ser amigos?") },
-            text = { Text("Dejaréis de ver vuestras estadísticas.") },
-            confirmButton = { TextButton(onClick = { confirmar = false; onEliminar() }) { Text("Dejar de ser amigos") } },
-            dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } }
+        DialogoMonera(
+            titulo = "¿Dejar de ser amigos?",
+            texto = "Dejaréis de ver vuestras estadísticas.",
+            confirmar = "Dejar de ser amigos",
+            onConfirmar = { confirmar = false; onEliminar() },
+            onCerrar = { confirmar = false },
+            peligroso = true
         )
     }
 }
@@ -183,7 +182,7 @@ private fun PerfilPrivado(nombre: String) {
 
 @Composable
 private fun AvisoConfianza(nombre: String) {
-    Surface(shape = RoundedCornerShape(14.dp), color = coloresMonera.fondoCompra, contentColor = coloresMonera.compra) {
+    Surface(shape = RoundedCornerShape(Medidas.radioPieza), color = colorPanel()) {
         Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(
@@ -197,19 +196,26 @@ private fun AvisoConfianza(nombre: String) {
 
 @Composable
 private fun TarjetaComposicion(e: EstadisticasAmigo) {
-    Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), shape = RoundedCornerShape(Medidas.radioPanel), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Composición de la cartera", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             if (e.composicion.isEmpty()) {
                 Text("Ahora mismo no tiene criptos.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    DonutComposicion(e.composicion, 120.dp) {
+                val grande = letraGrande()
+                val rueda: @Composable () -> Unit = {
+                    DonutComposicion(e.composicion, if (grande) 180.dp else 120.dp) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("${e.composicion.size}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(if (e.composicion.size == 1) "cripto" else "criptos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                }
+                if (grande) {
+                    rueda()
+                    LeyendaComposicion(e.composicion, modifier = Modifier.fillMaxWidth())
+                } else Row(verticalAlignment = Alignment.CenterVertically) {
+                    rueda()
                     Spacer(Modifier.width(20.dp))
                     LeyendaComposicion(e.composicion, modifier = Modifier.weight(1f))
                 }
@@ -219,22 +225,21 @@ private fun TarjetaComposicion(e: EstadisticasAmigo) {
 }
 
 @Composable
-private fun EstiloYRendimiento(e: EstadisticasAmigo) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        TarjetaDato("Estilo inversor", Modifier.weight(1f)) {
-            Text(e.estilo?.etiqueta ?: "—", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            e.mesesMedios?.let {
-                Text(
-                    when (it) { 0 -> "Mantiene sus criptos menos de un mes de media"; 1 -> "Mantiene sus criptos 1 mes de media"; else -> "Mantiene sus criptos $it meses de media" },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+private fun MesesYRendimiento(e: EstadisticasAmigo) {
+    // Con letra grande, una tarjeta por fila
+    val ancho = if (letraGrande()) 1f else 0.48f
+    FlowRow(horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+        TarjetaDato("Mantiene sus criptos", Modifier.fillMaxWidth(ancho)) {
+            Text(
+                when (val meses = e.mesesMedios) { null -> "—"; 0 -> "Menos de un mes"; 1 -> "1 mes"; else -> "$meses meses" },
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold
+            )
+            Text("De media", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TarjetaDato("Rendimiento", Modifier.weight(1f)) {
+        TarjetaDato("Rendimiento", Modifier.fillMaxWidth(ancho)) {
             val r = e.rendimiento
             if (r != null) {
-                Text(formatearPorcentaje(r), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = if (r >= 0) coloresMonera.ganancia else coloresMonera.perdida)
+                Text(formatearPorcentaje(r), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Desde su primera operación", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Text("Prefiere no mostrarlo", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -245,45 +250,10 @@ private fun EstiloYRendimiento(e: EstadisticasAmigo) {
 
 @Composable
 private fun TarjetaDato(titulo: String, modifier: Modifier, contenido: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), shape = RoundedCornerShape(20.dp), modifier = modifier.heightIn(min = 112.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), shape = RoundedCornerShape(Medidas.radioPanel), modifier = modifier.heightIn(min = 112.dp)) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(titulo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             contenido()
-        }
-    }
-}
-
-@Composable
-fun TarjetaRacha(e: EstadisticasAmigo) {
-    Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Racha de compras periódicas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("${e.rachaSemanas} sem.", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                e.semanas.forEach { compro ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(18.dp)
-                            .background(
-                                if (compro) colorBoton() else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                RoundedCornerShape(5.dp)
-                            )
-                    )
-                }
-            }
-            // Sin smart cast entre módulos: se copian a locales
-            val dia = e.diaHabitual
-            val inicio = e.inicioRacha
-            val texto = when {
-                e.rachaSemanas == 0 -> "Esta racha se ha cortado"
-                dia != null && inicio != null -> "Compra cada ${nombreDia(dia)} desde ${nombreMes(inicio)}"
-                inicio != null -> "Compra cada semana desde ${nombreMes(inicio)}"
-                else -> "Últimas 16 semanas"
-            }
-            Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -299,7 +269,7 @@ private fun Tesis(e: EstadisticasAmigo) {
                 verticalAlignment = Alignment.Top,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Medidas.radioPanel))
                     .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 if (c != null) LogoCripto(c, 32.dp)
@@ -321,7 +291,7 @@ private fun Watchlist(e: EstadisticasAmigo) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             lista.forEach { nombre ->
                 val c = Criptomoneda.desdeNombreGuardado(nombre)
-                Surface(shape = RoundedCornerShape(17.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Surface(shape = RoundedCornerShape(Medidas.radioPanel), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(34.dp).padding(horizontal = 12.dp)) {
                         Box(Modifier.size(10.dp).background(colorVisible(c), CircleShape))
                         Text(c?.nombre ?: nombre, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
@@ -343,7 +313,7 @@ private fun Watchlist(e: EstadisticasAmigo) {
 @Composable
 private fun BotonYSi(nombre: String, onClick: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(Medidas.radioPanel),
         color = colorBoton(),
         contentColor = sobreColorBoton(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClick = onClick)

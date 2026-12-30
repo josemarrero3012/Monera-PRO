@@ -1,6 +1,7 @@
 package com.josemanuel.monera.ui.components
 
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.josemanuel.monera.ui.theme.paleta
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -27,8 +27,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -50,7 +48,6 @@ import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.TipoStaking
 import com.josemanuel.monera.ui.screens.LogoCripto
-import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.ui.screens.ahoraMs
 import com.josemanuel.monera.ui.screens.diaLocal
 import com.josemanuel.monera.ui.screens.esHoy
@@ -80,20 +77,20 @@ fun LogoSubnet(netuid: Int?, tamano: Dp = 40.dp) {
                 fontSize = (tamano.value * 0.24f).coerceAtLeast(8f).sp,
                 lineHeight = (tamano.value * 0.28f).coerceAtLeast(9f).sp,
                 fontWeight = FontWeight.Bold,
-                color = coloresMonera.sobreBotonNaranja,
+                color = paleta.sobreBoton,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .offset(x = 4.dp, y = 3.dp)
-                    .border(2.dp, MaterialTheme.colorScheme.background, RoundedCornerShape(8.dp))
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(coloresMonera.botonNaranja)
+                    .border(2.dp, MaterialTheme.colorScheme.background, RoundedCornerShape(Medidas.radioPieza))
+                    .clip(RoundedCornerShape(Medidas.radioPieza))
+                    .background(paleta.boton)
                     .padding(horizontal = 4.dp, vertical = 1.dp)
             )
         }
     }
 }
 
-/** Campo de texto de Earn y Contacto: etiqueta encima y, si hace falta, la unidad a la derecha. */
+/** El campo de la app con lo que piden los formularios de staking, alertas y contacto. */
 @Composable
 fun CampoEtiquetado(
     etiqueta: String,
@@ -105,49 +102,17 @@ fun CampoEtiquetado(
     pista: String? = null,
     numerico: Boolean = false,
     lineas: Int = 1
-) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = etiqueta,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        OutlinedTextField(
-            value = valor,
-            onValueChange = onValorChange,
-            singleLine = lineas == 1,
-            minLines = lineas,
-            placeholder = marcador?.let { { Text(it) } },
-            trailingIcon = sufijo?.let {
-                {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 6.dp)
-                    )
-                }
-            },
-            keyboardOptions = if (numerico) KeyboardOptions(keyboardType = KeyboardType.Decimal) else KeyboardOptions.Default,
-            shape = RoundedCornerShape(14.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-            ),
-            // El nombre va encima, fuera del campo: sin esto, VoiceOver y TalkBack solo dirían «campo de texto»
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = etiqueta }
-        )
-        if (pista != null) {
-            Text(
-                text = pista,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
+) = CampoMonera(
+    valor = valor,
+    onCambio = onValorChange,
+    etiqueta = etiqueta,
+    modifier = modifier,
+    marcador = marcador,
+    sufijo = sufijo,
+    pista = pista,
+    lineas = lineas,
+    teclado = if (numerico) KeyboardOptions(keyboardType = KeyboardType.Decimal) else KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+)
 
 /** Campo de fecha: muestra el día elegido y abre el calendario al pulsarlo. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -166,8 +131,8 @@ fun CampoFecha(etiqueta: String, fecha: Long, onFecha: (Long) -> Unit, hoyConNom
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(Medidas.radioPieza))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Medidas.radioPieza))
                 .clickable(onClickLabel = "Cambiar fecha") { abierto = true }
                 .padding(horizontal = 16.dp)
         ) {
@@ -208,7 +173,7 @@ fun CasillaTexto(texto: String, marcada: Boolean, onCambio: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(Medidas.radioPieza))
             .clickable(role = Role.Checkbox) { onCambio(!marcada) }
             .padding(vertical = 2.dp)
     ) {
@@ -216,8 +181,8 @@ fun CasillaTexto(texto: String, marcada: Boolean, onCambio: (Boolean) -> Unit) {
             checked = marcada,
             onCheckedChange = null,
             colors = CheckboxDefaults.colors(
-                checkedColor = coloresMonera.botonNaranja,
-                checkmarkColor = coloresMonera.sobreBotonNaranja
+                checkedColor = paleta.boton,
+                checkmarkColor = paleta.sobreBoton
             ),
             modifier = Modifier.padding(end = 12.dp).size(24.dp)
         )

@@ -40,3 +40,7 @@ actual fun almacenResumenes(): com.josemanuel.monera.data.amigos.AlmacenResumene
         override fun escribir(clave: String, valor: String) = preferencias.setObject(valor, forKey = "resumenes_monera.$clave")
         override fun borrar(clave: String) = preferencias.removeObjectForKey("resumenes_monera.$clave")
     }
+
+actual fun textoPreciosGuardados(): String? = NSUserDefaults.standardUserDefaults.stringForKey("precios")
+
+actual fun guardarTextoPrecios(texto: String) = NSUserDefaults.standardUserDefaults.setObject(texto, forKey = "precios")

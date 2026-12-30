@@ -3,11 +3,9 @@ package com.josemanuel.monera
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Box
 import com.josemanuel.monera.ui.screens.AvisoMercado
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -22,7 +20,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.josemanuel.monera.data.Criptomoneda
-import com.josemanuel.monera.data.EstadoPerfil
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.Perfil
 import com.josemanuel.monera.data.amigos.LineaAmigo
@@ -32,10 +29,7 @@ import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.earn.TipoStaking
 import com.josemanuel.monera.data.remote.MonedaMercado
-import com.josemanuel.monera.ui.components.Avatar
-import com.josemanuel.monera.ui.components.ColorAvatar
 import com.josemanuel.monera.ui.components.DibujoAvatar
-import com.josemanuel.monera.ui.components.FondoAvatar
 import com.josemanuel.monera.ui.screens.BuscarCriptoScreen
 import com.josemanuel.monera.ui.screens.DetalleCriptoScreen
 import com.josemanuel.monera.ui.screens.EarnScreen
@@ -208,7 +202,7 @@ class CapturasRedisenoTest {
                     semana, "8 – 14 dic", null, null,
                     "Ejemplo de texto: has comprado Solana y tu cartera ha seguido al mercado.",
                     listOf(LineaAmigo(null, "Ejemplo: un amigo empezó a seguir Ethereum.")),
-                    "Ejemplo de pregunta: ¿es el reparto que quieres?", porIA = true
+                    porIA = true
                 )
             ),
             amigos = emptyList(),

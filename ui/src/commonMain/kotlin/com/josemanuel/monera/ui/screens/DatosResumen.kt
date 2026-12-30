@@ -8,7 +8,6 @@ import com.josemanuel.monera.data.amigos.Amigo
 import com.josemanuel.monera.data.amigos.ConfigAmigos
 import com.josemanuel.monera.data.amigos.DatosSemana
 import com.josemanuel.monera.data.amigos.EstadisticasCalculadas
-import com.josemanuel.monera.data.amigos.EstiloInversor
 import com.josemanuel.monera.data.amigos.HechoAmigo
 import com.josemanuel.monera.data.amigos.NivelPrivacidad
 import com.josemanuel.monera.data.amigos.Novedad
@@ -45,13 +44,11 @@ fun datosSemana(
     amigos.forEach { a ->
         val e = a.estadisticas ?: return@forEach
         if (e.nivel != NivelPrivacidad.VISIBLE) return@forEach
-        if (e.rachaSemanas >= 2) hechos += HechoAmigo(a.uid, a.nombreCorto, "lleva ${e.rachaSemanas} semanas seguidas con compras periódicas")
         e.novedades.filter { it.fecha >= ahora - SIETE_DIAS_MS }.forEach { n ->
             val cripto = Criptomoneda.desdeNombreGuardado(n.cripto.orEmpty())?.nombre ?: n.cripto
             when (n.tipo) {
                 Novedad.WATCHLIST -> hechos += HechoAmigo(a.uid, a.nombreCorto, "ha empezado a seguir $cripto")
                 Novedad.TESIS -> hechos += HechoAmigo(a.uid, a.nombreCorto, "ha escrito por qué tiene $cripto: «${n.texto}»")
-                Novedad.ESTILO -> hechos += HechoAmigo(a.uid, a.nombreCorto, "ha pasado a estilo ${EstiloInversor.desdeId(n.estilo)?.etiqueta}")
             }
         }
     }
@@ -69,8 +66,6 @@ fun datosSemana(
         cambioEuros = cambioEuros,
         operaciones = operacionesSemana,
         composicion = estadisticas.composicion,
-        estilo = estadisticas.estilo,
-        rachaSemanas = estadisticas.rachaSemanas,
         hechosAmigos = hechos.take(8),
         experiencia = Experiencia.desdeId(perfil?.experiencia)?.etiqueta,
         objetivo = com.josemanuel.monera.viewmodel.Objetivo.entries.find { it.id == perfil?.objetivo }?.etiqueta ?: perfil?.objetivo,

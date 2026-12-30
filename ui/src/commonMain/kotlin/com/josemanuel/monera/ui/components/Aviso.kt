@@ -116,7 +116,7 @@ private fun TarjetaAviso(aviso: Aviso, onClick: () -> Unit) {
     val oscuro = esquema.background.luminance() < 0.5f
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(Medidas.radioPanel),
         color = if (oscuro) esquema.surfaceContainerHigh else esquema.surface,
         contentColor = esquema.onSurface,
         border = BorderStroke(1.dp, esquema.outlineVariant),

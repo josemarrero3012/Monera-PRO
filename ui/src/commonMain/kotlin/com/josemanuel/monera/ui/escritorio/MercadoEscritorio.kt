@@ -1,5 +1,8 @@
 package com.josemanuel.monera.ui.escritorio
 
+import com.josemanuel.monera.ui.components.Opciones
+import com.josemanuel.monera.ui.components.CampoBuscar
+import com.josemanuel.monera.ui.theme.paleta
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -29,7 +32,6 @@ import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.screens.formatearCifraGrande
 import com.josemanuel.monera.ui.screens.formatearPrecio
 import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.theme.coloresMonera
 import com.josemanuel.monera.viewmodel.MercadoUiState
 
 /** Todas las criptos en una tabla que se busca, se filtra y se ordena. */
@@ -46,7 +48,7 @@ fun MercadoEscritorio(
     var filtro by rememberSaveable { mutableIntStateOf(0) }
     val orden = recordarOrden("Capitalización")
     val suave = MaterialTheme.colorScheme.onSurfaceVariant
-    val estrella = coloresMonera.botonNaranja
+    val estrella = paleta.boton
     val columnas = buildList<Columna<MonedaMercado>> {
         if (onSeguir != null) add(Columna("", 40.dp, izquierda = true) { m ->
             val cripto = Criptomoneda.desdeIdCoinGecko(m.id)
@@ -71,7 +73,7 @@ fun MercadoEscritorio(
     }
 
     PaginaEscritorio("Mercado", acciones = {
-        CampoBuscar(busqueda, { busqueda = it }, "Buscar por nombre o símbolo", Modifier.width(280.dp), enfocar = true)
+        CampoBuscar(busqueda, { busqueda = it }, "Nombre o símbolo", Modifier.width(280.dp), enfocar = true)
     }) { ancho ->
         item(key = "filtros") {
             Row(
@@ -104,7 +106,16 @@ fun MercadoEscritorio(
                         },
                         Modifier.padding(horizontal = MARGEN)
                     )
-                } else tabla("mercado", ancho, columnas, filas, orden, id = { it.id }) { m -> Criptomoneda.desdeIdCoinGecko(m.id)?.let(onCripto) }
+                } else {
+                    val abrir: (MonedaMercado) -> Unit = { m -> Criptomoneda.desdeIdCoinGecko(m.id)?.let(onCripto) }
+                    // Sin buscar nada, primero las que tienes
+                    val (tuyas, resto) = if (filtro == 0 && consulta.isEmpty()) filas.partition { Criptomoneda.desdeIdCoinGecko(it.id)?.name in enCartera } else emptyList<MonedaMercado>() to filas
+                    if (tuyas.isNotEmpty()) {
+                        tabla("tuyas", ancho, columnas, tuyas, orden, id = { it.id }, onFila = abrir)
+                        item(key = "resto") { TituloSeccion("Todas las demás", Modifier.padding(start = MARGEN, end = MARGEN, top = 30.dp)) }
+                    }
+                    tabla("mercado", ancho, columnas, resto, orden, id = { it.id }, conCabecera = tuyas.isEmpty(), onFila = abrir)
+                }
                 item(key = "fuente") {
                     Text("Datos de CoinGecko", style = EstilosMonera.sub, color = suave, modifier = Modifier.padding(start = MARGEN, top = 16.dp))
                 }

@@ -22,7 +22,7 @@ data class Paleta(
     val suelo: Color,
     /** Texto y dibujos sobre [campo], [suelo] y el fondo. */
     val tinta: Color,
-    /** El dinero puesto: segundo tono del tema. */
+    /** El dinero puesto: el segundo tono del tema, o el principal si el segundo se parece al naranja. */
     val puesto: Color,
     /** Lo ganado: el naranja de Monera en todos los temas. */
     val ganado: Color,
@@ -43,6 +43,9 @@ internal fun paletaDe(tema: TemaMonera, oscura: Boolean): Paleta {
     val a = tema.principal
     val b = tema.secundario
     val puesto = when {
+        // Un segundo tono melocotón o arena se confunde con el naranja de lo ganado (Crepúsculo): lo puesto va en el principal
+        (b == Tonos.Melocoton || b == Tonos.Arena) && a !in TONOS_CALIDOS -> lerp(a.brillo, a.acento, 0.62f)
+        b == a && b == Tonos.Melocoton && oscura -> lerp(b.brillo, Color.White, 0.4f)
         b !in TONOS_CALIDOS -> lerp(b.brillo, b.acento, 0.62f)
         // Un solo tono cálido: el brillo ya es el color del bloque y ahí no se vería
         b == a && !oscura -> lerp(b.brillo, b.profundo, 0.5f)

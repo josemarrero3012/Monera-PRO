@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.components.VigilarCambios
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -77,7 +78,7 @@ fun ContactoScreen(
                     val elegido = opcion == tipo
                     Surface(
                         onClick = { tipo = opcion },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(Medidas.radioPanel),
                         color = if (elegido) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.background,
                         contentColor = if (elegido) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                         border = BorderStroke(1.dp, if (elegido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
@@ -143,7 +144,7 @@ fun ContactoScreen(
 @Composable
 private fun TarjetaMensaje(mensaje: MensajeContacto) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(Medidas.radioPieza),
         color = MaterialTheme.colorScheme.background,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
@@ -171,7 +172,7 @@ private fun TarjetaMensaje(mensaje: MensajeContacto) {
             Text(text = mensaje.texto, style = MaterialTheme.typography.bodyMedium, maxLines = 3)
             mensaje.respuesta?.let {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(Medidas.radioPieza),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                 ) {

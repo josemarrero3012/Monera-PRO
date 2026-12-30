@@ -42,3 +42,7 @@ actual fun almacenResumenes(): AlmacenResumenes = object : AlmacenResumenes {
     override fun escribir(clave: String, valor: String) = com.josemanuel.monera.app.escribir("monera.resumenes.$clave", valor)
     override fun borrar(clave: String) = com.josemanuel.monera.app.borrar("monera.resumenes.$clave")
 }
+
+actual fun textoPreciosGuardados(): String? = leer("monera.precios")
+
+actual fun guardarTextoPrecios(texto: String) = escribir("monera.precios", texto)

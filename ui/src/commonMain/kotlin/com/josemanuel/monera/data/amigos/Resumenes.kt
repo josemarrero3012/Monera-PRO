@@ -18,8 +18,6 @@ data class DatosSemana(
     val cambioEuros: Double?,
     val operaciones: List<String>,
     val composicion: List<PorcentajeCripto>,
-    val estilo: EstiloInversor?,
-    val rachaSemanas: Int,
     val hechosAmigos: List<HechoAmigo>,
     val experiencia: String?,
     val objetivo: String?,
@@ -42,7 +40,6 @@ data class ResumenSemanal(
     val cambioEuros: Double? = null,
     val tuSemana: String,
     val amigos: List<LineaAmigo> = emptyList(),
-    val pregunta: String,
     val porIA: Boolean
 )
 
@@ -154,17 +151,9 @@ class ResumenRepository(
             }
             append(" ")
             append(if (d.operaciones.isEmpty()) "No has hecho compras ni ventas." else "Has hecho ${d.operaciones.size} ${if (d.operaciones.size == 1) "operación" else "operaciones"}.")
-            d.estilo?.let { append(" Tu estilo sigue siendo ${it.etiqueta}.") }
-        }
-        val principal = d.composicion.firstOrNull()
-        val pregunta = when {
-            principal != null && principal.porcentaje >= 60 ->
-                "El ${principal.porcentaje} % de tu cartera está en ${principal.criptomoneda?.nombre ?: principal.cripto}. ¿Es el reparto que quieres o ha crecido solo?"
-            d.rachaSemanas >= 2 -> "Llevas ${d.rachaSemanas} semanas seguidas comprando. ¿Sigues el plan que te marcaste?"
-            else -> "¿Qué quieres cambiar en tu cartera este mes?"
         }
         val amigos = d.hechosAmigos.take(3).map { LineaAmigo(it.uid, "${it.nombre} ${it.hecho}.") }
-        return ResumenSemanal(semana, etiqueta, d.cambioPorcentaje, d.cambioEuros, tuSemana, amigos, pregunta, porIA = false)
+        return ResumenSemanal(semana, etiqueta, d.cambioPorcentaje, d.cambioEuros, tuSemana, amigos, porIA = false)
     }
 
     /** Al eliminar la cuenta no queda nada suyo en este dispositivo. */

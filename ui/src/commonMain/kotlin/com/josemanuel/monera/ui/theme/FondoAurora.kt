@@ -1,9 +1,7 @@
 package com.josemanuel.monera.ui.theme
 
-import androidx.compose.foundation.background
+import com.josemanuel.monera.ui.components.Medidas
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -11,7 +9,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
 import kotlin.math.max
 
 /**
@@ -21,7 +18,7 @@ import kotlin.math.max
  */
 fun Modifier.fondoAurora(
     tema: TemaMonera,
-    forma: Shape = RoundedCornerShape(26.dp),
+    forma: Shape = RoundedCornerShape(Medidas.radioBloque),
     invertido: Boolean = false
 ): Modifier {
     val a = if (invertido) tema.secundario else tema.principal
@@ -37,10 +34,3 @@ fun Modifier.fondoAurora(
     }
 }
 
-/** Como [fondoAurora] con el tema activo; en modo oscuro, una tarjeta lisa. */
-@Composable
-fun Modifier.fondoDestacado(forma: Shape = RoundedCornerShape(26.dp), invertido: Boolean = false): Modifier {
-    val tema = LocalTemaMonera.current
-    return if (tema != null) fondoAurora(tema, forma, invertido)
-    else clip(forma).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-}

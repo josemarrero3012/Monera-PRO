@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.EnlaceAccion
+import com.josemanuel.monera.ui.components.Medidas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -18,7 +20,7 @@ val LocalRecarga = compositionLocalOf { RecargaMercado(0, false) {} }
 fun AvisoMercado(texto: String, onReintentar: (() -> Unit)?) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(Medidas.radioPieza),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Row(
@@ -27,7 +29,7 @@ fun AvisoMercado(texto: String, onReintentar: (() -> Unit)?) {
         ) {
             Text(texto, Modifier.weight(1f).padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
             if (onReintentar != null) {
-                TextButton(onClick = onReintentar) { Text("Reintentar") }
+                EnlaceAccion("Reintentar", onReintentar)
             } else {
                 CircularProgressIndicator(Modifier.padding(8.dp).size(16.dp), strokeWidth = 2.dp)
             }
@@ -47,7 +49,7 @@ fun AvisoHistorico(ids: Collection<String>, dias: Int?, historicos: Map<String, 
             Text("Histórico guardado el ${fechaMercado(fecha)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
         }
         if (!recarga.avisoVisible && estados.none { it == null || it == EstadoHistorico.Cargando }) {
-            TextButton(onClick = recarga.reintentar) { Text("Reintentar histórico") }
+            EnlaceAccion("Volver a cargar la gráfica", recarga.reintentar)
         }
     }
 }

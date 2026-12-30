@@ -1,14 +1,11 @@
 package com.josemanuel.monera.ui.screens
 
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.josemanuel.monera.ui.components.TituloBloque
+import com.josemanuel.monera.ui.components.CampoBuscar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,31 +14,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.data.Criptomoneda
@@ -49,21 +35,15 @@ import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.data.ultimasHoras
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.CabeceraPantalla
-import com.josemanuel.monera.ui.components.CifraRodante
 import com.josemanuel.monera.ui.components.FilaActivo
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.LogoActivo
-import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.components.MonedaCargando
 import com.josemanuel.monera.ui.components.SelectorSegmentado
 import com.josemanuel.monera.ui.components.VacioConMoneda
 import com.josemanuel.monera.ui.components.colorCambio
-import com.josemanuel.monera.ui.components.colorPanel
-import com.josemanuel.monera.ui.components.hundir
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.components.porcentajeConSigno
-import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.theme.SobreBloque
 import com.josemanuel.monera.ui.theme.paleta
 import com.josemanuel.monera.viewmodel.MercadoUiState
 
@@ -92,9 +72,10 @@ fun BuscarCriptoScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         CabeceraPantalla(titulo = "Mercado", onVolver = onVolver, grande = onVolver == null)
 
-        CampoBusqueda(
+        CampoBuscar(
             texto = busqueda,
-            onTextoChange = { busqueda = it },
+            onTexto = { busqueda = it },
+            marcador = "Nombre o símbolo",
             modifier = Modifier.padding(horizontal = margen, vertical = 4.dp)
         )
         SelectorSegmentado(
@@ -153,15 +134,12 @@ fun BuscarCriptoScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = margen - 3.dp, end = margen - 3.dp, bottom = 8.dp)
                         ) {
-                            // Lo que más se mueve hoy, solo al mirar todo el mercado
-                            val movidas = filtradas.filter { it.porcentajeCambio24h != null }
-                            if (filtro == 0 && consulta.isEmpty() && movidas.size >= 2) item(key = "movidas") {
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(start = 3.dp, end = 3.dp, top = 14.dp, bottom = 8.dp)) {
-                                    listOf(movidas.maxBy { it.porcentajeCambio24h ?: 0.0 } to paleta.campo, movidas.minBy { it.porcentajeCambio24h ?: 0.0 } to paleta.suelo)
-                                        .forEachIndexed { i, (moneda, fondo) -> MasMovida(moneda, i == 0, fondo, Modifier.weight(1f), onCriptoClick) }
-                                }
-                            } else item { Spacer(Modifier.height(10.dp)) }
-                            items(filtradas, key = { it.id }) { moneda ->
+                            // Al mirar todo el mercado, primero las tuyas
+                            val tuyas = if (filtro == 0 && consulta.isEmpty()) filtradas.filter { m ->
+                                Criptomoneda.desdeIdCoinGecko(m.id)?.name.let { it in enCartera || it in siguiendo }
+                            } else emptyList()
+                            val resto = if (tuyas.isEmpty()) filtradas else filtradas - tuyas.toSet()
+                            val fila: @Composable (MonedaMercado) -> Unit = { moneda ->
                                 val cripto = Criptomoneda.desdeIdCoinGecko(moneda.id)
                                 FilaMoneda(
                                     moneda = moneda,
@@ -171,6 +149,13 @@ fun BuscarCriptoScreen(
                                     onClick = { cripto?.let(onCriptoClick) }
                                 )
                             }
+                            if (tuyas.isEmpty()) item { Spacer(Modifier.height(10.dp)) }
+                            else {
+                                item(key = "tuyas") { TituloBloque("Las tuyas") }
+                                items(tuyas, key = { it.id }) { fila(it) }
+                                item(key = "resto") { TituloBloque("Todas las demás") }
+                            }
+                            items(resto, key = { it.id }) { fila(it) }
                             item {
                                 Text(
                                     text = "Datos de CoinGecko",
@@ -187,75 +172,6 @@ fun BuscarCriptoScreen(
             }
         }
     }
-}
-
-/** La que más sube o más baja del día, en un bloque de color con su cambio en grande. Si no hay ninguna, lo dice. */
-@Composable
-private fun MasMovida(moneda: MonedaMercado, sube: Boolean, fondo: Color, modifier: Modifier, onCripto: (Criptomoneda) -> Unit) {
-    val cripto = Criptomoneda.desdeIdCoinGecko(moneda.id)
-    val cambio = moneda.porcentajeCambio24h ?: 0.0
-    val toque = remember { MutableInteractionSource() }
-    // Un día en que todas bajan, «la que más sube» sería una moneda estable al 0,00 %
-    if (if (sube) cambio < 0.005 else cambio > -0.005) {
-        SobreBloque {
-            Column(modifier.clip(RoundedCornerShape(Medidas.radioPanel)).background(fondo).padding(14.dp)) {
-                Icon(if (sube) IconosMonera.Sube else IconosMonera.Baja, contentDescription = null, modifier = Modifier.size(22.dp))
-                Text(if (sube) "Ninguna sube hoy" else "Ninguna baja hoy", style = EstilosMonera.nombre, modifier = Modifier.padding(top = 10.dp))
-            }
-        }
-        return
-    }
-    SobreBloque {
-        Column(
-            modifier
-                .hundir(toque)
-                .clip(RoundedCornerShape(Medidas.radioPanel))
-                .background(fondo)
-                .clickable(toque, null, enabled = cripto != null) { cripto?.let(onCripto) }
-                .padding(14.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LogoActivo(cripto, 30.dp)
-                Spacer(Modifier.weight(1f))
-                Icon(if (cambio < 0) IconosMonera.Baja else IconosMonera.Sube, contentDescription = null, modifier = Modifier.size(22.dp))
-            }
-            CifraRodante(porcentajeConSigno(cambio), Modifier.padding(top = 10.dp), EstilosMonera.cifraMedia)
-            Text(moneda.nombre, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun CampoBusqueda(
-    texto: String,
-    onTextoChange: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    TextField(
-        value = texto,
-        onValueChange = onTextoChange,
-        placeholder = { Text("Nombre o símbolo") },
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-        trailingIcon = {
-            if (texto.isNotEmpty()) {
-                IconButton(onClick = { onTextoChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = "Borrar búsqueda")
-                }
-            }
-        },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        shape = CircleShape,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = colorPanel(),
-            unfocusedContainerColor = colorPanel(),
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent
-        ),
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 54.dp)
-    )
 }
 
 @Composable

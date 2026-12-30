@@ -25,6 +25,8 @@ import kotlinx.coroutines.delay
  * Lo que comparten las pantallas del iPhone (el papel de los ViewModel de Android):
  * operaciones y Earn de Firestore, precios cada minuto, subnets cada 3 minutos e históricos bajo demanda.
  */
+internal const val ACTUALIZANDO = "Actualizando"
+
 class DatosMonera internal constructor(private val mercado: Mercado) {
     var operaciones by mutableStateOf<List<OperacionEntity>?>(null)
         internal set
@@ -43,6 +45,20 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
         private set
     var revision by mutableIntStateOf(0)
         private set
+
+    // Mientras llegan los precios nuevos se ven los últimos, con su hora
+    init {
+        leerPrecios(textoPreciosGuardados())?.let {
+            estado = MercadoUiState.Exito(it.monedas, it.cuando, aviso = ACTUALIZANDO)
+            subnets = it.subnets
+            alphaEnTao = it.alphaEnTao
+        }
+    }
+
+    private fun guardarPrecios() {
+        val exito = (estado as? MercadoUiState.Exito)?.takeIf { it.aviso == null } ?: return
+        guardarTextoPrecios(PreciosGuardados(exito.monedas, subnets, alphaEnTao, exito.actualizado).aTexto())
+    }
 
     val monedas: List<MonedaMercado> get() = (estado as? MercadoUiState.Exito)?.monedas.orEmpty()
     val actualizado: Long get() = (estado as? MercadoUiState.Exito)?.actualizado ?: ahoraMs()
@@ -85,6 +101,7 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
         while (true) {
             try {
                 estado = MercadoUiState.Exito(mercado.monedas(), ahoraMs())
+                guardarPrecios()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
@@ -97,7 +114,7 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
 
     internal suspend fun refrescarSubnets() {
         while (true) {
-            runCatching { mercado.subnets() }.onSuccess { if (it.isNotEmpty()) subnets = it }
+            runCatching { mercado.subnets() }.onSuccess { if (it.isNotEmpty()) { subnets = it; guardarPrecios() } }
             delay(if (subnets.isEmpty()) 30_000L else 180_000L)
         }
     }
@@ -105,6 +122,7 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
     /** Subnets en staking que CoinGecko no cotiza: su precio en TAO se lee del nodo de Bittensor. */
     internal suspend fun leerAlphas(netuids: Set<Int>) {
         netuids.forEach { netuid -> mercado.alphaEnTao(netuid)?.let { alphaEnTao = alphaEnTao + (netuid to it) } }
+        guardarPrecios()
     }
 }
 

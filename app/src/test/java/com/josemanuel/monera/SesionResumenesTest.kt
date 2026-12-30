@@ -34,7 +34,7 @@ class SesionResumenesTest {
         var llamadas = 0
         override suspend fun redactar(semana: Long, etiqueta: String, datos: DatosSemana): ResumenSemanal {
             llamadas++
-            return ResumenSemanal(semana, etiqueta, null, null, "CENTINELA-${sesion()}", emptyList(), "¿Pregunta?", porIA = true)
+            return ResumenSemanal(semana, etiqueta, null, null, "CENTINELA-${sesion()}", emptyList(), porIA = true)
         }
     }
 
@@ -44,8 +44,6 @@ class SesionResumenesTest {
         cambioEuros = 30.0,
         operaciones = emptyList(),
         composicion = emptyList(),
-        estilo = null,
-        rachaSemanas = 0,
         hechosAmigos = emptyList(),
         experiencia = null,
         objetivo = null
@@ -65,7 +63,7 @@ class SesionResumenesTest {
 
     private fun textosGuardados() = almacen.datos.filterKeys { it.startsWith("resumenes") }
 
-    private fun textos(lista: List<ResumenSemanal>) = lista.joinToString(" | ") { it.tuSemana + " " + it.pregunta }
+    private fun textos(lista: List<ResumenSemanal>) = lista.joinToString(" | ") { it.tuSemana }
 
     @Test
     fun dosCuentasEnElMismoMovilNoVenLosResumenesDeLaOtra() = runBlocking {
@@ -103,7 +101,7 @@ class SesionResumenesTest {
 
     @Test
     fun elHistorialAntiguoSinDuenoNoSeAsignaANadieYSeBorra() = runBlocking {
-        val antiguo = ResumenSemanal(semanaDe(ahora) - 1, "8 – 14 dic", 2.0, 40.0, "CENTINELA-SIN-DUENO", emptyList(), "¿?", porIA = true)
+        val antiguo = ResumenSemanal(semanaDe(ahora) - 1, "8 – 14 dic", 2.0, 40.0, "CENTINELA-SIN-DUENO", emptyList(), porIA = true)
         almacen.datos["resumenes"] = com.google.gson.Gson().toJson(listOf(antiguo))
 
         val repo = repositorio()
@@ -121,7 +119,7 @@ class SesionResumenesTest {
         val lento = RedactorResumen { semana, etiqueta, _ ->
             empezado.complete(Unit)
             liberar.await()
-            ResumenSemanal(semana, etiqueta, null, null, "CENTINELA-ana-tardio", emptyList(), "¿?", porIA = true)
+            ResumenSemanal(semana, etiqueta, null, null, "CENTINELA-ana-tardio", emptyList(), porIA = true)
         }
         val repo = repositorio(lento)
 

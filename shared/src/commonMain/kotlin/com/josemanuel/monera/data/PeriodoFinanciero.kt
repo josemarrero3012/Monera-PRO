@@ -3,7 +3,17 @@ package com.josemanuel.monera.data
 import com.josemanuel.monera.data.earn.*
 import com.josemanuel.monera.data.remote.MonedaMercado
 
-data class ResultadoActivo(val cripto: Criptomoneda?, val nombre: String, val resultado: Double, val rentabilidad: Double?)
+data class ResultadoActivo(
+    val cripto: Criptomoneda?,
+    val nombre: String,
+    val resultado: Double,
+    val rentabilidad: Double?,
+    /** Lo que vale al terminar el periodo, con lo que esté en staking. */
+    val valor: Double = 0.0,
+    /** Lo que valía al empezar y lo que se puso (o se sacó, en negativo) desde entonces. */
+    val inicial: Double = 0.0,
+    val aportacion: Double = 0.0
+)
 
 data class PeriodoFinanciero(
     val puntos: List<PuntoEvolucion>,
@@ -92,8 +102,8 @@ fun evaluarPeriodo(
         )
         // Lo que se movió antes del periodo ya está en el saldo inicial, salvo que se cuente desde cero
         val inicio = if (empiezaVacio) -1L else desde
-        val flujos = flujosDeCaja(movidas, inicio, hasta, saldosPorCoste = empiezaVacio, ::precio) +
-            flujosStaking(earn, precios, inicio, hasta, actualizado, estimar, ::precio)
+        val flujos = flujosDeCaja(movidas, inicio, hasta, saldosPorCoste = empiezaVacio, precioEn = ::precio) +
+            flujosStaking(earn, precios, inicio, hasta, actualizado, estimar, precioEn = ::precio)
         return Triple(puntos, if (empiezaVacio) desgloseDesdeCero(puntos, flujos) else desgloseVariacion(puntos, flujos), flujos)
     }
     val (puntos, desglose, flujos) = calcular(operaciones, stakings, muestras)
@@ -106,8 +116,8 @@ fun evaluarPeriodo(
         val earn = porStaking[cripto].orEmpty()
         val d = calcular(ops, earn, 2).second ?: return@mapNotNull null
         if (d.inicial == 0.0 && d.final == 0.0 && d.aportacion == 0.0 && d.rentabilidad == null) return@mapNotNull null
-        val nombre = (cripto?.nombre ?: "Earn") + if (earn.any { it.tipo == TipoStaking.SUBNET }) " + subnets" else ""
-        ResultadoActivo(cripto, nombre, d.resultado, d.rentabilidad)
+        val nombre = (cripto?.nombre ?: "Staking") + if (earn.any { it.tipo == TipoStaking.SUBNET }) " + subnets" else ""
+        ResultadoActivo(cripto, nombre, d.resultado, d.rentabilidad, d.final, d.inicial, d.aportacion)
     }.sortedByDescending { kotlin.math.abs(it.resultado) }
     return PeriodoFinanciero(puntos, desglose, activos, aviso, flujos, estimados)
 }

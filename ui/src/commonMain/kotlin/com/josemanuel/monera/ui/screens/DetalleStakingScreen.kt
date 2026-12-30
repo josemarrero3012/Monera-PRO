@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.DialogoMonera
+import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.components.UnaVez
 import androidx.compose.material3.HorizontalDivider
 import com.josemanuel.monera.ui.components.Panel
@@ -21,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -99,7 +99,7 @@ fun DetalleStakingScreen(
                     Column(modifier = Modifier.padding(start = 14.dp)) {
                         Text(
                             text = if (staking.activo) precios.valor(staking)?.let { privado(formatearValor(it)) } ?: "—" else "Retirado",
-                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp),
+                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp),
                             fontWeight = FontWeight.Bold
                         )
                         Text(
@@ -148,7 +148,7 @@ fun DetalleStakingScreen(
                 }
                 if (!staking.activo) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(Medidas.radioPieza),
                         color = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier
@@ -193,17 +193,16 @@ fun DetalleStakingScreen(
     }
 
     if (confirmarBorrado && staking != null) {
-        AlertDialog(
-            onDismissRequest = { confirmarBorrado = false },
-            title = { Text("¿Eliminar este staking?") },
-            text = { Text("Se borra el registro de ${staking.nombre}. Si lo sacaste de tu cartera, vuelve a contar en ella.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmarBorrado = false
-                    onEliminar()
-                }) { Text("Eliminar") }
+        DialogoMonera(
+            titulo = "¿Eliminar este staking?",
+            texto = "Se borra el registro de ${staking.nombre}. Si lo sacaste de tu cartera, vuelve a contar en ella.",
+            confirmar = "Eliminar",
+            onConfirmar = {
+                confirmarBorrado = false
+                onEliminar()
             },
-            dismissButton = { TextButton(onClick = { confirmarBorrado = false }) { Text("Cancelar") } }
+            onCerrar = { confirmarBorrado = false },
+            peligroso = true
         )
     }
 }
@@ -231,7 +230,7 @@ private fun HojaRetirada(
     ModalBottomSheet(
         onDismissRequest = onCerrar,
         sheetState = estadoHoja,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = RoundedCornerShape(topStart = Medidas.radioBloque, topEnd = Medidas.radioBloque),
         containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(

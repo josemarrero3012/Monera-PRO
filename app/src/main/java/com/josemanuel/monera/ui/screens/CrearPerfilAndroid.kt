@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.IconosMonera
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -19,11 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.josemanuel.monera.R
 import com.josemanuel.monera.data.ImagenPerfil
 import com.josemanuel.monera.viewmodel.CrearPerfilViewModel
 import java.io.File
@@ -83,7 +82,7 @@ private fun BotonesFotoAndroid(onFoto: (Uri) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         BotonFoto(
             texto = "Hacer foto",
-            icono = painterResource(R.drawable.ic_camara),
+            icono = IconosMonera.Camara,
             modifier = Modifier.weight(1f),
             onClick = {
                 val uri = crearArchivoFoto(context)
@@ -93,7 +92,7 @@ private fun BotonesFotoAndroid(onFoto: (Uri) -> Unit) {
         )
         BotonFoto(
             texto = "Galería",
-            icono = painterResource(R.drawable.ic_galeria),
+            icono = IconosMonera.Imagen,
             modifier = Modifier.weight(1f),
             onClick = { galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
         )

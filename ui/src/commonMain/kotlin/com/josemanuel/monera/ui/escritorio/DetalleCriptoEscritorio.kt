@@ -1,5 +1,16 @@
 package com.josemanuel.monera.ui.escritorio
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.Dp
+import com.josemanuel.monera.ui.components.privado
+import com.josemanuel.monera.ui.components.MonedaCargando
+import com.josemanuel.monera.ui.screens.BloquePosicion
+import com.josemanuel.monera.data.earn.TipoStaking
+import com.josemanuel.monera.data.earn.PreciosEarn
+import com.josemanuel.monera.data.cuentaDeCripto
+import com.josemanuel.monera.ui.components.Opciones
+import androidx.compose.foundation.background
+import com.josemanuel.monera.ui.theme.paleta
 import com.josemanuel.monera.data.earn.posicionConEarn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,19 +39,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.Criptomoneda
-import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.PeriodoGrafica
 import com.josemanuel.monera.data.PuntoEvolucion
-import com.josemanuel.monera.data.calcularCoste
 import com.josemanuel.monera.data.earn.Staking
-import com.josemanuel.monera.data.earn.ajustesCartera
 import com.josemanuel.monera.data.remote.MonedaMercado
-import com.josemanuel.monera.data.sumaDecimal
 import com.josemanuel.monera.ui.components.EnlaceAccion
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.LogoActivo
@@ -50,15 +55,12 @@ import com.josemanuel.monera.ui.components.eurosConSigno
 import com.josemanuel.monera.ui.components.porcentajeConSigno
 import com.josemanuel.monera.ui.screens.AvisoHistorico
 import com.josemanuel.monera.ui.screens.LocalRecarga
-import com.josemanuel.monera.ui.screens.PanelPosicion
 import com.josemanuel.monera.ui.screens.RangoDia
 import com.josemanuel.monera.ui.screens.estadisticasMercado
 import com.josemanuel.monera.ui.screens.formatearNumero
 import com.josemanuel.monera.ui.screens.formatearPrecio
 import com.josemanuel.monera.ui.screens.graficaPrecio
 import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.theme.LocalTemaMonera
-import com.josemanuel.monera.ui.theme.fondoDestacado
 import com.josemanuel.monera.viewmodel.EstadoHistorico
 
 /**
@@ -71,6 +73,7 @@ fun DetalleCriptoEscritorio(
     moneda: MonedaMercado?,
     operaciones: List<OperacionEntity>,
     stakings: List<Staking>,
+    preciosEarn: PreciosEarn,
     actualizado: Long,
     historicos: Map<String, EstadoHistorico>,
     onCargarHistorico: suspend (idCoinGecko: String, dias: Int) -> Unit,
@@ -96,11 +99,10 @@ fun DetalleCriptoEscritorio(
         val bajo = puntos.minOf { it.valor }
         m in (bajo - (alto - bajo) * 1.2)..(alto + (alto - bajo) * 1.2)
     }
-    val acento = LocalTemaMonera.current?.principal?.acento ?: MaterialTheme.colorScheme.primary
     val suave = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Column(Modifier.fillMaxWidth().fondoDestacado(RectangleShape)) {
+        Column(Modifier.fillMaxWidth().background(paleta.campo)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -117,12 +119,12 @@ fun DetalleCriptoEscritorio(
                 Column(Modifier.weight(1f)) {
                     Text(
                         moneda?.let { formatearPrecio(it.precioActual) } ?: "—",
-                        style = EstilosMonera.cifra.copy(fontSize = 60.sp, lineHeight = 68.sp, letterSpacing = (-2.4).sp), maxLines = 1
+                        style = EstilosMonera.cifra.copy(fontSize = 50.sp, lineHeight = 68.sp, letterSpacing = (-2.4).sp), maxLines = 1
                     )
                     val pct = grafica.cambioPorcentaje
                     if (moneda == null) Text("Precio no disponible en este momento", style = MaterialTheme.typography.bodyLarge, color = suave)
                     else if (pct != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val estilo = EstilosMonera.valor.copy(fontSize = 19.sp)
+                        val estilo = EstilosMonera.valor.copy(fontSize = 20.sp)
                         Text(eurosConSigno(moneda.precioActual - moneda.precioActual / (1 + pct / 100)), style = estilo, color = colorCambio(pct))
                         Text(porcentajeConSigno(pct), style = estilo, color = colorCambio(pct))
                         Text("en ${enPalabras(periodo)}", style = MaterialTheme.typography.bodyLarge, color = suave)
@@ -130,20 +132,20 @@ fun DetalleCriptoEscritorio(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = MARGEN).padding(top = 14.dp, bottom = 6.dp)) {
-                Leyenda(acento, "Precio", 3.dp)
+                LeyendaLinea("Precio", 3.dp)
                 if (media != null) {
                     Spacer(Modifier.width(20.dp))
-                    Leyenda(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), "Tu precio medio de compra, ${formatearPrecio(media)}", 1.5.dp)
+                    LeyendaLinea("Tu precio medio de compra, ${privado(formatearPrecio(media))}", 1.5.dp)
                 }
                 Spacer(Modifier.weight(1f))
                 Opciones(PeriodoGrafica.DE_ACTIVO.map { it.etiqueta }, periodo.ordinal, { periodo = PeriodoGrafica.entries[it] }, conCarril = false)
             }
             Box(Modifier.fillMaxWidth().padding(bottom = 8.dp).height(280.dp), contentAlignment = Alignment.Center) {
                 when {
-                    grafica.cargando -> CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
+                    grafica.cargando -> MonedaCargando()
                     puntos.size >= 2 -> GraficaEscritorio(
-                        puntos, periodo, acento, MARGEN, Modifier.fillMaxSize(),
-                        base = media?.let { m -> List(puntos.size) { m } },
+                        puntos, periodo, paleta.tinta, MARGEN, Modifier.fillMaxSize(),
+                        referencia = media,
                         etiquetaEje = { v, rango -> formatearNumero(v, when { rango >= 8 -> 0; rango >= 0.08 -> 2; rango >= 0.0008 -> 4; else -> 8 }) + " €" },
                         datos = { i ->
                             val precio = puntos[i].valor
@@ -170,8 +172,11 @@ fun DetalleCriptoEscritorio(
             val lateral: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(28.dp)) {
                     if (propias.isNotEmpty() || posicion.enEarn > 0) Column {
-                        TituloSeccion("Tu posición")
-                        PanelPosicion(cripto, moneda, posicion)
+                        TituloSeccion("Tu ${cripto.nombre}")
+                        val cuenta = remember(operaciones, stakings, preciosEarn, actualizado, historicos) {
+                            cuentaDeCripto(cripto, operaciones, stakings, preciosEarn, preciosEarn.monedas, actualizado, historicos)
+                        }
+                        BloquePosicion(cripto, moneda, posicion, cuenta, conSubnets = stakings.any { it.activo && it.criptoCartera == cripto && it.tipo == TipoStaking.SUBNET })
                     }
                     if (moneda != null) Column {
                         TituloSeccion("Mercado")
@@ -195,3 +200,12 @@ fun DetalleCriptoEscritorio(
         }
     }
 }
+
+@Composable
+private fun LeyendaLinea(texto: String, grosor: Dp) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(width = 18.dp, height = grosor).background(paleta.tinta, CircleShape))
+        Text(texto, style = EstilosMonera.sub)
+    }
+}
+

@@ -1,7 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.josemanuel.monera.ui.components.CampoMonera
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,8 +24,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +35,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -145,8 +143,6 @@ private fun asiTeVen(config: ConfigAmigos, e: EstadisticasCalculadas?): String {
         NivelPrivacidad.COMPOSICION -> reparto
         NivelPrivacidad.VISIBLE -> buildList {
             add(reparto)
-            e?.estilo?.let { add("estilo ${it.etiqueta}") }
-            if ((e?.rachaSemanas ?: 0) > 0) add("racha de ${e?.rachaSemanas} ${if (e?.rachaSemanas == 1) "semana" else "semanas"}")
             if (config.tesis.isNotEmpty()) add("tus motivos")
             if (config.mostrarWatchlist) add("las criptos que sigues")
             if (config.mostrarRendimiento) e?.rendimiento?.let { add("rendimiento ${formatearPorcentaje(it)}") }
@@ -180,28 +176,14 @@ private fun CampoTesis(cripto: Criptomoneda, guardada: String, onGuardar: (Strin
     var texto by remember(guardada) { mutableStateOf(guardada) }
     val foco = LocalFocusManager.current
     val guardar = { if (texto.trim() != guardada) onGuardar(texto.trim()) }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
-            .padding(start = 14.dp)
-    ) {
-        LogoCripto(cripto, 32.dp)
-        TextField(
-            value = texto,
-            onValueChange = { texto = it.take(90) },
-            placeholder = { Text("Tengo ${cripto.simbolo} porque…") },
-            label = { Text("Motivo: ${cripto.nombre}") },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { guardar(); foco.clearFocus() }),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent
-            ),
-            modifier = Modifier.weight(1f).onFocusChanged { if (!it.isFocused) guardar() }
-        )
-    }
+    CampoMonera(
+        valor = texto,
+        onCambio = { texto = it.take(90) },
+        etiqueta = "Motivo: ${cripto.nombre}",
+        marcador = "Tengo ${cripto.simbolo} porque…",
+        inicio = { LogoCripto(cripto, 28.dp) },
+        teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+        acciones = KeyboardActions(onDone = { guardar(); foco.clearFocus() }),
+        modifier = Modifier.onFocusChanged { if (!it.isFocused) guardar() }
+    )
 }

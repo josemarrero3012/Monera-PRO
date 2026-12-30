@@ -1,5 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.SelectorSegmentado
+import com.josemanuel.monera.ui.components.CampoBuscar
+import com.josemanuel.monera.ui.components.Medidas
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.PieAcciones
 import com.josemanuel.monera.ui.components.VigilarCambios
@@ -22,7 +25,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,12 +32,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -152,7 +151,11 @@ fun NuevoStakingScreen(
                     .padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                SelectorTipoStaking(tipo = tipo, onCambio = { tipo = it })
+                SelectorSegmentado(
+                    opciones = listOf("Normal", "Subnets"),
+                    seleccion = if (tipo == TipoStaking.SUBNET) 1 else 0,
+                    onSeleccion = { tipo = if (it == 1) TipoStaking.SUBNET else TipoStaking.NORMAL }
+                )
 
                 if (esSubnet) {
                     SelectorSubnet(
@@ -181,7 +184,7 @@ fun NuevoStakingScreen(
 
                 if (esSubnet && netuid != null) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(Medidas.radioPieza),
                         color = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.fillMaxWidth()
@@ -258,7 +261,7 @@ fun NuevoStakingScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(Medidas.radioPieza))
                             .clickable(onClick = onContacto)
                             .padding(vertical = 6.dp)
                     )
@@ -335,39 +338,6 @@ private fun FaltanEnCartera(simbolo: String, tienes: Double, faltan: Double, apu
     CasillaTexto(texto = "Apuntar $resto como saldo inicial", marcada = apuntar, onCambio = onApuntar)
 }
 
-/** Interruptor Normal / Subnet de Bittensor, con el mismo estilo que Comprar / Vender. */
-@Composable
-private fun SelectorTipoStaking(tipo: TipoStaking, onCambio: (TipoStaking) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(4.dp)
-    ) {
-        listOf(TipoStaking.NORMAL to "Normal", TipoStaking.SUBNET to "Subnets").forEach { (opcion, texto) ->
-            val seleccionado = tipo == opcion
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (seleccionado) MaterialTheme.colorScheme.surface else Color.Transparent)
-                    .clickable { onCambio(opcion) }
-            ) {
-                Text(
-                    text = texto,
-                    fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Medium,
-                    color = if (seleccionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
 /** Fila con la subnet elegida; al pulsarla sube una hoja con buscador por nombre o número. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -380,7 +350,7 @@ private fun SelectorSubnet(
     var hojaAbierta by rememberSaveable { mutableStateOf(false) }
     Surface(
         onClick = { hojaAbierta = true },
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(Medidas.radioPanel),
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -412,7 +382,7 @@ private fun SelectorSubnet(
         ModalBottomSheet(
             onDismissRequest = { hojaAbierta = false },
             sheetState = estadoHoja,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = RoundedCornerShape(topStart = Medidas.radioBloque, topEnd = Medidas.radioBloque),
             containerColor = MaterialTheme.colorScheme.surface
         ) {
             HojaSubnets(
@@ -454,31 +424,7 @@ private fun HojaSubnets(elegida: Int?, subnets: List<SubnetMercado>, onSeleccion
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 14.dp)
         )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .padding(horizontal = 14.dp)
-        ) {
-            Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-            Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.weight(1f).padding(start = 10.dp)) {
-                if (busqueda.isEmpty()) {
-                    Text("Nombre o número (51)", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                BasicTextField(
-                    value = busqueda,
-                    onValueChange = { busqueda = it },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
+        CampoBuscar(busqueda, { busqueda = it }, "Nombre o número (51)", Modifier.padding(horizontal = 20.dp).fillMaxWidth())
         if (opciones.isEmpty()) {
             Text(
                 text = if (subnets.isEmpty()) "Cargando subnets… También puedes escribir su número."
@@ -498,7 +444,7 @@ private fun HojaSubnets(elegida: Int?, subnets: List<SubnetMercado>, onSeleccion
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 56.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(Medidas.radioPieza))
                             .background(if (esElegida) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                             .clickable { onSeleccion(s) }
                             .padding(horizontal = 16.dp, vertical = 10.dp)

@@ -164,7 +164,7 @@ fun primeraFecha(operaciones: List<OperacionEntity>, fechasExtra: List<Long> = e
  * - Compra: lo pagado, comisión incluida.
  * - Venta: lo recibido, ya sin la comisión (en negativo).
  * - Saldo inicial: lo que valían esas unidades ese día ([precioEn]); si no se sabe, su precio medio.
- *   Con [saldosPorCoste], lo que costaron, si se sabe.
+ *   Con [saldosPorCoste], el importe con el que se apuntaron: el mismo que enseña Operaciones.
  * Los movimientos internos (lo que pasa a Earn) tienen importe 0 y no son flujos.
  *
  * Quien vende más de lo que tiene apuntado no gana ese dinero: le falta una compra. Las unidades sin origen no
@@ -175,6 +175,8 @@ fun flujosDeCaja(
     desde: Long,
     hasta: Long,
     saldosPorCoste: Boolean = false,
+    /** Se llama por cada movimiento que no se puede contar porque falta su precio. */
+    alFaltar: () -> Unit = {},
     precioEn: (idCoinGecko: String, instante: Long) -> Double? = { _, _ -> null }
 ): List<Pair<Long, Double>> = operaciones.groupBy(::claveCartera).values.flatMap { ops ->
     val cripto = Criptomoneda.desdeNombreGuardado(ops.first().nombreCriptomoneda)
@@ -192,11 +194,13 @@ fun flujosDeCaja(
             interno -> {
                 val fuera = reales - movidas
                 if (fuera.signo() == 0) return@mapNotNull null
-                return@mapNotNull precio(op)?.let { op.fecha to (fuera * it.decimal()).doble() }
+                val suyo = precio(op)
+                if (suyo == null) alFaltar()
+                return@mapNotNull suyo?.let { op.fecha to (fuera * it.decimal()).doble() }
             }
             op.esSaldoInicial -> {
-                val conocido = saldosPorCoste && op.precioMedioConocido && op.importeEuros > 0
-                MotorFinanciero.producto(op.totalUnidades, precio(op).takeUnless { conocido } ?: op.precioUnidad)
+                if (saldosPorCoste && op.importeEuros > 0) op.importeEuros
+                else MotorFinanciero.producto(op.totalUnidades, precio(op) ?: op.precioUnidad)
             }
             op.esVenta -> -op.importeNeto
             else -> op.importeNeto

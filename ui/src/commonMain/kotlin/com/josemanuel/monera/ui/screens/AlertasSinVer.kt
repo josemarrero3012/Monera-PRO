@@ -53,6 +53,6 @@ fun AlertasSinVer(avisos: List<Alerta>, abiertaDesde: Long, onVer: () -> Unit, o
                 }
             }
         }
-        EnlaceAccion(if (avisos.size > MAXIMO) "Ver las ${avisos.size} en Mis alertas" else "Ver mis alertas", onVer)
+        EnlaceAccion(if (avisos.size > MAXIMO) "Ver las ${avisos.size} en Alertas" else "Ver tus alertas", onVer)
     }
 }

@@ -29,3 +29,8 @@ expect fun alertasVistas(uid: String): Long?
 expect fun guardarAlertasVistas(uid: String, hasta: Long)
 
 expect fun olvidarAlertasVistas(uid: String)
+
+/** La última copia de los precios de mercado en este dispositivo (ver PreciosGuardados). */
+expect fun textoPreciosGuardados(): String?
+
+expect fun guardarTextoPrecios(texto: String)

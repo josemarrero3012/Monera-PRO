@@ -11,9 +11,6 @@ import com.josemanuel.monera.data.amigos.EstadisticasAmigo
 import com.josemanuel.monera.data.amigos.EstadisticasCalculadas
 import com.josemanuel.monera.data.amigos.aMapa
 import com.josemanuel.monera.data.amigos.construirPublicacion
-import com.josemanuel.monera.data.amigos.novedadesAlPublicar
-import com.josemanuel.monera.data.amigos.recortarNovedades
-import com.josemanuel.monera.data.amigos.EstiloInversor
 import com.josemanuel.monera.data.amigos.NivelPrivacidad
 import com.josemanuel.monera.data.amigos.Novedad
 import com.josemanuel.monera.data.amigos.PorcentajeCripto
@@ -220,9 +217,6 @@ class AmigosIphone(private val uid: String, private val scope: CoroutineScope) {
      */
     fun publicar(calculadas: EstadisticasCalculadas) {
         if (!_configCargada.value) return
-        val ahora = ahoraMs()
-        val nuevas = novedadesAlPublicar(_config.value, calculadas, ahora)
-        if (nuevas.isNotEmpty()) cambiarConfig { it.copy(novedades = recortarNovedades(it.novedades + nuevas, ahora)) }
         val datos = construirPublicacion(_config.value, calculadas)
         if (datos == ultimaPublicacion) return
         ultimaPublicacion = datos
@@ -286,9 +280,7 @@ private data class DocNovedad(
     val tipo: String? = null,
     val fecha: Long = 0,
     val cripto: String? = null,
-    val texto: String? = null,
-    val semanas: Int? = null,
-    val estilo: String? = null
+    val texto: String? = null
 )
 
 @Serializable
@@ -297,7 +289,7 @@ private data class DocPorcentaje(val cripto: String? = null, val porcentaje: Int
 private fun DocumentSnapshot.novedades(): List<Novedad> =
     (if (!exists || !contains("novedades")) null else runCatching { get<List<DocNovedad>?>("novedades") }.getOrNull())
         .orEmpty()
-        .mapNotNull { n -> n.tipo?.let { Novedad(it, n.fecha, n.cripto, n.texto, n.semanas, n.estilo) } }
+        .mapNotNull { n -> n.tipo?.takeIf { it in Novedad.TIPOS }?.let { Novedad(it, n.fecha, n.cripto, n.texto) } }
 
 internal fun DocumentSnapshot.aPerfil(): Perfil? {
     if (!exists) return null
@@ -333,12 +325,7 @@ private fun DocumentSnapshot.aEstadisticas(): EstadisticasAmigo? {
     return EstadisticasAmigo(
         nivel = NivelPrivacidad.desdeId(texto("nivel")),
         composicion = composicion,
-        estilo = EstiloInversor.desdeId(texto("estilo")),
         mesesMedios = entero("mesesMedios")?.toInt(),
-        rachaSemanas = entero("rachaSemanas")?.toInt() ?: 0,
-        semanas = (if (contains("semanas")) runCatching { get<List<Boolean>?>("semanas") }.getOrNull() else null).orEmpty(),
-        diaHabitual = entero("diaHabitual")?.toInt(),
-        inicioRacha = entero("inicioRacha"),
         rendimiento = decimal("rendimiento"),
         tesis = mapaTextos("tesis"),
         watchlist = listaTextos("watchlist"),

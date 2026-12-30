@@ -1,5 +1,10 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.letraGrande
+import com.josemanuel.monera.data.earn.TipoStaking
+import com.josemanuel.monera.data.earn.PreciosEarn
+import com.josemanuel.monera.data.cuentaDeCripto
+import com.josemanuel.monera.data.CuentaActivo
 import com.josemanuel.monera.data.earn.posicionConEarn
 import com.josemanuel.monera.data.earn.PosicionConEarn
 import androidx.compose.foundation.background
@@ -39,12 +44,9 @@ import com.josemanuel.monera.data.DIA_MS
 import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.PeriodoGrafica
-import com.josemanuel.monera.data.calcularCoste
 import com.josemanuel.monera.data.earn.Staking
-import com.josemanuel.monera.data.earn.ajustesCartera
 import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.data.serie7d
-import com.josemanuel.monera.data.sumaDecimal
 import com.josemanuel.monera.ui.components.BarraPuestoGanado
 import com.josemanuel.monera.ui.components.BotonIcono
 import com.josemanuel.monera.ui.components.BotonPrincipal
@@ -71,9 +73,7 @@ import com.josemanuel.monera.ui.components.SelectorPeriodo
 import com.josemanuel.monera.ui.components.TarjetaDestacada
 import com.josemanuel.monera.ui.components.TextoCambio
 import com.josemanuel.monera.ui.components.TituloBloque
-import com.josemanuel.monera.ui.components.colorCambio
 import com.josemanuel.monera.ui.components.colorCarril
-import com.josemanuel.monera.ui.components.eurosConSigno
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.components.pantallaEstrecha
 import com.josemanuel.monera.ui.components.porcentajeConSigno
@@ -84,8 +84,8 @@ import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.claveHistorico
 
 /**
- * Detalle de una criptomoneda: precio y gráfica por periodos, tu posición (unidades, coste medio y
- * ganancia latente), el rango de 24 h y las estadísticas de mercado en una sección desplegable.
+ * Detalle de una criptomoneda: precio y gráfica por periodos, tu cuenta con ella (lo que tienes, has puesto y has
+ * ganado), el rango de 24 h y las estadísticas de mercado en una sección desplegable.
  */
 @Composable
 fun DetalleCriptoScreen(
@@ -97,6 +97,7 @@ fun DetalleCriptoScreen(
     siguiendo: Boolean = false,
     onSeguir: (() -> Unit)? = null,
     stakings: List<Staking> = emptyList(),
+    preciosEarn: PreciosEarn = PreciosEarn(listOfNotNull(moneda)),
     preciosGuardados: Boolean = false,
     actualizado: Long = ahoraMs(),
     historicos: Map<String, EstadoHistorico> = emptyMap(),
@@ -149,10 +150,13 @@ fun DetalleCriptoScreen(
             // Tu posición: solo si has operado con esta cripto
             if (propias.isNotEmpty() || posicion.enEarn > 0) {
                 TituloBloque(
-                    texto = "Tu posición",
-                    accion = onHistorial?.let { { EnlaceAccion("Historial", it) } }
+                    texto = "Tu ${cripto.nombre}",
+                    accion = onHistorial?.let { { EnlaceAccion("Operaciones", it) } }
                 )
-                BloquePosicion(cripto, moneda, posicion)
+                val cuenta = remember(operaciones, stakings, preciosEarn, actualizado, historicos) {
+                    cuentaDeCripto(cripto, operaciones, stakings, preciosEarn, preciosEarn.monedas, actualizado, historicos)
+                }
+                BloquePosicion(cripto, moneda, posicion, cuenta, conSubnets = stakings.any { it.activo && it.criptoCartera == cripto && it.tipo == TipoStaking.SUBNET })
             }
 
             if (moneda != null) {
@@ -309,116 +313,64 @@ private fun TarjetaPrecio(
 
 
 /**
- * Lo que tienes de esta cripto, en móvil: cuánto vale, qué parte pusiste y qué parte es ganancia, a escala.
- * El resto de datos (coste medio, Earn, ganancia realizada) va debajo y solo si existe.
+ * Lo que tienes de esta cripto, lo que has puesto y lo que has ganado, a escala. La ganancia es la misma que en Cartera:
+ * lleva dentro lo que ya vendiste y lo que ha dado el staking. El resto de datos va debajo y solo si existe.
  */
 @Composable
-private fun BloquePosicion(
+internal fun BloquePosicion(
     cripto: Criptomoneda,
     moneda: MonedaMercado?,
-    posicion: PosicionConEarn
+    posicion: PosicionConEarn,
+    /** null si falta algún precio o alguna compra para saberla. */
+    cuenta: CuentaActivo?,
+    conSubnets: Boolean = false
 ) {
-    val coste = posicion.coste
     val total = posicion.total
     val ocultos = LocalImportesOcultos.current
     val precio = moneda?.precioActual
-    val latente = precio?.let(posicion::gananciaLatente)
+    val faltaCompra = posicion.coste.ventaSinCompra != null || (total > 0 && !posicion.costeConocido)
     Panel {
         Column(Modifier.padding(vertical = 14.dp)) {
+            Text("Tienes", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
             CifraRodante(
-                if (precio != null) privado(formatearValor(MotorFinanciero.producto(total, precio))) else "—",
+                if (precio != null) privado(formatearValor(cuenta?.tienes ?: MotorFinanciero.producto(total, precio))) else "—",
                 estilo = EstilosMonera.cifraMedia.copy(fontSize = 34.sp, lineHeight = 38.sp)
             )
-            Text(privado("${formatearCantidad(total)} ${cripto.simbolo}", ""), style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (latente != null) {
-                BarraPuestoGanado(coste.coste, latente, Modifier.padding(top = 14.dp, bottom = 12.dp), alto = 22.dp)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DatoConPunto("Pusiste", privado(formatearValor(coste.coste)), paleta.puesto, Modifier.weight(1f))
-                    val pct = MotorFinanciero.porcentaje(latente, coste.coste)
+            Text(
+                privado("${formatearCantidad(total)} ${cripto.simbolo}", "") + if (conSubnets) ", más lo que está en subnets" else "",
+                style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (cuenta != null) {
+                BarraPuestoGanado(cuenta.puesto, cuenta.ganado, Modifier.padding(top = 14.dp, bottom = 12.dp), alto = 22.dp)
+                // Con la letra grande, uno debajo del otro
+                val datos: @Composable (Modifier) -> Unit = { m ->
                     DatoConPunto(
-                        (if (latente < 0) "Pierdes" else "Ganas") + pct?.let { " · ${porcentajeConSigno(it, 1)}" }.orEmpty(),
-                        if (ocultos) "$OCULTO €" else formatearValor(kotlin.math.abs(latente)),
-                        if (latente < 0) null else paleta.ganado,
-                        Modifier.weight(1f)
+                        verboPuesto(cuenta.puesto, total = true), if (ocultos) "$OCULTO €" else formatearValor(kotlin.math.abs(cuenta.puesto)),
+                        paleta.puesto, m
+                    )
+                    DatoConPunto(
+                        verboGanado(cuenta.ganado, total = true),
+                        if (ocultos) "$OCULTO €" else formatearValor(kotlin.math.abs(cuenta.ganado)),
+                        if (cuenta.ganado < 0) null else paleta.ganado,
+                        m,
+                        nota = cuenta.rentabilidad?.let { porcentajeConSigno(it, 1) }
                     )
                 }
+                if (letraGrande()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { datos(Modifier) }
+                else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { datos(Modifier.weight(1f)) }
             }
         }
-        if (!posicion.costeConocido && total > 0) {
+        posicion.costeMedio?.takeIf { total > 0 }?.let {
             Divisor()
-            FilaPar("Coste medio", FALTA_COMPRA)
+            FilaPar("Precio medio de compra", privado(formatearPrecio(it)))
         }
-        posicion.costeMedio?.let {
+        if (faltaCompra) {
             Divisor()
-            FilaPar("Coste medio", privado(formatearPrecio(it)))
+            FilaPar(if (cuenta == null) "Lo que has ganado" else "Precio medio de compra", FALTA_COMPRA)
         }
         if (posicion.enEarn > 0) {
             Divisor()
-            FilaPar("En Earn", privado("${formatearCantidad(posicion.enEarn)} ${cripto.simbolo}", ""))
-        }
-        if (coste.hayVentas) {
-            Divisor()
-            if (coste.ventasCompletas) FilaPar("Ganancia realizada", privado(eurosConSigno(coste.gananciaRealizada)), colorValor = colorCambio(coste.gananciaRealizada))
-            else FilaPar("Ganancia realizada", FALTA_COMPRA)
-        }
-    }
-}
-
-/**
- * Unidades, valor, coste medio y ganancia latente (la de lo que aún tienes) y, si vendiste,
- * la ganancia realizada. Las comisiones cuentan como coste.
- */
-@Composable
-internal fun PanelPosicion(
-    cripto: Criptomoneda,
-    moneda: MonedaMercado?,
-    posicion: PosicionConEarn
-) {
-    val coste = posicion.coste
-    val total = posicion.total
-    val ocultos = LocalImportesOcultos.current
-    val precio = moneda?.precioActual
-    Panel {
-        FilaPar("Unidades", privado("${formatearCantidad(total)} ${cripto.simbolo}", ""))
-        if (posicion.enEarn > 0) {
-            Divisor()
-            FilaPar("Disponibles", privado("${formatearCantidad(posicion.disponibles)} ${cripto.simbolo}", ""))
-            Divisor()
-            FilaPar("En Earn", privado("${formatearCantidad(posicion.enEarn)} ${cripto.simbolo}", ""))
-        }
-        if (precio != null) {
-            Divisor()
-            FilaPar("Valor actual", privado(formatearValor(MotorFinanciero.producto(total, precio))))
-        }
-        if (!posicion.costeConocido && total > 0) {
-            Divisor()
-            FilaPar("Coste medio", FALTA_COMPRA)
-        }
-        posicion.costeMedio?.let {
-            Divisor()
-            FilaPar("Coste medio", privado(formatearPrecio(it)))
-        }
-        val latente = precio?.let(posicion::gananciaLatente)
-        if (latente != null) {
-            val pct = MotorFinanciero.porcentaje(latente, coste.coste)
-            Divisor()
-            FilaPar(
-                "Ganancia latente",
-                if (ocultos) pct?.let { porcentajeConSigno(it) } ?: OCULTO
-                else eurosConSigno(latente) + (pct?.let { " (${porcentajeConSigno(it)})" } ?: ""),
-                colorValor = colorCambio(latente)
-            )
-        }
-        if (coste.hayVentas && !coste.ventasCompletas) {
-            Divisor()
-            FilaPar("Ganancia realizada", FALTA_COMPRA)
-        } else if (coste.hayVentas) {
-            Divisor()
-            FilaPar(
-                "Ganancia realizada",
-                privado(eurosConSigno(coste.gananciaRealizada)),
-                colorValor = colorCambio(coste.gananciaRealizada)
-            )
+            FilaPar("En staking", privado("${formatearCantidad(posicion.enEarn)} ${cripto.simbolo}", ""))
         }
     }
 }

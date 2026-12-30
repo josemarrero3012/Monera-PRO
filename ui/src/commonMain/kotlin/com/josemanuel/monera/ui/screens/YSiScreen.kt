@@ -1,6 +1,11 @@
 package com.josemanuel.monera.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import com.josemanuel.monera.ui.theme.EstilosMonera
+import com.josemanuel.monera.ui.components.CabeceraPantalla
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.shape.CircleShape
+import com.josemanuel.monera.ui.components.Medidas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -44,10 +49,8 @@ import com.josemanuel.monera.data.amigos.simular
 import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.ui.components.AvatarDe
 import com.josemanuel.monera.ui.components.BarraComposicion
-import com.josemanuel.monera.ui.components.BarraSuperior
 import com.josemanuel.monera.ui.components.SelectorSegmentado
 import com.josemanuel.monera.ui.components.formatearPorcentaje
-import com.josemanuel.monera.ui.theme.coloresMonera
 
 private fun euros(valor: Double): String = formatearNumero(valor, 0) + " €"
 
@@ -79,7 +82,7 @@ fun YSiScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        BarraSuperior(titulo = "¿Y si…?", onVolver = onVolver)
+        CabeceraPantalla(titulo = "¿Y si…?", onVolver = onVolver)
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -99,9 +102,10 @@ fun YSiScreen(
                         val sel = a.uid == amigo.uid
                         Surface(
                             onClick = { elegido = a.uid },
-                            shape = RoundedCornerShape(22.dp),
-                            color = if (sel) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                            border = BorderStroke(2.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+                            shape = CircleShape,
+                            color = if (sel) MaterialTheme.colorScheme.onSurface else colorPanel(),
+                            contentColor = if (sel) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.semantics { selected = sel }
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(44.dp).padding(start = 4.dp, end = 14.dp)) {
                                 AvatarDe(a.perfil, a.foto, 32.dp)
@@ -121,7 +125,7 @@ fun YSiScreen(
             }
 
             val composicion = amigo.estadisticas!!.composicion
-            Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+            Card(colors = CardDefaults.cardColors(containerColor = colorPanel()), shape = RoundedCornerShape(Medidas.radioBloque), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     val r = resultado
                     when {
@@ -144,8 +148,7 @@ fun YSiScreen(
                                 Text(
                                     if (r.diferencia >= 0) "${euros(r.diferencia)} más que ${if (r.sinCartera) "sin invertirlos" else "con tu reparto"}" else "${euros(-r.diferencia)} menos que ${if (r.sinCartera) "sin invertirlos" else "con tu reparto"}",
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (r.diferencia >= 0) coloresMonera.ganancia else coloresMonera.perdida
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                             val maximo = maxOf(kotlin.math.abs(r.porcentajeAmigo), kotlin.math.abs(r.porcentajeTuyo), 1.0)
@@ -154,7 +157,7 @@ fun YSiScreen(
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Text("REPARTO DE ${amigo.nombreCorto.uppercase()}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Reparto de ${amigo.nombreCorto}", style = EstilosMonera.nombre)
                     BarraComposicion(composicion)
                     Text(
                         composicion.joinToString(" · ") { "${it.criptomoneda?.nombre ?: it.cripto} ${it.porcentaje} %" },
@@ -179,12 +182,12 @@ private fun BarraComparacion(titulo: String, porcentaje: Double, maximo: Double,
             Text(titulo, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(formatearPorcentaje(porcentaje), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
         }
-        Box(Modifier.fillMaxWidth().height(12.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(6.dp))) {
+        Box(Modifier.fillMaxWidth().height(12.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)) {
             Box(
                 Modifier
                     .fillMaxWidth((kotlin.math.abs(porcentaje) / maximo).toFloat().coerceIn(0.02f, 1f))
                     .height(12.dp)
-                    .background(color, RoundedCornerShape(6.dp))
+                    .background(color, CircleShape)
             )
         }
     }

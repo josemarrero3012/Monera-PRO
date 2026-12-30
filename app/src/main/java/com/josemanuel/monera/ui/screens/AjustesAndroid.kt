@@ -1,11 +1,12 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.components.DialogoMonera
+import com.josemanuel.monera.ui.components.Medidas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +34,7 @@ fun AlmacenamientoMercado(cache: CacheMercado, permitirMovil: Boolean, onMovil: 
     var error by remember { mutableStateOf(false) }
     Text("Datos de mercado", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp))
-    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(shape = RoundedCornerShape(Medidas.radioPanel), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Usar datos móviles y redes de uso medido", Modifier.weight(1f))
@@ -50,22 +51,20 @@ fun AlmacenamientoMercado(cache: CacheMercado, permitirMovil: Boolean, onMovil: 
             if (error) Text("No se pudo borrar la caché", color = MaterialTheme.colorScheme.error)
         }
     }
-    if (confirmar) AlertDialog(
-        onDismissRequest = { confirmar = false },
-        title = { Text("¿Borrar la caché de mercado?") },
-        text = { Text("Se borrarán las copias del dispositivo. Tu cartera y tus operaciones se conservarán. Los precios volverán a guardarse al actualizarse.") },
-        confirmButton = {
-            TextButton(onClick = {
-                confirmar = false
-                scope.launch {
-                    error = false
-                    try { cache.limpiar() }
-                    catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                    catch (_: Exception) { error = true }
-                }
-            }) { Text("Borrar") }
+    if (confirmar) DialogoMonera(
+        titulo = "¿Borrar la caché de mercado?",
+        texto = "Se borrarán las copias del dispositivo. Tu cartera y tus operaciones se conservarán. Los precios volverán a guardarse al actualizarse.",
+        confirmar = "Borrar",
+        onConfirmar = {
+            confirmar = false
+            scope.launch {
+                error = false
+                try { cache.limpiar() }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { error = true }
+            }
         },
-        dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } }
+        onCerrar = { confirmar = false }
     )
 }
 

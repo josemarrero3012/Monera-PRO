@@ -28,6 +28,7 @@ fun PantallaPrincipal(
     onNuevaOperacionClick: () -> Unit,
     onVolver: (() -> Unit)? = null,
     criptoInicial: Criptomoneda? = null,
+    stakingDeFuera: Boolean = false,
     onAviso: (Aviso) -> Unit = {}
 ) {
     val operaciones by viewModel.listaOperaciones.collectAsStateWithLifecycle()
@@ -36,6 +37,7 @@ fun PantallaPrincipal(
     val carga by viewModel.carga.collectAsStateWithLifecycle()
     ListaOperaciones(
         operaciones, onOperacionClick, onNuevaOperacionClick, onVolver, criptoInicial,
+        stakingDeFuera = stakingDeFuera,
         estados = estados,
         rechazados = rechazados,
         carga = carga,

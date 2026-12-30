@@ -41,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -66,7 +65,6 @@ import com.josemanuel.monera.ui.components.Escalon
 import com.josemanuel.monera.ui.components.Escalones
 import com.josemanuel.monera.ui.components.Etiqueta
 import com.josemanuel.monera.ui.components.FilaPar
-import com.josemanuel.monera.ui.components.FraseQueAparece
 import com.josemanuel.monera.ui.components.IconosMonera
 import com.josemanuel.monera.ui.components.LocalImportesOcultos
 import com.josemanuel.monera.ui.components.LocalMarco
@@ -76,9 +74,7 @@ import com.josemanuel.monera.ui.components.MonedaCargando
 import com.josemanuel.monera.ui.components.MosaicoIcono
 import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.components.TarjetaDestacada
-import com.josemanuel.monera.ui.components.TextoCambio
 import com.josemanuel.monera.ui.components.TituloBloque
-import com.josemanuel.monera.ui.components.colorCambio
 import com.josemanuel.monera.ui.components.colorCarril
 import com.josemanuel.monera.ui.components.colorPanel
 import com.josemanuel.monera.ui.components.eurosConSigno
@@ -96,8 +92,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Resumen semanal: cómo ha ido la semana (patrimonio al empezar y al terminar, lo aportado aparte del
- * resultado), el resultado de cada activo, las operaciones de la semana, el texto de la IA, los amigos
- * y la pregunta. Las cifras se calculan en vivo; el texto es el que se guardó esa semana.
+ * resultado), el resultado de cada activo, las operaciones de la semana, el texto de la IA, y los
+ * amigos. Las cifras se calculan en vivo; el texto es el que se guardó esa semana.
  */
 @Composable
 fun ResumenScreen(
@@ -219,7 +215,7 @@ fun ResumenScreen(
             }
             val texto: @Composable () -> Unit = {
                 if (!enPagina) Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
-                    FraseQueAparece(resumen.tuSemana, EstilosMonera.nombre.copy(fontSize = 21.sp, lineHeight = 28.sp))
+                    Text(resumen.tuSemana, style = EstilosMonera.nombre)
                     Text(origen, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                 } else Panel {
                     Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -244,12 +240,12 @@ fun ResumenScreen(
                             ) {
                                 if (r.cripto != null) LogoActivo(r.cripto, 32.dp) else MosaicoIcono(IconosMonera.Brote, modifier = Modifier.size(32.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text(r.nombre, style = EstilosMonera.nombre.copy(fontSize = 14.5.sp, lineHeight = 18.sp), maxLines = 1)
+                                    Text(r.nombre, style = EstilosMonera.nombre.copy(fontSize = 14.sp, lineHeight = 18.sp), maxLines = 1)
                                     BarraDivergente(r.resultado, minimo, maximo, espera = i * 90)
                                 }
                                 Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = 84.dp)) {
                                     Text(privado(eurosConSigno(r.resultado)), style = EstilosMonera.valorPar, maxLines = 1)
-                                    r.rentabilidad?.let { Text(porcentajeConSigno(it), style = EstilosMonera.sub, color = colorCambio(it), maxLines = 1) }
+                                    r.rentabilidad?.let { Text(porcentajeConSigno(it), style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
                                 }
                             }
                         }
@@ -262,7 +258,6 @@ fun ResumenScreen(
                             FilaPar(
                                 etiqueta = r.nombre,
                                 valor = privado(eurosConSigno(r.resultado)) + (r.rentabilidad?.let { " · ${porcentajeConSigno(it)}" } ?: ""),
-                                colorValor = colorCambio(r.resultado),
                                 inicio = {
                                     if (r.cripto != null) LogoActivo(r.cripto, 28.dp)
                                     else MosaicoIcono(IconosMonera.Brote, modifier = Modifier.size(28.dp))
@@ -306,21 +301,6 @@ fun ResumenScreen(
                             }
                         }
                     }
-                }
-
-                if (!enPagina) TarjetaDestacada(invertido = true) {
-                    Text(resumen.pregunta, style = EstilosMonera.titulo)
-                }
-                else Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(21.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer)
-                        .padding(16.dp)
-                ) {
-                    Text("Una pregunta para ti", style = EstilosMonera.antetitulo, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text(resumen.pregunta, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
 
                 if (enPagina) BotonPrincipal(
@@ -391,7 +371,7 @@ private fun BloqueSemana(semana: SemanaCartera, enCurso: Boolean) {
                 val aporta = abs(d.aportacion) >= 0.005
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (perdida) "Perdiste" else "Ganaste", style = EstilosMonera.antetitulo, modifier = Modifier.weight(1f))
-                    d.rentabilidad?.let { TextoCambio(euros = null, porcentaje = it) }
+                    d.rentabilidad?.let { Text(porcentajeConSigno(it), style = EstilosMonera.sub) }
                 }
                 CifraRodante(privado(formatearEuros(abs(d.resultado))), Modifier.padding(top = 2.dp, bottom = 18.dp))
                 val trasAportar = d.inicial + d.aportacion
@@ -434,10 +414,10 @@ private fun TarjetaSemana(semana: SemanaCartera, enCurso: Boolean) {
             )
             else -> {
                 // El titular es el resultado, como en el móvil: lo que se aportó no es una ganancia
-                Text(privado(eurosConSigno(d.resultado)), style = EstilosMonera.cifra, color = colorCambio(d.resultado), maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                Text(privado(eurosConSigno(d.resultado)), style = EstilosMonera.cifra, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Resultado de la semana", style = EstilosMonera.sub)
-                    d.rentabilidad?.let { TextoCambio(euros = null, porcentaje = it) }
+                    d.rentabilidad?.let { Text(porcentajeConSigno(it), style = EstilosMonera.sub) }
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -457,8 +437,9 @@ private fun BarraComposicion(aportacion: Double, resultado: Double) {
     val a = abs(aportacion)
     val r = abs(resultado)
     val total = a + r
-    val colorAportacion = MaterialTheme.colorScheme.primary
-    val colorResultado = colorCambio(resultado)
+    val colorAportacion = paleta.puesto
+    // Lo ganado, en naranja; lo perdido no es dinero que haya, así que va apagado
+    val colorResultado = if (resultado >= 0) paleta.ganado else MaterialTheme.colorScheme.onSurfaceVariant
     if (total > 0.005) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -474,8 +455,8 @@ private fun BarraComposicion(aportacion: Double, resultado: Double) {
         Spacer(modifier = Modifier.height(8.dp))
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Leyenda(colorAportacion, if (aportacion >= 0) "Aportaste ${privado(formatearEuros(a))}" else "Retiraste ${privado(formatearEuros(a))}")
-        Leyenda(colorResultado, "Resultado ${privado(eurosConSigno(resultado))}")
+        Leyenda(colorAportacion, if (aportacion >= 0) "Pusiste ${privado(formatearEuros(a))}" else "Sacaste ${privado(formatearEuros(a))}")
+        Leyenda(colorResultado, "${if (resultado >= 0) "Ganaste" else "Perdiste"} ${privado(formatearEuros(r))}")
     }
 }
 

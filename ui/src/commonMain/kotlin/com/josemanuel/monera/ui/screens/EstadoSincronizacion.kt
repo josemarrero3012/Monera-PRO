@@ -40,7 +40,7 @@ fun EtiquetaEstadoSync(estado: EstadoSync?, modifier: Modifier = Modifier) {
     val texto = estado?.let(::textoEstadoSync) ?: return
     Text(
         text = texto,
-        fontSize = 12.sp,
+        fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         color = if (estado == EstadoSync.RECHAZADA) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
