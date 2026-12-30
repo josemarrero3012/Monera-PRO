@@ -254,7 +254,7 @@ fun CarteraVacia(onSaldoInicial: () -> Unit, onCompra: () -> Unit, modifier: Mod
         }
     }
 
-/** Campana de «Mis alertas» junto al avatar, con el número de alertas activas. */
+/** Campana de «Alertas», con el número de alertas activas. */
 @Composable
 private fun CampanaAlertas(activas: Int, onClick: () -> Unit) {
     val descripcion = if (activas > 0) "Alertas, $activas ${if (activas == 1) "activa" else "activas"}" else "Alertas"
@@ -263,7 +263,13 @@ private fun CampanaAlertas(activas: Int, onClick: () -> Unit) {
             if (activas > 0) {
                 Badge(containerColor = paleta.boton, contentColor = paleta.sobreBoton) {
                     // Del tamaño del globo: si creciera con la letra del sistema, dejaría de ser redondo
-                    Text(activas.toString(), fontSize = with(LocalDensity.current) { 11.dp.toSp() }, lineHeight = with(LocalDensity.current) { 14.dp.toSp() })
+                    Text(
+                        activas.toString(),
+                        fontSize = with(LocalDensity.current) { 11.dp.toSp() },
+                        lineHeight = with(LocalDensity.current) { 14.dp.toSp() },
+                        // El número ya está en la descripción del botón
+                        modifier = Modifier.clearAndSetSemantics {}
+                    )
                 }
             }
         }) {
