@@ -1,5 +1,9 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.Canvas
@@ -46,7 +50,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Lo ganado o perdido por un activo: a la derecha del eje en naranja si suma, a la izquierda y hueca si resta.
+ * Lo ganado o perdido por un activo: a la derecha del eje en naranja si suma, a la izquierda y rayado si resta.
  * [minimo] y [maximo] son los del conjunto (0 si no hay pérdidas o ganancias): el eje se coloca donde toque.
  */
 @Composable
@@ -63,57 +67,13 @@ fun BarraDivergente(valor: Double, minimo: Double, maximo: Double, modifier: Mod
         val radio = CornerRadius(largo.coerceAtMost(size.height) / 2)
         if (valor >= 0) drawRoundRect(sube, Offset(eje.coerceAtMost(size.width - largo), 0f), Size(largo, size.height), radio)
         else {
-            val trazo = 1.4.dp.toPx()
-            drawRoundRect(
-                tinta, Offset((eje - largo).coerceAtLeast(0f) + trazo / 2, trazo / 2),
-                Size((largo - trazo).coerceAtLeast(0.5f), size.height - trazo), radio, style = Stroke(trazo)
-            )
-        }
-    }
-}
-
-/** Un escalón de [Escalones]: de dónde a dónde va, su color (null: hueco) y lo que dice debajo. */
-@Immutable
-data class Escalon(val desde: Double, val hasta: Double, val color: Color?, val etiqueta: String, val importe: String)
-
-/**
- * De un saldo a otro, escalón a escalón: cada columna empieza donde acabó la anterior,
- * así se ve qué parte del cambio es dinero puesto y cuál es ganancia.
- */
-@Composable
-fun Escalones(escalones: List<Escalon>, modifier: Modifier = Modifier, alto: Dp = 128.dp) {
-    val maximo = escalones.maxOf { maxOf(it.desde, it.hasta) }.takeIf { it > 0 } ?: 1.0
-    val avance = avanceEntrada(duracion = 1500, espera = 150)
-    val tinta = paleta.tinta
-    Column(modifier) {
-        Canvas(Modifier.fillMaxWidth().height(alto)) {
-            val hueco = 8.dp.toPx()
-            val ancho = (size.width - hueco * (escalones.size - 1)) / escalones.size
-            fun y(v: Double) = size.height * (1f - (v / maximo).toFloat())
-            escalones.forEachIndexed { i, e ->
-                val p = Frenada.transform((avance() * escalones.size - i).coerceIn(0f, 1f))
-                if (p <= 0f) return@forEachIndexed
-                val x = i * (ancho + hueco)
-                val a = y(e.desde)
-                val b = a + (y(e.hasta) - a) * p
-                val arriba = min(a, b)
-                val altura = max(abs(a - b), 9.dp.toPx())
-                val esquina = CornerRadius(min(12.dp.toPx(), altura / 2))
-                if (e.color != null) drawRoundRect(e.color, Offset(x, arriba.coerceAtMost(size.height - altura)), Size(ancho, altura), esquina)
-                else drawRoundRect(
-                    tinta, Offset(x + 1.dp.toPx(), arriba), Size(ancho - 2.dp.toPx(), altura), esquina,
-                    style = Stroke(1.4.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))
-                )
-                // El hilo que une el final de un escalón con el principio del siguiente
-                if (i < escalones.lastIndex && p >= 1f) drawLine(tinta.copy(alpha = 0.45f), Offset(x + ancho, b), Offset(x + ancho + hueco, b), 1.4.dp.toPx())
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            escalones.forEach { e ->
-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                    TextoAjustado(e.etiqueta, EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextoAjustado(e.importe, EstilosMonera.valorPar.copy(fontSize = 14.sp))
-                }
+            // Rayado, como lo perdido en la barra de la cuenta y en la gráfica
+            val x0 = (eje - largo).coerceAtLeast(0f)
+            val contorno = Path().apply { addRoundRect(RoundRect(Rect(x0, 0f, x0 + largo, size.height), radio)) }
+            clipPath(contorno) {
+                val paso = 5.dp.toPx()
+                var x = x0 - size.height
+                while (x < x0 + largo) { drawLine(tinta.copy(alpha = 0.6f), Offset(x, size.height), Offset(x + size.height, 0f), 1.4.dp.toPx()); x += paso }
             }
         }
     }

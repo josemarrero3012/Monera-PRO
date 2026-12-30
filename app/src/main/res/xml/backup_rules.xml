@@ -9,8 +9,7 @@
     <!-- Bases de datos fuera: la caché de mercado (Room) y la copia local de Firestore, que guarda las
          operaciones de la última cuenta. Firestore las vuelve a descargar al entrar -->
     <exclude domain="database" path="." />
-    <!-- Resúmenes semanales: texto privado de cada cuenta. Se vuelven a escribir, no hace falta copiarlos -->
-    <exclude domain="sharedpref" path="resumenes_monera.xml" />
+    <!-- Operaciones de cada cuenta que aún no se han subido -->
     <exclude domain="sharedpref" path="cambios_monera.xml" />
     <!--
    <include domain="sharedpref" path="."/>

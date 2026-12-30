@@ -5,8 +5,8 @@ data class PuntoEvolucion(val instante: Long, val valor: Double)
 
 /**
  * Cómo se explica el cambio del patrimonio en un periodo: lo que había, lo que aportaste (neto)
- * y el resultado de mercado. La rentabilidad usa el método de Dietz modificado: cada aportación
- * pesa según el tiempo que ha estado invertida, así una compra de ayer no infla ni hunde el porcentaje.
+ * y el resultado de mercado. La rentabilidad se calcula sobre lo que ya tenías más lo que compraste, la misma cuenta
+ * que «de lo comprado» desde el principio: se puede comprobar con las cifras que se ven y nunca baja del −100 %.
  */
 data class DesgloseVariacion(
     val inicial: Double,
@@ -19,7 +19,7 @@ data class DesgloseVariacion(
     val variacion: Double get() = MotorFinanciero.suma(final, -inicial)
     val resultado: Double get() = MotorFinanciero.suma(variacion, -aportacion)
 
-    /** Rentabilidad del periodo en %, o null si no había nada invertido con lo que compararla. */
+    /** Rentabilidad del periodo en %, o null si no había nada con lo que compararla. */
     val rentabilidad: Double? get() = MotorFinanciero.porcentaje(resultado, base)
 }
 

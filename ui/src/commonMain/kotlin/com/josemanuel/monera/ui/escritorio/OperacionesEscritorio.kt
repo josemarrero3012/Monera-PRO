@@ -155,7 +155,7 @@ private fun ElegirCripto(operaciones: List<OperacionEntity>, elegida: Criptomone
 /** Tabla corta de operaciones para el detalle de una cripto. */
 @Composable
 internal fun TablaOperaciones(operaciones: List<OperacionEntity>, conActivo: Boolean, onOperacion: (String) -> Unit) {
-    Tabla(columnasOperaciones(conActivo), operaciones, recordarOrden("Fecha"), Modifier.layoutSangria(SANGRIA_FILA)) { onOperacion(it.id) }
+    Tabla(columnasOperaciones(conActivo), operaciones, recordarOrden("Fecha"), Modifier.layoutSangria(SANGRIA_FILA), onFila = { onOperacion(it.id) })
 }
 
 @Composable

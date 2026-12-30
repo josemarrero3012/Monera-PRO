@@ -1,14 +1,48 @@
 package com.josemanuel.monera.ui.escritorio
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.clickable
+import com.josemanuel.monera.ui.screens.EstadoTramo
+import com.josemanuel.monera.viewmodel.EstadoPreciosDia
+import com.josemanuel.monera.viewmodel.MercadoUiState
+import androidx.compose.ui.semantics.semantics
+import com.josemanuel.monera.ui.components.Medidas
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import com.josemanuel.monera.ui.screens.textoDeLinea
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import com.josemanuel.monera.ui.screens.CabeceraGrupo
+import com.josemanuel.monera.ui.components.Divisor
+import androidx.compose.foundation.layout.heightIn
+import com.josemanuel.monera.ui.screens.layoutSangria
+import com.josemanuel.monera.ui.screens.recordarGruposAbiertos
+import com.josemanuel.monera.ui.screens.gruposDe
+import androidx.compose.ui.text.style.TextAlign
+import com.josemanuel.monera.ui.screens.Resultado
+import androidx.compose.ui.text.style.TextOverflow
+import com.josemanuel.monera.ui.screens.textoDeLaSuma
+import com.josemanuel.monera.ui.components.LocalImportesOcultos
+import com.josemanuel.monera.ui.screens.TextoLinea
+import com.josemanuel.monera.data.LineaTramo
+import com.josemanuel.monera.ui.screens.FraseDeLaCuenta
+import com.josemanuel.monera.ui.screens.saldoEnganoso
+import com.josemanuel.monera.ui.screens.sinCuenta
+import com.josemanuel.monera.ui.screens.PilaConCifras
+import com.josemanuel.monera.ui.screens.valor
+import com.josemanuel.monera.ui.screens.TituloConOjo
+import com.josemanuel.monera.data.earn.PosicionConEarn
+import com.josemanuel.monera.ui.screens.VistaCripto
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.foundation.layout.offset
+import com.josemanuel.monera.ui.screens.datosDePosicion
+import com.josemanuel.monera.ui.screens.formatearCantidad
+import com.josemanuel.monera.ui.screens.recordarVistaCripto
 import com.josemanuel.monera.ui.screens.textoSinGrafica
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.Dp
 import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.components.MonedaCargando
-import com.josemanuel.monera.ui.screens.BloquePosicion
-import com.josemanuel.monera.data.earn.TipoStaking
 import com.josemanuel.monera.data.earn.PreciosEarn
-import com.josemanuel.monera.data.cuentaDeCripto
 import com.josemanuel.monera.ui.components.Opciones
 import androidx.compose.foundation.background
 import com.josemanuel.monera.ui.theme.paleta
@@ -65,8 +99,8 @@ import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.viewmodel.EstadoHistorico
 
 /**
- * Una cripto en ordenador: su precio a todo el ancho frente a lo que te costó de media, tus operaciones con ella y,
- * al lado, tu posición y el mercado.
+ * Una cripto en ordenador: su precio frente a lo que te costó de media y, a la derecha, tu cuenta con ella. Debajo, lo
+ * que ha dado cada operación, y al lado, sus datos y los del mercado.
  */
 @Composable
 fun DetalleCriptoEscritorio(
@@ -84,7 +118,14 @@ fun DetalleCriptoEscritorio(
     onOperar: () -> Unit,
     onHistorial: () -> Unit,
     onAvisar: () -> Unit,
-    onOperacion: (String) -> Unit
+    onOperacion: (String) -> Unit,
+    estadoMercado: MercadoUiState,
+    onCargarHistoricos: suspend (ids: Set<String>, dias: Int) -> Unit,
+    preciosDia: Map<Long, EstadoPreciosDia>,
+    onCargarPreciosDia: suspend (ids: Set<String>, instantes: Collection<Long>) -> Unit,
+    /** El tramo elegido en Cartera, si se llega desde allí. */
+    tramo: EstadoTramo?,
+    onStaking: () -> Unit
 ) {
     var periodo by rememberSaveable { mutableStateOf(PeriodoGrafica.SEMANA) }
     LaunchedEffect(cripto, periodo, actualizado / 60_000L, LocalRecarga.current.revision) {
@@ -101,9 +142,11 @@ fun DetalleCriptoEscritorio(
         m in (bajo - (alto - bajo) * 1.2)..(alto + (alto - bajo) * 1.2)
     }
     val suave = MaterialTheme.colorScheme.onSurfaceVariant
+    val mia = propias.isNotEmpty() || stakings.any { it.criptoCartera == cripto }
+    val vista = if (mia) recordarVistaCripto(cripto, operaciones, stakings, preciosEarn, estadoMercado, historicos, onCargarHistoricos, preciosDia, onCargarPreciosDia, tramo) else null
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Column(Modifier.fillMaxWidth().background(paleta.campo)) {
+        val precio: @Composable () -> Unit = { Column(Modifier.fillMaxWidth().background(paleta.campo)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -159,25 +202,32 @@ fun DetalleCriptoEscritorio(
                     else -> Text(textoSinGrafica(grafica.error), style = MaterialTheme.typography.bodyLarge, color = suave)
                 }
             }
+        } }
+        if (vista == null) precio() else BoxWithConstraints(Modifier.fillMaxWidth()) {
+            DosBloques(if (maxWidth < 1080.dp) ANCHO_CUENTA_ESTRECHA else ANCHO_CUENTA, precio) { TuCuenta(vista, posicion, moneda) }
         }
         Box(Modifier.padding(horizontal = MARGEN)) { AvisoHistorico(listOf(cripto.idCoinGecko), periodo.dias.takeIf { periodo.necesitaHistorico }, historicos) }
 
         BoxWithConstraints(Modifier.fillMaxWidth().padding(start = MARGEN, end = MARGEN, top = 26.dp, bottom = 48.dp)) {
             val tuyo: @Composable () -> Unit = {
-                TituloSeccion("Tus operaciones con ${cripto.nombre}") { if (propias.isNotEmpty()) EnlaceAccion("Todas", onHistorial) }
-                if (propias.isEmpty()) {
-                    TextoVacio("Aún no has comprado ${cripto.nombre}.", Modifier.padding(bottom = 14.dp))
-                    BotonCompacto("Apuntar una compra", null, onOperar)
-                } else TablaOperaciones(propias, conActivo = false, onOperacion)
+                TituloSeccion(if (vista == null) "Tus operaciones con ${cripto.nombre}" else "Operación por operación") { if (propias.isNotEmpty()) EnlaceAccion("Ver en Operaciones", onHistorial) }
+                when {
+                    vista == null -> {
+                        TextoVacio("Aún no has comprado ${cripto.nombre}.", Modifier.padding(bottom = 14.dp))
+                        BotonCompacto("Apuntar una compra", null, onOperar)
+                    }
+                    // Sin su cuenta no se sabe lo que ha dado cada una, pero siguen siendo tus operaciones
+                    vista.cuenta == null && !vista.cargando && propias.isNotEmpty() -> TablaOperaciones(propias, conActivo = false, onOperacion)
+                    else -> TablaPorOperacion(vista, onOperacion)
+                }
             }
             val lateral: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(28.dp)) {
-                    if (propias.isNotEmpty() || posicion.enEarn > 0) Column {
+                    if (vista != null) Column {
                         TituloSeccion("Tu ${cripto.nombre}")
-                        val cuenta = remember(operaciones, stakings, preciosEarn, actualizado, historicos) {
-                            cuentaDeCripto(cripto, operaciones, stakings, preciosEarn, preciosEarn.monedas, actualizado, historicos)
-                        }
-                        BloquePosicion(cripto, moneda, posicion, cuenta, conSubnets = stakings.any { it.activo && it.criptoCartera == cripto && it.tipo == TipoStaking.SUBNET })
+                        if (posicion.total > 0) LineaCuenta("Unidades", privado("${formatearCantidad(posicion.total)} ${cripto.simbolo}", ""))
+                        datosDePosicion(posicion, cripto, conCuenta = vista.cuenta != null, stakings).forEach { (nombre, valor) -> LineaCuenta(nombre, valor) }
+                        if (stakings.any { it.criptoCartera == cripto }) EnlaceAccion("Ver el staking", onStaking, Modifier.offset(x = (-4).dp).pointerHoverIcon(PointerIcon.Hand))
                     }
                     if (moneda != null) Column {
                         TituloSeccion("Mercado")
@@ -197,6 +247,83 @@ fun DetalleCriptoEscritorio(
             } else Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
                 lateral()
                 Column { tuyo() }
+            }
+        }
+    }
+}
+
+/** Lo que tienes de ella y su cuenta, del tramo de Cartera o de siempre. */
+@Composable
+private fun TuCuenta(vista: VistaCripto, posicion: PosicionConEarn, moneda: MonedaMercado?) {
+    val cuenta = vista.cuenta
+    // Con el selector delante, el tramo ya se lee en él
+    BloqueCuenta(if (vista.opciones.isEmpty()) vista.palabras.tramo else "Tu cuenta") {
+        if (vista.opciones.isNotEmpty()) Opciones(vista.opciones, vista.elegida, vista.onElegir, Modifier.padding(bottom = 18.dp))
+        TituloConOjo(vista.palabras.final, EstilosMonera.nombre)
+        Text(vista.valor(posicion, moneda), style = EstilosMonera.cifraMedia.copy(fontSize = 34.sp, lineHeight = 42.sp), maxLines = 1, modifier = Modifier.padding(bottom = 14.dp))
+        if (cuenta != null) PilaConCifras(vista.palabras, cuenta, alInstante = false, ancho = 118.dp, monedas = 7)
+        else Text(vista.sinCuenta(moneda), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FraseDeLaCuenta(vista.saldoEnganoso, Modifier.padding(top = 16.dp))
+    }
+}
+
+private class ColumnaLinea(val titulo: String, val ancho: Dp?, val desde: Dp, val celda: @Composable (LineaTramo, TextoLinea) -> Unit)
+
+/** Una fila por operación, agrupadas por años, con lo que ha dado cada una en el tramo. */
+@Composable
+private fun TablaPorOperacion(vista: VistaCripto, onOperacion: (String) -> Unit) {
+    val suave = MaterialTheme.colorScheme.onSurfaceVariant
+    val ocultos = LocalImportesOcultos.current
+    Text(textoDeLaSuma(vista), style = MaterialTheme.typography.bodyMedium, color = suave, modifier = Modifier.padding(bottom = 6.dp))
+    if (vista.lineas.isEmpty()) return
+    val columnas = listOf(
+        ColumnaLinea("Fecha", 108.dp, 0.dp) { _, t -> Text(t.cuando, style = MaterialTheme.typography.bodyMedium, maxLines = 1) },
+        ColumnaLinea("Operación", null, 0.dp) { l, t ->
+            Column {
+                Text(t.que, style = EstilosMonera.nombre, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val debajo = listOfNotNull(t.queda, "Falta su compra".takeIf { l.sinCompra }, t.nota).joinToString(", ")
+                if (debajo.isNotEmpty()) Text(debajo, style = EstilosMonera.sub, color = suave, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        ColumnaLinea("Unidades", 150.dp, 760.dp) { _, t -> Cifra(t.unidades ?: "—", suave) },
+        ColumnaLinea("Precio", 118.dp, 620.dp) { _, t -> Cifra(t.precio ?: "—", suave) },
+        ColumnaLinea("Importe", 118.dp, 480.dp) { _, t -> Cifra(t.importe ?: "—") },
+        ColumnaLinea("Ha ganado", 190.dp, 0.dp) { l, _ ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Resultado(l.ganado)
+                Text(l.rentabilidad?.let { porcentajeConSigno(it) }.orEmpty(), style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"), color = suave, textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.width(62.dp))
+            }
+        }
+    )
+    val grupos = remember(vista.lineas) { gruposDe(vista.lineas) }
+    val (abierto, cambiar) = recordarGruposAbiertos(vista)
+    BoxWithConstraints(Modifier.layoutSangria(SANGRIA_FILA)) {
+        val visibles = columnas.filter { maxWidth >= it.desde }
+        @Composable
+        fun fila(modifier: Modifier, celda: @Composable (ColumnaLinea) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(horizontal = SANGRIA_FILA)) {
+            visibles.forEach { c ->
+                Box(
+                    if (c.ancho == null) Modifier.weight(1f).padding(end = 12.dp) else Modifier.width(c.ancho),
+                    contentAlignment = if (c.ancho == null || c.titulo == "Fecha") Alignment.CenterStart else Alignment.CenterEnd
+                ) { celda(c) }
+            }
+        }
+        Column {
+            fila(Modifier.heightIn(min = 32.dp)) { c -> Text(c.titulo, style = EstilosMonera.antetitulo, color = suave, maxLines = 1) }
+            grupos.forEachIndexed { i, g ->
+                val esta = abierto(i, g)
+                Divisor(Modifier.padding(horizontal = SANGRIA_FILA))
+                CabeceraGrupo(g, esta, { cambiar(g) }, Modifier.pointerHoverIcon(PointerIcon.Hand), PaddingValues(start = SANGRIA_FILA, end = SANGRIA_FILA + 70.dp))
+                if (esta) g.lineas.forEach { l ->
+                    val texto = textoDeLinea(l, vista.cripto, vista.cuenta?.inicial ?: 0.0, ocultos)
+                    val op = l.operacion
+                    Divisor(Modifier.padding(horizontal = SANGRIA_FILA))
+                    fila(
+                        Modifier.clip(RoundedCornerShape(Medidas.radioPieza))
+                            .then(if (op != null) Modifier.pointerHoverIcon(PointerIcon.Hand).clickable(onClickLabel = "Abrir la operación") { onOperacion(op.id) } else Modifier.semantics(mergeDescendants = true) {})
+                            .heightIn(min = 52.dp)
+                    ) { c -> c.celda(l, texto) }
+                }
             }
         }
     }

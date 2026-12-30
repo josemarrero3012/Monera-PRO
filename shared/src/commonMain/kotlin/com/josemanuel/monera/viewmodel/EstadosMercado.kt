@@ -13,6 +13,14 @@ sealed interface EstadoHistorico {
 /** Clave de un histórico en [MercadoViewModel.historicos]. */
 fun claveHistorico(idCoinGecko: String, dias: Int) = "$idCoinGecko@$dias"
 
+/** Los precios de un instante concreto: hacen falta en los extremos de un tramo cuando el histórico es de uno por semana. */
+sealed interface EstadoPreciosDia {
+    data object Cargando : EstadoPreciosDia
+    /** Precio en euros de cada cripto, por su id de CoinGecko. Puede faltar alguna. */
+    data class Listo(val precios: Map<String, Double>) : EstadoPreciosDia
+    data object Error : EstadoPreciosDia
+}
+
 sealed interface MercadoUiState {
     object Cargando : MercadoUiState
     data class Exito(val monedas: List<MonedaMercado>, val actualizado: Long, val aviso: String? = null) : MercadoUiState

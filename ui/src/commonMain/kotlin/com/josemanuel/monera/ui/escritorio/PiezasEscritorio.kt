@@ -1,5 +1,19 @@
 package com.josemanuel.monera.ui.escritorio
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.draw.rotate
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.draw.drawBehind
+import com.josemanuel.monera.ui.theme.paleta
 import androidx.compose.ui.semantics.heading
 import com.josemanuel.monera.ui.components.Medidas
 import androidx.compose.foundation.background
@@ -100,6 +114,30 @@ internal fun BotonVolver(onVolver: () -> Unit) {
     }
 }
 
+/**
+ * Dos bloques de color, uno al lado del otro y de la misma altura: el principal, en el primer color del tema, y otro de
+ * [ancho] fijo a la derecha. El segundo sabe la altura del primero, así que puede apoyar su contenido abajo. Si al
+ * principal no le quedan [MINIMO_PRINCIPAL], van uno encima del otro.
+ */
+@Composable
+internal fun DosBloques(ancho: Dp, principal: @Composable () -> Unit, lado: @Composable () -> Unit) {
+    val campo = paleta.campo
+    Layout(content = { Box { principal() }; Box(propagateMinConstraints = true) { lado() } }, modifier = Modifier.fillMaxWidth().drawBehind { drawRect(campo) }) { m, r ->
+        val anchoLado = minOf(ancho.roundToPx(), r.maxWidth)
+        if (r.maxWidth - anchoLado < MINIMO_PRINCIPAL.roundToPx()) {
+            val entero = Constraints(minWidth = r.maxWidth, maxWidth = r.maxWidth)
+            val (arriba, abajo) = m.map { it.measure(entero) }
+            return@Layout layout(r.maxWidth, arriba.height + abajo.height) { arriba.place(0, 0); abajo.place(0, arriba.height) }
+        }
+        val anchoPrincipal = r.maxWidth - anchoLado
+        val uno = m[0].measure(Constraints(minWidth = anchoPrincipal, maxWidth = anchoPrincipal))
+        val dos = m[1].measure(Constraints(minWidth = anchoLado, maxWidth = anchoLado, minHeight = uno.height))
+        layout(r.maxWidth, maxOf(uno.height, dos.height)) { uno.place(0, 0); dos.place(anchoPrincipal, 0) }
+    }
+}
+
+private val MINIMO_PRINCIPAL = 420.dp
+
 @Composable
 internal fun TituloSeccion(texto: String, modifier: Modifier = Modifier, accion: (@Composable () -> Unit)? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(bottom = 6.dp).heightIn(min = 32.dp)) {
@@ -153,6 +191,8 @@ internal class Columna<T>(
     val desde: Dp = 0.dp,
     val izquierda: Boolean = ancho == null,
     val valor: ((T) -> Comparable<*>?)? = null,
+    /** Lo que va en la última fila, la del total. */
+    val total: (@Composable () -> Unit)? = null,
     val celda: @Composable (T) -> Unit
 )
 
@@ -203,15 +243,50 @@ internal fun <T : Any> LazyListScope.tabla(
     }
 }
 
-/** La misma tabla para listas cortas, en cualquier sitio. Las filas sobresalen [SANGRIA_FILA] por cada lado. */
+/**
+ * La misma tabla para listas cortas, en cualquier sitio. Las filas sobresalen [SANGRIA_FILA] por cada lado.
+ * Con [detalle], cada fila se abre y enseña lo suyo debajo.
+ */
 @Composable
-internal fun <T> Tabla(columnas: List<Columna<T>>, filas: List<T>, orden: OrdenTabla, modifier: Modifier = Modifier, onFila: ((T) -> Unit)? = null) {
+internal fun <T> Tabla(
+    columnas: List<Columna<T>>,
+    filas: List<T>,
+    orden: OrdenTabla,
+    modifier: Modifier = Modifier,
+    onFila: ((T) -> Unit)? = null,
+    /** false para dejar las filas como vienen aunque cambien sus cifras. */
+    ordenar: Boolean = true,
+    conTotal: Boolean = false,
+    abierta: (T) -> Boolean = { false },
+    detalle: (@Composable (T) -> Unit)? = null
+) {
     BoxWithConstraints(modifier) {
         val visibles = columnas.filter { maxWidth >= it.desde }
         Column {
-            CabeceraTabla(visibles, orden, Modifier.padding(horizontal = SANGRIA_FILA))
-            orden.aplicar(filas, columnas).forEach { FilaTabla(it, visibles, onFila) }
+            CabeceraTabla(visibles, orden, Modifier.padding(start = SANGRIA_FILA, end = SANGRIA_FILA + if (detalle != null) ANCHO_ABRIR else 0.dp))
+            (if (ordenar) orden.aplicar(filas, columnas) else filas).forEach { f ->
+                val estaAbierta = abierta(f)
+                FilaTabla(f, visibles, onFila, abierta = if (detalle == null) null else estaAbierta)
+                if (detalle != null) AnimatedVisibility(estaAbierta, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { detalle(f) }
+            }
+            if (conTotal) {
+                Divisor(Modifier.padding(horizontal = SANGRIA_FILA))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = SANGRIA_FILA, end = SANGRIA_FILA + if (detalle != null) ANCHO_ABRIR else 0.dp).semantics(mergeDescendants = true) {}
+                ) { visibles.forEach { c -> Celda(c) { c.total?.invoke() } } }
+            }
         }
+    }
+}
+
+private val ANCHO_ABRIR = 40.dp
+
+@Composable
+private fun FlechaAbrir(abierta: Boolean) {
+    val giro by animateFloatAsState(if (abierta) 180f else 0f)
+    Box(Modifier.width(ANCHO_ABRIR), contentAlignment = Alignment.CenterEnd) {
+        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(22.dp).rotate(giro))
     }
 }
 
@@ -219,7 +294,7 @@ internal fun <T> Tabla(columnas: List<Columna<T>>, filas: List<T>, orden: OrdenT
 private fun <T> RowScope.Celda(c: Columna<T>, contenido: @Composable () -> Unit) {
     Box(
         contentAlignment = if (c.izquierda) Alignment.CenterStart else Alignment.CenterEnd,
-        modifier = if (c.ancho == null) Modifier.weight(1f).padding(end = 12.dp) else Modifier.width(c.ancho)
+        modifier = if (c.ancho == null) Modifier.weight(1f).padding(end = 18.dp) else Modifier.width(c.ancho)
     ) { contenido() }
 }
 
@@ -245,7 +320,11 @@ private fun <T> CabeceraTabla(columnas: List<Columna<T>>, orden: OrdenTabla, mod
 }
 
 @Composable
-private fun <T> FilaTabla(fila: T, columnas: List<Columna<T>>, onFila: ((T) -> Unit)?) {
+private fun <T> FilaTabla(
+    fila: T, columnas: List<Columna<T>>, onFila: ((T) -> Unit)?,
+    /** Si las operaciones de la fila están a la vista; null en una tabla que no se abre. */
+    abierta: Boolean? = null
+) {
     val interaccion = remember { MutableInteractionSource() }
     val encima by interaccion.collectIsHoveredAsState()
     Column {
@@ -257,10 +336,16 @@ private fun <T> FilaTabla(fila: T, columnas: List<Columna<T>>, onFila: ((T) -> U
                 .clip(RoundedCornerShape(Medidas.radioPieza))
                 .background(if (encima && onFila != null) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f) else Color.Transparent)
                 .hoverable(interaccion)
-                .then(if (onFila != null) Modifier.pointerHoverIcon(PointerIcon.Hand).clickable { onFila(fila) } else Modifier)
+                .then(if (onFila != null) Modifier.pointerHoverIcon(PointerIcon.Hand)
+                    .clickable(onClickLabel = abierta?.let { if (it) "Ocultar sus operaciones" else "Ver sus operaciones" }) { onFila(fila) }
+                    .semantics { if (abierta != null) stateDescription = if (abierta) "Operaciones a la vista" else "Operaciones ocultas" }
+                else Modifier)
                 .heightIn(min = 60.dp)
                 .padding(horizontal = SANGRIA_FILA)
-        ) { columnas.forEach { c -> Celda(c) { c.celda(fila) } } }
+        ) {
+            columnas.forEach { c -> Celda(c) { c.celda(fila) } }
+            if (abierta != null) FlechaAbrir(abierta)
+        }
     }
 }
 

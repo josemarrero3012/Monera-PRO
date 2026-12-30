@@ -637,26 +637,6 @@ fun BotonRedondo(icono: ImageVector, descripcion: String, onClick: () -> Unit, m
     }
 }
 
-/** Dato con su color: el punto dice a qué parte de la barra o de la pila se refiere (hueco: lo que falta). */
-@Composable
-@OptIn(ExperimentalLayoutApi::class)
-fun DatoConPunto(etiqueta: String, valor: String, color: Color?, modifier: Modifier = Modifier, nota: String? = null) {
-    Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(
-                Modifier.size(10.dp).clip(CircleShape)
-                    .then(if (color != null) Modifier.background(color) else Modifier)
-                    .border(1.2.dp, paleta.tinta, CircleShape)
-            )
-            Text(etiqueta, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(valor, style = EstilosMonera.valor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (nota != null) Text(nota, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-    }
-}
-
 /**
  * Barra de botones fija bajo el contenido (no flota encima: así nunca tapa la lista).
  * Se pone después de la lista, que debe ocupar el resto con weight(1f).

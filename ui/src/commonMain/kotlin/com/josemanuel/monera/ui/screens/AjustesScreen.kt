@@ -46,9 +46,6 @@ fun AjustesScreen(
     tema: TemaMonera,
     onTemaClick: () -> Unit,
     onVolver: () -> Unit,
-    /** Redactar el resumen semanal con IA: null sin sesión. */
-    resumenConIA: Boolean? = null,
-    onResumenConIA: (Boolean) -> Unit = {},
     /** Lo que solo tiene una de las apps, al final (en Android, los datos de mercado guardados). */
     extra: @Composable () -> Unit = {}
 ) {
@@ -80,34 +77,7 @@ fun AjustesScreen(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (resumenConIA != null) ResumenIA(resumenConIA, onResumenConIA)
             extra()
-        }
-    }
-}
-
-@Composable
-private fun ResumenIA(activada: Boolean, onCambio: (Boolean) -> Unit) {
-    Card(
-        shape = RoundedCornerShape(Medidas.radioPanel),
-        colors = CardDefaults.cardColors(containerColor = colorPanel()),
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Resumen semanal con IA", style = EstilosMonera.nombre, modifier = Modifier.weight(1f))
-                Switch(
-                    checked = activada, onCheckedChange = onCambio, colors = coloresInterruptor(),
-                    modifier = Modifier.semantics { contentDescription = "Resumen semanal con IA" }
-                )
-            }
-            Text(
-                if (activada) "Gemini (Google) recibe porcentajes, el reparto de tu cartera, tu experiencia y objetivo. Nunca euros, ni los nombres o los motivos de tus amigos."
-                else "Ahora se escribe en tu dispositivo: no sale ningún dato.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp)
-            )
         }
     }
 }

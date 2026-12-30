@@ -50,6 +50,30 @@ class MercadoViewModel(private val repositorio: MercadoRepository) : ViewModel()
         }
     }
 
+    /** Precios exactos de los extremos de los tramos, por su instante. */
+    private val _preciosDia = MutableStateFlow<Map<Long, EstadoPreciosDia>>(emptyMap())
+    val preciosDia: StateFlow<Map<Long, EstadoPreciosDia>> = _preciosDia.asStateFlow()
+    private val pedidasDia = mutableMapOf<Long, Set<String>>()
+
+    /** Una petición por instante, con todas las criptos a la vez. */
+    suspend fun cargarPreciosDia(ids: Set<String>, instantes: Collection<Long>) {
+        for (t in instantes) {
+            val previo = _preciosDia.value[t] as? EstadoPreciosDia.Listo
+            if (previo != null && pedidasDia[t].orEmpty().containsAll(ids)) continue
+            if (previo == null) _preciosDia.update { it + (t to EstadoPreciosDia.Cargando) }
+            try {
+                val precios = repositorio.preciosEn(ids, t)
+                pedidasDia[t] = ids
+                _preciosDia.update { it + (t to EstadoPreciosDia.Listo(precios)) }
+            } catch (e: CancellationException) {
+                if (previo == null) _preciosDia.update { it - t }
+                throw e
+            } catch (_: Exception) {
+                _preciosDia.update { it + (t to (previo ?: EstadoPreciosDia.Error)) }
+            }
+        }
+    }
+
     private suspend fun cargar() {
         val hayDatos = _uiState.value is MercadoUiState.Exito
         if (!hayDatos) _uiState.value = MercadoUiState.Cargando

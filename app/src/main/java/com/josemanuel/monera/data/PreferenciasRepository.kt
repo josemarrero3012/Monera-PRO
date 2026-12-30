@@ -59,10 +59,17 @@ class PreferenciasRepository(context: Context) {
 
     fun guardarAlertasVistas(uid: String, hasta: Long) = prefs.edit().putLong(CLAVE_ALERTAS_VISTAS + uid, hasta).apply()
 
-    fun olvidarAlertasVistas(uid: String) = prefs.edit().remove(CLAVE_ALERTAS_VISTAS + uid).apply()
+    /** Cuándo ha usado la app esta cuenta en este móvil (ver Visitas). */
+    fun visitas(uid: String): String? = prefs.getString(CLAVE_VISITAS + uid, null)
+
+    fun guardarVisitas(uid: String, texto: String) = prefs.edit().putString(CLAVE_VISITAS + uid, texto).apply()
+
+    /** Al eliminar la cuenta, lo que este móvil recuerda de ella. */
+    fun olvidarCuenta(uid: String) = prefs.edit().remove(CLAVE_ALERTAS_VISTAS + uid).remove(CLAVE_VISITAS + uid).apply()
 
     private companion object {
         const val CLAVE_ALERTAS_VISTAS = "alertas_vistas_"
+        const val CLAVE_VISITAS = "visitas_"
         const val CLAVE_OCULTAR = "ocultar_importes"
         const val CLAVE_VER_PESO = "ver_peso"
         const val CLAVE_MODO_OSCURO = "modo_oscuro"

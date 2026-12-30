@@ -91,12 +91,12 @@ class CalculosFinancierosTest {
     }
 
     @Test
-    fun rentabilidadDietzModificado() {
-        // 1000 € al inicio, +500 € a mitad, final 1650 €: resultado 150 sobre base 1000 + 500 · 0,5 = 1250
+    fun laRentabilidadEsSobreLoQueHabiaMasLoComprado() {
+        // 1000 € al inicio, +500 € a mitad, final 1650 €: resultado 150 sobre 1000 + 500
         val serie = listOf(PuntoEvolucion(0, 1000.0), PuntoEvolucion(100, 1650.0))
         val d = desgloseVariacion(serie, listOf(50L to 500.0))!!
         assertEquals(150.0, d.resultado, 1e-9)
-        assertEquals(150.0 / 1250.0 * 100, d.rentabilidad!!, 1e-9)
+        assertEquals(150.0 / 1500.0 * 100, d.rentabilidad!!, 1e-9)
     }
 
     @Test

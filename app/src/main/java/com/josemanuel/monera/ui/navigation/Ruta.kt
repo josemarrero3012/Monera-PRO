@@ -16,8 +16,9 @@ sealed class Ruta(val path: String) {
 
     object BuscarCriptoScreen : Ruta("buscar")
 
-    object DetalleCriptoScreen : Ruta("cripto/{cripto}") {
-        fun crearRuta(cripto: String) = "cripto/$cripto"
+    /** Una cripto; con tramo=true enseña la cuenta del tramo elegido en Cartera, que es desde donde se abre. */
+    object DetalleCriptoScreen : Ruta("cripto/{cripto}?tramo={tramo}") {
+        fun crearRuta(cripto: String, tramo: Boolean = false) = if (tramo) "cripto/$cripto?tramo=true" else "cripto/$cripto"
     }
 
     /** Formulario de operación. Si recibe una cripto, aparece ya seleccionada. */
@@ -75,8 +76,6 @@ sealed class Ruta(val path: String) {
     object YSiScreen : Ruta("ysi?amigo={amigo}") {
         fun crearRuta(amigo: String? = null) = if (amigo == null) "ysi" else "ysi?amigo=$amigo"
     }
-
-    object ResumenScreen : Ruta("resumen")
 
     object EarnScreen : Ruta("earn")
 

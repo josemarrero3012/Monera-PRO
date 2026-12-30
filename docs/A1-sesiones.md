@@ -4,7 +4,7 @@ Inventario de lo que Monera guarda en el dispositivo o en memoria, y de qué ocu
 
 | Dato | Dónde | Ámbito | Al cambiar de cuenta | Copia de seguridad |
 |---|---|---|---|---|
-| Resúmenes semanales | SharedPreferences `resumenes_monera`, clave `resumenes_{uid}` | Por cuenta | Cada cuenta lee solo su clave. Una respuesta que llega tarde se descarta. La lista común antigua se borra | Excluida |
+| Hora de la última visita (para el tramo «Desde tu última visita») | SharedPreferences `preferencias_monera`, clave `visitas_{uid}` | Por cuenta | Cada cuenta lee solo su clave. Se borra al eliminar la cuenta | Incluida |
 | Operaciones, staking, alertas, perfil, amigos y contacto | Copia local de Firestore (base de datos `firestore.*`) y flujos en memoria de cada repositorio | Por cuenta | Cada repositorio quita sus escuchas y vacía su estado al cambiar el uid | Excluida (dominio `database` completo) |
 | Perfiles y fotos de amigos y solicitudes | Mapas en memoria de `AmigosRepository` | Por cuenta | Se vacían. Las cargas que terminan después del cambio se ignoran | No aplica |
 | Foto de la cámara para el avatar | `cacheDir/fotos/avatar_camara.jpg` | De quien la hizo | Se borra al cerrar sesión desde Perfil | La caché nunca se copia |
@@ -16,7 +16,6 @@ Inventario de lo que Monera guarda en el dispositivo o en memoria, y de qué ocu
 
 ## Pruebas
 
-- `SesionResumenesTest` (JVM): dos cuentas ficticias, respuesta tardía, historial sin dueño y modo sin red.
 - Lo que depende de Firestore (vaciado de `AmigosRepository` y repositorios con escucha) no tiene prueba automática todavía. Necesita el emulador de Firestore desde una prueba instrumentada.
 
 ## Pendiente

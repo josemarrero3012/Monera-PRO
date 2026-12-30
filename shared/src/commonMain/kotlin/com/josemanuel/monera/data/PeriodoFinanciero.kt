@@ -12,7 +12,9 @@ data class ResultadoActivo(
     val valor: Double = 0.0,
     /** Lo que valía al empezar y lo que se puso (o se sacó, en negativo) desde entonces. */
     val inicial: Double = 0.0,
-    val aportacion: Double = 0.0
+    val aportacion: Double = 0.0,
+    /** Su cuenta entera, con las mismas partes que la de la cartera. */
+    val desglose: DesgloseVariacion? = null
 )
 
 data class PeriodoFinanciero(
@@ -26,7 +28,7 @@ data class PeriodoFinanciero(
     val estimados: List<Pair<Staking, Long>> = emptyList()
 )
 
-/** La cartera y el resumen semanal comparten la misma ventana, flujos y valoración por activo. */
+/** Lo que tenías, lo que pusiste y lo que ganaste en un periodo, en total y por activo, con la misma valoración. */
 fun evaluarPeriodo(
     operaciones: List<OperacionEntity>, stakings: List<Staking>, precios: PreciosEarn,
     monedas: List<MonedaMercado>, series: Map<String, SeriePrecios>,
@@ -35,7 +37,9 @@ fun evaluarPeriodo(
     /** El periodo empieza con la primera operación: antes no había nada (ver [desgloseDesdeCero]). */
     desdeCero: Boolean = false,
     /** Todo lo aportado desde siempre, aunque la gráfica no llegue tan atrás. */
-    total: Boolean = false
+    total: Boolean = false,
+    /** De dónde salen los precios de cada instante; sin él, del punto más cercano de [series]. */
+    precioEn: ((idCoinGecko: String, instante: Long) -> Double?)? = null
 ): PeriodoFinanciero {
     fun incompleto(motivo: String) = PeriodoFinanciero(emptyList(), null, emptyList(), motivo)
     var desde = solicitado
@@ -89,7 +93,7 @@ fun evaluarPeriodo(
     if (desde >= hasta || (exigirCompleto && desde > solicitado))
         return incompleto(aviso ?: "Faltan precios del periodo")
 
-    fun precio(id: String, t: Long) = series[id]?.precioEn(t)
+    fun precio(id: String, t: Long) = if (precioEn != null) precioEn(id, t) else series[id]?.precioEn(t)
     // Si los precios no llegan hasta la primera operación, el tramo ya no empieza de cero
     val empiezaVacio = total || (desdeCero && desde == solicitado)
     val estimar = estimados.isNotEmpty()
@@ -117,7 +121,7 @@ fun evaluarPeriodo(
         val d = calcular(ops, earn, 2).second ?: return@mapNotNull null
         if (d.inicial == 0.0 && d.final == 0.0 && d.aportacion == 0.0 && d.rentabilidad == null) return@mapNotNull null
         val nombre = (cripto?.nombre ?: "Staking") + if (earn.any { it.tipo == TipoStaking.SUBNET }) " + subnets" else ""
-        ResultadoActivo(cripto, nombre, d.resultado, d.rentabilidad, d.final, d.inicial, d.aportacion)
+        ResultadoActivo(cripto, nombre, d.resultado, d.rentabilidad, d.final, d.inicial, d.aportacion, d)
     }.sortedByDescending { kotlin.math.abs(it.resultado) }
     return PeriodoFinanciero(puntos, desglose, activos, aviso, flujos, estimados)
 }

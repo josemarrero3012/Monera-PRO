@@ -179,13 +179,13 @@ object MotorFinanciero {
         val fin = serie.last()
         if (fin.instante <= inicio.instante) return null
         var aportacion = DECIMAL_CERO
-        var ponderada = DECIMAL_CERO
+        // Lo que ya se tenía y todo lo que entró: nunca se puede perder más que eso
+        var base = inicio.valor.decimal()
         for ((t, importe) in flujos) {
             if (t <= inicio.instante || t > fin.instante) continue
             aportacion += importe.decimal()
-            ponderada += importe.decimal() * (fin.instante - t).decimal()
+            if (importe > 0) base += importe.decimal()
         }
-        val base = inicio.valor.decimal() + ponderada.entre((fin.instante - inicio.instante).decimal())
         return DesgloseVariacion(inicio.valor, fin.valor, aportacion.doble(), inicio.instante, fin.instante, base.doble())
     }
 }

@@ -32,14 +32,14 @@ actual fun guardarAlertasVistas(uid: String, hasta: Long) =
 
 actual fun olvidarAlertasVistas(uid: String) = NSUserDefaults.standardUserDefaults.removeObjectForKey("alertasVistas.$uid")
 
-/** Resúmenes en NSUserDefaults, con claves propias (resumenes_monera.*) para no mezclarse con otras preferencias. */
-actual fun almacenResumenes(): com.josemanuel.monera.data.amigos.AlmacenResumenes =
-    object : com.josemanuel.monera.data.amigos.AlmacenResumenes {
-        private val preferencias = NSUserDefaults.standardUserDefaults
-        override fun leer(clave: String): String? = preferencias.stringForKey("resumenes_monera.$clave")
-        override fun escribir(clave: String, valor: String) = preferencias.setObject(valor, forKey = "resumenes_monera.$clave")
-        override fun borrar(clave: String) = preferencias.removeObjectForKey("resumenes_monera.$clave")
-    }
+actual fun olvidarResumenes(uid: String) =
+    listOf("resumenes_$uid", "ia_$uid", "precios_lunes_$uid", "resumenes").forEach { NSUserDefaults.standardUserDefaults.removeObjectForKey("resumenes_monera.$it") }
+
+actual fun visitasGuardadas(uid: String): String? = NSUserDefaults.standardUserDefaults.stringForKey("visitas.$uid")
+
+actual fun guardarVisitas(uid: String, texto: String) = NSUserDefaults.standardUserDefaults.setObject(texto, forKey = "visitas.$uid")
+
+actual fun olvidarVisitas(uid: String) = NSUserDefaults.standardUserDefaults.removeObjectForKey("visitas.$uid")
 
 actual fun textoPreciosGuardados(): String? = NSUserDefaults.standardUserDefaults.stringForKey("precios")
 

@@ -89,13 +89,16 @@ class ValoracionTest {
     }
 
     @Test
-    fun la_variacion_pondera_las_aportaciones_por_el_tiempo_invertido() {
+    fun la_rentabilidad_es_sobre_lo_que_habia_mas_lo_comprado() {
         val serie = listOf(PuntoEvolucion(0, 100.0), PuntoEvolucion(10, 210.0))
         val desglose = desgloseVariacion(serie, listOf(5L to 100.0))!!
         assertEquals(110.0, desglose.variacion)
         assertEquals(10.0, desglose.resultado)
-        // base = 100 + 100 · 5/10 = 150
-        assertEquals(6.666666666666667, desglose.rentabilidad!!, 1e-12)
+        // 10 sobre los 100 que había y los 100 comprados
+        assertEquals(5.0, desglose.rentabilidad!!, 1e-12)
+        // Comprar tarde y caer nunca da una pérdida mayor que todo lo puesto, y vender no cambia sobre qué se calcula
+        val tarde = desgloseVariacion(listOf(PuntoEvolucion(0, 0.0), PuntoEvolucion(100, 40.0)), listOf(90L to 100.0, 95L to -20.0))!!
+        assertEquals(-40.0, tarde.rentabilidad!!, 1e-12)
         assertNull(desgloseVariacion(serie.take(1), emptyList()))
     }
 }

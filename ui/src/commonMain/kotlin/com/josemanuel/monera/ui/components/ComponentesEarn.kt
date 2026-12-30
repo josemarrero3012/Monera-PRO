@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.josemanuel.monera.ui.theme.paleta
 import androidx.compose.ui.semantics.contentDescription
@@ -27,6 +28,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -117,9 +119,17 @@ fun CampoEtiquetado(
 /** Campo de fecha: muestra el día elegido y abre el calendario al pulsarlo. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CampoFecha(etiqueta: String, fecha: Long, onFecha: (Long) -> Unit, hoyConNombre: Boolean = false) {
+fun CampoFecha(
+    etiqueta: String,
+    fecha: Long,
+    onFecha: (Long) -> Unit,
+    hoyConNombre: Boolean = false,
+    modifier: Modifier = Modifier,
+    /** Los días que se pueden elegir; null, cualquiera. */
+    entre: LongRange? = null
+) {
     var abierto by rememberSaveable { mutableStateOf(false) }
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = etiqueta,
             style = MaterialTheme.typography.labelLarge,
@@ -150,7 +160,13 @@ fun CampoFecha(etiqueta: String, fecha: Long, onFecha: (Long) -> Unit, hoyConNom
         }
     }
     if (abierto) {
-        val estado = rememberDatePickerState(initialSelectedDateMillis = aMedianocheUtc(fecha))
+        val dias = remember(entre) {
+            object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = entre == null || utcTimeMillis in aMedianocheUtc(entre.first)..aMedianocheUtc(entre.last)
+                override fun isSelectableYear(year: Int) = entre == null || year in anioDe(entre.first)..anioDe(entre.last)
+            }
+        }
+        val estado = rememberDatePickerState(initialSelectedDateMillis = aMedianocheUtc(fecha), selectableDates = dias)
         DatePickerDialog(
             onDismissRequest = { abierto = false },
             confirmButton = {
@@ -197,6 +213,8 @@ fun formatearDia(fecha: Long): String = formatearFechaPatron(fecha, "d MMM yyyy"
 fun diasEntre(desde: Long, hasta: Long): Long = ((hasta - desde) / 86_400_000L).coerceAtLeast(0)
 
 /** El calendario trabaja con la medianoche UTC del día; se convierte desde y hacia la hora local. */
+private fun anioDe(t: Long): Int = formatearFechaPatron(t, "yyyy").toInt()
+
 private fun aMedianocheUtc(local: Long): Long = diaLocal(local) * 86_400_000L
 
 /** Día elegido en el calendario: si es hoy, la hora actual; si no, las 12:00 de ese día en hora local. */

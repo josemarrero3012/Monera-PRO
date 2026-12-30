@@ -127,7 +127,7 @@ fun ListaOperaciones(
     val escribiendo = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     Column(modifier = Modifier.fillMaxSize()) {
-        CabeceraPantalla(titulo = "Operaciones", onVolver = onVolver) {
+        CabeceraPantalla(titulo = "Operaciones", onVolver = onVolver, grande = onVolver == null) {
             if (operaciones.isNotEmpty()) {
                 EnlaceAccion("Exportar", onExportar, icono = IconosMonera.Descargar)
                 BotonIcono(IconosMonera.Filtros, "Filtrar por criptomoneda", { eligiendoCripto = true })
@@ -183,13 +183,14 @@ fun ListaOperaciones(
             item(key = "filtros") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 14.dp)) {
                     CampoBuscar(busqueda, { busqueda = it }, "Criptomoneda o nota", Modifier.fillMaxWidth())
+                    val opciones = FiltroOperaciones.entries.filter { it != FiltroOperaciones.SALDOS || filtro == it || operaciones.any { op -> op.esSaldoInicial } }
                     SelectorSegmentado(
-                        opciones = FiltroOperaciones.entries.filter { it != FiltroOperaciones.SALDOS || filtro == it || operaciones.any { op -> op.esSaldoInicial } }.map { opcion ->
-                            val n = when (opcion) {
-                                FiltroOperaciones.TODAS -> null
-                                FiltroOperaciones.COMPRAS -> deCripto.count { !it.esVenta && !it.esSaldoInicial }
-                                FiltroOperaciones.VENTAS -> deCripto.count { it.esVenta }
-                                FiltroOperaciones.SALDOS -> deCripto.count { it.esSaldoInicial }
+                        opciones = opciones.map { opcion ->
+                            val n = when {
+                                // Con cuatro no caben los números al mismo tamaño de letra
+                                opciones.size > 3 || opcion == FiltroOperaciones.TODAS -> null
+                                opcion == FiltroOperaciones.COMPRAS -> deCripto.count { !it.esVenta && !it.esSaldoInicial }
+                                else -> deCripto.count { it.esVenta }
                             }
                             if (n == null) opcion.etiqueta else "${opcion.etiqueta} · $n"
                         },
@@ -225,7 +226,8 @@ fun ListaOperaciones(
             }
         }
 
-        if (!escribiendo) PieAcciones {
+        // En la barra inferior ya está el botón de añadir
+        if (!escribiendo && onVolver != null) PieAcciones {
             BotonPrincipal(texto = "Nueva operación", onClick = onNuevaOperacionClick, modifier = Modifier.weight(1f))
         }
         }
@@ -441,19 +443,6 @@ private fun coloresReparto(nombres: List<String>): Map<String, Color> {
 }
 
 @Composable
-fun DatoResumen(titulo: String, valor: String, colorValor: Color, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(Medidas.radioPieza))
-            .background(colorPanel())
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-    ) {
-        Text(text = titulo, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        Text(text = valor, style = EstilosMonera.valor, color = colorValor, maxLines = 1)
-    }
-}
-
-@Composable
 fun CabeceraMes(mes: String) {
     Text(
         text = mes.replaceFirstChar { it.uppercase() },
@@ -484,7 +473,8 @@ fun TarjetaOperacion(operacion: OperacionEntity, onClick: () -> Unit = {}, estad
         operacion.esVenta -> "Venta"
         else -> "Compra"
     }
-    val fecha = if (operacion.sinFecha()) "Sin fecha" else formatearDia(operacion.fecha)
+    // El mes y el año ya los dice el título del grupo
+    val fecha = if (operacion.sinFecha()) "Sin fecha" else formatearFechaPatron(operacion.fecha, "d MMM")
 
     val grande = letraGrande()
     val cifras: @Composable () -> Unit = {

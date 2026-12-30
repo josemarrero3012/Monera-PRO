@@ -16,6 +16,7 @@ import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.ui.screens.RecargaMercado
 import com.josemanuel.monera.ui.screens.ahoraMs
 import com.josemanuel.monera.viewmodel.EstadoHistorico
+import com.josemanuel.monera.viewmodel.EstadoPreciosDia
 import com.josemanuel.monera.viewmodel.MercadoUiState
 import com.josemanuel.monera.viewmodel.claveHistorico
 import kotlinx.coroutines.CancellationException
@@ -43,6 +44,10 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
         internal set
     var historicos by mutableStateOf(emptyMap<String, EstadoHistorico>())
         private set
+    /** Precios exactos de los extremos de los tramos, por su instante. Los de un día pasado ya no cambian. */
+    var preciosDia by mutableStateOf(emptyMap<Long, EstadoPreciosDia>())
+        private set
+    private val pedidasDia = mutableMapOf<Long, Set<String>>()
     var revision by mutableIntStateOf(0)
         private set
 
@@ -83,7 +88,7 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
         val claves = ids.distinct().associateWith { claveHistorico(it, dias) }
         historicos = historicos + claves.values
             .filter { historicos[it] !is EstadoHistorico.Listo }.associateWith { EstadoHistorico.Cargando }
-        // Lo ya cargado no se vuelve a pedir: Resumen pide varias criptos seguidas y CoinGecko corta (429)
+        // Lo ya cargado no se vuelve a pedir: son varias criptos seguidas y CoinGecko corta (429)
         for ((id, clave) in claves.filter { (_, clave) -> historicos[clave] !is EstadoHistorico.Listo }) {
             val nuevo = try {
                 EstadoHistorico.Listo(mercado.grafica(id, dias))
@@ -94,6 +99,23 @@ class DatosMonera internal constructor(private val mercado: Mercado) {
                 historicos[clave] as? EstadoHistorico.Listo ?: EstadoHistorico.Error
             }
             historicos = historicos + (clave to nuevo)
+        }
+    }
+
+    /** Como MercadoViewModel.cargarPreciosDia: una petición por instante, con todas las criptos. */
+    suspend fun cargarPreciosDia(ids: Set<String>, instantes: Collection<Long>) {
+        for (t in instantes) {
+            if (preciosDia[t] is EstadoPreciosDia.Listo && pedidasDia[t].orEmpty().containsAll(ids)) continue
+            if (preciosDia[t] !is EstadoPreciosDia.Listo) preciosDia = preciosDia + (t to EstadoPreciosDia.Cargando)
+            val nuevo = try {
+                EstadoPreciosDia.Listo(mercado.preciosEn(ids, t)).also { pedidasDia[t] = ids }
+            } catch (e: CancellationException) {
+                if (preciosDia[t] == EstadoPreciosDia.Cargando) preciosDia = preciosDia - t
+                throw e
+            } catch (_: Throwable) {
+                preciosDia[t] as? EstadoPreciosDia.Listo ?: EstadoPreciosDia.Error
+            }
+            preciosDia = preciosDia + (t to nuevo)
         }
     }
 

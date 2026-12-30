@@ -1,12 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
-import com.josemanuel.monera.ui.components.letraGrande
 import com.josemanuel.monera.data.earn.TipoStaking
 import com.josemanuel.monera.data.earn.PreciosEarn
-import com.josemanuel.monera.data.cuentaDeCripto
-import com.josemanuel.monera.data.CuentaActivo
 import com.josemanuel.monera.data.earn.posicionConEarn
-import com.josemanuel.monera.data.earn.PosicionConEarn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,24 +34,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.DIA_MS
-import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.PeriodoGrafica
 import com.josemanuel.monera.data.earn.Staking
 import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.data.serie7d
-import com.josemanuel.monera.ui.components.BarraPuestoGanado
 import com.josemanuel.monera.ui.components.BotonIcono
 import com.josemanuel.monera.ui.components.BotonPrincipal
 import com.josemanuel.monera.ui.components.BotonRedondo
 import com.josemanuel.monera.ui.components.CabeceraPantalla
 import com.josemanuel.monera.ui.components.CifraRodante
-import com.josemanuel.monera.ui.components.DatoConPunto
 import com.josemanuel.monera.ui.components.Divisor
-import com.josemanuel.monera.ui.components.EnlaceAccion
 import com.josemanuel.monera.ui.components.FilaPar
 import com.josemanuel.monera.ui.components.GraficaEvolucion
 import com.josemanuel.monera.ui.components.IconosMonera
@@ -64,7 +55,6 @@ import com.josemanuel.monera.ui.components.LocalImportesOcultos
 import com.josemanuel.monera.ui.components.LogoActivo
 import com.josemanuel.monera.ui.components.MarcaGrafica
 import com.josemanuel.monera.ui.components.MonedaCargando
-import com.josemanuel.monera.ui.components.OCULTO
 import com.josemanuel.monera.ui.components.Panel
 import com.josemanuel.monera.ui.components.PieAcciones
 import com.josemanuel.monera.ui.components.PuntoGrafica
@@ -76,16 +66,16 @@ import com.josemanuel.monera.ui.components.TituloBloque
 import com.josemanuel.monera.ui.components.colorCarril
 import com.josemanuel.monera.ui.components.margenPantalla
 import com.josemanuel.monera.ui.components.pantallaEstrecha
-import com.josemanuel.monera.ui.components.porcentajeConSigno
-import com.josemanuel.monera.ui.components.privado
 import com.josemanuel.monera.ui.theme.EstilosMonera
 import com.josemanuel.monera.ui.theme.paleta
 import com.josemanuel.monera.viewmodel.EstadoHistorico
+import com.josemanuel.monera.viewmodel.EstadoPreciosDia
+import com.josemanuel.monera.viewmodel.MercadoUiState
 import com.josemanuel.monera.viewmodel.claveHistorico
 
 /**
- * Detalle de una criptomoneda: precio y gráfica por periodos, tu cuenta con ella (lo que tienes, has puesto y has
- * ganado), el rango de 24 h y las estadísticas de mercado en una sección desplegable.
+ * Detalle de una criptomoneda. Si la tienes, primero tu cuenta con ella (la del tramo que se miraba en Cartera, si se
+ * llega desde allí), después su precio y debajo lo que ha dado cada operación. Al final, los datos del mercado.
  */
 @Composable
 fun DetalleCriptoScreen(
@@ -103,7 +93,15 @@ fun DetalleCriptoScreen(
     historicos: Map<String, EstadoHistorico> = emptyMap(),
     onCargarHistorico: suspend (idCoinGecko: String, dias: Int) -> Unit = { _, _ -> },
     onHistorial: (() -> Unit)? = null,
-    onAvisar: (() -> Unit)? = null
+    onAvisar: (() -> Unit)? = null,
+    estadoMercado: MercadoUiState = MercadoUiState.Exito(listOfNotNull(moneda), actualizado),
+    onCargarHistoricos: suspend (ids: Set<String>, dias: Int) -> Unit = { _, _ -> },
+    preciosDia: Map<Long, EstadoPreciosDia> = emptyMap(),
+    onCargarPreciosDia: suspend (ids: Set<String>, instantes: Collection<Long>) -> Unit = { _, _ -> },
+    /** El tramo elegido en Cartera, si se llega desde allí. */
+    tramo: EstadoTramo? = null,
+    onOperacion: (String) -> Unit = {},
+    onStaking: (() -> Unit)? = null
 ) {
     val margen = margenPantalla()
     var periodo by rememberSaveable { mutableStateOf(PeriodoGrafica.DIA) }
@@ -143,20 +141,25 @@ fun DetalleCriptoScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = margen)
         ) {
-            TarjetaPrecio(cripto, moneda, periodo, grafica, actualizado, preciosGuardados, posicion.costeMedio, propias, onPeriodo = { periodo = it })
+            val mia = propias.isNotEmpty() || posicion.enEarn > 0 || stakings.any { it.criptoCartera == cripto }
+            val vista = if (mia) recordarVistaCripto(cripto, operaciones, stakings, preciosEarn, estadoMercado, historicos, onCargarHistoricos, preciosDia, onCargarPreciosDia, tramo) else null
+            if (vista != null) {
+                TarjetaCuentaCripto(vista, posicion, moneda, conSubnets = stakings.any { it.activo && it.criptoCartera == cripto && it.tipo == TipoStaking.SUBNET })
+                Spacer(Modifier.height(10.dp))
+            }
+            TarjetaPrecio(cripto, moneda, periodo, grafica, actualizado, preciosGuardados, posicion.costeMedio, propias, segunda = vista != null, onPeriodo = { periodo = it })
 
             AvisoHistorico(listOf(cripto.idCoinGecko), periodo.dias.takeIf { periodo.necesitaHistorico }, historicos)
 
-            // Tu posición: solo si has operado con esta cripto
-            if (propias.isNotEmpty() || posicion.enEarn > 0) {
-                TituloBloque(
-                    texto = "Tu ${cripto.nombre}",
-                    accion = onHistorial?.let { { EnlaceAccion("Operaciones", it) } }
-                )
-                val cuenta = remember(operaciones, stakings, preciosEarn, actualizado, historicos) {
-                    cuentaDeCripto(cripto, operaciones, stakings, preciosEarn, preciosEarn.monedas, actualizado, historicos)
+            if (vista != null) {
+                val datos = datosDePosicion(posicion, cripto, conCuenta = vista.cuenta != null, stakings)
+                if (datos.isNotEmpty()) Panel(Modifier.padding(top = 10.dp)) {
+                    datos.forEachIndexed { i, (etiqueta, valor) ->
+                        if (i > 0) Divisor()
+                        FilaPar(etiqueta, valor, onClick = onStaking.takeIf { etiqueta == EN_STAKING })
+                    }
                 }
-                BloquePosicion(cripto, moneda, posicion, cuenta, conSubnets = stakings.any { it.activo && it.criptoCartera == cripto && it.tipo == TipoStaking.SUBNET })
+                OperacionPorOperacion(vista, onOperacion, onHistorial)
             }
 
             if (moneda != null) {
@@ -246,9 +249,11 @@ private fun TarjetaPrecio(
     /** Tu precio medio, o null si no se sabe el de todas las unidades. */
     costeMedio: Double?,
     propias: List<OperacionEntity>,
+    /** Debajo de tu cuenta va en el segundo color, para que se distingan. */
+    segunda: Boolean,
     onPeriodo: (PeriodoGrafica) -> Unit
 ) {
-    TarjetaDestacada {
+    TarjetaDestacada(invertido = segunda) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "Precio de ${cripto.simbolo}",
@@ -310,73 +315,6 @@ private fun TarjetaPrecio(
         )
     }
 }
-
-
-/**
- * Lo que tienes de esta cripto, lo que has puesto y lo que has ganado, a escala. La ganancia es la misma que en Cartera:
- * lleva dentro lo que ya vendiste y lo que ha dado el staking. El resto de datos va debajo y solo si existe.
- */
-@Composable
-internal fun BloquePosicion(
-    cripto: Criptomoneda,
-    moneda: MonedaMercado?,
-    posicion: PosicionConEarn,
-    /** null si falta algún precio o alguna compra para saberla. */
-    cuenta: CuentaActivo?,
-    conSubnets: Boolean = false
-) {
-    val total = posicion.total
-    val ocultos = LocalImportesOcultos.current
-    val precio = moneda?.precioActual
-    val faltaCompra = posicion.coste.ventaSinCompra != null || (total > 0 && !posicion.costeConocido)
-    Panel {
-        Column(Modifier.padding(vertical = 14.dp)) {
-            Text("Tienes", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            CifraRodante(
-                if (precio != null) privado(formatearValor(cuenta?.tienes ?: MotorFinanciero.producto(total, precio))) else "—",
-                estilo = EstilosMonera.cifraMedia.copy(fontSize = 34.sp, lineHeight = 38.sp)
-            )
-            Text(
-                privado("${formatearCantidad(total)} ${cripto.simbolo}", "") + if (conSubnets) ", más lo que está en subnets" else "",
-                style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (cuenta != null) {
-                BarraPuestoGanado(cuenta.puesto, cuenta.ganado, Modifier.padding(top = 14.dp, bottom = 12.dp), alto = 22.dp)
-                // Con la letra grande, uno debajo del otro
-                val datos: @Composable (Modifier) -> Unit = { m ->
-                    DatoConPunto(
-                        verboPuesto(cuenta.puesto, total = true), if (ocultos) "$OCULTO €" else formatearValor(kotlin.math.abs(cuenta.puesto)),
-                        paleta.puesto, m
-                    )
-                    DatoConPunto(
-                        verboGanado(cuenta.ganado, total = true),
-                        if (ocultos) "$OCULTO €" else formatearValor(kotlin.math.abs(cuenta.ganado)),
-                        if (cuenta.ganado < 0) null else paleta.ganado,
-                        m,
-                        nota = cuenta.rentabilidad?.let { porcentajeConSigno(it, 1) }
-                    )
-                }
-                if (letraGrande()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { datos(Modifier) }
-                else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { datos(Modifier.weight(1f)) }
-            }
-        }
-        posicion.costeMedio?.takeIf { total > 0 }?.let {
-            Divisor()
-            FilaPar("Precio medio de compra", privado(formatearPrecio(it)))
-        }
-        if (faltaCompra) {
-            Divisor()
-            FilaPar(if (cuenta == null) "Lo que has ganado" else "Precio medio de compra", FALTA_COMPRA)
-        }
-        if (posicion.enEarn > 0) {
-            Divisor()
-            FilaPar("En staking", privado("${formatearCantidad(posicion.enEarn)} ${cripto.simbolo}", ""))
-        }
-    }
-}
-
-/** No se sabe lo que costó alguna unidad: una compra sin apuntar o un saldo sin precio medio. */
-private const val FALTA_COMPRA = "Falta una compra o su precio"
 
 /** Las estadísticas de mercado que haya de una cripto, con su nombre. */
 internal fun estadisticasMercado(moneda: MonedaMercado, cripto: Criptomoneda): List<Pair<String, String>> = listOfNotNull(
