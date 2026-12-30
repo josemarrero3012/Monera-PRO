@@ -89,7 +89,7 @@ fun textoRentabilidad(rentabilidad: Double?, total: Boolean): String? =
  */
 fun saldoEnganoso(desglose: DesgloseVariacion, importe: (Double) -> String = ::formatearEuros): String? {
     if (desglose.inicial < 1) return null
-    val cambio = desglose.variacion
+    val cambio = desglose.alCentimo().variacion
     return when {
         cambio > 1 && desglose.resultado < -1 -> "El saldo subió ${importe(cambio)}, pero perdiste dinero. Subió por lo que pusiste."
         cambio < -1 && desglose.resultado > 1 -> "El saldo bajó ${importe(abs(cambio))}, pero ganaste dinero. Bajó por lo que sacaste."

@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.ganadoAlCentimo
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.PI
@@ -99,7 +100,7 @@ fun filasDeCuenta(
             peso = if (valoracion.total > 0) tienes / valoracion.total * 100 else 0.0,
             tenias = delPeriodo?.inicial ?: desdeSiempre?.let { 0.0 },
             pusiste = delPeriodo?.aportacion ?: desdeSiempre?.puesto,
-            ganaste = delPeriodo?.resultado ?: desdeSiempre?.ganado,
+            ganaste = delPeriodo?.let { ganadoAlCentimo(it.inicial, it.aportacion, it.valor) } ?: desdeSiempre?.ganado,
             rentabilidad = delPeriodo?.rentabilidad ?: desdeSiempre?.rentabilidad
         )
     }
@@ -126,7 +127,7 @@ fun filasDelTramo(cuenta: GraficaCartera, operaciones: List<OperacionEntity>, tr
             FilaCuenta(
                 a.cripto, a.cripto?.nombre ?: a.nombre, cantidad = "", precio = 1.0, tienes = a.valor,
                 peso = if (todo > 0) a.valor / todo * 100 else 0.0,
-                tenias = a.inicial, pusiste = a.aportacion, ganaste = a.resultado, rentabilidad = a.rentabilidad,
+                tenias = a.inicial, pusiste = a.aportacion, ganaste = ganadoAlCentimo(a.inicial, a.aportacion, a.valor), rentabilidad = a.rentabilidad,
                 movimientos = movimientos[a.cripto] ?: 0
             )
         }.sortedByDescending { abs(it.ganaste ?: 0.0) }

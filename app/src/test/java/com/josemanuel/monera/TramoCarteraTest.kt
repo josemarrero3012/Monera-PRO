@@ -1,5 +1,6 @@
 package com.josemanuel.monera
 
+import com.josemanuel.monera.data.ganadoAlCentimo
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.DesgloseVariacion
 import com.josemanuel.monera.data.LineaTramo
@@ -74,6 +75,21 @@ class TramoCarteraTest {
         assertNull(saldoEnganoso(cuenta(1_000.0, 0.0, -200.0), ::importe))
         // Desde cero no hay un saldo de antes con el que comparar
         assertNull(saldoEnganoso(cuenta(0.0, 500.0, -200.0), ::importe))
+    }
+
+    @Test
+    fun lo_que_se_lee_suma_al_centimo() {
+        // Sin redondear antes: 5.360,43 + 1.428,00 − 1.021,95 no da los 5.766,47 que se leían
+        val d = DesgloseVariacion(5_360.426, 5_766.474, 1_428.0, 0L, 1L, 6_788.4).alCentimo()
+        assertEquals(listOf(5_360.43, 5_766.47, 1_428.0, -1_021.96, 406.04), listOf(d.inicial, d.final, d.aportacion, d.resultado, d.variacion))
+        assertEquals(d.resultado, ganadoAlCentimo(5_360.426, 1_428.0, 5_766.474), 0.0)
+        val azar = kotlin.random.Random(7)
+        repeat(2_000) {
+            fun v(tope: Double) = azar.nextDouble(-tope, tope)
+            val x = DesgloseVariacion(v(50_000.0), v(50_000.0), v(9_000.0), 0L, 1L, 1.0).alCentimo()
+            fun c(e: Double) = Math.round(e * 100)
+            assertEquals(c(x.final), c(x.inicial) + c(x.aportacion) + c(x.resultado))
+        }
     }
 
     @Test

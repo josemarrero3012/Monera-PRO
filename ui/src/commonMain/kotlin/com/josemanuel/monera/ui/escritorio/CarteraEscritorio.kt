@@ -290,7 +290,7 @@ private fun TablaDelTramo(vista: VistaCartera, estado: EstadoTramo, estadoMercad
     val cargando = estadoMercado is MercadoUiState.Cargando
     fun euros(v: Double?) = v?.let { if (ocultos) "$OCULTO €" else formatearEuros(it) } ?: "—"
     val escala = vista.filas.maxOf { it.largo }
-    val d = vista.cuenta.desglose
+    val d = vista.cuenta.desglose?.alCentimo()
     var abierta by rememberSaveable { mutableStateOf<String?>(null) }
 
     @Composable
@@ -310,7 +310,7 @@ private fun TablaDelTramo(vista: VistaCartera, estado: EstadoTramo, estadoMercad
         })
         if (!total) add(Columna("Tenías", if (estrecha) 108.dp else 122.dp, valor = { it.tenias }, total = { Cifra(euros(d?.inicial)) }) { Cifra(euros(it.tenias)) })
         add(Columna(if (total) "Has puesto" else "Pusiste", if (estrecha) 108.dp else 126.dp, valor = { it.pusiste }, total = { Cifra(euros(d?.aportacion)) }) { Cifra(euros(it.pusiste)) })
-        add(Columna(if (total) "Has ganado" else "Ganaste", if (estrecha) 128.dp else 200.dp, valor = { if (total) it.ganaste else it.ganaste?.let { g -> kotlin.math.abs(g) } }, total = { ganado(d?.resultado, d?.rentabilidad) }) { ganado(it.ganaste, it.rentabilidad) })
+        add(Columna(if (total) "Has ganado" else "Ganaste", if (estrecha) 128.dp else 200.dp, valor = { if (total) it.ganaste else it.ganaste?.let { g -> kotlin.math.abs(g) } }, total = { ganado(d?.resultado, vista.cuenta.desglose?.rentabilidad) }) { ganado(it.ganaste, it.rentabilidad) })
         if (!vendidas) add(Columna(if (vista.palabras?.ahora != false) "Tienes" else "Al final", if (estrecha) 108.dp else 126.dp, valor = { it.tienes }, total = { Cifra(euros(d?.final)) }) {
             Cifra(if (cargando) "—" else if (it.precio <= 0) "Sin precio" else privado(formatearValor(it.tienes)))
         })

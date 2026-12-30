@@ -1,5 +1,7 @@
 package com.josemanuel.monera.data
 
+import kotlin.math.round
+
 /** Un punto de la evolución del patrimonio. */
 data class PuntoEvolucion(val instante: Long, val valor: Double)
 
@@ -21,7 +23,16 @@ data class DesgloseVariacion(
 
     /** Rentabilidad del periodo en %, o null si no había nada con lo que compararla. */
     val rentabilidad: Double? get() = MotorFinanciero.porcentaje(resultado, base)
+
+    /** Con los importes ya redondeados: lo que se lee suma exactamente, sin un céntimo de más ni de menos. */
+    fun alCentimo() = copy(inicial = centimos(inicial), final = centimos(final), aportacion = centimos(aportacion))
 }
+
+/** Lo ganado que cuadra con los otros tres importes tal como se leen. */
+fun ganadoAlCentimo(inicial: Double, aportacion: Double, final: Double): Double =
+    MotorFinanciero.suma(MotorFinanciero.suma(centimos(final), -centimos(inicial)), -centimos(aportacion))
+
+private fun centimos(v: Double) = round(v * 100) / 100
 
 fun desgloseVariacion(serie: List<PuntoEvolucion>, flujos: List<Pair<Long, Double>>): DesgloseVariacion? =
     MotorFinanciero.variacion(serie, flujos)

@@ -71,10 +71,11 @@ internal class ParteCuenta(val color: Color?, val etiqueta: String, val importe:
 
 /** De arriba abajo, como en la pila: lo ganado, lo puesto y lo que ya tenías (si había algo). */
 @Composable
-internal fun partesDe(palabras: PalabrasCuenta, d: DesgloseVariacion): List<ParteCuenta> {
+internal fun partesDe(palabras: PalabrasCuenta, desglose: DesgloseVariacion): List<ParteCuenta> {
     val p = paleta
+    val d = desglose.alCentimo()
     return listOfNotNull(
-        ParteCuenta(if (d.resultado < 0) null else p.ganado, palabras.ganado, abs(d.resultado), textoRentabilidad(d.rentabilidad, palabras.total), palabras.ganado),
+        ParteCuenta(if (d.resultado < 0) null else p.ganado, palabras.ganado, abs(d.resultado), textoRentabilidad(desglose.rentabilidad, palabras.total), palabras.ganado),
         ParteCuenta(p.puesto, palabras.puesto, abs(d.aportacion), null, palabras.puesto),
         palabras.inicio?.let { ParteCuenta(p.tenias, it, d.inicial, null, "$it tenías") }
     )
@@ -268,7 +269,7 @@ fun GraficaDeCartera(vista: VistaCartera, estado: EstadoTramo, alto: Dp, margen:
         descripcion = { t, valor -> "${formatearFechaPatron(t, "d MMMM yyyy")}, ${if (ocultos) "importe oculto" else formatearEuros(valor)}" },
         datos = { t ->
             // Desde la primera operación: es lo que se tenía ese día, no lo que se eligió
-            val d = calculo.primera?.let { calculo.cuenta(Tramo(it, t)).desglose }
+            val d = calculo.primera?.let { calculo.cuenta(Tramo(it, t)).desglose?.alCentimo() }
             if (d == null || ocultos) null
             else dia(t, porHoras(vista.desde, vista.hasta)) to listOf(
                 DatoDelDia("Tenías", formatearEuros(d.final)),
