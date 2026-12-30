@@ -1,5 +1,8 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
 import com.josemanuel.monera.ui.components.letraGrande
 import com.josemanuel.monera.data.BalanceOperaciones
 import androidx.compose.ui.semantics.semantics
@@ -115,6 +118,8 @@ fun ListaOperaciones(
     var busqueda by rememberSaveable { mutableStateOf("") }
     var eligiendoCripto by rememberSaveable { mutableStateOf(false) }
     val margen = margenPantalla()
+    // Con el teclado abierto, el sitio es para los resultados
+    val escribiendo = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     Column(modifier = Modifier.fillMaxSize()) {
         CabeceraPantalla(titulo = "Operaciones", onVolver = onVolver) {
@@ -161,7 +166,7 @@ fun ListaOperaciones(
             contentPadding = PaddingValues(start = margen, end = margen, bottom = 12.dp),
             modifier = Modifier.weight(1f)
         ) {
-            item(key = "resumen") { TarjetaResumen(operaciones = deCripto, stakingDeFuera = stakingDeFuera && cripto == null && busqueda.isBlank()) }
+            if (!escribiendo) item(key = "resumen") { TarjetaResumen(operaciones = deCripto, stakingDeFuera = stakingDeFuera && cripto == null && busqueda.isBlank()) }
 
             item(key = "filtros") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 14.dp)) {
@@ -207,7 +212,7 @@ fun ListaOperaciones(
             }
         }
 
-        PieAcciones {
+        if (!escribiendo) PieAcciones {
             BotonPrincipal(texto = "Nueva operación", onClick = onNuevaOperacionClick, modifier = Modifier.weight(1f))
         }
         }
@@ -290,10 +295,10 @@ private fun OpcionCripto(texto: String, elegida: Boolean, logo: Criptomoneda?, o
 
 /** La operación nombra [texto]: por la criptomoneda, su símbolo o la nota. */
 fun OperacionEntity.contiene(texto: String): Boolean {
-    val consulta = texto.trim()
+    val consulta = texto.trim().sinTildes()
     if (consulta.isEmpty()) return true
     val cripto = buscarCripto(nombreCriptomoneda)
-    return listOfNotNull(nombreCriptomoneda, cripto?.nombre, cripto?.simbolo, nota).any { it.contains(consulta, ignoreCase = true) }
+    return listOfNotNull(nombreCriptomoneda, cripto?.nombre, cripto?.simbolo, nota).any { consulta in it.sinTildes() }
 }
 
 /** Lo que mueve una operación, con su comisión: lo que pagaste, lo que recibiste o lo que te costó lo que ya tenías. */

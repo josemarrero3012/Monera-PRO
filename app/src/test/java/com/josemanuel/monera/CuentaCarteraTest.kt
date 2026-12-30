@@ -104,4 +104,11 @@ class CuentaCarteraTest {
         val puntos = listOf(PuntoEvolucion(10L, 100.0), PuntoEvolucion(20L, 150.0), PuntoEvolucion(30L, 160.0))
         assertEquals(listOf(100.0, 140.0, 120.0), lineaAportado(puntos, 100.0, listOf(20L to 40.0, 25L to -20.0)))
     }
+
+    @Test
+    fun `el buscador de operaciones no distingue tildes ni mayusculas`() {
+        val o = op(1, Criptomoneda.BITCOIN, 0.1, 40_000.0, 300, nota = "Para la matrícula")
+        for (texto in listOf("matri", "MATRÍ", "bitcoin", "btc", " ")) assertTrue(texto, o.contiene(texto))
+        assertFalse(o.contiene("ether"))
+    }
 }

@@ -1,5 +1,6 @@
 package com.josemanuel.monera.viewmodel
 
+import com.josemanuel.monera.ui.screens.sinTildes
 import androidx.compose.ui.graphics.ImageBitmap
 import com.josemanuel.monera.data.CambioFoto
 import com.josemanuel.monera.data.Perfil
@@ -270,20 +271,8 @@ class FormularioPerfil(
 
         /** Minúsculas, sin tildes ni espacios: solo letras, números y guion bajo. */
         fun normalizar(texto: String): String =
-            texto.lowercase().trim()
-                .map { SIN_TILDE[it] ?: it }
-                .joinToString("")
+            texto.trim().sinTildes()
                 .replace(' ', '_')
                 .filter { it in 'a'..'z' || it in '0'..'9' || it == '_' }
-
-        /** Letras con tilde, diéresis o virgulilla y su letra base (lo que hacía Normalizer NFD en Android). */
-        private val SIN_TILDE: Map<Char, Char> = buildMap {
-            "áàäâãå".forEach { put(it, 'a') }
-            "éèëê".forEach { put(it, 'e') }
-            "íìïî".forEach { put(it, 'i') }
-            "óòöôõ".forEach { put(it, 'o') }
-            "úùüû".forEach { put(it, 'u') }
-            put('ñ', 'n'); put('ç', 'c'); put('ý', 'y'); put('ÿ', 'y')
-        }
     }
 }

@@ -1,22 +1,21 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.ui.theme.EstilosMonera
+import com.josemanuel.monera.ui.components.EnlaceAccion
+import com.josemanuel.monera.ui.components.Divisor
+import com.josemanuel.monera.ui.components.coloresInterruptor
+import com.josemanuel.monera.ui.components.Panel
+import com.josemanuel.monera.ui.components.TituloBloque
 import com.josemanuel.monera.ui.components.DialogoMonera
-import com.josemanuel.monera.ui.components.Medidas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.josemanuel.monera.data.remote.CacheMercado
@@ -32,21 +31,20 @@ fun AlmacenamientoMercado(cache: CacheMercado, permitirMovil: Boolean, onMovil: 
     val scope = rememberCoroutineScope()
     var confirmar by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
-    Text("Datos de mercado", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp))
-    Card(shape = RoundedCornerShape(Medidas.radioPanel), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
+    TituloBloque("Datos de mercado")
+    Panel {
+        Column(Modifier.padding(vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Usar datos móviles y redes de uso medido", Modifier.weight(1f))
-                Switch(checked = permitirMovil, onCheckedChange = onMovil)
+                Text("Usar datos móviles y redes de uso medido", Modifier.weight(1f).padding(end = 12.dp), style = EstilosMonera.nombre)
+                Switch(checked = permitirMovil, onCheckedChange = onMovil, colors = coloresInterruptor())
             }
-            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+            Divisor(Modifier.padding(vertical = 12.dp))
             uso?.let {
                 val tamano = android.text.format.Formatter.formatFileSize(contexto, it.bytes)
-                Text("Precios y gráficas · $tamano")
+                Text("Precios y gráficas · $tamano", style = EstilosMonera.nombre)
                 Text(it.actualizado?.let { fecha -> "Últimos precios del ${fechaMercado(fecha)}" }
-                    ?: "Sin cotizaciones guardadas", style = MaterialTheme.typography.bodySmall)
-                TextButton(enabled = it.bytes > 0, onClick = { confirmar = true }) { Text("Borrar caché") }
+                    ?: "Sin cotizaciones guardadas", style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (it.bytes > 0) EnlaceAccion("Borrar caché", { confirmar = true })
             }
             if (error) Text("No se pudo borrar la caché", color = MaterialTheme.colorScheme.error)
         }

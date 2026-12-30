@@ -320,7 +320,7 @@ fun FormularioNuevaOperacion(
             op.esSaldoInicial -> (if (editando != null) "Cambios guardados" else "Saldo inicial guardado") to
                 "${formatearUnidades(op.totalUnidades)} $simbolo"
             else -> (if (editando != null) "Cambios guardados" else "Operación guardada") to
-                "${if (op.esVenta) "Venta" else "Compra"} de ${formatearUnidades(op.totalUnidades)} $simbolo · ${formatearEuros(op.importeEuros)}"
+                "${if (op.esVenta) "Venta" else "Compra"} de ${formatearUnidades(op.totalUnidades)} $simbolo · ${formatearEuros(op.importeTotal())}"
         }
         guardado = true
         enviar(op, titulo, detalle)

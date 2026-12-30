@@ -29,7 +29,8 @@ android {
         release {
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // Sin "kotlin.**": R8 separa clases internas de kotlin.text y la app se cierra al abrirse
+                packageScope = setOf("androidx.**", "kotlinx.**")
             }
         }
     }
