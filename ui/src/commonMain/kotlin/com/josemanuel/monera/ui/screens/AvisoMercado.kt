@@ -53,3 +53,11 @@ fun AvisoHistorico(ids: Collection<String>, dias: Int?, historicos: Map<String, 
         }
     }
 }
+
+/** Lo que se dice en el sitio de una gráfica que no se puede dibujar. */
+@Composable
+fun textoSinGrafica(error: Boolean): String = when {
+    LocalRecarga.current.avisoVisible -> "La gráfica aparecerá cuando haya conexión"
+    error -> "Histórico no disponible ahora"
+    else -> "Sin datos para este periodo"
+}

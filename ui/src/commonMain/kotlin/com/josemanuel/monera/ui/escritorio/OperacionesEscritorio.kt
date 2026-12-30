@@ -1,8 +1,12 @@
 package com.josemanuel.monera.ui.escritorio
 
+import com.josemanuel.monera.data.earn.Staking
+import com.josemanuel.monera.data.hayStakingDeFuera
+import com.josemanuel.monera.data.loPuesto
+import com.josemanuel.monera.data.LoPuesto
+import com.josemanuel.monera.ui.screens.notasDeLoPuesto
 import androidx.compose.foundation.layout.FlowRow
 import com.josemanuel.monera.ui.theme.EstilosMonera
-import com.josemanuel.monera.ui.screens.SIN_STAKING
 import com.josemanuel.monera.ui.screens.verboPuesto
 import com.josemanuel.monera.ui.screens.partesDeLoPuesto
 import com.josemanuel.monera.ui.screens.importeTotal
@@ -36,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.EstadoCarga
-import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.sinFecha
 import com.josemanuel.monera.ui.components.LogoActivo
@@ -61,8 +64,9 @@ fun OperacionesEscritorio(
     onOperacion: (String) -> Unit,
     onNueva: () -> Unit,
     onExportar: () -> Unit,
-    /** Hay staking que no salió de la cartera: es dinero puesto que no está en estas operaciones. */
-    stakingDeFuera: Boolean = false
+    stakings: List<Staking> = emptyList(),
+    /** Lo que valía una cripto en un momento, para lo que ya se tenía sin precio. */
+    precioEn: (idCoinGecko: String, instante: Long) -> Double? = { _, _ -> null }
 ) {
     var filtro by rememberSaveable { mutableIntStateOf(0) }
     var cripto by rememberSaveable { mutableStateOf(criptoInicial) }
@@ -88,7 +92,14 @@ fun OperacionesEscritorio(
             }
             return@PaginaEscritorio
         }
-        item(key = "cuentas") { Cuentas(deCripto, stakingDeFuera && cripto == null && busqueda.isBlank(), Modifier.padding(horizontal = MARGEN)) }
+        item(key = "cuentas") { 
+            Cuentas(
+                deCripto,
+                loPuesto(operaciones, stakings, precioEn) { op -> (cripto == null || buscarCripto(op.nombreCriptomoneda) == cripto) && op.contiene(busqueda) },
+                cripto == null && busqueda.isBlank() && hayStakingDeFuera(stakings),
+                Modifier.padding(horizontal = MARGEN)
+            )
+        }
         item(key = "filtros") {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -108,15 +119,14 @@ fun OperacionesEscritorio(
 
 /** Lo que has puesto, igual que en Cartera, de dónde sale, y en qué criptos se fue lo comprado. */
 @Composable
-private fun Cuentas(operaciones: List<OperacionEntity>, stakingDeFuera: Boolean, modifier: Modifier) {
-    val balance = MotorFinanciero.balance(operaciones)
+private fun Cuentas(operaciones: List<OperacionEntity>, puesto: LoPuesto, stakingDeFuera: Boolean, modifier: Modifier) {
     Column(modifier) {
         FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(40.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            CifraResumen(verboPuesto(balance.puesto, total = true), privado(formatearEuros(kotlin.math.abs(balance.puesto))), grande = true)
-            partesDeLoPuesto(balance).forEach { (nombre, importe) -> CifraResumen(nombre, privado(importe)) }
-            if (balance.comisiones > 0) CifraResumen("Comisiones incluidas", privado(formatearEuros(balance.comisiones)))
+            CifraResumen(verboPuesto(puesto.total, total = true), privado(formatearEuros(kotlin.math.abs(puesto.total))), grande = true)
+            partesDeLoPuesto(puesto).forEach { (nombre, importe) -> CifraResumen(nombre, privado(importe)) }
+            if (puesto.comisiones > 0) CifraResumen("Comisiones incluidas", privado(formatearEuros(puesto.comisiones)))
         }
-        if (stakingDeFuera) Text(SIN_STAKING, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+        notasDeLoPuesto(puesto, stakingDeFuera).forEach { Text(it, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp)) }
         val compras = operaciones.filter { !it.esVenta && !it.esSaldoInicial }
         if (compras.map { it.nombreCriptomoneda }.distinct().size > 1) {
             Column(Modifier.padding(top = 18.dp).widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

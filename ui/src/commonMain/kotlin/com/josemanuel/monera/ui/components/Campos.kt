@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -125,7 +126,8 @@ fun CampoBuscar(texto: String, onTexto: (String) -> Unit, marcador: String, modi
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             decorationBox = { campo ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (texto.isEmpty()) Text(marcador, style = MaterialTheme.typography.bodyLarge, color = suave, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (texto.isEmpty()) Text(marcador, style = MaterialTheme.typography.bodyLarge, color = suave, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clearAndSetSemantics {})
                     campo()
                 }
             },

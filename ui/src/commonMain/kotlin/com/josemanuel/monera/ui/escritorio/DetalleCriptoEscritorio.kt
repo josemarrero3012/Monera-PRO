@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.escritorio
 
+import com.josemanuel.monera.ui.screens.textoSinGrafica
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.Dp
 import com.josemanuel.monera.ui.components.privado
@@ -155,7 +156,7 @@ fun DetalleCriptoEscritorio(
                             )
                         }
                     )
-                    else -> Text(if (grafica.error) "Histórico no disponible ahora" else "Sin datos para este periodo", style = MaterialTheme.typography.bodyLarge, color = suave)
+                    else -> Text(textoSinGrafica(grafica.error), style = MaterialTheme.typography.bodyLarge, color = suave)
                 }
             }
         }

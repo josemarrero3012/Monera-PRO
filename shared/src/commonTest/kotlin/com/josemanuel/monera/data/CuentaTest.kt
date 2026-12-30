@@ -84,7 +84,7 @@ class CuentaTest {
     fun un_saldo_sin_precio_medio_cuenta_lo_mismo_que_ensena_operaciones() {
         val ops = listOf(op("BITCOIN", 700.0, 70_000.0, 30).copy(esSaldoInicial = true, precioMedioConocido = false))
         assertEquals(700.0, assertNotNull(cuenta(Criptomoneda.BITCOIN, ops, emptyList())).puesto)
-        assertEquals(700.0, MotorFinanciero.balance(ops).puesto)
+        assertEquals(700.0, loPuesto(ops).total)
     }
 
     @Test
@@ -106,5 +106,43 @@ class CuentaTest {
         assertEquals(801.0, c.puesto, 1e-9)
         // Sin el precio de hoy tampoco
         assertNull(cuentaDeCripto(Criptomoneda.BITCOIN, operaciones, emptyList(), PreciosEarn(), emptyList(), hoy))
+    }
+
+    @Test
+    fun operaciones_y_cartera_cuentan_igual_lo_que_no_tiene_compra_o_precio() {
+        val ops = listOf(
+            op("BITCOIN", 500.0, 50_000.0, 200, comision = 2.0),
+            // Se venden 2 SOL con 1 apuntado: cuenta la mitad
+            op("SOLANA", 100.0, 100.0, 100),
+            op("SOLANA", 240.0, 120.0, 90, venta = true),
+            // 2 TAO que ya se tenían, sin precio
+            OperacionEntity("", "BITTENSOR", 0.0, 0.0, hace(60), false, 2.0, esSaldoInicial = true, precioMedioConocido = false)
+        )
+        val historicos = monedas.associate { m ->
+            claveHistorico(m.id, PeriodoGrafica.ANO.dias) to
+                EstadoHistorico.Listo(SeriePrecios((365 downTo 0).map { hace(it) to m.precioActual }))
+        }
+        val cartera = assertNotNull(calcularGraficaCartera(ops, emptyList(), PreciosEarn(monedas), monedas, hoy, historicos, PeriodoGrafica.TODO, hoy).desglose)
+        val puesto = loPuesto(ops, precioEn = preciosDeEntonces(idsSinPrecio(ops), monedas, hoy, historicos))
+        assertEquals(502.0 + 100 - 120 + 2 * 300, puesto.total, 1e-9)
+        assertEquals(cartera.aportacion, puesto.total, 1e-9)
+        assertEquals(120.0, puesto.ventas, 1e-9)
+        assertEquals(0, puesto.sinPrecio)
+        assertEquals(true, puesto.ventasSinCompra)
+        // Sin saber lo que valían, no se inventa una ganancia: se dice que faltan
+        assertEquals(1, loPuesto(ops).sinPrecio)
+        assertEquals(482.0, loPuesto(ops).total, 1e-9)
+        assertNull(cuentaDesdeSiempre(ops, emptyList(), PreciosEarn(monedas), monedas, hoy) { _, _ -> null })
+    }
+
+    @Test
+    fun lo_puesto_de_un_filtro_mira_todas_las_operaciones_y_el_staking() {
+        val todo = loPuesto(operaciones, stakings)
+        assertEquals(1309.0, todo.total, 1e-9)
+        assertEquals(false, todo.ventasSinCompra)
+        assertEquals(9.0, todo.comisiones, 1e-9)
+        val ventas = loPuesto(operaciones, stakings) { it.esVenta }
+        assertEquals(-597.0, ventas.total, 1e-9)
+        assertEquals(false, ventas.ventasSinCompra)
     }
 }

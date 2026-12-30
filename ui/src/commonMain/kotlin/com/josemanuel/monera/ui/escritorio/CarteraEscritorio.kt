@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.escritorio
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.josemanuel.monera.ui.screens.conCuentaDeSiempre
 import com.josemanuel.monera.ui.components.MonedaCargando
 import com.josemanuel.monera.ui.components.BarraPuestoGanado
@@ -50,7 +51,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -235,7 +235,7 @@ private fun CabeceraPatrimonio(
                         .clip(RoundedCornerShape(Medidas.radioPieza))
                         .pointerHoverIcon(PointerIcon.Hand)
                         .clickable(onClickLabel = if (ocultos) "Mostrar importes" else "Ocultar importes", onClick = cambiarOcultos)
-                        .semantics {
+                        .clearAndSetSemantics {
                             contentDescription = "Tienes, ${if (ocultos) "mostrar" else "ocultar"} importes"
                             stateDescription = if (ocultos) "Importes ocultos" else "Importes visibles"
                         }

@@ -1,10 +1,13 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.earn.Staking
+import com.josemanuel.monera.data.hayStakingDeFuera
+import com.josemanuel.monera.data.loPuesto
+import com.josemanuel.monera.data.LoPuesto
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import com.josemanuel.monera.ui.components.letraGrande
-import com.josemanuel.monera.data.BalanceOperaciones
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import com.josemanuel.monera.ui.components.formatearDia
@@ -59,7 +62,6 @@ import com.josemanuel.monera.data.CambioOperacion
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.EstadoCarga
 import com.josemanuel.monera.data.EstadoSync
-import com.josemanuel.monera.data.MotorFinanciero
 import com.josemanuel.monera.data.ORDEN_CRONOLOGICO
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.color
@@ -90,7 +92,9 @@ import kotlin.math.roundToInt
 enum class FiltroOperaciones(val etiqueta: String) {
     TODAS("Todas"),
     COMPRAS("Compras"),
-    VENTAS("Ventas")
+    VENTAS("Ventas"),
+    /** Lo que ya se tenía al empezar: solo se ofrece si hay alguno. */
+    SALDOS("Saldos")
 }
 
 /**
@@ -110,8 +114,9 @@ fun ListaOperaciones(
     onReintentar: (CambioOperacion) -> Unit = {},
     onDescartar: (CambioOperacion) -> Unit = {},
     onExportar: () -> Unit = {},
-    /** Hay staking que no salió de la cartera: es dinero puesto que no está en estas operaciones. */
-    stakingDeFuera: Boolean = false
+    stakings: List<Staking> = emptyList(),
+    /** Lo que valía una cripto en un momento, para lo que ya se tenía sin precio. */
+    precioEn: (idCoinGecko: String, instante: Long) -> Double? = { _, _ -> null }
 ) {
     var filtro by rememberSaveable { mutableStateOf(FiltroOperaciones.TODAS) }
     var cripto by rememberSaveable { mutableStateOf(criptoInicial) }
@@ -157,6 +162,7 @@ fun ListaOperaciones(
             FiltroOperaciones.TODAS -> deCripto
             FiltroOperaciones.COMPRAS -> deCripto.filter { !it.esVenta && !it.esSaldoInicial }
             FiltroOperaciones.VENTAS -> deCripto.filter { it.esVenta }
+            FiltroOperaciones.SALDOS -> deCripto.filter { it.esSaldoInicial }
         }
         val porMes = filtradas
             .sortedWith(ORDEN_CRONOLOGICO.reversed())
@@ -166,17 +172,24 @@ fun ListaOperaciones(
             contentPadding = PaddingValues(start = margen, end = margen, bottom = 12.dp),
             modifier = Modifier.weight(1f)
         ) {
-            if (!escribiendo) item(key = "resumen") { TarjetaResumen(operaciones = deCripto, stakingDeFuera = stakingDeFuera && cripto == null && busqueda.isBlank()) }
+            if (!escribiendo) item(key = "resumen") { 
+                TarjetaResumen(
+                    operaciones = deCripto,
+                    puesto = loPuesto(operaciones, stakings, precioEn) { op -> (cripto == null || buscarCripto(op.nombreCriptomoneda) == cripto) && op.contiene(busqueda) },
+                    stakingDeFuera = cripto == null && busqueda.isBlank() && hayStakingDeFuera(stakings)
+                )
+            }
 
             item(key = "filtros") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 14.dp)) {
                     CampoBuscar(busqueda, { busqueda = it }, "Criptomoneda o nota", Modifier.fillMaxWidth())
                     SelectorSegmentado(
-                        opciones = FiltroOperaciones.entries.map { opcion ->
+                        opciones = FiltroOperaciones.entries.filter { it != FiltroOperaciones.SALDOS || filtro == it || operaciones.any { op -> op.esSaldoInicial } }.map { opcion ->
                             val n = when (opcion) {
                                 FiltroOperaciones.TODAS -> null
                                 FiltroOperaciones.COMPRAS -> deCripto.count { !it.esVenta && !it.esSaldoInicial }
                                 FiltroOperaciones.VENTAS -> deCripto.count { it.esVenta }
+                                FiltroOperaciones.SALDOS -> deCripto.count { it.esSaldoInicial }
                             }
                             if (n == null) opcion.etiqueta else "${opcion.etiqueta} · $n"
                         },
@@ -306,15 +319,13 @@ fun OperacionEntity.importeTotal(): Double = if (esSaldoInicial) importeEuros el
 
 /** Lo que has puesto, igual que en Cartera, y de dónde sale: compras, lo que ya tenías y ventas. */
 @Composable
-fun TarjetaResumen(operaciones: List<OperacionEntity>, stakingDeFuera: Boolean = false) {
+fun TarjetaResumen(operaciones: List<OperacionEntity>, puesto: LoPuesto = loPuesto(operaciones), stakingDeFuera: Boolean = false) {
     val compras = operaciones.filter { !it.esVenta && !it.esSaldoInicial }
-    val balance = MotorFinanciero.balance(operaciones)
-    val totalCompras = balance.aportado
 
     TarjetaDestacada {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = verboPuesto(balance.puesto, total = true),
+                text = verboPuesto(puesto.total, total = true),
                 style = EstilosMonera.antetitulo,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f)
@@ -325,15 +336,15 @@ fun TarjetaResumen(operaciones: List<OperacionEntity>, stakingDeFuera: Boolean =
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        CifraRodante(privado(formatearEuros(kotlin.math.abs(balance.puesto))), Modifier.padding(top = 2.dp, bottom = 4.dp))
-        partesDeLoPuesto(balance).forEach { (nombre, importe) -> FilaPar(nombre, privado(importe), altoMinimo = 30.dp) }
-        if (stakingDeFuera) Text(
-            SIN_STAKING, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)
-        )
-        if (totalCompras > 0) {
+        CifraRodante(privado(formatearEuros(kotlin.math.abs(puesto.total))), Modifier.padding(top = 2.dp, bottom = 4.dp))
+        partesDeLoPuesto(puesto).forEach { (nombre, importe) -> FilaPar(nombre, privado(importe), altoMinimo = 30.dp) }
+        notasDeLoPuesto(puesto, stakingDeFuera).forEach {
+            Text(it, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        }
+        if (puesto.compras > 0) {
             var abierta by rememberSaveable { mutableStateOf(false) }
             SeccionDesplegable("Reparto de compras", abierta, { abierta = it }) {
-                                BarraReparto(operaciones = compras)
+                BarraReparto(operaciones = compras)
             }
         }
     }
@@ -397,13 +408,18 @@ fun BarraReparto(operaciones: List<OperacionEntity>) {
 }
 
 /** Las cuentas de «Has puesto», en el orden en que se suman y se restan. Lo que no hay no se nombra. */
-fun partesDeLoPuesto(b: BalanceOperaciones): List<Pair<String, String>> = buildList {
-    if (b.aportado > 0) add("Compras" to formatearEuros(b.aportado))
-    if (b.saldosIniciales > 0) add("Lo que ya tenías" to formatearEuros(b.saldosIniciales))
-    if (b.recuperado > 0) add("Ventas" to "−" + formatearEuros(b.recuperado))
+fun partesDeLoPuesto(p: LoPuesto): List<Pair<String, String>> = buildList {
+    if (p.compras > 0) add("Compras" to formatearEuros(p.compras))
+    if (p.saldosIniciales > 0) add("Lo que ya tenías" to formatearEuros(p.saldosIniciales))
+    if (p.ventas > 0) add("Ventas" to "−" + formatearEuros(p.ventas))
 }
 
-const val SIN_STAKING = "Sin contar el staking que añadiste aparte, que sí suma en Cartera."
+/** Lo que no está en esa cuenta, y por qué. */
+fun notasDeLoPuesto(p: LoPuesto, stakingDeFuera: Boolean): List<String> = buildList {
+    if (p.ventasSinCompra) add("Has vendido más de lo que tienes apuntado. Lo que no tiene compra no cuenta.")
+    if (p.sinPrecio > 0) add("Sin contar lo que ya tenías y apuntaste sin precio.")
+    if (stakingDeFuera) add("Sin contar el staking que añadiste aparte, que sí suma en Cartera.")
+}
 
 private const val OTRAS = "\u0000otras"
 

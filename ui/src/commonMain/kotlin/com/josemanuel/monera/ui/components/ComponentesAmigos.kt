@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.josemanuel.monera.data.color
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -23,7 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -69,7 +69,7 @@ fun DonutComposicion(
     val colores = composicion.map { colorVisible(it.criptomoneda) }
     val vacio = MaterialTheme.colorScheme.surfaceVariant
     val descripcion = composicion.joinToString(", ") { "${it.criptomoneda?.nombre ?: it.cripto} ${it.porcentaje} %" }
-    Box(contentAlignment = Alignment.Center, modifier = modifier.size(tamano).semantics { contentDescription = descripcion }) {
+    Box(contentAlignment = Alignment.Center, modifier = modifier.size(tamano).clearAndSetSemantics { contentDescription = descripcion }) {
         Canvas(modifier = Modifier.size(tamano)) {
             val grosor = size.minDimension * 0.2f
             val estilo = Stroke(width = grosor)

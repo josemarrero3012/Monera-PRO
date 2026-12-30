@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import com.josemanuel.monera.ui.components.TextoAjustado
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -130,6 +132,7 @@ fun PerfilScreen(
                             .hundir(toque, 0.92f)
                             .clip(CircleShape)
                             .clickable(toque, null, enabled = editable, onClickLabel = "Personalizar el avatar") { editandoAvatar = true }
+                            .clearAndSetSemantics { contentDescription = "Tu avatar"; if (editable) role = Role.Button }
                     )
                     Column(Modifier.weight(1f)) {
                         Text(text = perfil?.nombreCompleto.orEmpty(), style = EstilosMonera.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis)

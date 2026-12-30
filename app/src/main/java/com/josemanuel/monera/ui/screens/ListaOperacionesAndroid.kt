@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import com.josemanuel.monera.data.earn.Staking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +29,8 @@ fun PantallaPrincipal(
     onNuevaOperacionClick: () -> Unit,
     onVolver: (() -> Unit)? = null,
     criptoInicial: Criptomoneda? = null,
-    stakingDeFuera: Boolean = false,
+    stakings: List<Staking> = emptyList(),
+    precioEn: (idCoinGecko: String, instante: Long) -> Double? = { _, _ -> null },
     onAviso: (Aviso) -> Unit = {}
 ) {
     val operaciones by viewModel.listaOperaciones.collectAsStateWithLifecycle()
@@ -37,7 +39,8 @@ fun PantallaPrincipal(
     val carga by viewModel.carga.collectAsStateWithLifecycle()
     ListaOperaciones(
         operaciones, onOperacionClick, onNuevaOperacionClick, onVolver, criptoInicial,
-        stakingDeFuera = stakingDeFuera,
+        stakings = stakings,
+        precioEn = precioEn,
         estados = estados,
         rechazados = rechazados,
         carga = carga,

@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.josemanuel.monera.ui.components.EnlaceAccion
 import com.josemanuel.monera.data.alertas.yaSeCumple
 import androidx.compose.foundation.background
@@ -131,7 +132,7 @@ fun AlertasScreen(
                         style = EstilosMonera.tituloBloque,
                         // El salto de línea es solo del dibujo: VoiceOver leía «alertaactiva»
                         modifier = Modifier.padding(start = 12.dp).weight(1f)
-                            .semantics { contentDescription = if (vigilando == 1) "alerta activa" else "alertas activas" }
+                            .clearAndSetSemantics { contentDescription = if (vigilando == 1) "alerta activa" else "alertas activas" }
                     )
                     CampanaViva(Modifier.padding(end = 4.dp))
                 }

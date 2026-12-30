@@ -292,7 +292,7 @@ private fun TarjetaPrecio(
                     etiqueta = { p -> "${formatearInstante(p.instante, periodo)} · ${formatearPrecio(p.valor)}" }
                 )
                 else -> Text(
-                    if (grafica.error) "Histórico no disponible ahora" else "Sin datos para este periodo",
+                    textoSinGrafica(grafica.error),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

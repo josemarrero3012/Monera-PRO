@@ -1,7 +1,8 @@
 package com.josemanuel.monera.app
 
+import com.josemanuel.monera.data.idsSinPrecio
+import com.josemanuel.monera.data.preciosDeEntonces
 import kotlinx.coroutines.delay
-import com.josemanuel.monera.data.hayStakingDeFuera
 import com.josemanuel.monera.ui.components.LocalCampoNativo
 import com.josemanuel.monera.ui.screens.nombreFicheroOperaciones
 import com.josemanuel.monera.ui.screens.operacionesEnCsv
@@ -784,7 +785,8 @@ private fun PantallaPrincipal(
                     }
                     is Pantalla.Historial -> if (escritorio) OperacionesEscritorio(
                         operaciones = datos.operaciones.orEmpty(),
-                        stakingDeFuera = hayStakingDeFuera(datos.stakings),
+                        stakings = datos.stakings,
+                        precioEn = preciosDeEntonces(idsSinPrecio(datos.operaciones.orEmpty()), datos.monedas, datos.actualizado, datos.historicos),
                         carga = if (datos.operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA,
                         criptoInicial = pantalla.cripto,
                         onOperacion = { abrir(Pantalla.DetalleOperacion(it)) },
@@ -793,7 +795,8 @@ private fun PantallaPrincipal(
                     ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         ListaOperaciones(
                             operaciones = datos.operaciones.orEmpty(),
-                            stakingDeFuera = hayStakingDeFuera(datos.stakings),
+                            stakings = datos.stakings,
+                        precioEn = preciosDeEntonces(idsSinPrecio(datos.operaciones.orEmpty()), datos.monedas, datos.actualizado, datos.historicos),
                             onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) },
                             onNuevaOperacionClick = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
                             onVolver = volver,

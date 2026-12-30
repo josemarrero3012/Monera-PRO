@@ -304,7 +304,7 @@ fun CuentaScreen(
 
             TituloBloque("Eliminar la cuenta", arriba = 6.dp)
             Text(
-                "Borra tu perfil y todo lo que has guardado en Monera. Si quieres conservar tus operaciones, expórtalas antes desde Mis operaciones.",
+                "Borra tu perfil y todo lo que has guardado en Monera. Si quieres conservar tus operaciones, expórtalas antes desde Operaciones.",
                 style = MaterialTheme.typography.bodyMedium, color = suave
             )
             BotonPrincipal(

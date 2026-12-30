@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,7 +53,13 @@ fun SelectorPeriodo(opciones: List<String>, seleccion: Int, onSeleccion: (Int) -
 private fun Pildoras(opciones: List<String>, seleccion: Int, onSeleccion: (Int) -> Unit, modifier: Modifier, carril: Boolean) {
     // Con la letra grande no caben a lo ancho: se deslizan y cada una ocupa lo que su texto
     if (letraGrande()) {
-        Box(modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { Opciones(opciones, seleccion, onSeleccion, conCarril = carril) }
+        val desplazamiento = rememberScrollState()
+        // La elegida siempre a la vista, también si es la última
+        LaunchedEffect(seleccion, desplazamiento.maxValue) {
+            if (desplazamiento.maxValue < Int.MAX_VALUE && opciones.size > 1)
+                desplazamiento.animateScrollTo(desplazamiento.maxValue * seleccion / (opciones.size - 1))
+        }
+        Box(modifier.fillMaxWidth().horizontalScroll(desplazamiento)) { Opciones(opciones, seleccion, onSeleccion, conCarril = carril) }
         return
     }
     val posicion = posicionPildora(seleccion)

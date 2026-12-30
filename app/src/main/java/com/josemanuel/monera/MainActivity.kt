@@ -1,6 +1,7 @@
 package com.josemanuel.monera
 
-import com.josemanuel.monera.data.hayStakingDeFuera
+import com.josemanuel.monera.data.idsSinPrecio
+import com.josemanuel.monera.data.preciosDeEntonces
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.josemanuel.monera.ui.screens.CUENTA_ELIMINADA
 import androidx.activity.compose.BackHandler
@@ -986,7 +987,10 @@ fun MoneraApp(
                     val criptoFiltro = backStackEntry.arguments?.getString("cripto")?.let { Criptomoneda.desdeNombreGuardado(it) }
                     PantallaPrincipal(
                         onAviso = mostrarAviso,
-                        stakingDeFuera = hayStakingDeFuera(stakings),
+                        stakings = stakings,
+                        precioEn = remember(listaOperaciones, monedas, actualizadoMercado, historicos) {
+                            preciosDeEntonces(idsSinPrecio(listaOperaciones), monedas, actualizadoMercado, historicos)
+                        },
                         viewModel = viewModel,
                         onOperacionClick = { id ->
                             navController.navigate(Ruta.DetalleScreen.crearRuta(id))

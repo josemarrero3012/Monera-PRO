@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import com.josemanuel.monera.ui.components.alturaBoton
 import com.josemanuel.monera.ui.components.coloresCampo
@@ -333,7 +334,7 @@ internal fun PlantillaAcceso(
         }
         pie?.invoke()
 
-        if (onCambio != null) Row(modifier = Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onCambio != null) FlowRow(modifier = Modifier.padding(top = 12.dp), itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Text(
                 text = textoCambio,
                 style = MaterialTheme.typography.bodyMedium,

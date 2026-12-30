@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.josemanuel.monera.ui.components.letraGrande
 import androidx.compose.ui.unit.Dp
 import com.josemanuel.monera.ui.escritorio.lineaAportado
@@ -295,7 +296,7 @@ private fun TarjetaPatrimonio(
                     .clip(RoundedCornerShape(Medidas.radioPieza))
                     .clickable(onClickLabel = if (ocultos) "Mostrar importes" else "Ocultar importes", onClick = cambiarOcultos)
                     // VoiceOver y TalkBack dicen además si los importes están ocultos ahora
-                    .semantics {
+                    .clearAndSetSemantics {
                         contentDescription = "Tienes, ${if (ocultos) "mostrar" else "ocultar"} importes"
                         stateDescription = if (ocultos) "Importes ocultos" else "Importes visibles"
                     }
@@ -352,7 +353,12 @@ private fun TarjetaPatrimonio(
                 consultable = !ocultos,
                 etiqueta = { p -> "${formatearInstante(p.instante, periodo)} · ${formatearEuros(p.valor)}" }
             ) else MonedaCargando()
-        } else Spacer(Modifier.height(14.dp))
+        } else if (patrimonio > 0 && recarga.avisoVisible) Text(
+            textoSinGrafica(error = false),
+            style = EstilosMonera.sub,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 14.dp)
+        ) else Spacer(Modifier.height(14.dp))
 
         // Si el periodo pedido es más largo que los datos que hay, se dice desde cuándo es la gráfica
         val aviso = when {

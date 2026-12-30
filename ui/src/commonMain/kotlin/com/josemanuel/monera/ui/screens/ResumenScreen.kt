@@ -272,7 +272,7 @@ fun ResumenScreen(
                 if (enPagina || deLaSemana.isNotEmpty()) TituloBloque(
                     "Operaciones de la semana",
                     arriba = 6.dp,
-                    accion = onHistorial?.let { { EnlaceAccion("Historial", it) } }
+                    accion = onHistorial?.let { { EnlaceAccion("Operaciones", it) } }
                 )
                 if (deLaSemana.isEmpty()) {
                     if (enPagina) Text("Esta semana no registraste operaciones.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 3.dp))

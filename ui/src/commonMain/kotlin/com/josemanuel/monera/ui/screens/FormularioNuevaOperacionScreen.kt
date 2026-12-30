@@ -509,7 +509,11 @@ fun FormularioNuevaOperacion(
                 if (!esSaldo) {
                     Divisor()
                     SeccionDesplegable(
-                        titulo = if (comisionNumero != null && comisionNumero > 0 || nota.isNotBlank()) "Comisión y nota · añadidas" else "Comisión y nota",
+                        titulo = when {
+                            (comisionNumero ?: 0.0) <= 0 -> if (nota.isBlank()) "Comisión y nota" else "Nota añadida"
+                            nota.isBlank() -> "Comisión añadida"
+                            else -> "Comisión y nota añadidas"
+                        },
                         abierta = extrasAbiertos,
                         onCambio = { extrasAbiertos = it }
                     ) {

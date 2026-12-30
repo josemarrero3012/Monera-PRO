@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.escritorio
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.semantics.paneTitle
@@ -167,7 +168,7 @@ private fun FilaMenu(elegida: Boolean, etiqueta: String, onClick: () -> Unit, co
             .hoverable(interaccion)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(onClick = onClick)
-            .semantics { selected = elegida; role = Role.Tab; contentDescription = etiqueta }
+            .clearAndSetSemantics { selected = elegida; role = Role.Tab; contentDescription = etiqueta }
             .height(40.dp)
             .padding(horizontal = 11.dp),
         content = contenido
