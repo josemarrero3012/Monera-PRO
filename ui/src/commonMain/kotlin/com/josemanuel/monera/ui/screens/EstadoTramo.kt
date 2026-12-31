@@ -48,7 +48,11 @@ internal class Escena(
  * criptomoneda se ve su cuenta de ese mismo tramo, y al volver sigue ahí.
  */
 @Stable
-class EstadoTramo internal constructor(periodo: PeriodoGrafica?, libre: Tramo?, elegido: Tramo?) {
+class EstadoTramo internal constructor(
+    periodo: PeriodoGrafica?, libre: Tramo?, elegido: Tramo?,
+    /** El periodo que se veía antes de acercar la gráfica a unas fechas; null si no se ha acercado sola. */
+    private var antes: PeriodoGrafica? = null
+) {
     constructor() : this(PeriodoGrafica.TODO, null, null)
 
     /** null si la gráfica abarca unas fechas y no un periodo hasta ahora. */
@@ -80,8 +84,9 @@ class EstadoTramo internal constructor(periodo: PeriodoGrafica?, libre: Tramo?, 
     /** true si no se mira la cuenta entera. */
     val acotado: Boolean get() = elegido != null || libre != null || periodo != PeriodoGrafica.TODO
 
-    private fun cambiar(periodo: PeriodoGrafica?, libre: Tramo?, elegido: Tramo?) {
+    private fun cambiar(periodo: PeriodoGrafica?, libre: Tramo?, elegido: Tramo?, antes: PeriodoGrafica? = null) {
         origen = visible
+        this.antes = antes
         this.periodo = periodo
         this.libre = libre
         this.elegido = elegido
@@ -98,11 +103,16 @@ class EstadoTramo internal constructor(periodo: PeriodoGrafica?, libre: Tramo?, 
     fun elegir(tramo: Tramo, calculo: CalculoTramo) {
         val todo = Tramo(calculo.principio)
         val cerca = ventanaPara(tramo, todo, calculo.ahora)
-        val periodo = if (cerca == todo) PeriodoGrafica.TODO else null
-        cambiar(periodo, cerca.takeIf { periodo == null }, tramo.takeIf { it != cerca && !(it.desde <= cerca.desde && it.fin(calculo.ahora) >= cerca.fin(calculo.ahora)) })
+        val nuevo = if (cerca == todo) PeriodoGrafica.TODO else null
+        cambiar(
+            nuevo, cerca.takeIf { nuevo == null },
+            tramo.takeIf { it != cerca && !(it.desde <= cerca.desde && it.fin(calculo.ahora) >= cerca.fin(calculo.ahora)) },
+            antes = if (nuevo == null) periodo ?: antes ?: PeriodoGrafica.TODO else null
+        )
     }
 
-    fun quitar() = cambiar(periodo, libre, null)
+    /** Sin tramo se ve lo mismo que antes de elegirlo: las fechas a las que se acercó la gráfica no las ha pedido nadie. */
+    fun quitar() = antes.let { a -> if (a != null) cambiar(a, null, null) else cambiar(periodo, libre, null) }
 
     fun ampliar() { elegido?.let { cambiar(null, it, null) } }
 
@@ -115,10 +125,11 @@ class EstadoTramo internal constructor(periodo: PeriodoGrafica?, libre: Tramo?, 
 
     companion object {
         val Guardar = listSaver<EstadoTramo, Any>(
-            { e -> listOf(e.periodo?.name.orEmpty(), e.libre?.desde ?: -1L, e.libre?.hasta ?: -1L, e.elegido?.desde ?: -1L, e.elegido?.hasta ?: -1L) },
+            { e -> listOf(e.periodo?.name.orEmpty(), e.libre?.desde ?: -1L, e.libre?.hasta ?: -1L, e.elegido?.desde ?: -1L, e.elegido?.hasta ?: -1L, e.antes?.name.orEmpty()) },
             { l ->
                 fun tramo(i: Int) = (l[i] as Long).takeIf { it >= 0 }?.let { Tramo(it, (l[i + 1] as Long).takeIf { h -> h >= 0 }) }
-                EstadoTramo(PeriodoGrafica.entries.find { it.name == l[0] }, tramo(1), tramo(3))
+                fun periodo(i: Int) = PeriodoGrafica.entries.find { it.name == l[i] }
+                EstadoTramo(periodo(0), tramo(1), tramo(3), periodo(5))
             }
         )
     }

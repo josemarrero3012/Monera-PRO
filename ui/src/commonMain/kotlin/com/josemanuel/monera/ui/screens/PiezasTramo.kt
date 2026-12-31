@@ -1,5 +1,16 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeOut
+import com.josemanuel.monera.ui.components.Frenada
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
+import com.josemanuel.monera.ui.components.movimientoReducido
+import androidx.compose.runtime.SideEffect
 import com.josemanuel.monera.ui.components.tenias
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -215,10 +226,21 @@ fun PilaConCifras(palabras: PalabrasCuenta, d: DesgloseVariacion, alInstante: Bo
 /** «El saldo subió…, pero perdiste dinero.» y otros avisos de la cuenta. El lector de pantalla lo dice cuando aparece. */
 @Composable
 fun FraseDeLaCuenta(texto: String?, modifier: Modifier = Modifier) {
-    if (texto != null) Text(
-        texto, style = EstilosMonera.sub.copy(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium),
-        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    )
+    // La última sigue escrita mientras se cierra su hueco
+    val ultima = remember { mutableStateOf(texto) }
+    if (texto != null) SideEffect { ultima.value = texto }
+    val quieto = movimientoReducido()
+    // Se abre sitio poco a poco: de golpe, la gráfica saltaría bajo el dedo que la acaba de soltar
+    AnimatedVisibility(
+        texto != null,
+        enter = if (quieto) EnterTransition.None else expandVertically(tween(280, easing = Frenada)) + fadeIn(tween(280)),
+        exit = if (quieto) ExitTransition.None else shrinkVertically(tween(220, easing = Frenada)) + fadeOut(tween(120))
+    ) {
+        Text(
+            texto ?: ultima.value.orEmpty(), style = EstilosMonera.sub.copy(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium),
+            modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        )
+    }
 }
 
 /** Una acción sobre el tramo, con su icono: «Quitar tramo», «Ampliar», «Fechas». */
@@ -266,7 +288,11 @@ fun GraficaDeCartera(vista: VistaCartera, estado: EstadoTramo, alto: Dp, margen:
                 else -> dia(t, corto && if (principio) instanteLocal(diaLocal(t)) != t else finDelDia(t) != t)
             }
         },
-        descripcion = { t, valor -> "${formatearFechaPatron(t, "d MMMM yyyy")}, ${if (ocultos) "importe oculto" else formatearEuros(valor)}" },
+        // El importe es el de la cuenta que se ve; el de la gráfica, entre dos puntos, puede variar un poco
+        descripcion = { t, principio, valor ->
+            val importe = vista.cuenta.desglose?.let { if (principio) it.inicial else it.final } ?: valor
+            "${formatearFechaPatron(t, "d MMMM yyyy")}, ${if (ocultos) "importe oculto" else formatearEuros(importe)}"
+        },
         datos = { t ->
             // Desde la primera operación: es lo que se tenía ese día, no lo que se eligió
             val d = calculo.primera?.let { calculo.cuenta(Tramo(it, t)).desglose?.alCentimo() }

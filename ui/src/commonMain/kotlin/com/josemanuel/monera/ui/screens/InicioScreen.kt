@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.screens
 
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import com.josemanuel.monera.data.Tramo
 import com.josemanuel.monera.ui.components.BarraCuenta
 import androidx.compose.ui.text.style.TextOverflow
@@ -121,6 +123,10 @@ fun InicioScreen(
         operaciones, stakings, preciosEarn, estadoMercado, historicos, onCargarHistoricos, preciosDia, onCargarPreciosDia, estado, ocultos
     )
     var eligiendo by rememberSaveable { mutableStateOf(false) }
+    // Solo se deslizan las filas que cambian de sitio. Las demás van pegadas a la tarjeta, aunque cambie de altura
+    val orden = vista.filas.map { it.clave }
+    var asentado by remember { mutableStateOf(orden) }
+    LaunchedEffect(orden) { delay(CRUCE_MS + 80L); asentado = orden }
     val margen = margenPantalla()
     Column(modifier = Modifier.fillMaxSize()) {
         CabeceraPantalla(titulo = "Cartera", onVolver = null, grande = true) {
@@ -179,7 +185,7 @@ fun InicioScreen(
                         f, escala, conPrecios, estadoMercado is MercadoUiState.Cargando, peso, estado.moviendo,
                         onClick = f.cripto?.let { { onCriptoClick(it) } },
                         // Al soltar, cada fila se desliza hasta su sitio nuevo: se ve cuál ha subido
-                        modifier = if (movimientoReducido()) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = tween(340, easing = Frenada))
+                        modifier = if (orden.indexOf(f.clave) == asentado.indexOf(f.clave) || movimientoReducido()) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = tween(CRUCE_MS, easing = Frenada))
                     )
                 }
                 filas(actuales)
@@ -231,6 +237,9 @@ private fun CampanaAlertas(activas: Int, onClick: () -> Unit) {
         }
     }
 }
+
+/** Lo que tarda una fila en ir a su sitio nuevo. */
+private const val CRUCE_MS = 340
 
 /** Lo que tienes, de dónde sale y la gráfica en la que se elige de qué tramo se habla. */
 @Composable

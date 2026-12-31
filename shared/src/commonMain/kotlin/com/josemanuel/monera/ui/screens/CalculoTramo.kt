@@ -146,7 +146,7 @@ class CalculoTramo(
             apuntadas.filter { Criptomoneda.desdeNombreGuardado(it.nombreCriptomoneda) == cripto },
             stakings.filter { it.criptoCartera == cripto }, preciosEarn, desglose.desde, desglose.hasta,
             desdeCero = primera != null && tramo.desde <= primera, actualAlFinal = tramo.hasta == null || tramo.hasta >= ahora,
-            actualizado = actualizado, inicial = desglose.inicial, resultado = desglose.resultado, precioEn = ::precioEn
+            actualizado = actualizado, inicial = desglose.inicial, resultado = desglose.alCentimo().resultado, precioEn = ::precioEn
         )
     }
 

@@ -235,7 +235,7 @@ fun GraficaCuenta(
     ocultos: Boolean = false,
     /** Lo que se dice bajo cada extremo y lo que lee el lector de pantalla. */
     fecha: (instante: Long, principio: Boolean) -> String,
-    descripcion: (instante: Long, valor: Double) -> String,
+    descripcion: (instante: Long, principio: Boolean, valor: Double) -> String,
     datos: (instante: Long) -> Pair<String, List<DatoDelDia>>?
 ) {
     val meta = remember(dibujo, desde, hasta, a, b) { dominioDe(dibujo, desde, hasta, a, b) }
@@ -419,7 +419,7 @@ fun GraficaCuenta(
                         .focusable(interactionSource = if (principio) toqueA else toqueB)
                         .semantics {
                             contentDescription = if (principio) "Principio del tramo" else "Final del tramo"
-                            stateDescription = descripcion(t, if (principio) dibujo.teniasAntesDe(t) else dibujo.valorEn(t))
+                            stateDescription = descripcion(t, principio, if (principio) dibujo.teniasAntesDe(t) else dibujo.valorEn(t))
                             progressBarRangeInfo = ProgressBarRangeInfo(((t - desde).toDouble() / (hasta - desde).coerceAtLeast(1)).toFloat().coerceIn(0f, 1f), 0f..1f)
                             setProgress { parte -> ir(desde + ((hasta - desde) * parte.toDouble()).roundToLong()); true }
                         }

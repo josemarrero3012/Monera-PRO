@@ -76,7 +76,8 @@ class TramoTest {
         assertEquals(d.resultado, k.porActivo.sumOf { it.resultado }, 1e-6)
         for (a in k.porActivo) {
             val lineas = c.lineas(tramo, a.cripto ?: continue, k)
-            assertEquals(centimos(a.resultado), lineas.sumOf { centimos(it.ganado) }, "${a.nombre} en $tramo: $lineas")
+            // Lo mismo que se lee arriba: tienes, menos lo que tenías, menos lo que pusiste, cada cifra ya redondeada
+            assertEquals(centimos(ganadoAlCentimo(a.inicial, a.aportacion, a.valor)), lineas.sumOf { centimos(it.ganado) }, "${a.nombre} en $tramo: $lineas")
         }
     }
 

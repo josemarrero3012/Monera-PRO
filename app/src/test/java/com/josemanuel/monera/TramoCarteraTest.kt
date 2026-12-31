@@ -6,6 +6,8 @@ import com.josemanuel.monera.data.DesgloseVariacion
 import com.josemanuel.monera.data.LineaTramo
 import com.josemanuel.monera.data.OperacionEntity
 import com.josemanuel.monera.data.PuntoEvolucion
+import com.josemanuel.monera.data.PeriodoGrafica
+import com.josemanuel.monera.ui.screens.EstadoTramo
 import com.josemanuel.monera.data.TipoLinea
 import com.josemanuel.monera.data.Tramo
 import com.josemanuel.monera.data.earn.PreciosEarn
@@ -90,6 +92,33 @@ class TramoCarteraTest {
             fun c(e: Double) = Math.round(e * 100)
             assertEquals(c(x.final), c(x.inicial) + c(x.aportacion) + c(x.resultado))
         }
+    }
+
+    @Test
+    fun quitar_un_tramo_vuelve_a_lo_que_se_veia() {
+        val calculo = CalculoTramo(
+            listOf(op(1, Criptomoneda.BITCOIN, 0.01, 50_000.0, el(2024, 1, 5))), emptyList(), PreciosEarn(monedas), monedas, ahora, emptyMap(), ahora = ahora
+        )
+        val quincena = Tramo(el(2026, 12, 1), finDelDia(el(2026, 12, 15)))
+        val estado = EstadoTramo()
+        // La gráfica se acerca sola a unas fechas cortas; al quitarlas no se queda en unas que nadie ha elegido
+        estado.elegir(quincena, calculo)
+        assertEquals(quincena, estado.tramo(calculo))
+        assertTrue(estado.periodo == null)
+        estado.quitar()
+        assertEquals(PeriodoGrafica.TODO, estado.periodo)
+        assertEquals(Tramo(calculo.principio), estado.tramo(calculo))
+        // Lo mismo desde un periodo, y aunque se cambien las fechas dos veces
+        estado.ver(PeriodoGrafica.MES)
+        estado.elegir(quincena, calculo)
+        estado.elegir(Tramo(el(2026, 11, 2), finDelDia(el(2026, 11, 9))), calculo)
+        estado.quitar()
+        assertEquals(PeriodoGrafica.MES, estado.periodo)
+        // Con «Ampliar» esas fechas sí se han elegido
+        estado.elegir(quincena, calculo)
+        estado.ampliar()
+        estado.quitar()
+        assertEquals(quincena, estado.tramo(calculo))
     }
 
     @Test

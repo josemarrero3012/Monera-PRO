@@ -195,7 +195,7 @@ internal const val EN_STAKING = "En staking"
 internal fun textoDeLaSuma(vista: VistaCripto): String {
     val d = vista.cuenta ?: return "Verás lo que ha dado cada una cuando estén sus precios."
     if (vista.lineas.isEmpty()) return "No hay operaciones en este tramo."
-    val suma = if (LocalImportesOcultos.current) "$OCULTO €" else eurosConSigno(d.resultado)
+    val suma = if (LocalImportesOcultos.current) "$OCULTO €" else eurosConSigno(d.alCentimo().resultado)
     return if (vista.lineas.size == 1) "Lo que ha dado: $suma." else "Cuánto ha dado cada una. Juntas suman $suma."
 }
 
