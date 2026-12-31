@@ -397,6 +397,7 @@ fun GraficaCuenta(
                     Modifier
                         .offset { IntOffset((x(t) - agarre / 2).roundToInt(), 0) }
                         .size(44.dp, alto)
+                        .sinGestoAtras()
                         .focusRequester(if (principio) focoA else focoB)
                         .onKeyEvent { e ->
                             if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
