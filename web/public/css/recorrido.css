@@ -211,7 +211,7 @@
   flex: none; height: 4.125rem; padding: .375rem; border-radius: 4rem; background: var(--panel);
   margin: .45rem 1rem 1rem; box-shadow: 0 .45rem 1.6rem light-dark(#17130e17,transparent);
 }
-.barra-app a { height: 100%; display: grid; place-items: center; align-content: center; gap: 2px; font-size: .6875rem; font-weight: 500; border-radius: 4rem; }
+.barra-app a { height: 100%; display: grid; place-items: center; align-content: center; gap: 2px; font-size: .65625rem; letter-spacing: -.01em; font-weight: 500; border-radius: 4rem; }
 .barra-app a[aria-current] { background: var(--campo); font-weight: 700; }
 .barra-app .icono { width: 1.375rem; height: 1.375rem; }
 .barra-app .nueva { padding: 0; justify-content: center; justify-self: center; width: 3.125rem; height: 3.125rem; }

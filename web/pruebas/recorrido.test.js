@@ -48,7 +48,7 @@ test("las pestañas conservan los nombres y el orden de BarraMonera", () => {
   const barra = pagina.match(/<nav class="barra-app"[^>]*>([\s\S]*?)<\/nav>/)[1];
   assert.equal(nombres.length, 4);
   assert.deepEqual([...barra.matchAll(/<\/svg>([^<]+)<\/a>/g)].map(m => m[1]), nombres);
-  assert.match(barra, /Mercado<\/a>\s*<button[^>]+aria-label="Nueva operación"/);
+  assert.match(barra, /Operaciones<\/a>\s*<button[^>]+aria-label="Nueva operación"/);
 });
 
 test("las piezas de la cartera usan las dos caras de la app y distinguen beneficio y pérdida", () => {
