@@ -7,8 +7,6 @@ import com.josemanuel.monera.data.cuentaDesdeSiempre
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.valorarCartera
 import com.josemanuel.monera.data.remote.MonedaMercado
-import com.josemanuel.monera.data.PuntoEvolucion
-import com.josemanuel.monera.ui.escritorio.lineaAportado
 import com.josemanuel.monera.ui.screens.calcularGraficaCartera
 import com.josemanuel.monera.ui.screens.contiene
 import com.josemanuel.monera.ui.screens.filasDeCuenta
@@ -46,7 +44,7 @@ class CuentaCarteraTest {
     private val filas = run {
         val valoracion = valorarCartera(operaciones, emptyList(), monedas, precios)
         val grafica = calcularGraficaCartera(operaciones, emptyList(), precios, monedas, ahora, emptyMap(), PeriodoGrafica.TODO, ahora = ahora)
-        filasDeCuenta(valoracion, grafica, PeriodoGrafica.TODO, operaciones, emptyList(), precios, ahora, emptyMap())
+        filasDeCuenta(valoracion, grafica, total = true, operaciones, emptyList(), precios, ahora, emptyMap())
     }
 
     @Test
@@ -97,12 +95,6 @@ class CuentaCarteraTest {
         assertEquals("Sacaste", verboPuesto(-1.0, total = false))
         assertEquals("Has perdido", verboGanado(-1.0, total = true))
         assertEquals("Ganaste", verboGanado(1.0, total = false))
-    }
-
-    @Test
-    fun lo_puesto_sube_cuando_se_compra() {
-        val puntos = listOf(PuntoEvolucion(10L, 100.0), PuntoEvolucion(20L, 150.0), PuntoEvolucion(30L, 160.0))
-        assertEquals(listOf(100.0, 140.0, 120.0), lineaAportado(puntos, 100.0, listOf(20L to 40.0, 25L to -20.0)))
     }
 
     @Test

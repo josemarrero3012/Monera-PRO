@@ -16,8 +16,6 @@ import com.josemanuel.monera.data.amigos.AmigosRepository
 import com.josemanuel.monera.data.alertas.AlertasRepository
 import com.josemanuel.monera.data.alertas.DispositivosRepository
 import com.josemanuel.monera.avisos.crearCanalAlertas
-import com.josemanuel.monera.data.amigos.ResumenRepository
-import com.josemanuel.monera.data.amigos.resumenesAndroid
 import com.josemanuel.monera.data.contacto.ContactoRepository
 import com.josemanuel.monera.data.earn.StakingRepository
 import com.josemanuel.monera.data.earn.SubnetRepository
@@ -28,6 +26,8 @@ class MoneraApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         crearCanalAlertas(this)
+        // Los resúmenes semanales de las versiones anteriores ya no se usan
+        deleteSharedPreferences("resumenes_monera")
         // Con la sesión abierta, el token de este móvil se guarda para recibir los avisos
         dispositivos
     }
@@ -54,8 +54,7 @@ class MoneraApplication : Application() {
     val cuentas: CuentaRepository by lazy {
         CuentaRepository(olvidarEnElMovil = { uid ->
             repositorio.olvidar(uid)
-            resumenes.olvidar(uid)
-            preferencias.olvidarAlertasVistas(uid)
+            preferencias.olvidarCuenta(uid)
             NotificationManagerCompat.from(this).cancelAll()
             File(cacheDir, "fotos").deleteRecursively()
         })
@@ -67,11 +66,6 @@ class MoneraApplication : Application() {
 
     val amigos: AmigosRepository by lazy {
         AmigosRepository()
-    }
-
-    val resumenes: ResumenRepository by lazy {
-        // Cada cuenta tiene sus resúmenes; un resultado que llega tras cambiar de sesión se descarta
-        resumenesAndroid(this, sesionActual = { cuentas.uidActual() })
     }
 
     /** Posiciones en staking (Earn), guardadas en Firestore. */

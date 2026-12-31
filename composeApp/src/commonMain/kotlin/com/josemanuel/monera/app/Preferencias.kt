@@ -15,8 +15,15 @@ expect fun importesOcultosGuardados(): Boolean
 
 expect fun guardarImportesOcultos(ocultos: Boolean)
 
-/** Dónde guarda el iPhone los resúmenes semanales de cada cuenta (como SharedPreferences en Android). */
-expect fun almacenResumenes(): com.josemanuel.monera.data.amigos.AlmacenResumenes
+/** Borra los resúmenes semanales que guardaban las versiones anteriores en este dispositivo. */
+expect fun olvidarResumenes(uid: String)
+
+/** Cuándo ha usado la app esta cuenta en este dispositivo (ver Visitas). */
+expect fun visitasGuardadas(uid: String): String?
+
+expect fun guardarVisitas(uid: String, texto: String)
+
+expect fun olvidarVisitas(uid: String)
 
 /** true si la lista de la Cartera enseña el peso de cada activo en lugar de su cambio en 24 h. */
 expect fun verPesoGuardado(): Boolean

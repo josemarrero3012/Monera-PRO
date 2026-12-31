@@ -6,7 +6,6 @@ import kotlinx.coroutines.NonCancellable
 import com.google.firebase.firestore.FirebaseFirestoreException
 import dev.gitlive.firebase.firestore.firestore
 import dev.gitlive.firebase.firestore.Source
-import com.josemanuel.monera.data.amigos.ResumenRepository
 import com.josemanuel.monera.data.borrarDatosDeCuenta
 import com.josemanuel.monera.data.BaseCuenta
 import com.josemanuel.monera.data.AccionesCuenta
@@ -100,7 +99,8 @@ object CuentaFirebase : AccionesCuenta {
         withContext(NonCancellable) {
             intentar {
                 borrarDatosDeCuenta(usuario.uid, BaseCuentaFirestore)
-                ResumenRepository(almacenResumenes(), { usuario.uid }).olvidar(usuario.uid)
+                olvidarResumenes(usuario.uid)
+                olvidarVisitas(usuario.uid)
                 olvidarAlertasVistas(usuario.uid)
                 usuario.delete()
             }

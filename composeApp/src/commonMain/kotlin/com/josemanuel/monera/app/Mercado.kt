@@ -30,7 +30,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.jsonPrimitive
 
 @Serializable
 private data class MonedaDto(
@@ -73,6 +72,9 @@ private data class ActivoUsd(val prices: List<MuestraUsd> = emptyList())
 
 @Serializable
 private data class RespuestaUsd(val coins: Map<String, ActivoUsd> = emptyMap())
+
+@Serializable
+private data class PreciosDiaUsd(val coins: Map<String, MuestraUsd> = emptyMap())
 
 @Serializable
 private data class PeticionRpc(val method: String, val params: List<Int>, val id: Int = 1, val jsonrpc: String = "2.0")
@@ -181,12 +183,24 @@ class Mercado(
         return SeriePrecios(validos.map { it[0].toLong() to it[1] })
     }
 
+    /**
+     * Precio en euros de varias criptos en un instante, en una sola petición: los extremos de un tramo. Las que
+     * DefiLlama no tenga ese día no vienen en el mapa.
+     */
+    suspend fun preciosEn(ids: Collection<String>, instante: Long): Map<String, Double> {
+        val cambio = cambioEur(largo = true)
+        val respuesta: PreciosDiaUsd = cliente.get("https://coins.llama.fi/prices/historical/${instante / 1000}/" + ids.joinToString(",") { "coingecko:$it" }) {
+            parameter("searchWidth", "4h")
+        }.body()
+        return ids.mapNotNull { id -> respuesta.coins["coingecko:$id"]?.let { cambio.convertir(it.price, instante) }?.let { id to it } }.toMap()
+    }
+
     private suspend fun historicoAlternativo(id: String, dias: Int): List<List<Double>> {
         val (cantidad, intervalo) = when (dias) {
             PeriodoGrafica.CINCO_ANOS.dias -> 262 to "7d"
             365 -> 366 to "1d"
             30 -> 241 to "3h"
-            // La semana en curso de Resumen: precios horarios con su hora, si CoinGecko corta por exceso de peticiones
+            // Precios horarios con su hora, si CoinGecko corta por exceso de peticiones
             7 -> 169 to "1h"
             else -> error("Periodo no admitido")
         }

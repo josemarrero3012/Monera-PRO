@@ -23,7 +23,7 @@ const OCULTO = "••••";
 const movil = document.querySelector("#cartera");
 const $ = (s) => movil.querySelector(s);
 const pantalla = $(".pantalla");
-// La barra también puede estar en Mercado, Semana o Perfil al abrir un enlace.
+// La barra también puede estar en Operaciones, Mercado o Perfil al abrir un enlace.
 const nueva = document.querySelector(".barra-app .nueva");
 const grafica = $(".evolucion");
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");

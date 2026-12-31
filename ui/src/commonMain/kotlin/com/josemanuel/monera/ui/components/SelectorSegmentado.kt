@@ -1,5 +1,6 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -53,13 +54,18 @@ fun SelectorPeriodo(opciones: List<String>, seleccion: Int, onSeleccion: (Int) -
 private fun Pildoras(opciones: List<String>, seleccion: Int, onSeleccion: (Int) -> Unit, modifier: Modifier, carril: Boolean) {
     // Con la letra grande no caben a lo ancho: se deslizan y cada una ocupa lo que su texto
     if (letraGrande()) {
+        // Los periodos pasan a otra línea: deslizando, alguno quedaría escondido
+        if (!carril) {
+            Opciones(opciones, seleccion, onSeleccion, modifier.fillMaxWidth(), conCarril = false)
+            return
+        }
         val desplazamiento = rememberScrollState()
         // La elegida siempre a la vista, también si es la última
         LaunchedEffect(seleccion, desplazamiento.maxValue) {
             if (desplazamiento.maxValue < Int.MAX_VALUE && opciones.size > 1)
                 desplazamiento.animateScrollTo(desplazamiento.maxValue * seleccion / (opciones.size - 1))
         }
-        Box(modifier.fillMaxWidth().horizontalScroll(desplazamiento)) { Opciones(opciones, seleccion, onSeleccion, conCarril = carril) }
+        Box(modifier.fillMaxWidth().horizontalScroll(desplazamiento)) { Opciones(opciones, seleccion, onSeleccion) }
         return
     }
     val posicion = posicionPildora(seleccion)
@@ -101,7 +107,8 @@ private fun Pildoras(opciones: List<String>, seleccion: Int, onSeleccion: (Int) 
 @Composable
 fun Opciones(opciones: List<String>, elegida: Int, onElegir: (Int) -> Unit, modifier: Modifier = Modifier, conCarril: Boolean = true) {
     val tinta = MaterialTheme.colorScheme.onSurface
-    Row(
+    // Si no caben en una línea, siguen en la de debajo
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         modifier = modifier
             .selectableGroup()

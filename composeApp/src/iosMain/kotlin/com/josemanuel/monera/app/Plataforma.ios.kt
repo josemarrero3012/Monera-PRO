@@ -6,6 +6,10 @@ import com.josemanuel.monera.ui.components.DatosCampoNativo
 import androidx.compose.ui.Modifier
 import platform.UIKit.popoverPresentationController
 import platform.UIKit.UIActivityViewController
+import platform.UIKit.UIApplication
+import platform.UIKit.UIUserInterfaceStyle
+import platform.UIKit.UIWindow
+import platform.UIKit.UIWindowScene
 import platform.Foundation.writeToFile
 import platform.Foundation.create
 import platform.Foundation.NSUTF8StringEncoding
@@ -18,9 +22,24 @@ import kotlinx.cinterop.useContents
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.BetaInteropApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 
 @Composable
 actual fun AtrasDelSistema(profundidad: Int, onIrA: (Int) -> Boolean) = Unit
+
+@Composable
+actual fun AparienciaDelSistema(oscuro: Boolean?) = LaunchedEffect(oscuro) {
+    val estilo = when (oscuro) {
+        true -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
+        false -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
+        null -> UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
+    }
+    fun ventanas() = UIApplication.sharedApplication.connectedScenes.flatMap { (it as? UIWindowScene)?.windows.orEmpty() }.filterIsInstance<UIWindow>()
+    // Al arrancar, la primera pantalla se compone antes de que la ventana esté puesta
+    while (ventanas().isEmpty()) withFrameNanos { }
+    ventanas().forEach { it.overrideUserInterfaceStyle = estilo }
+}
 
 internal actual fun vigilarEscriturasPendientes() = Unit
 

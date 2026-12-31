@@ -88,14 +88,21 @@ fun Modifier.hundir(interaccion: InteractionSource, hasta: Float = 0.96f): Modif
  * reduce la letra en vez de cortarse. Los lectores de pantalla leen siempre el texto entero.
  */
 @Composable
-fun CifraRodante(texto: String, modifier: Modifier = Modifier, estilo: TextStyle = EstilosMonera.cifra, color: Color = Color.Unspecified) {
+fun CifraRodante(
+    texto: String,
+    modifier: Modifier = Modifier,
+    estilo: TextStyle = EstilosMonera.cifra,
+    color: Color = Color.Unspecified,
+    /** true mientras la cifra sigue al dedo: cambia a la vez que él y no rueda. */
+    alInstante: Boolean = false
+) {
     val medidor = rememberTextMeasurer(cacheSize = 32)
     val tinta = if (color == Color.Unspecified) LocalContentColor.current else color
     val reducido = movimientoReducido()
     // Lo último que se enseñó: al volver a la pantalla no se cuenta otra vez desde cero
     var previo by rememberSaveable { mutableStateOf("") }
     val desde = remember(texto) { previo }
-    val avance = remember(texto) { Animatable(if (reducido || desde == texto) 1f else 0f) }
+    val avance = remember(texto) { Animatable(if (reducido || alInstante || desde == texto) 1f else 0f) }
     LaunchedEffect(texto) {
         // Al reconocer el texto nuevo se guarda ya: si cambia a mitad, sigue desde aquí
         previo = texto

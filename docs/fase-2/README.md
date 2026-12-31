@@ -13,7 +13,7 @@
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `data/MotorFinanciero.kt` | Operaciones decimales, unidades, balance, coste medio móvil y Dietz modificado |
+| `data/MotorFinanciero.kt` | Operaciones decimales, unidades, balance, coste medio móvil y variación de un periodo |
 | `data/PeriodoFinanciero.kt` | Cobertura, ventana temporal, valoración conjunta y resultados por activo |
 | `data/Historico.kt` | Series y saldos en orden cronológico, flujos de compraventa y saldos iniciales |
 | `data/earn/CalculoEarn.kt` | Traslados internos, aportaciones externas, valoración de stake y retiradas |

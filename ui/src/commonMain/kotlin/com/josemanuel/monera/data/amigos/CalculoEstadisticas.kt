@@ -51,13 +51,6 @@ fun calcularMesesMedios(
     return (sumaEdad / sumaPeso / (30 * DIA_MS)).toInt().coerceAtLeast(0)
 }
 
-/** Número de semana (que empieza en lunes, hora local) de un instante. */
-fun semanaDe(instante: Long): Long {
-    val local = instante + desfaseHorarioMs(instante)
-    // El 1 de enero de 1970 fue jueves: se desplaza para que las semanas empiecen en lunes
-    return (local + 3 * DIA_MS).floorDiv(SEMANA_MS)
-}
-
 /** Rendimiento total en %: (valor actual + lo recuperado en ventas − lo invertido) / lo invertido. */
 fun calcularRendimiento(operaciones: List<OperacionEntity>, posiciones: List<Posicion>): Double? =
     rendimientoTotal(operaciones, posiciones)

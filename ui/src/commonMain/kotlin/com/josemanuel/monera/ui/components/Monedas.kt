@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.runtime.Immutable
+import com.josemanuel.monera.ui.theme.Paleta
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -36,6 +38,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -48,7 +51,6 @@ import com.josemanuel.monera.ui.recursos.moneda_ganada_giro
 import com.josemanuel.monera.ui.recursos.moneda_lisa
 import com.josemanuel.monera.ui.recursos.moneda_lisa_giro
 import com.josemanuel.monera.ui.theme.paleta
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -136,9 +138,30 @@ fun MonedaLanzada(tamano: Dp, modifier: Modifier = Modifier, ganada: Boolean = t
     }
 }
 
+/** Lo que ya tenías al empezar un tramo: blanco, ni puesto ni ganado. Las monedas lo llevan en su dibujo sin teñir. */
+val Paleta.tenias: Color get() = if (oscura) Color(0xFFE4DDD2) else Color.White
+
+/** El mismo blanco en una superficie grande: en oscuro, más apagado para que no deslumbre. */
+val Paleta.teniasEnGrafica: Color get() = if (oscura) Color(0xFFC9C0B4) else Color.White
+
+/** Alto de una [PilaMonedas] de [monedas] y su paso de una moneda a la siguiente, según el ancho. */
+fun altoPila(ancho: Dp, monedas: Int): Dp = ancho * (ALTO_CARA + GROSOR_MONEDA * monedas)
+
+/** De dónde a dónde va cada parte de una pila, en monedas: lo que tenías, lo que pusiste y lo que ganaste (o te falta). */
+@Immutable
+class PartesPila(val blancas: Float, val base: Float, val cima: Float, val antes: Float)
+
+fun partesPila(tenias: Double, puesto: Double, ganado: Double, monedas: Int): PartesPila {
+    val nivel = (tenias + puesto).coerceAtLeast(0.0)
+    val valor = (tenias + puesto + ganado).coerceAtLeast(0.0)
+    val total = max(nivel, valor).takeIf { it > 0 } ?: 1.0
+    fun en(v: Double) = (v.coerceAtLeast(0.0) / total * monedas).toFloat()
+    return PartesPila(en(minOf(tenias, nivel, valor)), en(min(nivel, valor)), en(valor), en(nivel))
+}
+
 /**
- * Pila de monedas a escala: la altura de color es el dinero puesto y la naranja, lo ganado encima.
- * Si se pierde, faltan monedas y un trazo discontinuo marca hasta dónde llegaba lo puesto.
+ * Pila de monedas a escala: abajo, en blanco, lo que ya tenías; encima, en el color del tema, lo que pusiste; y arriba,
+ * en naranja, lo que ganaste. Si se pierde, faltan monedas y un trazo discontinuo marca hasta dónde llegaba.
  * Las monedas caen una a una al entrar; al cambiar los datos, la pila crece o mengua.
  */
 @Composable
@@ -148,29 +171,34 @@ fun PilaMonedas(
     modifier: Modifier = Modifier,
     ancho: Dp = 76.dp,
     monedas: Int = 9,
-    descripcion: String? = null
+    descripcion: String? = null,
+    tenias: Double = 0.0,
+    /** true mientras se arrastra un tramo: la pila va con el dedo, sin animarse aparte. */
+    alInstante: Boolean = false
 ) {
     val lisa = imageResource(Res.drawable.moneda_lisa)
     val naranja = imageResource(Res.drawable.moneda_ganada)
     val p = paleta
     val tinte = remember(p.puesto) { tinteDe(p.puesto) }
-    val total = max(puesto, puesto + ganado).takeIf { it > 0 } ?: 1.0
-    val cuenta = monedas.toFloat()
-    // En monedas: hasta dónde llega lo puesto que sigue ahí y hasta dónde llega todo
-    val base = (min(puesto, puesto + ganado).coerceAtLeast(0.0) / total * cuenta).toFloat()
-    val cima = ((puesto + ganado).coerceAtLeast(0.0) / total * cuenta).toFloat()
+    val partes = partesPila(tenias, puesto, ganado, monedas)
+    val base = partes.base
+    val cima = partes.cima
     val reducido = movimientoReducido()
     var vista by rememberSaveable { mutableStateOf(false) }
     val caida = remember { Animatable(if (reducido || vista) 1f else 0f) }
+    val blancasVivas = remember { Animatable(partes.blancas) }
     val baseViva = remember { Animatable(base) }
     val cimaViva = remember { Animatable(cima) }
+    val antesVivo = remember { Animatable(partes.antes) }
     LaunchedEffect(Unit) {
         caida.animateTo(1f, tween(1250, 150, LinearEasing))
         vista = true
     }
-    LaunchedEffect(base) { if (reducido) baseViva.snapTo(base) else baseViva.animateTo(base, tween(650, easing = Frenada)) }
-    LaunchedEffect(cima) { if (reducido) cimaViva.snapTo(cima) else cimaViva.animateTo(cima, tween(650, easing = Frenada)) }
-    val altoDp = ancho * (ALTO_CARA + GROSOR_MONEDA * monedas)
+    val deGolpe = reducido || alInstante
+    listOf(blancasVivas to partes.blancas, baseViva to base, cimaViva to cima, antesVivo to partes.antes).forEach { (viva, meta) ->
+        LaunchedEffect(viva, meta) { if (deGolpe) viva.snapTo(meta) else viva.animateTo(meta, tween(650, easing = Frenada)) }
+    }
+    val altoDp = altoPila(ancho, monedas)
     Canvas(
         modifier
             .size(ancho, altoDp)
@@ -211,10 +239,12 @@ fun PilaMonedas(
                 i++
             }
         }
-        tramo(lisa, tinte, 0f, min(b, c), 0)
+        val blancas = min(blancasVivas.value, min(b, c))
+        tramo(lisa, null, 0f, blancas, 0)
+        tramo(lisa, tinte, blancas, min(b, c), ceil(blancas).toInt())
         tramo(naranja, null, min(b, c), c, ceil(b).toInt())
 
-        val antes = (puesto / total * cuenta).toFloat()
+        val antes = antesVivo.value
         if (ganado < 0 && caida.value >= 1f && antes - c > 0.05f) {
             drawOval(
                 p.tinta.copy(alpha = 0.55f),
@@ -236,30 +266,57 @@ private fun silueta(x: Float, y: Float, w: Float, canto: Float): Path {
     }
 }
 
+/** Lo que mide de largo una [BarraCuenta]: lo que habría sin pérdidas o lo que hay, lo mayor. */
+fun largoBarra(tenias: Double, puesto: Double, ganado: Double): Double =
+    max(tenias + puesto, tenias + puesto + ganado).coerceAtLeast(0.0)
+
 /**
- * Barra a escala con lo puesto y lo ganado. Con pérdidas, lo que falta queda como hueco rayado.
- * Dice lo mismo que [PilaMonedas] donde no cabe una pila.
+ * Lo mismo que [PilaMonedas], tumbado: lo que tenías, lo que pusiste y lo que ganaste. Lo que se pierde queda rayado.
+ * Con [escala] (el [largoBarra] mayor de la lista) todas las barras se pueden comparar entre sí.
  */
 @Composable
-fun BarraPuestoGanado(puesto: Double, ganado: Double, modifier: Modifier = Modifier, alto: Dp = GROSOR_BARRA, espera: Int = 0) {
+fun BarraCuenta(
+    puesto: Double,
+    ganado: Double,
+    modifier: Modifier = Modifier,
+    tenias: Double = 0.0,
+    escala: Double? = null,
+    alto: Dp = 8.dp,
+    alInstante: Boolean = false
+) {
     val p = paleta
-    val total = max(puesto, puesto + ganado).takeIf { it > 0 } ?: 1.0
-    val queda = parteAnimada((min(puesto, puesto + ganado).coerceAtLeast(0.0) / total).toFloat(), espera)
-    val aparece = parteAnimada((abs(ganado) / total).toFloat().coerceIn(0f, 1f), espera + 350)
+    val nivel = (tenias + puesto).coerceAtLeast(0.0)
+    val valor = (tenias + puesto + ganado).coerceAtLeast(0.0)
+    val tope = (escala ?: max(nivel, valor)).takeIf { it > 0 } ?: 1.0
+    val metas = listOf(minOf(tenias, nivel, valor), min(nivel, valor), valor, max(nivel, valor)).map { (it.coerceAtLeast(0.0) / tope).toFloat() }
+    val reducido = movimientoReducido()
+    val cortes = remember { metas.map { Animatable(if (reducido || alInstante) it else 0f) } }
+    metas.forEachIndexed { i, meta ->
+        LaunchedEffect(meta) { if (reducido || alInstante) cortes[i].snapTo(meta) else cortes[i].animateTo(meta, tween(650, easing = Frenada)) }
+    }
+    val rayas = remember { Path() }
     Canvas(modifier.fillMaxWidth().height(alto)) {
-        val r = CornerRadius(size.height / 2)
-        val hueco = 3.dp.toPx()
-        val xQueda = size.width * queda()
-        val anchoGanado = max(size.width * aparece(), if (ganado != 0.0 && aparece() > 0f) size.height else 0f)
-        val corte = min(xQueda, size.width - anchoGanado)
-        if (corte > hueco) drawRoundRect(p.puesto, size = Size(corte - hueco / 2, size.height), cornerRadius = r)
-        if (ganado > 0) drawRoundRect(p.ganado, Offset(corte + hueco / 2, 0f), Size((anchoGanado - hueco / 2).coerceAtLeast(0f), size.height), r)
-        else if (ganado < 0) drawRoundRect(
-            p.tinta.copy(alpha = 0.5f),
-            Offset(corte + hueco, 1.dp.toPx()),
-            Size((anchoGanado - hueco - 1.dp.toPx()).coerceAtLeast(0f), size.height - 2.dp.toPx()),
-            r,
-            style = Stroke(1.3.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())))
-        )
+        val (x1, x2, x3, x4) = cortes.map { it.value * size.width }
+        // Algo que se tiene no puede medir cero: por poco que sea, se ve
+        val fin = max(x4, if (nivel > 0 || valor > 0) size.height * 0.45f else 0f)
+        val contorno = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(0f, 0f, fin, size.height), CornerRadius(size.height / 2))) }
+        fun parte(color: Color, desde: Float, hasta: Float) { if (hasta > desde) drawRect(color, Offset(desde, 0f), Size(hasta - desde, size.height)) }
+        clipPath(contorno) {
+            parte(p.tenias, 0f, x1)
+            parte(p.puesto, x1, x2)
+            parte(p.ganado, x2, x3)
+            if (x4 > x3) clipRect(x3, 0f, x4, size.height) {
+                rayas.reset()
+                val paso = 5.dp.toPx()
+                var x = x3 - size.height
+                while (x < x4) { rayas.moveTo(x, size.height); rayas.lineTo(x + size.height, 0f); x += paso }
+                drawPath(rayas, p.tinta.copy(alpha = 0.55f), style = Stroke(1.3.dp.toPx()))
+            }
+        }
+        // El blanco no se distingue de un fondo claro sin su borde
+        if (x1 > 0f && !p.oscura) clipRect(right = x1) {
+            clipPath(contorno) { drawPath(contorno, p.tinta.copy(alpha = 0.32f), style = Stroke(2.dp.toPx())) }
+            if (x1 < fin) drawLine(p.tinta.copy(alpha = 0.32f), Offset(x1, 0f), Offset(x1, size.height), 1.dp.toPx())
+        }
     }
 }

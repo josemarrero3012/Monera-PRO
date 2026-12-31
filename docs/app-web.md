@@ -9,7 +9,7 @@ Lo propio de la web está en las carpetas `wasmJsMain` de cada módulo.
 - **Interfaz de ordenador** (desde 900 × 560, en `ui/.../ui/escritorio`): menú lateral fijo y una versión propia de cada
   sección, a todo el ancho y con tablas ordenables. El detalle de una cripto compara el precio con tu precio medio de
   compra, y perfil, ajustes y temas están en una sola página. Los formularios y las fichas se abren en un diálogo.
-  Resumen y el perfil de un amigo son la pantalla común repartida en dos columnas; Privacidad y «¿Y si…?», la común en
+  El perfil de un amigo es la pantalla común repartida en dos columnas; Privacidad y «¿Y si…?», la común en
   una columna. `LocalMarco` dice a las piezas comunes dónde están. Por debajo de ese tamaño se ve la app del móvil.
 - **Precios**: CoinGecko, Frankfurter, llama y el nodo de Bittensor aceptan peticiones desde un navegador (comprobado el
   22/12/2026). Si CoinGecko corta sin decir el código, el histórico se pide a la fuente alternativa.
@@ -17,13 +17,13 @@ Lo propio de la web está en las carpetas `wasmJsMain` de cada módulo.
 - **Decimales exactos** con el `BigInt` de JavaScript (`DecimalWeb.kt`), con el mismo redondeo que `BigDecimal`.
 - **Sin copia local de tus datos:** Firestore trabaja en memoria, para no dejar tu cartera guardada en un ordenador
   que quizá no sea tuyo. Lo que se guarda sin conexión se sube al volver la red, pero solo mientras la pestaña siga
-  abierta: si se intenta cerrar antes, el navegador avisa. El tema, el modo oscuro, el ojo de los importes y los
-  resúmenes semanales sí se guardan en el navegador (`localStorage`).
+  abierta: si se intenta cerrar antes, el navegador avisa. El tema, el modo oscuro, el ojo de los importes y
+  la hora de tu última visita sí se guardan en el navegador (`localStorage`).
 - **Entrar con Google:** abre una ventana del navegador (`Google.web.kt`). El dominio donde se publique tiene que estar en
   los dominios autorizados de Authentication.
 - **Enlaces de entrada:** `#registro` abre «Crea tu cuenta» y `#entrar` abre «Inicia sesión». Con la sesión abierta, los dos llevan a la Cartera.
 - **Foto de perfil:** se elige un archivo, se recorta al centro en un cuadrado de 384 px y se guarda como JPEG de menos de 100 KB.
-- **Aún no tiene:** resumen con IA ni avisos con la app cerrada.
+- **Aún no tiene:** avisos con la app cerrada.
 - **Límite conocido:** los campos son de Compose, no del navegador, y el gestor de contraseñas no los rellena solo.
   Si las teclas llegan a menos de unos 25 ms una de otra, Compose 1.13 puede desordenarlas.
 

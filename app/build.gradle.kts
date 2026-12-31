@@ -61,8 +61,6 @@ dependencies {
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
     // Cloud Firestore para el perfil (nombre, usuario, avatar, preferencias y la foto)
     implementation("com.google.firebase:firebase-firestore")
-    // Firebase AI Logic (Gemini) para escribir el resumen semanal
-    implementation("com.google.firebase:firebase-ai")
     // Firebase Cloud Messaging: avisos de las alertas con la app cerrada (gratis)
     implementation("com.google.firebase:firebase-messaging")
 

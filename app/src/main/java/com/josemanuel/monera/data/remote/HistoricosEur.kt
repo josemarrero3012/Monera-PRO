@@ -14,6 +14,7 @@ import java.util.*
 internal data class MuestraUsd(val timestamp: Long, val price: Double)
 internal data class ActivoUsd(val prices: List<MuestraUsd>)
 internal data class RespuestaUsd(val coins: Map<String, ActivoUsd>)
+internal data class PreciosDiaUsd(val coins: Map<String, MuestraUsd>?)
 internal data class CambiosDto(val rates: Map<String, Map<String, Double>>)
 
 internal interface HistoricosApi {
@@ -22,6 +23,9 @@ internal interface HistoricosApi {
 
     @GET("chart/coingecko:{id}")
     suspend fun precios(@Path("id") id: String, @Query("span") muestras: Int, @Query("period") intervalo: String): RespuestaUsd
+
+    @GET("prices/historical/{segundos}/{monedas}?searchWidth=4h")
+    suspend fun preciosEn(@Path("segundos") segundos: Long, @Path("monedas", encoded = true) monedas: String): PreciosDiaUsd
 }
 
 private val api by lazy {
@@ -51,12 +55,29 @@ internal suspend fun CacheMercado.cambioSemana(): CambioEur = try {
     CambioEur(emptyArray())
 }
 
+/**
+ * Precio en euros de varias criptos en un instante, en una sola petición: los extremos de un tramo. Las que DefiLlama no
+ * tenga ese día no vienen en el mapa. Un precio pasado no cambia, así que se guarda mientras quepa en la caché.
+ */
+internal suspend fun CacheMercado.preciosEn(ids: Set<String>, instante: Long): Map<String, Double> {
+    val monedas = ids.sorted()
+    return consultar("dia:$instante:${monedas.joinToString(",").hashCode()}", CacheMercado.RETENCION, Array<PrecioDia>::class.java) {
+        val cambio = cambioEur(largo = true)
+        val precios = api.preciosEn(instante / 1000, monedas.joinToString(",") { "coingecko:$it" }).coins.orEmpty()
+        monedas.mapNotNull { id ->
+            precios["coingecko:$id"]?.let { cambio.convertir(it.price, instante) }?.let { PrecioDia(id, it) }
+        }.toTypedArray()
+    }.datos.associate { it.id to it.euros }
+}
+
+internal data class PrecioDia(val id: String, val euros: Double)
+
 internal suspend fun CacheMercado.historicoAlternativo(id: String, dias: Int): GraficaDto {
     val (cantidad, intervalo) = when (dias) {
         PeriodoGrafica.CINCO_ANOS.dias -> 262 to "7d"
         365 -> 366 to "1d"
         30 -> 241 to "3h"
-        // La semana en curso de Resumen: precios horarios con su hora
+        // Precios horarios con su hora
         7 -> 169 to "1h"
         else -> error("Periodo no admitido")
     }

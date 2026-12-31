@@ -1,5 +1,7 @@
 package com.josemanuel.monera
 
+import com.josemanuel.monera.ui.screens.recordarUltimaVisita
+import com.josemanuel.monera.ui.screens.recordarEstadoTramo
 import com.josemanuel.monera.data.idsSinPrecio
 import com.josemanuel.monera.data.preciosDeEntonces
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -69,7 +71,6 @@ import com.josemanuel.monera.data.EstadoPerfil
 import com.josemanuel.monera.data.ResultadoCuenta
 import com.josemanuel.monera.data.alertas.DatosAlertas
 import com.josemanuel.monera.data.amigos.calcularEstadisticas
-import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.data.contacto.TipoMensaje
 import com.josemanuel.monera.data.earn.PreciosEarn
 import com.josemanuel.monera.data.earn.TipoStaking
@@ -118,14 +119,10 @@ import com.josemanuel.monera.ui.screens.PrivacidadScreen
 import com.josemanuel.monera.ui.screens.RecargaMercado
 import com.josemanuel.monera.ui.screens.RecuperarContrasenaScreen
 import com.josemanuel.monera.ui.screens.RegistroScreen
-import com.josemanuel.monera.ui.screens.ResumenScreen
 import com.josemanuel.monera.ui.screens.VerificarCorreoScreen
 import com.josemanuel.monera.ui.screens.YSiScreen
-import com.josemanuel.monera.ui.screens.calcularSemanaCartera
-import com.josemanuel.monera.ui.screens.datosSemana
 import com.josemanuel.monera.ui.screens.fechaMercado
 import com.josemanuel.monera.ui.screens.formatearUnidades
-import com.josemanuel.monera.ui.screens.inicioSemana
 import com.josemanuel.monera.ui.screens.tituloAlerta
 import com.josemanuel.monera.ui.theme.MoneraTheme
 import com.josemanuel.monera.viewmodel.CrearPerfilViewModel
@@ -253,10 +250,10 @@ fun MoneraApp(
     val accionesCuenta = remember(pantallaActual) { app.cuentas.acciones(pantallaActual) }
     // Cómo se entra en la cuenta; se vuelve a leer cuando se abre un enlace del correo
     var acceso by remember(usuarioActual?.uid) { mutableStateOf(app.cuentas.datosAcceso()) }
-    // Redactar el resumen con IA: lo elige cada cuenta y está desactivado mientras no lo active
-    var resumenConIA by remember(usuarioActual?.uid) {
-        mutableStateOf(usuarioActual?.uid?.let(app.resumenes::usaIA) ?: false)
-    }
+    // El tramo que se mira en Cartera vive aquí: al abrir una cripto se ve su parte, y al volver sigue elegido
+    val tramo = recordarEstadoTramo(usuarioActual?.uid)
+    val preciosDia by mercadoViewModel.preciosDia.collectAsStateWithLifecycle()
+    val ultimaVisita = recordarUltimaVisita(usuarioActual?.uid, app.preferencias::visitas, app.preferencias::guardarVisitas)
     val destinoInicial = remember {
         if (cuentaViewModel.haySesion()) Ruta.InicioScreen.path else Ruta.IniciarSesionScreen.path
     }
@@ -557,14 +554,17 @@ fun MoneraApp(
                         },
                         onSaldoInicialClick = { navController.navigate(Ruta.FormularioNuevaOperacionScreen.rutaSaldo()) },
                         onCriptoClick = { cripto ->
-                            navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(cripto.name))
+                            navController.navigate(Ruta.DetalleCriptoScreen.crearRuta(cripto.name, tramo = true))
                         },
+                        estado = tramo,
                         stakings = stakings,
                         preciosEarn = preciosEarn,
-                        onEarnClick = { navController.navigate(Ruta.EarnScreen.path) },
-                        onHistorialClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
+                        onOperacionesClick = { navController.irASeccion(SeccionMovil.OPERACIONES) },
                         historicos = historicos,
                         onCargarHistoricos = mercadoViewModel::cargarHistoricos,
+                        preciosDia = preciosDia,
+                        onCargarPreciosDia = mercadoViewModel::cargarPreciosDia,
+                        ultimaVisita = ultimaVisita,
                         verPeso = verPeso,
                         onCambiarVerPeso = app.preferencias::cambiarVerPeso,
                         alertasActivas = alertas.count { it.vigilando },
@@ -682,7 +682,10 @@ fun MoneraApp(
 
                 composable(
                     route = Ruta.DetalleCriptoScreen.path,
-                    arguments = listOf(navArgument("cripto") { type = NavType.StringType })
+                    arguments = listOf(
+                        navArgument("cripto") { type = NavType.StringType },
+                        navArgument("tramo") { type = NavType.BoolType; defaultValue = false }
+                    )
                 ) { backStackEntry ->
                     val cripto = Criptomoneda.desdeNombreGuardado(
                         backStackEntry.arguments?.getString("cripto").orEmpty()
@@ -709,7 +712,14 @@ fun MoneraApp(
                         historicos = historicos,
                         onCargarHistorico = { id, dias -> mercadoViewModel.cargarHistoricos(listOf(id), dias) },
                         onHistorial = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta(cripto.name)) },
-                        onAvisar = { navController.navigate(Ruta.NuevaAlertaScreen.crearRuta(cripto = cripto.name)) }
+                        onAvisar = { navController.navigate(Ruta.NuevaAlertaScreen.crearRuta(cripto = cripto.name)) },
+                        estadoMercado = estadoMercado,
+                        onCargarHistoricos = mercadoViewModel::cargarHistoricos,
+                        preciosDia = preciosDia,
+                        onCargarPreciosDia = mercadoViewModel::cargarPreciosDia,
+                        tramo = tramo.takeIf { backStackEntry.arguments?.getBoolean("tramo") == true },
+                        onOperacion = { id -> navController.navigate(Ruta.DetalleScreen.crearRuta(id)) },
+                        onStaking = { navController.navigate(Ruta.EarnScreen.path) }
                     )
                 }
 
@@ -760,7 +770,7 @@ fun MoneraApp(
                         iniciales = estadoPerfil.iniciales(),
                         onEditarPerfil = { navController.navigate(Ruta.EditarPerfilScreen.path) },
                         operaciones = listaOperaciones,
-                        onOperacionesClick = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
+                        onOperacionesClick = { navController.irASeccion(SeccionMovil.OPERACIONES) },
                         onAjustesClick = { navController.navigate(Ruta.AjustesScreen.path) },
                         onCerrarSesion = cerrarSesion,
                         solicitudesPendientes = solicitudesRecibidas.size,
@@ -906,52 +916,6 @@ fun MoneraApp(
                     )
                 }
 
-                composable(Ruta.ResumenScreen.path) {
-                    // Los precios al empezar la semana que ya se fijaron en este móvil: «al empezar» no cambia
-                    var preciosLunes by remember(usuarioActual?.uid) {
-                        mutableStateOf(usuarioActual?.uid?.let { app.resumenes.preciosLunes(it, semanaDe(System.currentTimeMillis())) }.orEmpty())
-                    }
-                    ResumenScreen(
-                        guardados = remember(usuarioActual?.uid) { usuarioActual?.uid?.let(app.resumenes::guardados).orEmpty() },
-                        amigos = amigos,
-                        generar = generar@{
-                            val uid = usuarioActual?.uid ?: return@generar null
-                            // La semana en curso (desde el lunes), con lo aportado separado del resultado
-                            val ahora = System.currentTimeMillis()
-                            val lunes = inicioSemana(semanaDe(ahora))
-                            val fijos = app.resumenes.preciosLunes(uid, semanaDe(ahora))
-                            val semana = calcularSemanaCartera(listaOperaciones, stakings, preciosEarn, monedas, actualizadoMercado, historicos, lunes, minOf(ahora, actualizadoMercado), fijos)
-                            app.resumenes.guardarPreciosLunes(uid, semanaDe(ahora), semana.preciosInicio)
-                            app.resumenes.deEstaSemana(
-                                uid,
-                                datosSemana(
-                                    listaOperaciones, estadisticas, amigos, configAmigos, (estadoPerfil as? EstadoPerfil.Listo)?.perfil,
-                                    ahora = ahora, semana = semana, inicio = lunes
-                                )
-                            )
-                        },
-                        onVerNovedades = { navController.navigate(Ruta.AmigosScreen.crearRuta(novedades = true)) },
-                        operaciones = listaOperaciones,
-                        stakings = stakings,
-                        preciosEarn = preciosEarn,
-                        monedas = monedas,
-                        actualizado = actualizadoMercado,
-                        historicos = historicos,
-                        onCargarHistoricos = mercadoViewModel::cargarHistoricos,
-                        preciosLunes = preciosLunes,
-                        onPreciosLunes = { nuevos ->
-                            usuarioActual?.uid?.let { uid ->
-                                val semanaActual = semanaDe(System.currentTimeMillis())
-                                app.resumenes.guardarPreciosLunes(uid, semanaActual, nuevos)
-                                preciosLunes = app.resumenes.preciosLunes(uid, semanaActual)
-                            }
-                        },
-                        iaActivada = resumenConIA,
-                        onHistorial = { navController.navigate(Ruta.ListaOperacionesScreen.crearRuta()) },
-                        onOperacionClick = { id -> navController.navigate(Ruta.DetalleScreen.crearRuta(id)) }
-                    )
-                }
-
                 composable(Ruta.AjustesScreen.path) {
                     val temaActual by app.preferencias.tema.collectAsStateWithLifecycle()
                     AjustesScreen(
@@ -960,13 +924,6 @@ fun MoneraApp(
                         tema = temaActual,
                         onTemaClick = { navController.navigate(Ruta.ElegirTemaScreen.crearRuta()) },
                         onVolver = volver,
-                        resumenConIA = usuarioActual?.let { resumenConIA },
-                        onResumenConIA = { activar ->
-                            usuarioActual?.uid?.let { uid ->
-                                app.resumenes.cambiarUsoIA(uid, activar)
-                                resumenConIA = app.resumenes.usaIA(uid)
-                            }
-                        },
                         extra = {
                             AlmacenamientoMercado(
                                 cache = app.cacheMercado,
@@ -998,7 +955,8 @@ fun MoneraApp(
                         onNuevaOperacionClick = {
                             navController.navigate(Ruta.FormularioNuevaOperacionScreen.crearRuta(criptoFiltro?.name))
                         },
-                        onVolver = volver,
+                        // Como sección de la barra inferior no hay adónde volver
+                        onVolver = volver.takeIf { criptoFiltro != null },
                         criptoInicial = criptoFiltro
                     )
                 }
@@ -1094,7 +1052,8 @@ private val NavBackStackEntry.seccionMovil: SeccionMovil?
         // «Siguiendo», desde Perfil, es la misma pantalla pero con «volver»
         Ruta.BuscarCriptoScreen.path + "?siguiendo={siguiendo}" ->
             SeccionMovil.MERCADO.takeIf { arguments?.getBoolean("siguiendo") != true }
-        Ruta.ResumenScreen.path -> SeccionMovil.SEMANA
+        // Las de una sola cripto, desde su detalle, llevan «volver»
+        Ruta.ListaOperacionesScreen.path -> SeccionMovil.OPERACIONES.takeIf { arguments?.getString("cripto") == null }
         Ruta.PerfilScreen.path -> SeccionMovil.PERFIL
         else -> null
     }
@@ -1111,7 +1070,7 @@ private fun NavHostController.irASeccion(seccion: SeccionMovil) {
             return
         }
         SeccionMovil.MERCADO -> Ruta.BuscarCriptoScreen.path
-        SeccionMovil.SEMANA -> Ruta.ResumenScreen.path
+        SeccionMovil.OPERACIONES -> Ruta.ListaOperacionesScreen.crearRuta()
         SeccionMovil.PERFIL -> Ruta.PerfilScreen.path
     }
     navigate(ruta) {

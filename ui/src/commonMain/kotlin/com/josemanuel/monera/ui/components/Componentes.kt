@@ -1,7 +1,5 @@
 package com.josemanuel.monera.ui.components
 
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -72,48 +70,6 @@ private fun latido(): () -> Float {
     return { onda }
 }
 
-/**
- * El relleno de una gráfica de saldo: abajo, lo puesto; encima, lo ganado. Donde se pierde queda un hueco rayado entre lo
- * que vale y lo que se puso. Lo puesto va a escalones, porque una compra es un salto y no una cuesta.
- */
-fun DrawScope.pintarPuestoYGanado(xs: List<Float>, valores: List<Double>, base: List<Double>, y: (Double) -> Float, suelo: Float, puesto: Color, ganado: Color, tinta: Color) {
-    if (xs.size < 2) return
-    val escalones = buildList {
-        xs.indices.forEach { i ->
-            if (i > 0) add(Offset(xs[i], y(base[i - 1])))
-            add(Offset(xs[i], y(base[i])))
-        }
-    }
-    val linea = xs.indices.map { Offset(xs[it], y(valores[it])) }
-    fun camino(puntos: List<Offset>, borde: Float) = Path().apply {
-        moveTo(xs.first(), borde)
-        puntos.forEach { lineTo(it.x, it.y) }
-        lineTo(xs.last(), borde)
-        close()
-    }
-    val bajoPuesto = camino(escalones, suelo)
-    val sobrePuesto = camino(escalones, 0f)
-    val bajoLinea = camino(linea, suelo)
-    val sobreLinea = camino(linea, 0f)
-    clipPath(bajoPuesto) { drawPath(bajoLinea, puesto) }
-    clipPath(sobrePuesto) { drawPath(bajoLinea, ganado) }
-    if (xs.indices.any { valores[it] < base[it] }) clipPath(bajoPuesto) {
-        clipPath(sobreLinea) {
-            val paso = 7.dp.toPx()
-            var d = xs.first() - suelo
-            while (d < xs.last()) {
-                drawLine(tinta.copy(alpha = 0.35f), Offset(d, suelo), Offset(d + suelo, 0f), 1.2.dp.toPx())
-                d += paso
-            }
-        }
-    }
-    // La raya de lo puesto separa los dos colores también para quien no los distingue
-    drawPath(
-        Path().apply { escalones.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } },
-        tinta.copy(alpha = 0.55f), style = Stroke(1.4.dp.toPx())
-    )
-}
-
 /** Un punto de una gráfica de evolución: instante y valor en euros. */
 data class PuntoGrafica(val instante: Long, val valor: Double)
 
@@ -131,8 +87,6 @@ fun GraficaEvolucion(
     etiqueta: (PuntoGrafica) -> String,
     consultable: Boolean = true,
     rangoMinimoRelativo: Double = 0.01,
-    /** Lo puesto en cada punto: debajo se pinta en el color de lo puesto, y la diferencia en el de lo ganado. */
-    base: List<Double>? = null,
     /** Compras y ventas, como puntos sobre la curva. */
     marcas: List<MarcaGrafica> = emptyList(),
     /** Valor con el que comparar (el precio medio de compra), como línea discontinua si cae dentro de la gráfica. */
@@ -141,8 +95,6 @@ fun GraficaEvolucion(
     val trazado = avanceEntrada(puntos.firstOrNull()?.instante?.let { (puntos.last().instante - it) / 3_600_000L }, duracion = 1100)
     val latido = latido()
     val colorCompra = paleta.puesto
-    val colorPuesto = paleta.puesto
-    val colorGanado = paleta.ganado
     // Luz bajo la curva: sobre un bloque de color, sombrear con la tinta lo ensuciaría
     val relleno = if (LocalMarco.current == Marco.MOVIL) (if (paleta.oscura) color.copy(alpha = 0.3f) else Color.White) else color.copy(alpha = 0.7f)
     var tocado by remember(puntos) { mutableStateOf<Float?>(null) }
@@ -184,7 +136,7 @@ fun GraficaEvolucion(
         Canvas(modifier = Modifier.matchParentSize()) {
             if (puntos.size < 2) return@Canvas
             val valores = puntos.map { it.valor }
-            val todos = valores + base.orEmpty()
+            val todos = valores
             val rangoMinimo = abs(todos.max()) * rangoMinimoRelativo
             val centro = (todos.max() + todos.min()) / 2
             val minimo = minOf(todos.min(), centro - rangoMinimo / 2)
@@ -205,8 +157,7 @@ fun GraficaEvolucion(
             }
             val dibujado = trazado()
             clipRect(left = -4.dp.toPx(), right = util * dibujado + if (dibujado >= 1f) 4.dp.toPx() else 0f) {
-                if (base != null) pintarPuestoYGanado(puntos.indices.map { x(it) }, valores, base, ::y, size.height, colorPuesto, colorGanado, color)
-                else drawPath(area, relleno.copy(alpha = relleno.alpha * 0.45f))
+                drawPath(area, relleno.copy(alpha = relleno.alpha * 0.45f))
                 referencia?.takeIf { it in minimo..maximo }?.let { r ->
                     drawLine(
                         color.copy(alpha = 0.6f), Offset(0f, y(r)), Offset(util, y(r)), strokeWidth = 1.4.dp.toPx(),

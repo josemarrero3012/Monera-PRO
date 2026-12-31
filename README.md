@@ -22,15 +22,15 @@ Está hecha en Kotlin con Jetpack Compose y Material 3, siguiendo la arquitectur
 
 ## Qué hace
 
-- **Inicio (Cartera):** patrimonio, evolución y desglose del resultado por activo y periodo.
+- **Cartera:** lo que tienes, lo que has puesto y lo que has ganado. En la gráfica se elige cualquier tramo (arrastrando, con dos fechas o por su nombre) y se ve su cuenta, en total y por criptomoneda.
 - **Mi perfil:** tarjeta de resumen con el reparto de las criptomonedas y estadísticas de las operaciones.
-- **Buscar y detalle de cada cripto:** precios en euros de las 43 criptomonedas y sus gráficas, obtenidos de la API pública de CoinGecko.
-- **Mis operaciones:** lista de compras y ventas agrupada por mes, con filtros para ver todas, solo compras o solo ventas.
+- **Mercado y detalle de cada cripto:** precios y gráficas de la API pública de CoinGecko, tu cuenta con esa criptomoneda y lo que ha dado cada operación.
+- **Operaciones:** lista de compras y ventas agrupada por mes, con filtros para ver todas, solo compras o solo ventas.
 - **Nueva operación:** formulario para elegir la criptomoneda, el importe en euros, el precio por unidad y la fecha. La app calcula las unidades.
 - **Detalle:** cada operación se puede consultar y eliminar, con confirmación antes de borrar.
-- **Earn:** posiciones en staking, también en subnets de Bittensor.
+- **Staking:** lo que tienes en staking, también en subnets de Bittensor.
 - **Amigos:** solicitudes, perfiles de amigos con los porcentajes que comparten y «¿Y si…?».
-- **Resumen semanal**, **alertas** de precio, cartera y staking con aviso aunque la app esté cerrada, **ajustes**, **privacidad** y **contacto**.
+- **Alertas** de precio, cartera y staking con aviso aunque la app esté cerrada, **ajustes**, **privacidad** y **contacto**.
 
 Admite 43 criptomonedas, entre ellas Bitcoin, Ethereum, Solana, XRP, Cardano, Monero y Bittensor (TAO), cada una con su icono oficial. Funciona en móvil y en tablet.
 
@@ -40,7 +40,7 @@ Admite 43 criptomonedas, entre ellas Bitcoin, Ethereum, Solana, XRP, Cardano, Mo
 - **MVVM:** ViewModels con `StateFlow` y sus Factory.
 - **Firebase Authentication** para la cuenta y **Cloud Firestore** para guardar las operaciones de cada cuenta (usuarios/{uid}/operaciones), con copia local para usarlas sin conexión.
 - **Room** para la caché local de precios y gráficas.
-- **Firebase Cloud Messaging** para los avisos y **Firebase AI Logic** (Gemini) para el resumen semanal.
+- **Firebase Cloud Messaging** para los avisos.
 - **Backend en Python** con Cloud Functions para revisar las alertas: ver [backend/README.md](backend/README.md).
 - **Retrofit** y **Gson** para leer los precios de CoinGecko.
 - **Navigation Compose** para moverse entre pantallas.
@@ -53,7 +53,7 @@ app/src/main/java/com/josemanuel/monera/
   data/remote/   Servicio de CoinGecko, repositorio y caché del mercado
   data/{amigos,earn,alertas,contacto}/ Datos de cada función
   ui/navigation/ Rutas de la app
-  ui/screens/    Inicio, Buscar, detalle de cripto, operaciones, Earn, Amigos, Alertas, Resumen y Ajustes
+  ui/screens/    Inicio, Buscar, detalle de cripto, operaciones, Earn, Amigos, Alertas y Ajustes
   ui/theme/      Colores, tema y tipografía
   viewmodel/     ViewModels y sus Factory
 web/             Página de presentación de Monera (ver web/README.md)

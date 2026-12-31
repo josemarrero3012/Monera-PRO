@@ -76,10 +76,8 @@ import org.jetbrains.compose.resources.painterResource
 /** Los sitios fijos de la app en ordenador, en el orden del menú. */
 enum class Seccion(val titulo: String) {
     CARTERA("Cartera"),
-    MERCADO("Mercado"),
     OPERACIONES("Operaciones"),
-    EARN("Staking"),
-    RESUMEN("Resumen semanal"),
+    MERCADO("Mercado"),
     ALERTAS("Alertas"),
     AMIGOS("Amigos");
 
@@ -87,9 +85,7 @@ enum class Seccion(val titulo: String) {
         get() = when (this) {
             CARTERA -> IconosMonera.Cartera
             MERCADO -> IconosMonera.Mercado
-            OPERACIONES -> IconosMonera.Historial
-            EARN -> IconosMonera.Brote
-            RESUMEN -> IconosMonera.Calendario
+            OPERACIONES -> IconosMonera.Operaciones
             ALERTAS -> IconosMonera.Campana
             AMIGOS -> IconosMonera.Usuarios
         }

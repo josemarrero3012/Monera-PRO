@@ -1,5 +1,11 @@
 package com.josemanuel.monera.ui.components
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.animation.animateColorAsState
@@ -48,8 +54,8 @@ import com.josemanuel.monera.ui.theme.paleta
 /** Las secciones a las que se llega siempre con un toque. El botón de añadir va en medio de las cuatro. */
 enum class SeccionMovil(val etiqueta: String, val icono: ImageVector) {
     CARTERA("Cartera", IconosMonera.Cartera),
+    OPERACIONES("Operaciones", IconosMonera.Operaciones),
     MERCADO("Mercado", IconosMonera.Mercado),
-    SEMANA("Semana", IconosMonera.Calendario),
     PERFIL("Perfil", IconosMonera.Usuario)
 }
 
@@ -67,8 +73,6 @@ fun BarraMonera(
 ) {
     val fondo = MaterialTheme.colorScheme.background
     val campo = paleta.campo
-    // Con la letra del sistema muy grande, un tope que quepa en las cuatro: si no, cada una se ajusta a su aire
-    val letra = with(LocalDensity.current) { minOf(11.sp.toPx(), 13.dp.toPx()).toSp() }
     // Hueco en la barra: el botón de añadir ocupa el tercero
     val posicion = posicionPildora(if (actual.ordinal < 2) actual.ordinal else actual.ordinal + 1)
     Box(
@@ -83,79 +87,94 @@ fun BarraMonera(
             .background(fondo)
             .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .widthIn(max = 460.dp)
-                .fillMaxWidth()
-                .height(66.dp)
-                .shadow(if (paleta.oscura) 0.dp else 14.dp, CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x33000000))
-                .clip(CircleShape)
-                .background(colorPanel())
-                .padding(horizontal = 6.dp)
-                .drawBehind {
-                    val hueco = size.width / 5
-                    val margen = 6.dp.toPx()
-                    drawRoundRect(
-                        campo,
-                        Offset(hueco * posicion(), margen),
-                        Size(hueco, size.height - margen * 2),
-                        CornerRadius(size.height / 2)
-                    )
-                }
-        ) {
-            SeccionMovil.entries.forEach { seccion ->
-                if (seccion == SeccionMovil.SEMANA) {
-                    val toque = remember { MutableInteractionSource() }
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .hundir(toque, 0.88f)
-                                .size(50.dp)
-                                .clip(CircleShape)
-                                .background(paleta.boton)
-                                .clickable(toque, null, role = Role.Button, onClick = onNueva)
-                                .semantics { contentDescription = "Nueva operación" }
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = null, tint = paleta.sobreBoton, modifier = Modifier.size(26.dp))
-                        }
+        BoxWithConstraints(Modifier.widthIn(max = 460.dp).fillMaxWidth()) {
+            val letra = letraComun((maxWidth - 12.dp) / 5 - 6.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(66.dp)
+                    .shadow(if (paleta.oscura) 0.dp else 14.dp, CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x33000000))
+                    .clip(CircleShape)
+                    .background(colorPanel())
+                    .padding(horizontal = 6.dp)
+                    .drawBehind {
+                        val hueco = size.width / 5
+                        val margen = 6.dp.toPx()
+                        drawRoundRect(
+                            campo,
+                            Offset(hueco * posicion(), margen),
+                            Size(hueco, size.height - margen * 2),
+                            CornerRadius(size.height / 2)
+                        )
                     }
-                }
-                val elegida = seccion == actual
-                val pendiente = seccion == SeccionMovil.PERFIL && avisoPerfil
-                val tinta by animateColorAsState(if (elegida) paleta.tinta else MaterialTheme.colorScheme.onSurfaceVariant)
-                val toque = remember { MutableInteractionSource() }
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                    modifier = Modifier
-                        .weight(1f)
-                        .hundir(toque, 0.92f)
-                        .fillMaxSize()
-                        .selectable(elegida, toque, null, role = Role.Tab) { onSeccion(seccion) }
-                        .then(if (pendiente) Modifier.clearAndSetSemantics { contentDescription = "${seccion.etiqueta}, tienes algo pendiente" } else Modifier)
-                ) {
-                    Box {
-                        Icon(seccion.icono, contentDescription = null, tint = tinta, modifier = Modifier.size(22.dp))
-                        if (pendiente) {
+            ) {
+                SeccionMovil.entries.forEach { seccion ->
+                    if (seccion == SeccionMovil.MERCADO) {
+                        val toque = remember { MutableInteractionSource() }
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)) {
                             Box(
-                                Modifier
-                                    .align(Alignment.TopEnd)
-                                    .size(8.dp)
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .hundir(toque, 0.88f)
+                                    .size(50.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.error)
-                            )
+                                    .background(paleta.boton)
+                                    .clickable(toque, null, role = Role.Button, onClick = onNueva)
+                                    .semantics { contentDescription = "Nueva operación" }
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, tint = paleta.sobreBoton, modifier = Modifier.size(26.dp))
+                            }
                         }
                     }
-                    TextoAjustado(
-                        seccion.etiqueta,
-                        LocalTextStyle.current.copy(fontSize = letra, lineHeight = letra * 1.18f, fontWeight = if (elegida) FontWeight.Bold else FontWeight.Medium),
-                        Modifier.padding(horizontal = 4.dp),
-                        tinta
-                    )
+                    val elegida = seccion == actual
+                    val pendiente = seccion == SeccionMovil.PERFIL && avisoPerfil
+                    val tinta by animateColorAsState(if (elegida) paleta.tinta else MaterialTheme.colorScheme.onSurfaceVariant)
+                    val toque = remember { MutableInteractionSource() }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                        modifier = Modifier
+                            .weight(1f)
+                            .hundir(toque, 0.92f)
+                            .fillMaxSize()
+                            .selectable(elegida, toque, null, role = Role.Tab) { onSeccion(seccion) }
+                            .then(if (pendiente) Modifier.clearAndSetSemantics { contentDescription = "${seccion.etiqueta}, tienes algo pendiente" } else Modifier)
+                    ) {
+                        Box {
+                            Icon(seccion.icono, contentDescription = null, tint = tinta, modifier = Modifier.size(22.dp))
+                            if (pendiente) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.error)
+                                )
+                            }
+                        }
+                        Text(
+                            seccion.etiqueta, color = tinta, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
+                            style = LocalTextStyle.current.copy(
+                                fontSize = letra, lineHeight = letra * 1.18f, letterSpacing = 0.sp, fontWeight = if (elegida) FontWeight.Bold else FontWeight.Medium
+                            )
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+/** La misma letra para las cuatro secciones: la mayor, hasta 11 sp, con la que la palabra más larga cabe en [ancho]. */
+@Composable
+private fun letraComun(ancho: Dp): TextUnit {
+    val medidor = rememberTextMeasurer()
+    val estilo = LocalTextStyle.current.copy(fontSize = 11.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Bold)
+    val densidad = LocalDensity.current
+    return remember(ancho, estilo, densidad, medidor) {
+        val larga = SeccionMovil.entries.maxOf { medidor.measure(it.etiqueta, estilo, softWrap = false).size.width }
+        val cabe = with(densidad) { ancho.toPx() }
+        if (larga <= cabe) 11.sp else 11.sp * (cabe / larga)
     }
 }

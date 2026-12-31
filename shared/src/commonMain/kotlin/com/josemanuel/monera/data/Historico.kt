@@ -2,8 +2,6 @@ package com.josemanuel.monera.data
 
 import com.josemanuel.monera.data.remote.MonedaMercado
 import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
 
 const val DIA_MS = 24L * 60 * 60 * 1000
 
@@ -64,6 +62,27 @@ class SeriePrecios(val puntos: List<Pair<Long, Double>>) {
         val despues = puntos[bajo]
         val antes = puntos.getOrNull(bajo - 1)
         return if (antes != null && abs(antes.first - instante) < abs(despues.first - instante)) antes.second else despues.second
+    }
+
+    /**
+     * Precio en un instante, en línea recta entre los dos puntos que lo rodean. Con un precio por semana evita los
+     * escalones de [precioEn]; fuera de los datos se comporta igual.
+     */
+    fun precioEntre(instante: Long): Double? {
+        val siguiente = puntos.binarySearchBy(instante) { it.first }
+        if (siguiente >= 0) return puntos[siguiente].second
+        val despues = puntos.getOrNull(-siguiente - 1)
+        val antes = puntos.getOrNull(-siguiente - 2)
+        if (antes == null || despues == null) return precioEn(instante)
+        val parte = (instante - antes.first).toDouble() / (despues.first - antes.first)
+        return antes.second + (despues.second - antes.second) * parte
+    }
+
+    /** Lo lejos que queda [instante] del precio más cercano, o null si no hay ninguno. */
+    fun distancia(instante: Long): Long? {
+        val i = puntos.binarySearchBy(instante) { it.first }
+        if (i >= 0) return 0
+        return listOfNotNull(puntos.getOrNull(-i - 1), puntos.getOrNull(-i - 2)).minOfOrNull { abs(it.first - instante) }
     }
 
     /** Une dos series del mismo activo; donde se solapan se queda con la más detallada (la de más puntos por día). */
@@ -231,10 +250,6 @@ internal fun flujosPorOperacion(
  */
 fun OperacionEntity.conFechaDeCuenta(): OperacionEntity =
     if (sinFecha() && !precioMedioConocido && creada > 0) copy(fecha = creada) else this
-
-/** Inicio real de un periodo: no antes de la primera operación (ni de la primera fecha con datos). */
-fun inicioPeriodo(periodo: PeriodoGrafica, ahora: Long, primera: Long?, primerDato: Long? = null): Long =
-    max(max(periodo.inicio(ahora), primera ?: ahora), primerDato ?: Long.MIN_VALUE).let { min(it, ahora) }
 
 /**
  * El mismo instante [anos] años antes en el calendario UTC, como GregorianCalendar.add(YEAR, -n):

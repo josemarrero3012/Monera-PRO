@@ -2,8 +2,6 @@
 
 package com.josemanuel.monera.app
 
-import com.josemanuel.monera.data.amigos.AlmacenResumenes
-
 private const val CLAVE_TEMA = "monera.tema"
 private const val CLAVE_MODO_OSCURO = "monera.modoOscuro"
 private const val CLAVE_OCULTAR = "monera.importesOcultos"
@@ -36,12 +34,14 @@ actual fun guardarAlertasVistas(uid: String, hasta: Long) = escribir("monera.ale
 
 actual fun olvidarAlertasVistas(uid: String) = borrar("monera.alertasVistas.$uid")
 
-/** Resúmenes en localStorage, con claves propias. */
-actual fun almacenResumenes(): AlmacenResumenes = object : AlmacenResumenes {
-    override fun leer(clave: String): String? = com.josemanuel.monera.app.leer("monera.resumenes.$clave")
-    override fun escribir(clave: String, valor: String) = com.josemanuel.monera.app.escribir("monera.resumenes.$clave", valor)
-    override fun borrar(clave: String) = com.josemanuel.monera.app.borrar("monera.resumenes.$clave")
-}
+actual fun olvidarResumenes(uid: String) =
+    listOf("resumenes_$uid", "ia_$uid", "precios_lunes_$uid", "resumenes").forEach { borrar("monera.resumenes.$it") }
+
+actual fun visitasGuardadas(uid: String): String? = leer("monera.visitas.$uid")
+
+actual fun guardarVisitas(uid: String, texto: String) = escribir("monera.visitas.$uid", texto)
+
+actual fun olvidarVisitas(uid: String) = borrar("monera.visitas.$uid")
 
 actual fun textoPreciosGuardados(): String? = leer("monera.precios")
 

@@ -20,6 +20,11 @@ class MotorFinancieroTest {
     private val stake = Staking(tipo = TipoStaking.NORMAL, cripto = "BITCOIN", cantidad = 0.3,
         fechaInicio = inicio + DIA_MS, salidaCartera = 0.3)
 
+    /** La cuenta de un tramo cualquiera, con el final por defecto en «ahora». */
+    private fun tramo(ops: List<OperacionEntity>, s: List<Staking>, p: PreciosEarn, m: List<MonedaMercado>, ahora: Long,
+        h: Map<String, EstadoHistorico>, desde: Long, hasta: Long? = null, fijos: Map<Long, EstadoPreciosDia> = emptyMap()) =
+        CalculoTramo(ops, s, p, m, ahora, h, fijos, ahora).cuenta(Tramo(desde, hasta))
+
     @Test fun conservaUnidadesMinimasYGrandesAlEditar() {
         for (u in listOf(0.00000001, 0.00003456, 15482693.328)) {
             assertEquals(u, leerNumero(formatearDecimalEditable(u))!!, 0.0)
@@ -72,7 +77,7 @@ class MotorFinancieroTest {
     @Test fun moverEntreCarteraYEarnNoEsRendimiento() {
         val s = listOf(stake)
         val grafica = calcularGraficaCartera(listOf(compra), s, precios, monedas, hoy, emptyMap(), PeriodoGrafica.SEMANA, hoy)
-        val semana = calcularSemanaCartera(listOf(compra), s, precios, monedas, hoy, emptyMap(), inicio, hoy)
+        val semana = tramo(listOf(compra), s, precios, monedas, hoy, emptyMap(), inicio)
         assertEquals(grafica.desglose, semana.desglose)
         assertEquals(grafica.porActivo, semana.porActivo)
         assertEquals(0.0, semana.desglose!!.resultado, 0.0)
@@ -82,8 +87,8 @@ class MotorFinancieroTest {
 
     @Test fun parteExternaDelStakingEsAportacion() {
         val s = listOf(stake.copy(salidaCartera = 0.1))
-        val d = calcularSemanaCartera(listOf(compra), s, precios, monedas, hoy, emptyMap(), inicio, hoy).desglose!!
-        // La compra es la primera operación: también es dinero que se puso esta semana
+        val d = tramo(listOf(compra), s, precios, monedas, hoy, emptyMap(), inicio).desglose!!
+        // La compra es la primera operación: también es dinero que se puso en el tramo
         assertEquals(0.0, d.inicial, 0.0)
         assertEquals(120.0, d.aportacion, 0.0)
         assertEquals(0.0, d.resultado, 0.0)
@@ -94,7 +99,7 @@ class MotorFinancieroTest {
             val s = stake.copy(fechaRetiro = hoy - DIA_MS, cantidadRecibida = 0.33, devueltoACartera = devolver)
             assertEquals(0.03, s.resultadoRetiro()!!.first, 0.0)
             assertEquals(10.0, s.resultadoRetiro()!!.second!!, 0.0)
-            val semana = calcularSemanaCartera(listOf(compra), listOf(s), precios, monedas, hoy, emptyMap(), inicio, hoy)
+            val semana = tramo(listOf(compra), listOf(s), precios, monedas, hoy, emptyMap(), inicio)
             assertEquals(3.0, semana.desglose!!.resultado, 0.0)
             assertEquals(3.0, semana.porActivo.single().resultado, 0.0)
             assertEquals(if (devolver) 100.0 else 67.0, semana.desglose!!.aportacion, 0.0)
@@ -104,7 +109,7 @@ class MotorFinancieroTest {
     @Test fun subnetSinSerieNoUsaElPrecioDeHoyParaElPasado() {
         val s = Staking(tipo = TipoStaking.SUBNET, netuid = 8, fechaInicio = inicio, cantidad = 50.0, taoAportados = 2.0)
         val preciosEarn = PreciosEarn(subnets = listOf(SubnetMercado(8, "alpha", "SN8", 5.0)))
-        val semana = calcularSemanaCartera(emptyList(), listOf(s), preciosEarn, emptyList(), hoy, emptyMap(), inicio, hoy)
+        val semana = tramo(emptyList(), listOf(s), preciosEarn, emptyList(), hoy, emptyMap(), inicio)
         assertEquals(EstadoGrafica.PARCIAL, semana.estado)
         assertNull(semana.desglose)
         assertTrue(semana.limitacion!!.contains("SN8"))
@@ -112,7 +117,7 @@ class MotorFinancieroTest {
         assertEquals(0.2, s.copy(fechaRetiro = hoy, cantidadRecibida = 2.2).resultadoRetiro()!!.first, 0.0)
     }
 
-    @Test fun valorAlEmpezarLaSemanaNoSeMueveAlActualizar() {
+    @Test fun valorAlEmpezarElTramoNoSeMueveAlActualizar() {
         // La serie del listado no trae horas y se desplaza con cada actualización; el histórico de 7 días sí las trae
         val lunes = hoy - 2 * DIA_MS
         val ops = listOf(compra.copy(totalUnidades = 1.0, fecha = hoy - 5 * DIA_MS))
@@ -120,28 +125,25 @@ class MotorFinancieroTest {
         val horas = SeriePrecios((168 downTo 0).map { hoy - it * 3_600_000L to 70.0 })
         val listo = mapOf(claveHistorico("bitcoin", 7) to EstadoHistorico.Listo(horas))
         val luego = hoy + 17 * 60_000L
-        val antes = calcularSemanaCartera(ops, emptyList(), PreciosEarn(sube), sube, hoy, listo, lunes, hoy).desglose!!
-        val despues = calcularSemanaCartera(ops, emptyList(), PreciosEarn(sube), sube, luego, listo, lunes, luego).desglose!!
+        val antes = tramo(ops, emptyList(), PreciosEarn(sube), sube, hoy, listo, lunes).desglose!!
+        val despues = tramo(ops, emptyList(), PreciosEarn(sube), sube, luego, listo, lunes).desglose!!
         assertEquals(70.0, antes.inicial, 0.0)
         assertEquals(antes.inicial, despues.inicial, 0.0)
     }
 
-    @Test fun precioFijadoDelLunesManda() {
+    @Test fun precioExactoDelInicioManda() {
         val lunes = hoy - 2 * DIA_MS
         val ops = listOf(compra.copy(totalUnidades = 1.0, fecha = hoy - 5 * DIA_MS))
-        val horas = SeriePrecios((168 downTo 0).map { hoy - it * 3_600_000L to 70.0 })
-        val listo = mapOf(claveHistorico("bitcoin", 7) to EstadoHistorico.Listo(horas))
-        val primera = calcularSemanaCartera(ops, emptyList(), precios, monedas, hoy, listo, lunes, hoy)
-        assertEquals(mapOf("bitcoin" to 70.0), primera.preciosInicio)
-        // Otra fuente da 72 € para el lunes, pero el guardado (70 €) es el que cuenta y no se vuelve a proponer
-        val otra = mapOf(claveHistorico("bitcoin", 7) to EstadoHistorico.Listo(SeriePrecios(horas.puntos.map { it.first to 72.0 })))
-        val luego = calcularSemanaCartera(ops, emptyList(), precios, monedas, hoy, otra, lunes, hoy, mapOf("bitcoin" to 70.0))
-        assertEquals(70.0, luego.desglose!!.inicial, 0.0)
-        assertTrue(luego.preciosInicio.isEmpty())
+        // Sin histórico con horas se pide el del instante exacto; llega 70 € y no el del listado (100 €)
+        val calculo = CalculoTramo(ops, emptyList(), precios, monedas, hoy, emptyMap(), emptyMap(), hoy)
+        assertEquals(listOf(lunes), calculo.preciosQuePedir(Tramo(lunes)))
+        val fijos = mapOf(lunes to EstadoPreciosDia.Listo(mapOf("bitcoin" to 70.0)))
+        assertEquals(70.0, tramo(ops, emptyList(), precios, monedas, hoy, emptyMap(), lunes, fijos = fijos).desglose!!.inicial, 0.0)
+        assertEquals(100.0, tramo(ops, emptyList(), precios, monedas, hoy, emptyMap(), lunes).desglose!!.inicial, 0.0)
     }
 
-    @Test fun semanaSinCoberturaCompletaNoInventaRentabilidad() {
-        // El histórico mensual solo empieza hace 10 días: Cartera acota el tramo y Resumen omite esa semana.
+    @Test fun tramoSinCoberturaCompletaEmpiezaDondeHayPrecios() {
+        // El histórico mensual solo empieza hace 10 días: la cuenta empieza ahí y lo dice.
         val desde = hoy - 14 * DIA_MS
         val ops = listOf(compra.copy(fecha = hoy - 20 * DIA_MS))
         val serie = SeriePrecios((10 downTo 0).map { hoy - it * DIA_MS to 100.0 })
@@ -149,11 +151,13 @@ class MotorFinancieroTest {
         val mes = calcularGraficaCartera(ops, emptyList(), precios, monedas, hoy, listo, PeriodoGrafica.MES, hoy)
         assertEquals(EstadoGrafica.PARCIAL, mes.estado)
         assertTrue(mes.puntos.first().instante >= hoy - 10 * DIA_MS)
-        val semana = calcularSemanaCartera(ops, emptyList(), precios, monedas, hoy, listo, desde, desde + SIETE_DIAS_MS)
-        assertNull(semana.desglose)
-        assertTrue(semana.porActivo.isEmpty())
+        val semana = tramo(ops, emptyList(), precios, monedas, hoy, listo, desde, desde + SIETE_DIAS_MS)
+        assertEquals(EstadoGrafica.PARCIAL, semana.estado)
+        assertEquals("Histórico parcial", semana.limitacion)
+        assertEquals(hoy - 10 * DIA_MS, semana.desglose!!.desde)
+        // Con el histórico caído solo quedan los precios de 7 días: de antes no se inventa nada
         val error = mapOf(claveHistorico("bitcoin", 30) to EstadoHistorico.Error)
-        assertNull(calcularSemanaCartera(ops, emptyList(), precios, monedas, hoy, error, desde, desde + SIETE_DIAS_MS).desglose)
+        assertNull(tramo(ops, emptyList(), precios, monedas, hoy, error, desde, desde + 5 * DIA_MS).desglose)
     }
 
     @Test fun simulacionSinCotizacionNoCambiaLaBase() = runBlocking {

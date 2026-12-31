@@ -38,6 +38,8 @@ class MercadoRepository(private val apiService: CoinGeckoApiService, private val
         resultado.serie()
     }
 
+    suspend fun preciosEn(ids: Set<String>, instante: Long): Map<String, Double> = cache.preciosEn(ids, instante)
+
     suspend fun obtenerMonedas(alLeer: (Cotizacion<Array<MonedaMercado>>) -> Unit): Cotizacion<Array<MonedaMercado>> {
         val cambio = cache.cambioSemana()
         fun Cotizacion<Array<MonedaMercado>>.euros() = copy(datos = datos.map {

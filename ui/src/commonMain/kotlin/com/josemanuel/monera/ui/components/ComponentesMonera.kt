@@ -62,9 +62,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
@@ -482,13 +479,7 @@ fun FilaActivo(
     anchoValor: Dp = 84.dp,
     onClick: (() -> Unit)? = null,
     final: (@Composable () -> Unit)? = null,
-    rellenoLateral: Dp = 3.dp,
-    /** Parte del total (de 0 a 1): dibuja una barra a escala en el sitio de la minigráfica. */
-    parte: Float? = null,
-    /** Lo que se pone en ese mismo sitio en lugar de la minigráfica: la barra de lo puesto y lo ganado. */
-    barra: (@Composable (Modifier) -> Unit)? = null,
-    /** Sustituye a [detalle] cuando no es solo texto. */
-    debajo: (@Composable () -> Unit)? = null
+    rellenoLateral: Dp = 3.dp
 ) {
     val estrecha = pantallaEstrecha()
     // Con la letra grande o un importe enorme, el sitio de la minigráfica es para el nombre y las cifras
@@ -510,24 +501,11 @@ fun FilaActivo(
             // Con la letra grande todo va en una columna: el nombre y las cifras no caben en la misma línea
             if (grande) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 TextoAjustado(valor, EstilosMonera.valor.copy(fontSize = 16.sp))
-                if (debajo != null) debajo()
-                else if (detalle != null) Text(text = detalle, style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"), color = colorDetalle, maxLines = 1)
+                if (detalle != null) Text(text = detalle, style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"), color = colorDetalle, maxLines = 1)
             }
             Text(text = subtitulo, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (grande) 2 else 1, overflow = TextOverflow.Ellipsis)
         }
-        if (parte != null && adorno) {
-            val crecida = parteAnimada(parte)
-            val color = paleta.puesto
-            val carril = colorCarril()
-            Box(
-                Modifier.width(if (estrecha) 38.dp else 72.dp).height(10.dp).drawBehind {
-                    val r = CornerRadius(size.height / 2)
-                    drawRoundRect(carril, cornerRadius = r)
-                    drawRoundRect(color, size = Size((size.width * crecida()).coerceAtLeast(size.height), size.height), cornerRadius = r)
-                }
-            )
-        } else if (barra != null && adorno) barra(Modifier.width(if (estrecha) 38.dp else 72.dp))
-        else if (minigrafica != null && minigrafica.size >= 2 && adorno) {
+        if (minigrafica != null && minigrafica.size >= 2 && adorno) {
             GraficaLinea(
                 valores = minigrafica,
                 color = colorGrafica,
@@ -539,8 +517,7 @@ fun FilaActivo(
         }
         if (!grande) Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = anchoValor, max = maxOf(anchoValor, if (estrecha) 128.dp else 156.dp))) {
             TextoAjustado(valor, EstilosMonera.valor.copy(fontSize = 16.sp))
-            if (debajo != null) debajo()
-            else if (detalle != null) {
+            if (detalle != null) {
                 Text(text = detalle, style = EstilosMonera.sub.copy(fontFeatureSettings = "tnum"), color = colorDetalle, maxLines = 1)
             }
         }
@@ -634,26 +611,6 @@ fun BotonRedondo(icono: ImageVector, descripcion: String, onClick: () -> Unit, m
             .clickable(toque, null, role = Role.Button, onClick = onClick)
     ) {
         Icon(icono, contentDescription = descripcion, tint = paleta.tinta, modifier = Modifier.size(22.dp))
-    }
-}
-
-/** Dato con su color: el punto dice a qué parte de la barra o de la pila se refiere (hueco: lo que falta). */
-@Composable
-@OptIn(ExperimentalLayoutApi::class)
-fun DatoConPunto(etiqueta: String, valor: String, color: Color?, modifier: Modifier = Modifier, nota: String? = null) {
-    Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(
-                Modifier.size(10.dp).clip(CircleShape)
-                    .then(if (color != null) Modifier.background(color) else Modifier)
-                    .border(1.2.dp, paleta.tinta, CircleShape)
-            )
-            Text(etiqueta, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(valor, style = EstilosMonera.valor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (nota != null) Text(nota, style = EstilosMonera.sub, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
     }
 }
 

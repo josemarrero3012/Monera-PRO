@@ -70,9 +70,7 @@ import com.josemanuel.monera.data.ResultadoCuenta
 import com.josemanuel.monera.data.ValoracionCartera
 import com.josemanuel.monera.data.alertas.Alerta
 import com.josemanuel.monera.data.alertas.DatosAlertas
-import com.josemanuel.monera.data.amigos.ResumenRepository
 import com.josemanuel.monera.data.amigos.calcularEstadisticas
-import com.josemanuel.monera.data.amigos.semanaDe
 import com.josemanuel.monera.data.claveCartera
 import com.josemanuel.monera.data.contacto.TipoMensaje
 import com.josemanuel.monera.data.earn.ajustesCartera
@@ -128,14 +126,13 @@ import com.josemanuel.monera.ui.screens.PerfilScreen
 import com.josemanuel.monera.ui.screens.PrivacidadScreen
 import com.josemanuel.monera.ui.screens.RecuperarContrasenaScreen
 import com.josemanuel.monera.ui.screens.RegistroScreen
-import com.josemanuel.monera.ui.screens.ResumenScreen
 import com.josemanuel.monera.ui.screens.VerificarCorreoScreen
 import com.josemanuel.monera.ui.screens.YSiScreen
 import com.josemanuel.monera.ui.screens.ahoraMs
-import com.josemanuel.monera.ui.screens.calcularSemanaCartera
-import com.josemanuel.monera.ui.screens.datosSemana
 import com.josemanuel.monera.ui.screens.formatearUnidades
-import com.josemanuel.monera.ui.screens.inicioSemana
+import com.josemanuel.monera.ui.screens.EstadoTramo
+import com.josemanuel.monera.ui.screens.recordarEstadoTramo
+import com.josemanuel.monera.ui.screens.recordarUltimaVisita
 import com.josemanuel.monera.ui.screens.tituloAlerta
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.josemanuel.monera.ui.theme.MoneraTheme
@@ -160,6 +157,7 @@ fun AppMonera() {
     // Como Android: el modo oscuro se elige en el perfil; mientras no se toque, se sigue al iPhone
     var modoOscuroElegido by remember { mutableStateOf(modoOscuroGuardado()) }
     val modoOscuro = modoOscuroElegido ?: isSystemInDarkTheme()
+    AparienciaDelSistema(modoOscuroElegido)
     // El ojo de Cartera: oculta los importes en toda la app y se recuerda al volver a abrirla, como en Android
     var importesOcultos by remember { mutableStateOf(importesOcultosGuardados()) }
     MoneraTheme(darkTheme = modoOscuro, tema = tema) {
@@ -224,8 +222,6 @@ private val Pantalla.seccion: Seccion?
         Pantalla.Cartera -> Seccion.CARTERA
         Pantalla.Buscar -> Seccion.MERCADO
         is Pantalla.Historial -> Seccion.OPERACIONES
-        Pantalla.Earn -> Seccion.EARN
-        Pantalla.Resumen -> Seccion.RESUMEN
         Pantalla.Alertas -> Seccion.ALERTAS
         is Pantalla.Amigos, is Pantalla.AmigoPerfil, is Pantalla.YSi -> Seccion.AMIGOS
         else -> null
@@ -236,8 +232,6 @@ private val Seccion.pantalla: Pantalla
         Seccion.CARTERA -> Pantalla.Cartera
         Seccion.MERCADO -> Pantalla.Buscar
         Seccion.OPERACIONES -> Pantalla.Historial(null)
-        Seccion.EARN -> Pantalla.Earn
-        Seccion.RESUMEN -> Pantalla.Resumen
         Seccion.ALERTAS -> Pantalla.Alertas
         Seccion.AMIGOS -> Pantalla.Amigos()
     }
@@ -257,8 +251,8 @@ private data class Destino(val clave: String, val pantalla: Pantalla?, val profu
 private val SeccionMovil.pantalla: Pantalla
     get() = when (this) {
         SeccionMovil.CARTERA -> Pantalla.Cartera
+        SeccionMovil.OPERACIONES -> Pantalla.Historial(null)
         SeccionMovil.MERCADO -> Pantalla.Buscar
-        SeccionMovil.SEMANA -> Pantalla.Resumen
         SeccionMovil.PERFIL -> Pantalla.Perfil
     }
 
@@ -276,7 +270,8 @@ private sealed interface Pantalla {
 
     /** Mercado abierto por las que sigues, desde Perfil. */
     data object Siguiendo : Pantalla
-    data class Detalle(val cripto: Criptomoneda) : Pantalla
+    /** Una cripto; [deCartera] si se abre desde Cartera: entonces enseña la cuenta del mismo tramo. */
+    data class Detalle(val cripto: Criptomoneda, val deCartera: Boolean = false) : Pantalla
     data object Tema : Pantalla
     /** Último paso de la bienvenida tras crear el perfil, como en Android. */
     data object TemaBienvenida : Pantalla
@@ -300,7 +295,6 @@ private sealed interface Pantalla {
     /** Amigos; la pestaña 1 es la de novedades. */
     data class Amigos(val pestana: Int = 0) : Pantalla
     data class AmigoPerfil(val uid: String) : Pantalla
-    data object Resumen : Pantalla
     /** Contacto; con [staking], para pedir que se añada uno. */
     data class Contacto(val staking: Boolean = false) : Pantalla
     data class YSi(val amigo: String? = null) : Pantalla
@@ -386,8 +380,10 @@ private fun PantallaPrincipal(
             amigosIphone.publicar(estadisticas)
         }
     }
-    // Resúmenes de esta cuenta, guardados en el iPhone; sin IA (Gemini solo está en Android)
-    val resumenes = remember { ResumenRepository(almacenResumenes(), { Firebase.auth.currentUser?.uid }) }
+    // El tramo que se mira en Cartera vive aquí: al abrir una cripto se ve su parte, y al volver sigue elegido
+    val tramo = recordarEstadoTramo(uid)
+    val ultimaVisita = recordarUltimaVisita(uid, ::visitasGuardadas, ::guardarVisitas)
+    LaunchedEffect(uid) { olvidarResumenes(uid) }
     val mensajesContacto by remember(uid) { mensajesContactoDe(uid) }.collectAsState(emptyList())
     val alcanceFormulario = rememberCoroutineScope()
 
@@ -531,13 +527,14 @@ private fun PantallaPrincipal(
                         stakings = datos.stakings,
                         preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn },
                         historicos = datos.historicos,
-                        onCargarHistoricos = { ids, dias -> datos.cargarHistoricos(ids, dias) },
+                        onCargarHistoricos = datos::cargarHistoricos,
+                        preciosDia = datos.preciosDia,
+                        onCargarPreciosDia = datos::cargarPreciosDia,
+                        estado = tramo,
+                        ultimaVisita = ultimaVisita,
                         cargaOperaciones = if (datos.operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA,
-                        onCripto = { abrir(Pantalla.Detalle(it)) },
+                        onCripto = { abrir(Pantalla.Detalle(it, deCartera = true)) },
                         onBuscar = { irA(Pantalla.Buscar) },
-                        onEarn = { irA(Pantalla.Earn) },
-                        onHistorial = { irA(Pantalla.Historial(null)) },
-                        onOperacion = { abrir(Pantalla.DetalleOperacion(it)) },
                         onAnadirCompra = { cripto, venta -> abrir(Pantalla.NuevaOperacion(cripto, ventaSinCompra = venta)) },
                         onSaldoInicial = { abrir(Pantalla.NuevaOperacion(null, saldo = true)) },
                         onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) },
@@ -549,15 +546,13 @@ private fun PantallaPrincipal(
                         }
                     ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         PantallaCartera(
-                            datos,
-                            onCripto = { abrir(Pantalla.Detalle(it)) },
+                            datos, tramo, ultimaVisita,
+                            onCripto = { abrir(Pantalla.Detalle(it, deCartera = true)) },
                             onNuevaOperacion = { abrir(Pantalla.NuevaOperacion(null)) },
                             onSaldoInicial = { abrir(Pantalla.NuevaOperacion(null, saldo = true)) },
-                            onEarn = { abrir(Pantalla.Earn) },
-                            onHistorial = { abrir(Pantalla.Historial(null)) },
+                            onOperaciones = { irA(Pantalla.Historial(null)) },
                             alertasActivas = alertas.count { it.vigilando },
                             onAlertas = { abrir(Pantalla.Alertas) },
-                            onResumen = { irA(Pantalla.Resumen) },
                             onAnadirCompra = { cripto, venta -> abrir(Pantalla.NuevaOperacion(cripto, ventaSinCompra = venta)) },
                             avisos = {
                                 AlertasSinVer(
@@ -610,7 +605,13 @@ private fun PantallaPrincipal(
                         onOperar = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
                         onHistorial = { abrir(Pantalla.Historial(pantalla.cripto)) },
                         onAvisar = { abrir(Pantalla.NuevaAlerta(cripto = pantalla.cripto)) },
-                        onOperacion = { abrir(Pantalla.DetalleOperacion(it)) }
+                        onOperacion = { abrir(Pantalla.DetalleOperacion(it)) },
+                        estadoMercado = datos.estado,
+                        onCargarHistoricos = datos::cargarHistoricos,
+                        preciosDia = datos.preciosDia,
+                        onCargarPreciosDia = datos::cargarPreciosDia,
+                        tramo = tramo.takeIf { pantalla.deCartera },
+                        onStaking = { abrir(Pantalla.Earn) }
                     ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         DetalleCriptoScreen(
                             cripto = pantalla.cripto,
@@ -627,7 +628,14 @@ private fun PantallaPrincipal(
                             historicos = datos.historicos,
                             onCargarHistorico = { id, dias -> datos.cargarHistoricos(listOf(id), dias) },
                             siguiendo = pantalla.cripto.name in configAmigos.watchlist,
-                            onSeguir = alternarSeguir?.let { { it(pantalla.cripto) } }
+                            onSeguir = alternarSeguir?.let { { it(pantalla.cripto) } },
+                            estadoMercado = datos.estado,
+                            onCargarHistoricos = datos::cargarHistoricos,
+                            preciosDia = datos.preciosDia,
+                            onCargarPreciosDia = datos::cargarPreciosDia,
+                            tramo = tramo.takeIf { pantalla.deCartera },
+                            onOperacion = { abrir(Pantalla.DetalleOperacion(it)) },
+                            onStaking = { abrir(Pantalla.Earn) }
                         )
                     }
                     Pantalla.Tema -> Box(Modifier.fillMaxSize()) {
@@ -667,7 +675,8 @@ private fun PantallaPrincipal(
                         onStaking = { abrir(Pantalla.DetalleStaking(it.id)) },
                         onNuevo = { abrir(Pantalla.NuevoStaking) },
                         onContacto = { abrir(Pantalla.Contacto(staking = true)) },
-                        onCripto = { abrir(Pantalla.Detalle(it)) }
+                        onCripto = { abrir(Pantalla.Detalle(it)) },
+                        onVolver = volver
                     ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         val preciosEarn = remember(datos.monedas, datos.subnets, datos.alphaEnTao) { datos.preciosEarn }
                         val operaciones = datos.operaciones.orEmpty()
@@ -799,7 +808,8 @@ private fun PantallaPrincipal(
                         precioEn = preciosDeEntonces(idsSinPrecio(datos.operaciones.orEmpty()), datos.monedas, datos.actualizado, datos.historicos),
                             onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) },
                             onNuevaOperacionClick = { abrir(Pantalla.NuevaOperacion(pantalla.cripto)) },
-                            onVolver = volver,
+                            // Como sección de la barra inferior no hay adónde volver
+                            onVolver = volver.takeIf { pantalla.cripto != null },
                             criptoInicial = pantalla.cripto,
                             carga = if (datos.operaciones == null) EstadoCarga.CARGANDO else EstadoCarga.LISTA,
                             onExportar = exportar
@@ -845,6 +855,8 @@ private fun PantallaPrincipal(
                         correoSinConfirmar = acceso?.verificado == false,
                         onPrivacidad = { abrir(Pantalla.Privacidad) },
                         onContacto = { abrir(Pantalla.Contacto()) },
+                        stakings = datos.stakings.count { it.activo },
+                        onStaking = { abrir(Pantalla.Earn) },
                         onCerrarSesion = cerrarSesion
                     ) else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         PerfilScreen(
@@ -853,7 +865,7 @@ private fun PantallaPrincipal(
                             iniciales = perfil?.iniciales.orEmpty(),
                             onEditarPerfil = { abrir(Pantalla.EditarPerfil) },
                             operaciones = datos.operaciones.orEmpty(),
-                            onOperacionesClick = { abrir(Pantalla.Historial(null)) },
+                            onOperacionesClick = { irA(Pantalla.Historial(null)) },
                             onAjustesClick = { abrir(Pantalla.Ajustes) },
                             onCerrarSesion = cerrarSesion,
                             solicitudesPendientes = recibidas.size,
@@ -941,52 +953,6 @@ private fun PantallaPrincipal(
                                     }
                                 }
                             }
-                        )
-                    }
-                    Pantalla.Resumen -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                        val operaciones = datos.operaciones.orEmpty()
-                        // Los precios al empezar la semana que ya se fijaron en este iPhone: «al empezar» no cambia
-                        var preciosLunes by remember(uid) { mutableStateOf(resumenes.preciosLunes(uid, semanaDe(ahoraMs()))) }
-                        ResumenScreen(
-                            // El iPhone aún no tiene la opción de IA en Ajustes
-                            iaEnAjustes = false,
-                            guardados = remember(uid) { resumenes.guardados(uid) },
-                            amigos = amigos,
-                            generar = {
-                                // La semana en curso (desde el lunes), con lo aportado separado del resultado, como Android
-                                val ahora = ahoraMs()
-                                val lunes = inicioSemana(semanaDe(ahora))
-                                val semana = calcularSemanaCartera(
-                                    operaciones, datos.stakings, datos.preciosEarn, datos.monedas, datos.actualizado,
-                                    datos.historicos, lunes, minOf(ahora, datos.actualizado),
-                                    resumenes.preciosLunes(uid, semanaDe(ahora))
-                                )
-                                resumenes.guardarPreciosLunes(uid, semanaDe(ahora), semana.preciosInicio)
-                                resumenes.deEstaSemana(
-                                    uid,
-                                    datosSemana(
-                                        operaciones, estadisticas, amigos, configAmigos, perfil?.perfil,
-                                        ahora = ahora, semana = semana, inicio = lunes
-                                    )
-                                )
-                            },
-                            onVerNovedades = { abrir(Pantalla.Amigos(pestana = 1)) },
-                            operaciones = operaciones,
-                            stakings = datos.stakings,
-                            preciosEarn = datos.preciosEarn,
-                            monedas = datos.monedas,
-                            actualizado = datos.actualizado,
-                            historicos = datos.historicos,
-                            onCargarHistoricos = { ids, dias -> datos.cargarHistoricos(ids, dias) },
-                            preciosLunes = preciosLunes,
-                            onPreciosLunes = { nuevos ->
-                                val semanaActual = semanaDe(ahoraMs())
-                                resumenes.guardarPreciosLunes(uid, semanaActual, nuevos)
-                                preciosLunes = resumenes.preciosLunes(uid, semanaActual)
-                            },
-                            iaActivada = false,
-                            onHistorial = { abrir(Pantalla.Historial(null)) },
-                            onOperacionClick = { abrir(Pantalla.DetalleOperacion(it)) }
                         )
                     }
                     is Pantalla.Contacto -> Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
@@ -1169,14 +1135,14 @@ private fun PantallaEntrar(nota: String?, alEntrar: () -> Unit) {
 @Composable
 private fun PantallaCartera(
     datos: DatosMonera,
+    tramo: EstadoTramo,
+    ultimaVisita: Long?,
     onCripto: (Criptomoneda) -> Unit,
     onNuevaOperacion: () -> Unit,
     onSaldoInicial: () -> Unit,
-    onEarn: () -> Unit,
-    onHistorial: () -> Unit,
+    onOperaciones: () -> Unit,
     alertasActivas: Int,
     onAlertas: () -> Unit,
-    onResumen: () -> Unit,
     onAnadirCompra: (Criptomoneda, Long?) -> Unit,
     avisos: @Composable () -> Unit
 ) {
@@ -1188,8 +1154,7 @@ private fun PantallaCartera(
         estadoMercado = datos.estado,
         onNuevaOperacionClick = onNuevaOperacion,
         onSaldoInicialClick = onSaldoInicial,
-        onEarnClick = onEarn,
-        onHistorialClick = onHistorial,
+        onOperacionesClick = onOperaciones,
         alertasActivas = alertasActivas,
         onAlertasClick = onAlertas,
         onCriptoClick = onCripto,
@@ -1197,6 +1162,10 @@ private fun PantallaCartera(
         preciosEarn = preciosEarn,
         historicos = datos.historicos,
         onCargarHistoricos = datos::cargarHistoricos,
+        preciosDia = datos.preciosDia,
+        onCargarPreciosDia = datos::cargarPreciosDia,
+        estado = tramo,
+        ultimaVisita = ultimaVisita,
         verPeso = verPeso,
         onCambiarVerPeso = { verPeso = !verPeso; guardarVerPeso(verPeso) },
         onAnadirCompra = onAnadirCompra,

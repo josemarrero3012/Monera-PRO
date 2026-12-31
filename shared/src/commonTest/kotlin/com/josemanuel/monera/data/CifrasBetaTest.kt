@@ -9,8 +9,8 @@ import com.josemanuel.monera.data.earn.posicionConEarn
 import com.josemanuel.monera.data.remote.MonedaMercado
 import com.josemanuel.monera.ui.screens.EstadoGrafica
 import com.josemanuel.monera.ui.screens.calcularGraficaCartera
-import com.josemanuel.monera.ui.screens.calcularSemanaCartera
-import com.josemanuel.monera.ui.screens.diasDeHistorico
+import com.josemanuel.monera.ui.screens.CalculoTramo
+import com.josemanuel.monera.ui.screens.todo
 import com.josemanuel.monera.viewmodel.EstadoHistorico
 import com.josemanuel.monera.viewmodel.claveHistorico
 import kotlin.test.Test
@@ -107,10 +107,10 @@ class CifrasBetaTest {
     }
 
     @Test
-    fun la_primera_semana_tambien_empieza_de_cero() {
+    fun un_tramo_que_empieza_antes_de_la_primera_compra_empieza_de_cero() {
         val monedas = listOf(moneda("bitcoin", 110.0, List(169) { 100.0 }))
-        val d = calcularSemanaCartera(listOf(compra("BITCOIN", 1.0, 100.0, hace(2))), emptyList(), PreciosEarn(monedas), monedas, hoy,
-            emptyMap(), hace(4), hoy).desglose!!
+        val d = CalculoTramo(listOf(compra("BITCOIN", 1.0, 100.0, hace(2))), emptyList(), PreciosEarn(monedas), monedas, hoy, emptyMap())
+            .cuenta(Tramo(hace(4))).desglose!!
         assertEquals(0.0, d.inicial)
         assertEquals(100.0, d.aportacion)
     }
@@ -246,8 +246,9 @@ class CifrasBetaTest {
         assertEquals(ano, grafica(ops, PeriodoGrafica.CINCO_ANOS, monedas, historicos = historicos).desglose)
         assertEquals(60.0, ano.resultado)
         assertEquals(ano, grafica(ops, PeriodoGrafica.TODO, monedas, historicos = historicos).desglose)
-        assertEquals(365, diasDeHistorico(PeriodoGrafica.TODO, ops, emptyList(), hoy))
-        assertNull(diasDeHistorico(PeriodoGrafica.TODO, listOf(ops.first().copy(fecha = hace(3))), emptyList(), hoy))
+        fun historico(ops: List<OperacionEntity>) = CalculoTramo(ops, emptyList(), PreciosEarn(monedas), monedas, hoy, historicos).run { historicoPara(todo()) }
+        assertEquals(PeriodoGrafica.ANO, historico(ops))
+        assertNull(historico(listOf(ops.first().copy(fecha = hace(3)))))
     }
 
     /* ── A2 · Números con punto y coma ── */
