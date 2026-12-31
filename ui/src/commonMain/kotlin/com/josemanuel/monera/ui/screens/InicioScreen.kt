@@ -1,15 +1,9 @@
 package com.josemanuel.monera.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.delay
+import com.josemanuel.monera.ui.components.ColumnaOrdenada
 import com.josemanuel.monera.data.Tramo
 import com.josemanuel.monera.ui.components.BarraCuenta
 import androidx.compose.ui.text.style.TextOverflow
-import com.josemanuel.monera.ui.components.movimientoReducido
-import com.josemanuel.monera.ui.components.Frenada
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.lazy.LazyListScope
 import com.josemanuel.monera.viewmodel.EstadoPreciosDia
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.josemanuel.monera.ui.components.letraGrande
@@ -54,7 +48,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.josemanuel.monera.data.Criptomoneda
 import com.josemanuel.monera.data.EstadoCarga
 import com.josemanuel.monera.data.EstadoValoracion
@@ -125,10 +118,6 @@ fun InicioScreen(
         operaciones, stakings, preciosEarn, estadoMercado, historicos, onCargarHistoricos, preciosDia, onCargarPreciosDia, estado, ocultos
     )
     var eligiendo by rememberSaveable { mutableStateOf(false) }
-    // Solo se deslizan las filas que cambian de sitio. Las demás van pegadas a la tarjeta, aunque cambie de altura
-    val orden = vista.filas.map { it.clave }
-    var asentado by remember { mutableStateOf(orden) }
-    LaunchedEffect(orden) { delay(ASIENTO_MS.toLong()); asentado = orden }
     val margen = margenPantalla()
     Column(modifier = Modifier.fillMaxSize()) {
         CabeceraPantalla(titulo = "Cartera", onVolver = null, grande = true) {
@@ -144,7 +133,7 @@ fun InicioScreen(
             item(key = "cuenta") {
                 // En el mismo elemento que la tarjeta: si fuera otro, al llegar un aviso la lista lo dejaría por encima, sin verse
                 avisos()
-                TarjetaCuenta(vista, estado, estadoMercado, cruzando = orden != asentado, onFechas = { eligiendo = true })
+                TarjetaCuenta(vista, estado, estadoMercado, onFechas = { eligiendo = true })
                 if (vista.grafica.estado != EstadoGrafica.LISTA) AvisoHistorico(vista.ids, vista.diasHistorico, historicos)
                 AvisoComprasSinApuntar(operaciones, stakings, onAnadirCompra, Modifier.padding(top = 10.dp))
             }
@@ -182,28 +171,23 @@ fun InicioScreen(
                         }
                     )
                 }
-                fun LazyListScope.filas(lista: List<FilaCuenta>) = items(lista, key = { it.clave }) { f ->
-                    val antes = asentado.indexOf(f.clave)
-                    val cambia = antes != orden.indexOf(f.clave)
+                val fila: @Composable (FilaCuenta) -> Unit = { f ->
                     FilaDeCartera(
                         f, escala, conPrecios, estadoMercado is MercadoUiState.Cargando, peso, estado.moviendo,
-                        onClick = f.cripto?.let { { onCriptoClick(it) } },
-                        // Al soltar, cada fila se desliza hasta su sitio nuevo: se ve cuál ha subido. `animateItem` va puesto siempre,
-                        // aunque no mueva nada: si llegara con el cambio, la lista no sabría de dónde sale la fila y la traería desde abajo
-                        modifier = if (movimientoReducido()) Modifier else Modifier
-                            // Mientras se cruzan, la que sube pasa por encima y tapa a la otra: los textos no se mezclan
-                            .zIndex(if (cambia && antes > orden.indexOf(f.clave)) 1f else 0f)
-                            .animateItem(
-                                fadeInSpec = tween(APARECE_MS), fadeOutSpec = null,
-                                placementSpec = if (cambia) tween(CRUCE_MS, easing = Frenada) else null
-                            )
-                            .then(if (cambia) Modifier.background(MaterialTheme.colorScheme.background) else Modifier)
+                        onClick = f.cripto?.let { { onCriptoClick(it) } }
                     )
                 }
-                filas(actuales)
-                if (vendidas.isNotEmpty() && !peso) {
-                    item(key = "vendidas") { TituloBloque("Ya no tienes") }
-                    filas(vendidas)
+                val aparte = if (peso) emptyList() else vendidas
+                if (filas.size <= FILAS_QUE_SE_ORDENAN) item(key = "filas") {
+                    val porClave = filas.associateBy { it.clave }
+                    val claves = actuales.map { it.clave } + (if (aparte.isEmpty()) emptyList() else listOf(VENDIDAS) + aparte.map { it.clave })
+                    ColumnaOrdenada(claves) { clave -> porClave[clave]?.let { fila(it) } ?: TituloVendidas() }
+                } else {
+                    items(actuales, key = { it.clave }) { fila(it) }
+                    if (aparte.isNotEmpty()) {
+                        item(key = VENDIDAS) { TituloVendidas() }
+                        items(aparte, key = { it.clave }) { fila(it) }
+                    }
                 }
             }
         }
@@ -250,18 +234,17 @@ private fun CampanaAlertas(activas: Int, onClick: () -> Unit) {
     }
 }
 
-/** Lo que tarda una fila en ir a su sitio nuevo. */
-private const val CRUCE_MS = 340
+/** Con más criptomonedas que estas solo se preparan las filas que se ven, y al cambiar de orden no se deslizan. */
+private const val FILAS_QUE_SE_ORDENAN = 24
 
-/** Cuándo se dan por colocadas todas. */
-private const val ASIENTO_MS = CRUCE_MS + 80
+private const val VENDIDAS = "vendidas"
 
-/** Lo que tarda en verse una fila que antes no estaba en la lista. */
-private const val APARECE_MS = 160
+@Composable
+private fun TituloVendidas() = TituloBloque("Ya no tienes")
 
 /** Lo que tienes, de dónde sale y la gráfica en la que se elige de qué tramo se habla. */
 @Composable
-private fun TarjetaCuenta(vista: VistaCartera, estado: EstadoTramo, estadoMercado: MercadoUiState, cruzando: Boolean, onFechas: () -> Unit) {
+private fun TarjetaCuenta(vista: VistaCartera, estado: EstadoTramo, estadoMercado: MercadoUiState, onFechas: () -> Unit) {
     val palabras = vista.palabras
     val desglose = vista.cuenta.desglose
     val parcial = vista.valoracion.estado == EstadoValoracion.PARCIAL
@@ -299,8 +282,7 @@ private fun TarjetaCuenta(vista: VistaCartera, estado: EstadoTramo, estadoMercad
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        // Primero se ordena la lista y luego se abre la frase: a la vez, las filas que suben taparían a las que baja la tarjeta
-        if (conCuenta) FraseDeLaCuenta(vista.saldoEnganoso, Modifier.padding(top = 8.dp), espera = if (cruzando) ASIENTO_MS else 0)
+        if (conCuenta) FraseDeLaCuenta(vista.saldoEnganoso, Modifier.padding(top = 8.dp))
         // Normalmente lo ofrece la barra de aviso de arriba
         val recarga = LocalRecarga.current
         if (estadoMercado is MercadoUiState.Error && !recarga.avisoVisible) EnlaceAccion("Reintentar", recarga.reintentar)
@@ -393,7 +375,7 @@ private fun textoSinVariacion(estado: EstadoGrafica): String = when (estado) {
 @Composable
 private fun FilaDeCartera(
     f: FilaCuenta, escala: Double, conPrecios: Boolean, cargando: Boolean, verPeso: Boolean, alInstante: Boolean,
-    onClick: (() -> Unit)?, modifier: Modifier = Modifier
+    onClick: (() -> Unit)?
 ) {
     val ocultos = LocalImportesOcultos.current
     val suave = MaterialTheme.colorScheme.onSurfaceVariant
@@ -411,7 +393,7 @@ private fun FilaDeCartera(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Medidas.radioPieza))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier.semantics(mergeDescendants = true) {})
