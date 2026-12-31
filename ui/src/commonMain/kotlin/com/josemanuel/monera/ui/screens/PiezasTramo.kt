@@ -225,15 +225,17 @@ fun PilaConCifras(palabras: PalabrasCuenta, d: DesgloseVariacion, alInstante: Bo
 
 /** «El saldo subió…, pero perdiste dinero.» y otros avisos de la cuenta. El lector de pantalla lo dice cuando aparece. */
 @Composable
-fun FraseDeLaCuenta(texto: String?, modifier: Modifier = Modifier) {
+fun FraseDeLaCuenta(texto: String?, modifier: Modifier = Modifier, espera: Int = 0) {
     // La última sigue escrita mientras se cierra su hueco
     val ultima = remember { mutableStateOf(texto) }
     if (texto != null) SideEffect { ultima.value = texto }
     val quieto = movimientoReducido()
+    // La que había al cambiar: un movimiento empezado no cambia de ritmo
+    val pausa = remember(texto != null) { espera }
     // Se abre sitio poco a poco: de golpe, la gráfica saltaría bajo el dedo que la acaba de soltar
     AnimatedVisibility(
         texto != null,
-        enter = if (quieto) EnterTransition.None else expandVertically(tween(280, easing = Frenada)) + fadeIn(tween(280)),
+        enter = if (quieto) EnterTransition.None else expandVertically(tween(280, pausa, Frenada)) + fadeIn(tween(280, pausa)),
         exit = if (quieto) ExitTransition.None else shrinkVertically(tween(220, easing = Frenada)) + fadeOut(tween(120))
     ) {
         Text(
