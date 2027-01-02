@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.theme
 
+import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontFamily
@@ -12,6 +14,9 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 /** El navegador no tiene colores dinámicos del sistema: siempre el tema de Monera. */
 @Composable
 internal actual fun esquemaDinamico(oscuro: Boolean): ColorScheme? = null
+
+@Composable
+internal actual fun alPasarseDelBorde(): OverscrollFactory? = LocalOverscrollFactory.current
 
 private var datosOutfit: ByteArray? = null
 private var datosRoboto: ByteArray? = null
