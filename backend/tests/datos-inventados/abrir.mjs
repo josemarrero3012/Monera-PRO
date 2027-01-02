@@ -14,9 +14,9 @@ const APP = process.env.APP ?? path.join(RAIZ, "composeApp/build/dist/wasmJs/pro
 const WEB = 8765, PRECIOS = 8124;
 const salir = m => { console.error(`\n${m}`); process.exit(1); };
 // Los emuladores necesitan Java; si no está instalado, sirve el que trae Android Studio
-const JBR = "/Applications/Android Studio.app/Contents/jbr/Contents/Home";
+const JBR = ["/Applications", path.join(os.homedir(), "Applications")].map(c => `${c}/Android Studio.app/Contents/jbr/Contents/Home`).find(c => fs.existsSync(c));
 const hayJava = () => spawnSync("java", ["-version"]).status === 0;
-if (!hayJava() && fs.existsSync(JBR)) { process.env.JAVA_HOME = JBR; process.env.PATH = `${JBR}/bin:${process.env.PATH}`; }
+if (!hayJava() && JBR) { process.env.JAVA_HOME = JBR; process.env.PATH = `${JBR}/bin:${process.env.PATH}`; }
 if (!hayJava()) salir("Falta Java: lo necesitan los emuladores de Firebase.");
 if (process.argv.includes("--compilar") || !fs.existsSync(path.join(APP, "index.html"))) {
   console.log("Compilando la app web. Tarda unos minutos…");
