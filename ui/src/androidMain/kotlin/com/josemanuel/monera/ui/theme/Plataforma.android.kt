@@ -1,6 +1,8 @@
 package com.josemanuel.monera.ui.theme
 
 import android.os.Build
+import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -20,6 +22,9 @@ internal actual fun esquemaDinamico(oscuro: Boolean): ColorScheme? =
     } else {
         null
     }
+
+@Composable
+internal actual fun alPasarseDelBorde(): OverscrollFactory? = LocalOverscrollFactory.current
 
 actual val Outfit: FontFamily = FontFamily(
     PESOS_OUTFIT.map { peso ->

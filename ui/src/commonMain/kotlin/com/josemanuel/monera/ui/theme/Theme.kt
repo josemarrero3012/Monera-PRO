@@ -1,5 +1,7 @@
 package com.josemanuel.monera.ui.theme
 
+import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -173,6 +175,10 @@ private fun coloresClaros(tema: TemaMonera) = ColoresMoneraClaro.copy(
 @Composable
 internal expect fun esquemaDinamico(oscuro: Boolean): ColorScheme?
 
+/** Qué hace una lista al seguir tirando de ella en el borde. En iPhone, un rebote con tope; en el resto, lo del sistema. */
+@Composable
+internal expect fun alPasarseDelBorde(): OverscrollFactory?
+
 /** Tema elegido en Personalización. Es null en modo oscuro: sus colores están en [paleta], que sirve para los dos modos. */
 val LocalTemaMonera = staticCompositionLocalOf<TemaMonera?> { null }
 
@@ -194,7 +200,8 @@ fun MoneraTheme(
     CompositionLocalProvider(
         LocalColoresMonera provides if (darkTheme) coloresOscuros(tema) else coloresClaros(tema),
         LocalPaleta provides paletaDe(tema, darkTheme),
-        LocalTemaMonera provides if (darkTheme) null else tema
+        LocalTemaMonera provides if (darkTheme) null else tema,
+        LocalOverscrollFactory provides alPasarseDelBorde()
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
