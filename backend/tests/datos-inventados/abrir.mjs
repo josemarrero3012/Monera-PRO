@@ -58,15 +58,17 @@ fs.copyFileSync(path.join(RAIZ, "firestore.rules"), path.join(carpeta, "firestor
 fs.writeFileSync(path.join(carpeta, "firebase.json"), JSON.stringify({ firestore: { rules: "firestore.rules" }, emulators: { auth: { port: 9099, host: "127.0.0.1" }, firestore: { port: 8080, host: "127.0.0.1" }, ui: { enabled: false }, singleProjectMode: false } }));
 const [orden, previos] = spawnSync("firebase", ["--version"]).status === 0 ? ["firebase", []] : ["npx", ["-y", "firebase-tools"]];
 console.log("Abriendo los emuladores de Firebase…");
-const emuladores = spawn(orden, [...previos, "emulators:start", "--project", "demo-monera", "--only", "auth,firestore"], { cwd: carpeta, stdio: ["ignore", "pipe", "inherit"] });
+const emuladores = spawn(orden, [...previos, "emulators:start", "--project", "demo-monera", "--only", "auth,firestore"], { cwd: carpeta, stdio: ["ignore", "pipe", "inherit"], detached: true });
+// La CLI abre otros procesos (npx, Java): se cierra el grupo entero para que no quede ninguno
+const cerrar = () => { try { process.kill(-emuladores.pid, "SIGINT"); } catch { /* Ya estaba cerrado */ } };
 let registro = ""; emuladores.stdout.on("data", x => { registro += x; });
 emuladores.on("exit", c => { fs.rmSync(carpeta, { recursive: true, force: true }); if (c) console.error(registro.slice(-1500)); process.exit(c ?? 0); });
-for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(s, () => emuladores.kill("SIGINT"));
+for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(s, cerrar);
 const vivo = u => fetch(u).then(() => true, () => false);
 while (!registro.includes("All emulators ready") || !(await vivo("http://127.0.0.1:8080")) || !(await vivo("http://127.0.0.1:9099"))) await new Promise(x => setTimeout(x, 500));
 servir(PRECIOS);
 console.log("Creando las personas inventadas…");
-if (spawnSync(process.execPath, [path.join(AQUI, "sembrar.mjs")], { stdio: "inherit" }).status !== 0) { emuladores.kill("SIGINT"); salir("No se han podido crear los datos."); }
+if (spawnSync(process.execPath, [path.join(AQUI, "sembrar.mjs")], { stdio: "inherit" }).status !== 0) { cerrar(); salir("No se han podido crear los datos."); }
 web.listen(WEB, "127.0.0.1", () => {
   const url = `http://localhost:${WEB}/`;
   console.log(`\nMonera de prueba en ${url}\nPara cerrarla, pulsa Control + C en esta ventana.`);
